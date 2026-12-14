@@ -19,7 +19,6 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Json_Result;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -75,7 +74,7 @@ class Account_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
-        $controller = new Account_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
+        $controller = new Account_Ajax_Controller( $this->createStub( Account_Ajax_Adapter::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();

@@ -84,12 +84,6 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
             $team_obj->club = new stdClass();
             $team_obj->club->shortcode = 'CLUB-A';
 
-            // Mock global racketmanager for Team constructor
-            global $racketmanager;
-            $racketmanager = new stdClass();
-            $racketmanager->container = $this->createStub( \Racketmanager\Services\Container\Simple_Container::class );
-            $racketmanager->container->method( 'get' )->willReturn( $this->createStub( \Racketmanager\Services\Player_Service::class ) );
-
             $team = Team::from_object( $team_obj );
 
             $player_obj = new stdClass();

@@ -15,7 +15,6 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
@@ -46,7 +45,7 @@ final class Admin_Event_Delivery_Test extends TestCase {
         $GLOBALS['wpdb']                      = new class() {
             public int $insert_id = 5;
             public string $racketmanager_events = 'events';
-            public string $racketmanager = 'leagues';
+
             public function prepare( string $q, mixed ...$a ): string {
                 return $q;
             }
@@ -80,10 +79,6 @@ final class Admin_Event_Delivery_Test extends TestCase {
             renderer: $this->renderer,
             flash_store: $this->flash_store,
         );
-
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->container = $this->container;
-        $GLOBALS['racketmanager'] = $racketmanager;
 
         $this->screen = $this->container->get( Admin_Event::class );
     }

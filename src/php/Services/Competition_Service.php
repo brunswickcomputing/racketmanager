@@ -42,7 +42,7 @@ use Racketmanager\Exceptions\Competition_Not_Updated_Exception;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Duplicate_Competition_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -65,19 +65,20 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
     private Event_Repository_Interface $event_repository;
     private League_Team_Repository_Interface $league_team_repository;
     private League_Repository_Interface $league_repository;
-    private RacketManager $racketmanager;
+    private View_Renderer_Interface $view_renderer;
     private Team_Repository_Interface $team_repository;
     private Club_Repository_Interface $club_repository;
     private Season_Repository_Interface $season_repository;
     private ?Fixture_Repository_Interface $fixture_repository;
     /** @var (Closure():League_Service)|null */
     private ?Closure $league_service_factory;
-    private ?Option_Service $option_service;
+    private Option_Service $option_service;
 
     /**
      * Constructor
      *
-     * @param RacketManager                    $plugin_instance Parameter value.
+     * @param View_Renderer_Interface          $view_renderer Parameter value.
+     * @param Option_Service                   $option_service Parameter value.
      * @param Competition_Repository_Interface $competition_repository Parameter value.
      * @param Club_Repository_Interface        $club_repository Parameter value.
      * @param Event_Repository_Interface       $event_repository Parameter value.
@@ -87,10 +88,9 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
      * @param Team_Repository_Interface        $team_repository Parameter value.
      * @param ?Fixture_Repository_Interface    $fixture_repository Parameter value.
      * @param ?callable                        $league_service_factory Parameter value.
-     * @param ?Option_Service                  $option_service Parameter value.
      */
-    public function __construct( RacketManager $plugin_instance, Competition_Repository_Interface $competition_repository, Club_Repository_Interface $club_repository, Event_Repository_Interface $event_repository, League_Repository_Interface $league_repository, League_Team_Repository_Interface $league_team_repository, Season_Repository_Interface $season_repository, Team_Repository_Interface $team_repository, ?Fixture_Repository_Interface $fixture_repository = null, ?callable $league_service_factory = null, ?Option_Service $option_service = null ) {
-        $this->racketmanager          = $plugin_instance;
+    public function __construct( View_Renderer_Interface $view_renderer, Option_Service $option_service, Competition_Repository_Interface $competition_repository, Club_Repository_Interface $club_repository, Event_Repository_Interface $event_repository, League_Repository_Interface $league_repository, League_Team_Repository_Interface $league_team_repository, Season_Repository_Interface $season_repository, Team_Repository_Interface $team_repository, ?Fixture_Repository_Interface $fixture_repository = null, ?callable $league_service_factory = null ) {
+        $this->view_renderer          = $view_renderer;
         $this->competition_repository = $competition_repository;
         $this->club_repository        = $club_repository;
         $this->event_repository       = $event_repository;
@@ -956,8 +956,8 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
      * @return array of rules options.
      */
     public function get_rules_options( string $type ): array {
-        $rules_options  = $this->racketmanager->get_options( 'checks' );
-        $result_options = $this->racketmanager->get_options( $type );
+        $rules_options  = $this->option_service->get_options( 'checks' );
+        $result_options = $this->option_service->get_options( $type );
         if ( isset( $result_options['resultTimeout'] ) ) {
             $rules_options['resultTimeout'] = $result_options['resultTimeout'];
         }
@@ -1036,7 +1036,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
             $team_points = 0;
             // set league ratings.
             $prev_season      = $season - 1;
-            $league_standings = $this->racketmanager->get_league_standings(
+            $league_standings = $this->league_repository->get_league_standings(
                 array(
                     'season'    => $prev_season,
                     'team'      => $team->team_id,
@@ -1375,22 +1375,21 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
      * @param string      $email_close Parameter value.
      */
     public function get_contact_preview( Competition $competition, string $season, string $email_title, string $email_intro, array $email_body, string $email_close ): string {
-        $email_subject = $this->racketmanager->site_name . ' - ' . $competition->name . ' ' . $season . ' - ' . __( 'Important Message', 'racketmanager' );
+        $email_subject = $this->option_service->get_site_name() . ' - ' . $competition->name . ' ' . $season . ' - ' . __( 'Important Message', 'racketmanager' );
 
         return strval(
-            $this->racketmanager->shortcodes->load_template(
-                'contact-teams',
+            $this->view_renderer->render_to_string(
+                'email/contact-teams',
                 array(
                     'competition'   => $competition,
-                    'organisation'  => $this->racketmanager->site_name,
+                    'organisation'  => $this->option_service->get_site_name(),
                     'season'        => $season,
                     'title_text'    => $email_title,
                     'intro'         => $email_intro,
                     'body'          => $email_body,
                     'closing_text'  => $email_close,
                     'email_subject' => $email_subject,
-                ),
-                'email'
+                )
             )
         );
     }

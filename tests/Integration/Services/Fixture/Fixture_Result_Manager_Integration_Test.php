@@ -105,31 +105,6 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
 
         $reg_service = $this->createMock( Registration_Service::class );
         $reg_service->method( 'get_dummy_players' )->willReturn( [] );
-        $comp_service = $this->createMock( Competition_Service::class );
-        $club_service = $this->createMock( Club_Service::class );
-        $player_service = $this->createMock( Player_Service::class );
-        $container = new Simple_Container();
-        $container->set( Registration_Service_Interface::class, $reg_service );
-        $container->set( Competition_Event_Removal_Interface::class, $comp_service );
-        $container->set( Club_Service_Interface::class, $club_service );
-        $container->set( Player_Service::class, $player_service );
-        $racketmanager_instance = new class($container) {
-            public $container;
-            public $result_warnings = [];
-            public function __construct( $container ) {
-                $this->container = $container; }
-            public function get_confirmation_email() {
-                return 'admin@example.com'; }
-            public function get_options() {
-                return [
-                    'league' => [ 'resultConfirmation' => 'manual' ],
-                    'tournament' => [ 'resultConfirmation' => 'manual' ],
-                ];
-            }
-            public function get_result_warnings( $args ) {
-                return $this->result_warnings; }
-        };
-        $GLOBALS['racketmanager'] = $racketmanager_instance;
 
         $fixture_finalization_service = new Fixture_Finalization_Service(
             $this->standings_service,

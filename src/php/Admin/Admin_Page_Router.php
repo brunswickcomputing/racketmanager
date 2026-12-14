@@ -7,7 +7,7 @@ use Racketmanager\Admin\View_Models\Documentation_Page_View_Model;
 use Racketmanager\Admin\View_Models\Overview_Page_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Admin\Ports\Controller_Locator_Interface;
 
 /**
@@ -20,13 +20,13 @@ final readonly class Admin_Page_Router {
 
     /**
      * @param Controller_Locator_Interface $controllers    Lazy controller locator.
-     * @param RacketManager                $racketmanager    Main plugin application instance.
+     * @param Option_Service               $option_service   Option service.
      * @param Admin_Screen_Presenter       $screen_presenter Screen presenter for GET rendering.
      * @param Http_Request_Interface       $request          HTTP request source.
      */
     public function __construct(
         private Controller_Locator_Interface $controllers,
-        private RacketManager $racketmanager,
+        private Option_Service $option_service,
         private Admin_Screen_Presenter $screen_presenter,
         private Http_Request_Interface $request,
     ) {
@@ -36,13 +36,14 @@ final readonly class Admin_Page_Router {
      * Dispatch the current admin page request to its corresponding screen bridge or documentation view.
      */
     public function display(): void {
-        $options = $this->racketmanager->options ?? array();
+        $options = $this->option_service->get_options();
+        $options = is_array( $options ) ? $options : array();
 
         // Update Plugin Version.
         if ( ! isset( $options['version'] ) || RACKETMANAGER_VERSION !== $options['version'] ) {
             flush_rewrite_rules();
             $options['version'] = RACKETMANAGER_VERSION;
-            $this->racketmanager->update_plugin_options( $options );
+            $this->option_service->update_plugin_options( $options );
         }
 
         // Update database.

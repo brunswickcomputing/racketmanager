@@ -29,52 +29,43 @@ class Fixture_Permission_Service_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        
+
         $this->fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
         $this->registration_service = $this->createStub( Registration_Service::class );
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
         $this->team_repository = $this->createStub( Team_Repository_Interface::class );
         $this->club_repository = $this->createStub( Club_Repository_Interface::class );
 
-        // Mock global $racketmanager
-        global $racketmanager;
-        $racketmanager = new class {
-            public function get_options() {
-                return [
-                    'standard' => [
-                        'matchCapability' => 'captain',
-                        'resultEntry' => 'home'
-                    ]
-                ];
-            }
-        };
-
         $this->service = $this->getMockBuilder( Fixture_Permission_Service::class )
-            ->setConstructorArgs( [
-                $this->fixture_repository,
-                $this->league_repository,
-                $this->team_repository,
-                $this->club_repository,
-                $this->registration_service,
-                [],
-            ] )
+            ->setConstructorArgs(
+                [
+                    $this->fixture_repository,
+                    $this->league_repository,
+                    $this->team_repository,
+                    $this->club_repository,
+                    $this->registration_service,
+                    [],
+                ]
+            )
             ->onlyMethods( [ 'current_user_can', 'get_current_user_id', 'get_options' ] )
             ->getMock();
 
-        $this->service->method( 'get_options' )->willReturn( [
-            'standard' => [
-                'matchCapability' => 'captain',
-                'resultEntry' => 'home'
-            ],
-            'player_comp' => [
-                'matchCapability' => 'player',
-                'resultEntry' => 'home'
-            ],
-            'either_comp' => [
-                'matchCapability' => 'captain',
-                'resultEntry' => 'either'
+        $this->service->method( 'get_options' )->willReturn(
+            [
+                'standard' => [
+                    'matchCapability' => 'captain',
+                    'resultEntry' => 'home',
+                ],
+                'player_comp' => [
+                    'matchCapability' => 'player',
+                    'resultEntry' => 'home',
+                ],
+                'either_comp' => [
+                    'matchCapability' => 'captain',
+                    'resultEntry' => 'either',
+                ],
             ]
-        ] );
+        );
     }
 
     private function setup_test_fixture(
@@ -114,19 +105,21 @@ class Fixture_Permission_Service_Test extends TestCase {
         $away_team = $this->createStub( Team::class );
         $away_team->method( 'get_club_id' )->willReturn( $away_club_id );
 
-        $this->team_repository->method( 'find_by_id' )->willReturnMap( [
-            [ $home_team_id, $home_team ],
-            [ $away_team_id, $away_team ],
-        ] );
+        $this->team_repository->method( 'find_by_id' )->willReturnMap(
+            [
+                [ $home_team_id, $home_team ],
+                [ $away_team_id, $away_team ],
+            ]
+        );
 
         return $fixture;
     }
 
     public function test_is_update_allowed_returns_notFixtureFound_if_fixture_missing(): void {
         $this->fixture_repository->method( 'find_by_id' )->willReturn( null );
-        
+
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertFalse( $result->user_can_update );
         $this->assertEquals( 'notFixtureFound', $result->message );
     }
@@ -138,7 +131,7 @@ class Fixture_Permission_Service_Test extends TestCase {
         $this->service->method( 'get_current_user_id' )->willReturn( 1 );
 
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertTrue( $result->user_can_update );
         $this->assertEquals( 'admin', $result->user_type );
         $this->assertTrue( $result->match_update );
@@ -151,7 +144,7 @@ class Fixture_Permission_Service_Test extends TestCase {
         $this->service->method( 'get_current_user_id' )->willReturn( 10 );
 
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertTrue( $result->user_can_update );
         $this->assertEquals( 'captain', $result->user_type );
         $this->assertEquals( 'home', $result->user_team );
@@ -164,7 +157,7 @@ class Fixture_Permission_Service_Test extends TestCase {
         $this->service->method( 'get_current_user_id' )->willReturn( 20 );
 
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertTrue( $result->user_can_update );
         $this->assertTrue( $result->match_approval_mode );
         $this->assertEquals( 'captain', $result->user_type );
@@ -178,7 +171,7 @@ class Fixture_Permission_Service_Test extends TestCase {
         $this->service->method( 'get_current_user_id' )->willReturn( 20 );
 
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertFalse( $result->user_can_update );
         $this->assertEquals( 'notHomeCaptain', $result->message );
     }
@@ -189,17 +182,19 @@ class Fixture_Permission_Service_Test extends TestCase {
         $home_club = new Club();
         $home_club->set_match_secretary( (object) [ 'id' => 30 ] );
         $away_club = new Club();
-        
-        $this->club_repository->method( 'find_by_id' )->willReturnMap([
-            [1000, 'id', $home_club],
-            [2000, 'id', $away_club]
-        ]);
+
+        $this->club_repository->method( 'find_by_id' )->willReturnMap(
+            [
+                [ 1000, 'id', $home_club ],
+                [ 2000, 'id', $away_club ],
+            ]
+        );
 
         $this->service->method( 'current_user_can' )->willReturn( false );
         $this->service->method( 'get_current_user_id' )->willReturn( 30 );
 
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertTrue( $result->user_can_update );
         $this->assertEquals( 'matchsecretary', $result->user_type );
         $this->assertEquals( 'home', $result->user_team );
@@ -212,7 +207,7 @@ class Fixture_Permission_Service_Test extends TestCase {
         $this->service->method( 'get_current_user_id' )->willReturn( 10 );
 
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertFalse( $result->user_can_update );
         $this->assertEquals( 'captain', $result->user_type );
         $this->assertEquals( 'home', $result->user_team );
@@ -232,7 +227,7 @@ class Fixture_Permission_Service_Test extends TestCase {
         $this->registration_service->method( 'is_player_active_in_club' )->willReturn( false );
 
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertFalse( $result->user_can_update );
         $this->assertEquals( 'notTeamPlayer', $result->message );
     }
@@ -246,13 +241,15 @@ class Fixture_Permission_Service_Test extends TestCase {
         $this->club_repository->method( 'find_by_id' )->willReturn( $this->createStub( Club::class ) );
 
         // Is active in home club
-        $this->registration_service->method( 'is_player_active_in_club' )->willReturnMap([
-            [1000, 50, true],
-            [2000, 50, false]
-        ]);
+        $this->registration_service->method( 'is_player_active_in_club' )->willReturnMap(
+            [
+                [ 1000, 50, true ],
+                [ 2000, 50, false ],
+            ]
+        );
 
         $result = $this->service->is_update_allowed( 1 );
-        
+
         $this->assertTrue( $result->user_can_update );
         $this->assertEquals( 'player', $result->user_type );
         $this->assertEquals( 'home', $result->user_team );

@@ -81,14 +81,18 @@ final class Order_Of_Play_Court_Relations_Test extends TestCase {
 	}
 
 	public function test_order_of_play_court_shows_real_team_names_and_league_title(): void {
-		$court_times = array( array( new Order_Of_Play_Match_View_Model(
-			id: 998124,
-			league_name: 'Division 1',
-			home_match_title: 'Westcliff Men 1',
-			away_match_title: 'Leigh Men 1',
-			home_team: '10',
-			away_team: '20',
-		) ) );
+		$court_times = array(
+            array(
+                new Order_Of_Play_Match_View_Model(
+                    id: 998124,
+                    league_name: 'Division 1',
+                    home_match_title: 'Westcliff Men 1',
+                    away_match_title: 'Leigh Men 1',
+                    home_team: '10',
+                    away_team: '20',
+                ),
+            ),
+        );
 		$is_expanded = false;
 
 		ob_start();
@@ -112,8 +116,6 @@ final class Order_Of_Play_Court_Relations_Test extends TestCase {
 	}
 
 	public function test_order_of_play_court_renders_via_view_model_without_repository(): void {
-		unset( $GLOBALS['racketmanager'] );
-
 		$match_vm = new Order_Of_Play_Match_View_Model(
 			id: 101,
 			league_name: 'Championship Final',

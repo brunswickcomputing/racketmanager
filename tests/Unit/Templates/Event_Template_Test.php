@@ -25,14 +25,11 @@ class Event_Template_Test extends TestCase {
     }
 
     public function test_renders_with_enum_competition_type() {
-        global $wp, $wp_query, $racketmanager;
+        global $wp, $wp_query;
         $wp = new \stdClass();
         $wp->query_vars = [];
         $wp_query = new \stdClass();
         $wp_query->query = [];
-        $racketmanager = (object) [
-            'date_format' => 'Y-m-d',
-        ];
 
         $event = (object) [
             'id'             => 10,
@@ -56,7 +53,7 @@ class Event_Template_Test extends TestCase {
 
         $curr_season = '2026';
         $seasons = [
-            ['name' => '2026'],
+            [ 'name' => '2026' ],
         ];
 
         $event_header = $this->presenter->present_event_header(
@@ -82,14 +79,11 @@ class Event_Template_Test extends TestCase {
     }
 
     public function test_renders_with_league_enum_competition_type() {
-        global $wp, $wp_query, $racketmanager;
+        global $wp, $wp_query;
         $wp = new \stdClass();
         $wp->query_vars = [];
         $wp_query = new \stdClass();
         $wp_query->query = [];
-        $racketmanager = (object) [
-            'date_format' => 'Y-m-d',
-        ];
 
         $event = (object) [
             'id'             => 12,
@@ -112,7 +106,7 @@ class Event_Template_Test extends TestCase {
         ];
         $curr_season = '2026';
         $seasons = [
-            ['name' => '2026'],
+            [ 'name' => '2026' ],
         ];
 
         $event_header = $this->presenter->present_event_header(

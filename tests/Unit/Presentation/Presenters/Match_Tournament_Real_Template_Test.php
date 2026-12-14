@@ -44,19 +44,6 @@ use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 
 class Match_Tournament_Real_Template_Test extends TestCase {
-    protected function setUp(): void {
-        parent::setUp();
-        $GLOBALS['racketmanager'] = new class() {
-            public string $date_format = 'Y-m-d';
-            public function is_user_favourite( mixed $type = null, mixed $id = null ): bool {
-                return false;
-            }
-            public function is_player_in_club( array $args = [] ): bool {
-                return false;
-            }
-        };
-    }
-
     private function view_presenter(): Shortcode_View_Presenter {
         return new Shortcode_View_Presenter( new Shortcode_Template_Renderer( new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ), new Club_Presenter(), new Player_Presenter() ) );
     }

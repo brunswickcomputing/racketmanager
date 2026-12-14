@@ -7,7 +7,6 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Export_Admin_Controller;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
-use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use WP_Error;
 use WP_REST_Response;
@@ -17,13 +16,10 @@ require_once __DIR__ . '/../../../wp-stubs.php';
 final class Export_Admin_Controller_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager|Stub $racketmanager;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        $this->racketmanager      = $this->createStub( RacketManager::class );
-        $GLOBALS['racketmanager'] = $this->racketmanager;
+
         $_GET                     = [];
         wp_stubs_reset_export_rest_globals();
     }
@@ -35,7 +31,7 @@ final class Export_Admin_Controller_Test extends TestCase {
     }
 
     public function test_handle_export_exits_early_if_no_export_param(): void {
-        $controller = new Export_Admin_Controller( new Wp_Http_Request(), $this->racketmanager );
+        $controller = new Export_Admin_Controller( new Wp_Http_Request() );
         $controller->handle_export();
         $this->assertNull( $GLOBALS['wp_stubs_last_rest_request'] ?? null );
     }
@@ -50,16 +46,16 @@ final class Export_Admin_Controller_Test extends TestCase {
         $GLOBALS['wp_stubs_rest_do_request_return'] = $response;
 
         $controller = $this->getMockBuilder( Export_Admin_Controller::class )
-            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
-            ->onlyMethods( ['terminate'] )
+            ->setConstructorArgs( [ new Wp_Http_Request() ] )
+            ->onlyMethods( [ 'terminate' ] )
             ->getMock();
-        
+
         $controller->expects( self::once() )->method( 'terminate' );
 
         ob_start();
         $controller->handle_export();
         $output = ob_get_clean();
-        
+
         self::assertSame( 'ICS FROM REST', $output );
     }
 
@@ -72,8 +68,8 @@ final class Export_Admin_Controller_Test extends TestCase {
         $GLOBALS['wp_stubs_rest_do_request_return'] = $response;
 
         $controller = $this->getMockBuilder( Export_Admin_Controller::class )
-            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
-            ->onlyMethods( ['send_response'] )
+            ->setConstructorArgs( [ new Wp_Http_Request() ] )
+            ->onlyMethods( [ 'send_response' ] )
             ->getMock();
 
         $controller->expects( self::once() )
@@ -92,16 +88,16 @@ final class Export_Admin_Controller_Test extends TestCase {
         $GLOBALS['wp_stubs_rest_do_request_return'] = $response;
 
         $controller = $this->getMockBuilder( Export_Admin_Controller::class )
-            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
-            ->onlyMethods( ['terminate'] )
+            ->setConstructorArgs( [ new Wp_Http_Request() ] )
+            ->onlyMethods( [ 'terminate' ] )
             ->getMock();
-        
+
         $controller->expects( self::once() )->method( 'terminate' );
 
         ob_start();
         $controller->handle_export();
         $output = ob_get_clean();
-        
+
         self::assertSame( 'CSV FROM REST', $output );
     }
 
@@ -114,16 +110,16 @@ final class Export_Admin_Controller_Test extends TestCase {
         $GLOBALS['wp_stubs_rest_do_request_return'] = $response;
 
         $controller = $this->getMockBuilder( Export_Admin_Controller::class )
-            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
-            ->onlyMethods( ['terminate'] )
+            ->setConstructorArgs( [ new Wp_Http_Request() ] )
+            ->onlyMethods( [ 'terminate' ] )
             ->getMock();
-        
+
         $controller->expects( self::once() )->method( 'terminate' );
 
         ob_start();
         $controller->handle_export();
         $output = ob_get_clean();
-        
+
         self::assertSame( 'JSON FROM REST', $output );
     }
 
@@ -131,16 +127,19 @@ final class Export_Admin_Controller_Test extends TestCase {
         $_GET['racketmanager_export'] = 'report_results';
         unset( $GLOBALS['wp_stubs_last_wp_die'] );
 
-        $response = new WP_REST_Response( [
-            'code'    => 'rest_forbidden',
-            'message' => 'Sorry, you are not allowed to export match reports.',
-            'data'    => [ 'status' => 403 ],
-        ], 403 );
+        $response = new WP_REST_Response(
+            [
+                'code'    => 'rest_forbidden',
+                'message' => 'Sorry, you are not allowed to export match reports.',
+                'data'    => [ 'status' => 403 ],
+            ],
+            403
+        );
         $GLOBALS['wp_stubs_rest_do_request_return'] = $response;
 
         $controller = $this->getMockBuilder( Export_Admin_Controller::class )
-            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
-            ->onlyMethods( ['terminate'] )
+            ->setConstructorArgs( [ new Wp_Http_Request() ] )
+            ->onlyMethods( [ 'terminate' ] )
             ->getMock();
 
         $controller->expects( self::never() )->method( 'terminate' );
@@ -163,8 +162,8 @@ final class Export_Admin_Controller_Test extends TestCase {
         );
 
         $controller = $this->getMockBuilder( Export_Admin_Controller::class )
-            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
-            ->onlyMethods( ['terminate'] )
+            ->setConstructorArgs( [ new Wp_Http_Request() ] )
+            ->onlyMethods( [ 'terminate' ] )
             ->getMock();
 
         $controller->expects( self::never() )->method( 'terminate' );

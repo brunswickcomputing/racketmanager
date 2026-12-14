@@ -24,7 +24,6 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Json_Result;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -40,7 +39,6 @@ use Racketmanager\Services\Standings\Standings_Service;
 #[AllowMockObjectsWithoutExpectations]
 class Admin_Ajax_Adapter_Test extends TestCase {
     private Stub|Security_Service_Interface $security_service;
-    private RacketManager|Stub $racketmanager;
     private Competition_Service|MockObject|Stub $competition_service;
     private Competition_Entry_Service|MockObject|Stub $competition_entry_service;
     private Notification_Service|MockObject|Stub $notification_service;
@@ -56,7 +54,7 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->security_service          = $this->createStub( Security_Service_Interface::class );
-        $this->racketmanager             = $this->createStub( RacketManager::class );
+
         $this->competition_service       = $this->createStub( Competition_Service::class );
         $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
         $this->notification_service      = $this->createStub( Notification_Service::class );

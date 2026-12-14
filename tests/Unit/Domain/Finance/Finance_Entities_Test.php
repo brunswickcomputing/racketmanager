@@ -20,7 +20,6 @@ use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Value_Objects\Money;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
@@ -282,7 +281,7 @@ final class Finance_Entities_Test extends TestCase {
     }
 
     public function test_finance_service_workflow_with_money_and_status(): void {
-        $plugin = $this->createStub( RacketManager::class );
+        $plugin = $this->createStub( Option_Service::class );
         $plugin->method( 'get_options' )->willReturnCallback(
             static fn( $key = null ) => ( 'billing' === $key ) ? [ 'billingCurrency' => 'EUR' ] : []
         );
@@ -295,7 +294,6 @@ final class Finance_Entities_Test extends TestCase {
         $player_svc  = $this->createStub( Player_Service::class );
 
         $finance_svc = new Finance_Service(
-            $plugin,
             $charge_repo,
             $inv_repo,
             $club_repo,
@@ -304,7 +302,9 @@ final class Finance_Entities_Test extends TestCase {
             $player_svc,
             $this->createStub( Payment_Gateway_Interface::class ),
             $this->createStub( Mailer_Interface::class ),
-            $this->createStub( Option_Service::class )
+            $plugin,
+            $this->createStub( \Racketmanager\Application\Ports\Locale_Currency_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class )
         );
 
         self::assertSame( Currency::EUR, $finance_svc->get_currency() );
@@ -349,14 +349,13 @@ final class Finance_Entities_Test extends TestCase {
     }
 
     public function test_get_club_entry_fractional_event_fees(): void {
-        $plugin = $this->createStub( RacketManager::class );
+        $plugin = $this->createStub( Option_Service::class );
         $plugin->method( 'get_options' )->willReturnCallback(
             static fn( $key = null ) => ( 'billing' === $key ) ? [ 'billingCurrency' => 'EUR' ] : []
         );
 
         $comp_svc = $this->createStub( Competition_Service::class );
         $finance_svc = new Finance_Service(
-            $plugin,
             $this->createStub( Charge_Repository_Interface::class ),
             $this->createStub( Invoice_Repository_Interface::class ),
             $this->createStub( Club_Repository_Interface::class ),
@@ -365,7 +364,9 @@ final class Finance_Entities_Test extends TestCase {
             $this->createStub( Player_Service::class ),
             $this->createStub( Payment_Gateway_Interface::class ),
             $this->createStub( Mailer_Interface::class ),
-            $this->createStub( Option_Service::class )
+            $plugin,
+            $this->createStub( \Racketmanager\Application\Ports\Locale_Currency_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class )
         );
 
         $charge = new Charge();

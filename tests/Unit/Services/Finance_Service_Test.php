@@ -9,6 +9,8 @@ use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Intent_Result;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Locale_Currency_Interface;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\DTO\Finance\Invoice_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
 use Racketmanager\Domain\Enums\Invoice_Status;
@@ -24,7 +26,6 @@ use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Stripe_API_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
@@ -36,7 +37,6 @@ use WP_Error;
 
 class Finance_Service_Test extends TestCase {
 
-    private RacketManager $app;
     private Charge_Repository_Interface $charge_repo;
     private Invoice_Repository_Interface $invoice_repo;
     private Club_Repository_Interface $club_repo;
@@ -46,11 +46,10 @@ class Finance_Service_Test extends TestCase {
     private Payment_Gateway_Interface $payment_gateway;
     private Mailer_Interface $mailer;
     private Option_Service $option_service;
+    private string $currency = 'GBP';
 
     protected function setUp(): void {
         parent::setUp();
-        $this->app                 = $this->createStub( RacketManager::class );
-        $this->app->currency_code  = 'GBP';
         $this->charge_repo         = $this->createStub( Charge_Repository_Interface::class );
         $this->invoice_repo        = $this->createStub( Invoice_Repository_Interface::class );
         $this->club_repo           = $this->createStub( Club_Repository_Interface::class );
@@ -63,7 +62,6 @@ class Finance_Service_Test extends TestCase {
     }
 
     private function create_service(
-        ?RacketManager $app = null,
         ?Charge_Repository_Interface $charge_repo = null,
         ?Invoice_Repository_Interface $invoice_repo = null,
         ?Club_Repository_Interface $club_repo = null,
@@ -75,7 +73,6 @@ class Finance_Service_Test extends TestCase {
         ?Option_Service $option_service = null
     ): Finance_Service {
         return new Finance_Service(
-            $app ?? $this->app,
             $charge_repo ?? $this->charge_repo,
             $invoice_repo ?? $this->invoice_repo,
             $club_repo ?? $this->club_repo,
@@ -84,7 +81,14 @@ class Finance_Service_Test extends TestCase {
             $player_service ?? $this->player_service,
             $payment_gateway ?? $this->payment_gateway,
             $mailer ?? $this->mailer,
-            $option_service ?? $this->option_service
+            $option_service ?? $this->option_service,
+            new class( $this->currency ) implements Locale_Currency_Interface {
+                public function __construct( private string $code ) {}
+                public function currency_code(): string {
+                    return $this->code;
+                }
+            },
+            $this->createStub( View_Renderer_Interface::class )
         );
     }
 
@@ -290,9 +294,8 @@ class Finance_Service_Test extends TestCase {
     }
 
     public function test_create_tournament_payment_request_uses_eur_billing_currency(): void {
-        $app = $this->createStub( RacketManager::class );
-        $app->currency_code = 'GBP';
-        $app->method( 'get_options' )->willReturnCallback(
+        $option_service = $this->createStub( Option_Service::class );
+        $option_service->method( 'get_options' )->willReturnCallback(
             static function ( $key = null ) {
                 return 'billing' === $key ? [ 'billingCurrency' => 'EUR' ] : [];
             }
@@ -304,7 +307,7 @@ class Finance_Service_Test extends TestCase {
         $player_service  = $this->createStub( Player_Service::class );
 
         $service = $this->create_service(
-            app: $app,
+            option_service: $option_service,
             invoice_repo: $invoice_repo,
             tournament_repo: $tournament_repo,
             player_service: $player_service,
@@ -350,9 +353,9 @@ class Finance_Service_Test extends TestCase {
     }
 
     public function test_create_tournament_payment_request_uses_unsupported_locale_currency(): void {
-        $app = $this->createStub( RacketManager::class );
-        $app->currency_code = 'AUD';
-        $app->method( 'get_options' )->willReturn( [] ); // No billing currency set
+        $option_service = $this->createStub( Option_Service::class );
+        $this->currency = 'AUD';
+        $option_service->method( 'get_options' )->willReturn( [] ); // No billing currency set
 
         $payment_gateway = $this->createMock( Payment_Gateway_Interface::class );
         $invoice_repo    = $this->createStub( Invoice_Repository_Interface::class );
@@ -360,7 +363,7 @@ class Finance_Service_Test extends TestCase {
         $player_service  = $this->createStub( Player_Service::class );
 
         $service = $this->create_service(
-            app: $app,
+            option_service: $option_service,
             invoice_repo: $invoice_repo,
             tournament_repo: $tournament_repo,
             player_service: $player_service,
@@ -403,8 +406,7 @@ class Finance_Service_Test extends TestCase {
     }
 
     public function test_get_currency_falls_back_when_billing_currency_missing(): void {
-        $this->app->method( 'get_options' )->willReturn( [] );
-        $this->app->currency_code = 'GBP';
+        $this->option_service->method( 'get_options' )->willReturn( [] );
 
         $service = $this->create_service();
 
@@ -412,8 +414,7 @@ class Finance_Service_Test extends TestCase {
     }
 
     public function test_get_currency_falls_back_when_billing_currency_empty(): void {
-        $this->app->method( 'get_options' )->willReturn( [ 'billingCurrency' => '' ] );
-        $this->app->currency_code = 'GBP';
+        $this->option_service->method( 'get_options' )->willReturn( [ 'billingCurrency' => '' ] );
 
         $service = $this->create_service();
 
@@ -437,14 +438,77 @@ class Finance_Service_Test extends TestCase {
                 self::callback( fn( array $headers ) => in_array( 'From: LeagueSecretary <league@example.com>', $headers, true ) )
             );
 
-        $this->app->method( 'get_options' )->willReturn( [ 'billingEmail' => 'treasurer@example.com' ] );
-        $this->app->site_name  = 'Test Club';
-        $this->app->site_url   = 'https://example.com';
-        $this->app->shortcodes = $this->invoice_email_shortcodes();
+        $option_service->method( 'get_options' )->willReturn( [ 'billingEmail' => 'treasurer@example.com' ] );
+        $option_service->method( 'get_site_name' )->willReturn( 'Test Club' );
+        $option_service->method( 'get_site_url' )->willReturn( 'https://example.com' );
 
         $service = $this->build_invoice_email_service( $mailer, $option_service, $this->build_invoice_details() );
 
         self::assertTrue( $service->send_invoice( 10 ) );
+    }
+
+    public function test_send_invoice_renders_email_template_with_full_variables_and_mails_rendered_body(): void {
+        $option_service = $this->createStub( Option_Service::class );
+        $option_service->method( 'get_confirmation_email' )->willReturn( 'league@example.com' );
+        $option_service->method( 'get_options' )->willReturn( [ 'billingEmail' => 'treasurer@example.com' ] );
+        $option_service->method( 'get_site_name' )->willReturn( 'Test Club' );
+        $option_service->method( 'get_site_url' )->willReturn( 'https://example.com' );
+
+        $details = $this->build_invoice_details();
+        $renderer = $this->createMock( View_Renderer_Interface::class );
+        $renderer->expects( self::once() )
+            ->method( 'render_to_string' )
+            ->with(
+                'email/send-invoice',
+                [
+                    'email_subject' => 'Test Club - Summer League Entry Fees Invoice - Jane Doe',
+                    'action_url'    => 'https://example.com/invoice/10/',
+                    'organisation'  => 'Test Club',
+                    'invoice'       => $details,
+                    'resend'        => false,
+                    'from_email'    => 'league@example.com',
+                    'addressee'     => 'Jane Doe',
+                ]
+            )
+            ->willReturn( '<p>Rendered invoice</p>' );
+
+        $mailer = $this->createMock( Mailer_Interface::class );
+        $mailer->expects( self::once() )
+            ->method( 'send' )
+            ->with(
+                'Jane Doe <jane.doe@example.com>',
+                'Test Club - Summer League Entry Fees Invoice - Jane Doe',
+                '<p>Rendered invoice</p>',
+                self::callback( fn( array $headers ) => in_array( 'From: LeagueSecretary <league@example.com>', $headers, true ) )
+            );
+
+        $service = $this->build_invoice_email_service( $mailer, $option_service, $details, $renderer );
+
+        self::assertTrue( $service->send_invoice( 10 ) );
+    }
+
+    public function test_send_invoice_resend_passes_resend_flag_to_email_template(): void {
+        $option_service = $this->createStub( Option_Service::class );
+        $option_service->method( 'get_confirmation_email' )->willReturn( 'league@example.com' );
+        $option_service->method( 'get_options' )->willReturn( [ 'billingEmail' => 'treasurer@example.com' ] );
+        $option_service->method( 'get_site_name' )->willReturn( 'Test Club' );
+        $option_service->method( 'get_site_url' )->willReturn( 'https://example.com' );
+
+        $renderer = $this->createMock( View_Renderer_Interface::class );
+        $renderer->expects( self::once() )
+            ->method( 'render_to_string' )
+            ->with(
+                'email/send-invoice',
+                self::callback( static fn( array $vars ): bool => true === $vars['resend'] )
+            )
+            ->willReturn( 'resent body' );
+
+        $mailer = $this->createMock( Mailer_Interface::class );
+        $mailer->expects( self::once() )->method( 'send' )->with( self::anything(), self::anything(), 'resent body', self::anything() );
+
+        $service = $this->build_invoice_email_service( $mailer, $option_service, $this->build_invoice_details(), $renderer );
+
+        self::assertTrue( $service->send_invoice( 10, true ) );
     }
 
     public function test_send_invoice_sends_nothing_when_confirmation_email_is_empty(): void {
@@ -456,8 +520,6 @@ class Finance_Service_Test extends TestCase {
 
         $mailer = $this->createMock( Mailer_Interface::class );
         $mailer->expects( self::never() )->method( 'send' );
-
-        $this->app->shortcodes = $this->invoice_email_shortcodes();
 
         $service = $this->build_invoice_email_service( $mailer, $option_service, $this->build_invoice_details() );
 
@@ -479,11 +541,15 @@ class Finance_Service_Test extends TestCase {
         return $details;
     }
 
-    private function build_invoice_email_service( Mailer_Interface $mailer, Option_Service $option_service, Invoice_Full_Details_DTO $details ): Finance_Service {
+    private function build_invoice_email_service(
+        Mailer_Interface $mailer,
+        Option_Service $option_service,
+        Invoice_Full_Details_DTO $details,
+        ?View_Renderer_Interface $renderer = null
+    ): Finance_Service {
         $service = $this->getMockBuilder( Finance_Service::class )
             ->setConstructorArgs(
                 [
-                    $this->app,
                     $this->charge_repo,
                     $this->invoice_repo,
                     $this->club_repo,
@@ -493,6 +559,8 @@ class Finance_Service_Test extends TestCase {
                     $this->createStub( Payment_Gateway_Interface::class ),
                     $mailer,
                     $option_service,
+                    $this->createStub( Locale_Currency_Interface::class ),
+                    $renderer ?? $this->createStub( View_Renderer_Interface::class ),
                 ]
             )
             ->onlyMethods( [ 'get_full_invoice_details' ] )
@@ -500,14 +568,6 @@ class Finance_Service_Test extends TestCase {
         $service->expects( self::once() )->method( 'get_full_invoice_details' )->willReturn( $details );
 
         return $service;
-    }
-
-    private function invoice_email_shortcodes(): object {
-        return new class() {
-            public function load_template( string $template, array $args, string $type ): string {
-                return 'invoice email body';
-            }
-        };
     }
 
     public function test_amend_invoice_normalizes_resend_to_sent(): void {
@@ -522,7 +582,6 @@ class Finance_Service_Test extends TestCase {
         $service = $this->getMockBuilder( Finance_Service::class )
             ->setConstructorArgs(
                 [
-                    $this->app,
                     $this->charge_repo,
                     $invoice_repo,
                     $this->club_repo,
@@ -532,6 +591,8 @@ class Finance_Service_Test extends TestCase {
                     $this->createStub( Payment_Gateway_Interface::class ),
                     $this->createStub( Mailer_Interface::class ),
                     $this->createStub( Option_Service::class ),
+                    $this->createStub( Locale_Currency_Interface::class ),
+                    $this->createStub( View_Renderer_Interface::class ),
                 ]
             )
             ->onlyMethods( [ 'send_invoice' ] )
@@ -611,12 +672,16 @@ class Finance_Service_Test extends TestCase {
     }
 
     public function test_add_invoice_builds_invoice_via_factory_and_persists_it(): void {
-        $this->app->method( 'get_options' )->willReturn(
+        $option_service = $this->createMock( Option_Service::class );
+        $option_service->method( 'get_options' )->willReturn(
             [
                 'invoiceNumber' => 42,
                 'paymentTerms'  => '14',
             ]
         );
+        $option_service->expects( self::once() )
+            ->method( 'set_options' )
+            ->with( 'billing', self::callback( static fn( array $billing ): bool => 43 === $billing['invoiceNumber'] && '14' === $billing['paymentTerms'] ) );
 
         $invoice_repo = $this->createMock( Invoice_Repository_Interface::class );
         $saved        = null;
@@ -630,7 +695,8 @@ class Finance_Service_Test extends TestCase {
             );
 
         $service = $this->create_service(
-            invoice_repo: $invoice_repo
+            invoice_repo: $invoice_repo,
+            option_service: $option_service
         );
 
         $entry        = new \stdClass();
@@ -650,6 +716,31 @@ class Finance_Service_Test extends TestCase {
         self::assertSame( 42, $saved->invoice_number );
         self::assertSame( '12.50', $saved->amount );
         self::assertSame( $entry, $saved->details );
+    }
+
+    public function test_add_invoice_does_not_increment_invoice_number_when_save_fails(): void {
+        $option_service = $this->createMock( Option_Service::class );
+        $option_service->method( 'get_options' )->willReturn(
+            [
+                'invoiceNumber' => 42,
+                'paymentTerms'  => '14',
+            ]
+        );
+        $option_service->expects( self::never() )->method( 'set_options' );
+
+        $invoice_repo = $this->createMock( Invoice_Repository_Interface::class );
+        $invoice_repo->expects( self::once() )->method( 'save' )->willReturn( false );
+
+        $service = $this->create_service(
+            invoice_repo: $invoice_repo,
+            option_service: $option_service
+        );
+
+        $entry        = new \stdClass();
+        $entry->id    = 9;
+        $entry->total = '12.50';
+
+        self::assertFalse( $service->add_invoice( 'club', 7, '2026-01-01', $entry, Invoice_Status::FINAL ) );
     }
 
     public function test_get_tournament_paid_total_for_player_returns_zero_when_ids_missing(): void {
@@ -805,7 +896,6 @@ class Finance_Service_Test extends TestCase {
         $service->update_payment( 'pi_gone', 'paid' );
     }
 
-
     public function test_add_charge_returns_field_coded_errors_for_invalid_input(): void {
         $service = $this->create_service();
 
@@ -888,7 +978,6 @@ class Finance_Service_Test extends TestCase {
         self::assertSame( [ 'competition' ], array_keys( $result->errors ) );
         self::assertSame( [ 'Passed values do not match' ], $result->messages );
     }
-
 
     public function test_send_invoices_clears_scheduled_event_when_requested(): void {
         $charge_repo = $this->createStub( Charge_Repository_Interface::class );

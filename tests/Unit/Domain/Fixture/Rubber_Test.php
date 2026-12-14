@@ -18,7 +18,6 @@ class Rubber_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        unset( $GLOBALS['racketmanager'] );
     }
 
     protected function tearDown(): void {
@@ -474,13 +473,15 @@ class Rubber_Test extends TestCase {
             'invalid'  => "Rain delay at O\\'Neill Park",
         ];
 
-        $rubber = Rubber::from_object( (object) [
-            'id'       => 10,
-            'match_id' => 100,
-            'date'     => '2026-06-01 10:30:00',
-            'type'     => 'XD',
-            'custom'   => wp_json_encode( $custom ),
-        ] );
+        $rubber = Rubber::from_object(
+            (object) [
+                'id'       => 10,
+                'match_id' => 100,
+                'date'     => '2026-06-01 10:30:00',
+                'type'     => 'XD',
+                'custom'   => wp_json_encode( $custom ),
+            ]
+        );
 
         $this->assertSame( $custom['sets'], $rubber->sets );
         $this->assertSame( $custom['sets'], $rubber->custom['sets'] );

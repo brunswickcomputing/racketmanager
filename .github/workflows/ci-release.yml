@@ -81,7 +81,6 @@ jobs:
           name: racketmanager-plugin
           path: |
             racketmanager.php
-            functions.php
             template-tags.php
             uninstall.php
             readme.txt

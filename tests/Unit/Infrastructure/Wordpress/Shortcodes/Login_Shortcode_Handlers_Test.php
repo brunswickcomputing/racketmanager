@@ -21,7 +21,6 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Application\Common\Email_Opt_In_Lookup;
@@ -30,18 +29,13 @@ use Racketmanager\Application\Ports\View_Renderer_Interface;
 class Login_Shortcode_Handlers_Test extends TestCase {
     use Creates_Test_Container;
 
-    private RacketManager $racketmanager;
     private View_Renderer_Interface $renderer;
     private Shortcode_View_Presenter $view_presenter;
 
     protected function setUp(): void {
         parent::setUp();
 
-        $this->racketmanager = $this->createStub( RacketManager::class );
-        $this->racketmanager->site_name = 'Leigh Tennis';
-        $this->racketmanager->site_url  = 'http://example.com';
-
-        $this->renderer = new class implements View_Renderer_Interface {
+        $this->renderer = new class() implements View_Renderer_Interface {
             public array $rendered_templates = [];
             public function render( string $template, object|array $data, array $additional_vars = [] ): void {}
             public function render_to_string( string $template, object|array $data, array $additional_vars = [] ): string {

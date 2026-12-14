@@ -34,8 +34,9 @@ final class Event_Action_Dispatcher_Test extends TestCase {
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb']              = new class( 'test', 'test', 'test', 'localhost' ) extends \wpdb {
             public $insert_id = 5;
-            public $racketmanager_events = 'events';
             public $racketmanager = 'leagues';
+            public $racketmanager_events = 'events';
+
             public $prepared_queries = array();
 
             public function prepare( $q, ...$a ) {

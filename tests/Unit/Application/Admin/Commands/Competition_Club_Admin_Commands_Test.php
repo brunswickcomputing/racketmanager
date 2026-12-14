@@ -42,7 +42,6 @@ use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
@@ -965,12 +964,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $wpdb_mock->prefix = 'wp_';
         $GLOBALS['wpdb'] = $wpdb_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-        $app_mock = $this->createStub( RacketManager::class );
-        $app_mock->method( 'get_options' )->willReturn( [] );
-        $app_mock->site_url = 'https://example.com';
-        $app_mock->site_name = 'Test Site';
-
-        $container = Container_Bootstrap::boot( $app_mock );
+        $container = Container_Bootstrap::boot();
 
         self::assertTrue( $container->has( Competition_Handler::class ) );
         self::assertTrue( $container->has( Competition_Season_Handler::class ) );

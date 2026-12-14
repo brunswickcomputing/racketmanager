@@ -8,11 +8,10 @@ use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
-use Racketmanager\RacketManager;
+use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;
-use LogicException;
 use Throwable;
 use WP_Error;
 use WP_REST_Controller;
@@ -27,7 +26,6 @@ use WP_REST_Server;
  */
 class Export_Controller extends WP_REST_Controller {
 
-    private RacketManager $racketmanager;
     private Data_Exporter_Interface $exporter;
     private Rest_Controller_Adapter $adapter;
     protected $namespace;
@@ -38,29 +36,23 @@ class Export_Controller extends WP_REST_Controller {
      *
      * Resolves missing dependencies from the plugin service container and falls back to constructing the REST controller adapter when no registered adapter is available.
      *
-     * @param RacketManager                $plugin_instance Full data about the plugin instance.
+     * @param Simple_Container             $container Service container.
      * @param Data_Exporter_Interface|null $exporter Data exporter instance.
      * @param Rest_Controller_Adapter|null $adapter REST controller adapter instance.
      *
      * @return void
-     * @throws LogicException When a service container is required but unavailable.
      */
     public function __construct(
-        RacketManager $plugin_instance,
+        Simple_Container $container,
         ?Data_Exporter_Interface $exporter = null,
         ?Rest_Controller_Adapter $adapter = null
     ) {
-        $this->racketmanager = $plugin_instance;
-        $this->exporter      = $exporter ?? $this->racketmanager->container->get( Data_Exporter_Interface::class );
-        $container           = $this->racketmanager->container ?? null;
+        $this->exporter = $exporter ?? $container->get( Data_Exporter_Interface::class );
         if ( $adapter ) {
             $this->adapter = $adapter;
-        } elseif ( $container && $container->has_definition( Rest_Controller_Adapter::class ) ) {
+        } elseif ( $container->has_definition( Rest_Controller_Adapter::class ) ) {
             $this->adapter = $container->get( Rest_Controller_Adapter::class );
         } else {
-            if ( ! $container ) {
-                throw new LogicException( 'A service container is required to build the REST controller adapter.' );
-            }
             $this->adapter = new Rest_Controller_Adapter(
                 $container->get( Http_Request_Interface::class ),
                 $container->has_definition( League_Repository_Interface::class ) ? $container->get( League_Repository_Interface::class ) : null,

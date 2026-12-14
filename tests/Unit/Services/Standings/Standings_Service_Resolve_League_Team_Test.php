@@ -30,7 +30,6 @@ final class Standings_Service_Resolve_League_Team_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        unset( $GLOBALS['racketmanager'] );
     }
 
     protected function tearDown(): void {
@@ -129,11 +128,13 @@ final class Standings_Service_Resolve_League_Team_Test extends TestCase {
         $league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
         $league_team_repository->expects( $this->exactly( 2 ) )
             ->method( 'find_by_id' )
-            ->willReturnCallback( static fn( int|string|null $id ): ?League_Team => match ( $id ) {
+            ->willReturnCallback(
+                static fn( int|string|null $id ): ?League_Team => match ( $id ) {
                 5     => $team_5,
                 '6'   => $team_6,
                 default => null,
-            } );
+                }
+            );
         $league_team_repository->expects( $this->never() )->method( 'hydrate' );
 
         $service = new Standings_Service(

@@ -19,7 +19,6 @@ use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Has_Matches_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -36,8 +35,7 @@ use stdClass;
 require_once __DIR__ . '/../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class League_Service_Test extends TestCase {
+final class League_Service_Test extends TestCase {
     use \Racketmanager\Tests\Helpers\Creates_League_Query_Service;
 
     private League_Service $service;
@@ -56,10 +54,11 @@ class League_Service_Test extends TestCase {
         $this->team_repository        = $this->createMock( Team_Repository_Interface::class );
         $this->fixture_repository     = $this->createMock( Fixture_Repository_Interface::class );
         $this->standings_service      = $this->createMock( Standings_Service::class );
-        $plugin_instance              = $this->createMock( RacketManager::class );
+        $plugin_instance              = new \stdClass();
 
         $this->service = new League_Service(
-            $plugin_instance,
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -137,7 +136,7 @@ class League_Service_Test extends TestCase {
                 $this->callback( static fn( array $args ): bool => 1 === (int) $args['team_id'] && '2024' === (string) $args['season'] && 'all' === $args['final'] ),
                 false
             )
-            ->willReturn( [ (object) ['id' => 101] ] );
+            ->willReturn( [ (object) [ 'id' => 101 ] ] );
 
         $league = League_Test_Factory::from_object( (object) [ 'title' => 'Division 1' ] );
         $league->set_id( $league_id );
@@ -177,53 +176,59 @@ class League_Service_Test extends TestCase {
     public function test_remove_teams_from_league_collects_messages_and_errors(): void {
         $league_id = 1;
         $season = 2024;
-        $ids = [101, 102];
+        $ids = [ 101, 102 ];
 
         $league_team1 = $this->createMock( League_Team::class );
-        $league_team1->method('get_team_id')->willReturn(456);
-        $league_team1->method('get_id')->willReturn(101);
+        $league_team1->method( 'get_team_id' )->willReturn( 456 );
+        $league_team1->method( 'get_id' )->willReturn( 101 );
 
         $league_team2 = $this->createMock( League_Team::class );
-        $league_team2->method('get_team_id')->willReturn(789);
-        $league_team2->method('get_id')->willReturn(102);
+        $league_team2->method( 'get_team_id' )->willReturn( 789 );
+        $league_team2->method( 'get_id' )->willReturn( 102 );
 
-        $this->league_team_repository->method('find_by_id')
-            ->willReturnMap([
-                [101, $league_team1],
-                [102, $league_team2]
-            ]);
+        $this->league_team_repository->method( 'find_by_id' )
+            ->willReturnMap(
+                [
+                    [ 101, $league_team1 ],
+                    [ 102, $league_team2 ],
+                ]
+            );
 
-        $this->league_team_repository->method('find_by_team_league_and_season')
-            ->willReturnMap([
-                [456, $league_id, $season, $league_team1],
-                [789, $league_id, $season, $league_team2]
-            ]);
+        $this->league_team_repository->method( 'find_by_team_league_and_season' )
+            ->willReturnMap(
+                [
+                    [ 456, $league_id, $season, $league_team1 ],
+                    [ 789, $league_id, $season, $league_team2 ],
+                ]
+            );
 
         $league = League_Test_Factory::from_object( (object) [ 'title' => 'Division 1' ] );
         $league->set_id( $league_id );
         $league->set_seasons( [ (string) $season => [ 'name' => (string) $season ] ] );
-        $this->league_repository->method('find_by_id')->willReturn($league);
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
 
         // First team has matches
         $this->league_repository->method( 'query_matches' )
-            ->willReturnCallback( function ( int $query_league_id, array $args ) use ( $league_id, $season ): array {
-                if ( $query_league_id === $league_id && 456 === (int) $args['team_id'] && (string) $season === (string) $args['season'] ) {
-                    return [ (object) [ 'id' => 1 ] ];
+            ->willReturnCallback(
+                function ( int $query_league_id, array $args ) use ( $league_id, $season ): array {
+                    if ( $query_league_id === $league_id && 456 === (int) $args['team_id'] && (string) $season === (string) $args['season'] ) {
+                          return [ (object) [ 'id' => 1 ] ];
+                    }
+                    return [];
                 }
-                return [];
-            } );
+            );
 
-        $result = $this->service->remove_teams_from_league($ids, $league_id, $season);
+        $result = $this->service->remove_teams_from_league( $ids, $league_id, $season );
 
-        self::assertTrue($result['any_error']);
-        self::assertCount(2, $result['messages']);
-        self::assertStringContainsString('cannot be deleted', $result['messages'][0]);
-        self::assertStringContainsString('deleted', $result['messages'][1]);
+        self::assertTrue( $result['any_error'] );
+        self::assertCount( 2, $result['messages'] );
+        self::assertStringContainsString( 'cannot be deleted', $result['messages'][0] );
+        self::assertStringContainsString( 'deleted', $result['messages'][1] );
     }
 
     public function test_rank_teams_by_points(): void {
         $team1 = new stdClass();
-        $team1->points = ['plus' => 10];
+        $team1->points = [ 'plus' => 10 ];
         $team1->sets_won = 5;
         $team1->sets_allowed = 2;
         $team1->games_won = 30;
@@ -231,22 +236,22 @@ class League_Service_Test extends TestCase {
         $team1->title = 'Team B';
 
         $team2 = new stdClass();
-        $team2->points = ['plus' => 10];
+        $team2->points = [ 'plus' => 10 ];
         $team2->sets_won = 6;
         $team2->sets_allowed = 2;
         $team2->games_won = 35;
         $team2->games_allowed = 20;
         $team2->title = 'Team A';
 
-        $teams = [$team1, $team2];
-        $ranked = $this->service->rank_teams_by_points($teams);
+        $teams = [ $team1, $team2 ];
+        $ranked = $this->service->rank_teams_by_points( $teams );
 
-        self::assertSame($team2, $ranked[0]); // More sets won
-        self::assertSame($team1, $ranked[1]);
+        self::assertSame( $team2, $ranked[0] ); // More sets won
+        self::assertSame( $team1, $ranked[1] );
     }
 
     public function test_rank_teams_manual(): void {
-        $league = $this->createMock(League::class);
+        $league = $this->createMock( League::class );
         $team1_id = 101;
         $team2_id = 102;
 
@@ -256,7 +261,7 @@ class League_Service_Test extends TestCase {
         $team1_data->league_id = 1;
         $team1_data->season = '2024';
         $team1_data->profile = '1';
-        $team1 = League_Team::from_object($team1_data);
+        $team1 = League_Team::from_object( $team1_data );
 
         $team2_data = new stdClass();
         $team2_data->id = $team2_id;
@@ -264,35 +269,38 @@ class League_Service_Test extends TestCase {
         $team2_data->league_id = 1;
         $team2_data->season = '2024';
         $team2_data->profile = '1';
-        $team2 = League_Team::from_object($team2_data);
+        $team2 = League_Team::from_object( $team2_data );
 
-        $this->league_team_repository->method('find_by_id')
-            ->willReturnMap([
-                [$team1_id, $team1],
-                [$team2_id, $team2]
-            ]);
+        $this->league_team_repository->method( 'find_by_id' )
+            ->willReturnMap(
+                [
+                    [ $team1_id, $team1 ],
+                    [ $team2_id, $team2 ],
+                ]
+            );
 
         $post = [
-            'rank' => [2, 1],
-            'table_id' => [$team1_id, $team2_id]
+            'rank' => [ 2, 1 ],
+            'table_id' => [ $team1_id, $team2_id ],
         ];
 
-        $this->league_team_repository->expects(self::exactly(2))
-            ->method('save');
+        $this->league_team_repository->expects( self::exactly( 2 ) )
+            ->method( 'save' );
         $this->standings_service->expects( self::once() )->method( 'is_tie' )
             ->with( $team1, $team2 )->willReturn( false );
 
-        $result = $this->service->rank_teams($league, 'manual', $post, [$team1_id, $team2_id]);
+        $result = $this->service->rank_teams( $league, 'manual', $post, [ $team1_id, $team2_id ] );
 
-        self::assertTrue($result);
-        self::assertEquals(2, $team1->get_rank());
-        self::assertEquals(1, $team2->get_rank());
+        self::assertTrue( $result );
+        self::assertEquals( 2, $team1->get_rank() );
+        self::assertEquals( 1, $team2->get_rank() );
     }
 
     public function test_delete_league_deletes_fixtures_teams_and_league_row(): void {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $service      = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -308,7 +316,8 @@ class League_Service_Test extends TestCase {
             ->method( 'query_matches' )
             ->with(
                 15,
-                self::callback( static fn( array $criteria ): bool =>
+                self::callback(
+                    static fn( array $criteria ): bool =>
                     in_array( $criteria['season'] ?? null, array( 'any', 'all' ), true ) &&
                     'all' === ( $criteria['final'] ?? null ) &&
                     0 === ( $criteria['limit'] ?? null ) &&
@@ -321,10 +330,12 @@ class League_Service_Test extends TestCase {
         $deleted_fixtures = array();
         $fixture_repo->expects( self::exactly( 2 ) )
             ->method( 'delete' )
-            ->willReturnCallback( static function( int $id ) use ( &$deleted_fixtures ): bool {
-                $deleted_fixtures[] = $id;
-                return true;
-            } );
+            ->willReturnCallback(
+                static function ( int $id ) use ( &$deleted_fixtures ): bool {
+                    $deleted_fixtures[] = $id;
+                    return true;
+                }
+            );
 
         $this->league_repository->expects( self::once() )
             ->method( 'delete_league_teams' )
@@ -341,7 +352,8 @@ class League_Service_Test extends TestCase {
 
     public function test_delete_league_with_int_id(): void {
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -366,7 +378,8 @@ class League_Service_Test extends TestCase {
 
     public function test_delete_league_throws_when_fixture_repository_missing_and_fixtures_exist(): void {
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -390,7 +403,8 @@ class League_Service_Test extends TestCase {
     public function test_delete_league_throws_and_aborts_when_fixture_delete_fails(): void {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $service      = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -405,10 +419,12 @@ class League_Service_Test extends TestCase {
 
         $fixture_repo->expects( self::exactly( 2 ) )
             ->method( 'delete' )
-            ->willReturnMap( array(
-                array( 101, true ),
-                array( 102, false ),
-            ) );
+            ->willReturnMap(
+                array(
+                    array( 101, true ),
+                    array( 102, false ),
+                )
+            );
 
         $this->league_repository->expects( self::never() )->method( 'delete_league_teams' );
         $this->league_repository->expects( self::never() )->method( 'delete' );
@@ -422,7 +438,8 @@ class League_Service_Test extends TestCase {
     public function test_delete_team_success(): void {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $service      = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -434,7 +451,8 @@ class League_Service_Test extends TestCase {
             ->method( 'query_matches' )
             ->with(
                 10,
-                self::callback( static fn( array $criteria ): bool =>
+                self::callback(
+                    static fn( array $criteria ): bool =>
                     100 === ( $criteria['team_id'] ?? null ) &&
                     '2026' === ( $criteria['season'] ?? null )
                 ),
@@ -457,7 +475,8 @@ class League_Service_Test extends TestCase {
     public function test_delete_team_throws_when_fixture_delete_fails(): void {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $service      = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -485,7 +504,8 @@ class League_Service_Test extends TestCase {
     public function test_delete_season_fixtures_success(): void {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $service      = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -497,7 +517,8 @@ class League_Service_Test extends TestCase {
             ->method( 'query_matches' )
             ->with(
                 12,
-                self::callback( static fn( array $criteria ): bool =>
+                self::callback(
+                    static fn( array $criteria ): bool =>
                     '2025' === ( $criteria['season'] ?? null )
                 ),
                 false
@@ -514,7 +535,8 @@ class League_Service_Test extends TestCase {
 
     public function test_delete_season_fixtures_throws_when_fixture_repository_missing(): void {
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -530,7 +552,8 @@ class League_Service_Test extends TestCase {
     public function test_delete_season_fixtures_throws_when_fixture_delete_fails(): void {
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $service      = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -560,7 +583,8 @@ class League_Service_Test extends TestCase {
         $notification_service   = $this->createMock( Competition_Notification_Service::class );
 
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -586,7 +610,8 @@ class League_Service_Test extends TestCase {
             ->method( 'query_matches' )
             ->with(
                 5,
-                self::callback( static fn( array $criteria ): bool =>
+                self::callback(
+                    static fn( array $criteria ): bool =>
                     50 === ( $criteria['team_id'] ?? null ) &&
                     '2026' === ( $criteria['season'] ?? null ) &&
                     '' === ( $criteria['final'] ?? null ) &&
@@ -632,7 +657,8 @@ class League_Service_Test extends TestCase {
         $notification_service   = $this->createMock( Notification_Service::class );
 
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -657,7 +683,8 @@ class League_Service_Test extends TestCase {
             ->method( 'query_matches' )
             ->with(
                 8,
-                self::callback( static fn( array $criteria ): bool =>
+                self::callback(
+                    static fn( array $criteria ): bool =>
                     70 === ( $criteria['team_id'] ?? null ) &&
                     '2026' === ( $criteria['season'] ?? null ) &&
                     true === ( $criteria['pending'] ?? null )
@@ -686,7 +713,8 @@ class League_Service_Test extends TestCase {
             ->method( 'handle_fixture_result_update' )
             ->with(
                 $fixture,
-                self::callback( static fn( Fixture_Result_Update_Request $req ): bool =>
+                self::callback(
+                    static fn( Fixture_Result_Update_Request $req ): bool =>
                     501 === $req->fixture_id &&
                     'walkover_player2' === $req->match_status &&
                     'confirmed' === $req->confirmed
@@ -710,7 +738,8 @@ class League_Service_Test extends TestCase {
         $notification_service   = $this->createMock( Competition_Notification_Service::class );
 
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -734,11 +763,13 @@ class League_Service_Test extends TestCase {
 
         $this->league_repository->expects( self::once() )
             ->method( 'query_matches' )
-            ->willReturn( array(
-                (object) array( 'id' => 401 ),
-                (object) array( 'id' => 402 ),
-                (object) array( 'id' => 403 ),
-            ) );
+            ->willReturn(
+                array(
+                    (object) array( 'id' => 401 ),
+                    (object) array( 'id' => 402 ),
+                    (object) array( 'id' => 403 ),
+                )
+            );
 
         $fixture1 = $this->createMock( Fixture::class );
         $fixture1->method( 'get_status' )->willReturn( null );
@@ -752,21 +783,25 @@ class League_Service_Test extends TestCase {
 
         $fixture_repo->expects( self::exactly( 2 ) )
             ->method( 'find_by_id' )
-            ->willReturnMap( array(
-                array( 401, $fixture1 ),
-                array( 402, $fixture2 ),
-            ) );
+            ->willReturnMap(
+                array(
+                    array( 401, $fixture1 ),
+                    array( 402, $fixture2 ),
+                )
+            );
 
         $db_exception = new Database_Operation_Exception( 'Simulated confirm failure' );
 
         $fixture_result_manager->expects( self::exactly( 2 ) )
             ->method( 'confirm_result' )
-            ->willReturnCallback( function ( $fixture ) use ( $fixture1, $db_exception ) {
-                if ( $fixture === $fixture1 ) {
-                    return new Fixture_Update_Response( array( Fixture_Update_Status::SAVED ) );
+            ->willReturnCallback(
+                function ( $fixture ) use ( $fixture1, $db_exception ) {
+                    if ( $fixture === $fixture1 ) {
+                          return new Fixture_Update_Response( array( Fixture_Update_Status::SAVED ) );
+                    }
+                    throw $db_exception;
                 }
-                throw $db_exception;
-            } );
+            );
 
         $standings_service->expects( self::once() )
             ->method( 'update_standings' )
@@ -791,7 +826,8 @@ class League_Service_Test extends TestCase {
         $notification_service   = $this->createMock( Notification_Service::class );
 
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -814,11 +850,13 @@ class League_Service_Test extends TestCase {
 
         $this->league_repository->expects( self::once() )
             ->method( 'query_matches' )
-            ->willReturn( array(
-                (object) array( 'id' => 501 ),
-                (object) array( 'id' => 502 ),
-                (object) array( 'id' => 503 ),
-            ) );
+            ->willReturn(
+                array(
+                    (object) array( 'id' => 501 ),
+                    (object) array( 'id' => 502 ),
+                    (object) array( 'id' => 503 ),
+                )
+            );
 
         $fixture1 = $this->createMock( Fixture::class );
         $fixture1->method( 'get_status' )->willReturn( null );
@@ -836,21 +874,25 @@ class League_Service_Test extends TestCase {
 
         $fixture_repo->expects( self::exactly( 2 ) )
             ->method( 'find_by_id' )
-            ->willReturnMap( array(
-                array( 501, $fixture1 ),
-                array( 502, $fixture2 ),
-            ) );
+            ->willReturnMap(
+                array(
+                    array( 501, $fixture1 ),
+                    array( 502, $fixture2 ),
+                )
+            );
 
         $db_exception = new Database_Operation_Exception( 'Simulated championship update failure' );
 
         $fixture_result_manager->expects( self::exactly( 2 ) )
             ->method( 'handle_fixture_result_update' )
-            ->willReturnCallback( function ( $fixture ) use ( $fixture1, $db_exception ) {
-                if ( $fixture === $fixture1 ) {
-                    return new Fixture_Update_Response( array( Fixture_Update_Status::SAVED ) );
+            ->willReturnCallback(
+                function ( $fixture ) use ( $fixture1, $db_exception ) {
+                    if ( $fixture === $fixture1 ) {
+                          return new Fixture_Update_Response( array( Fixture_Update_Status::SAVED ) );
+                    }
+                    throw $db_exception;
                 }
-                throw $db_exception;
-            } );
+            );
 
         $standings_service->expects( self::never() )
             ->method( 'update_standings' );
@@ -868,7 +910,8 @@ class League_Service_Test extends TestCase {
         $fixture_repo      = $this->createMock( Fixture_Repository_Interface::class );
         $standings_service = $this->createMock( Standings_Service::class );
         $service           = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -903,7 +946,8 @@ class League_Service_Test extends TestCase {
 
     public function test_withdraw_team_throws_when_league_not_found(): void {
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -926,7 +970,8 @@ class League_Service_Test extends TestCase {
 
     public function test_withdraw_team_throws_when_standings_service_missing_for_regular_league_before_mutations(): void {
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -959,7 +1004,8 @@ class League_Service_Test extends TestCase {
         $standings_service      = $this->createMock( Standings_Service::class );
         $fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
         $service                = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
@@ -1014,12 +1060,14 @@ class League_Service_Test extends TestCase {
     }
 
     public function test_add_league_to_event_returns_created_league(): void {
-        $event = \Racketmanager\Domain\Competition\Event::from_object( (object) array(
-            'id'             => 5,
-            'name'           => 'Men Singles',
-            'type'           => 'singles',
-            'competition_id' => 1,
-        ) );
+        $event = \Racketmanager\Domain\Competition\Event::from_object(
+            (object) array(
+                'id'             => 5,
+                'name'           => 'Men Singles',
+                'type'           => 'singles',
+                'competition_id' => 1,
+            )
+        );
         $this->event_repository->expects( self::once() )
             ->method( 'find_by_id' )
             ->with( 5 )
@@ -1036,12 +1084,14 @@ class League_Service_Test extends TestCase {
     }
 
     public function test_add_league_to_event_with_empty_name_generates_sequenced_title(): void {
-        $event = \Racketmanager\Domain\Competition\Event::from_object( (object) array(
-            'id'             => 5,
-            'name'           => 'Men Singles',
-            'type'           => 'singles',
-            'competition_id' => 1,
-        ) );
+        $event = \Racketmanager\Domain\Competition\Event::from_object(
+            (object) array(
+                'id'             => 5,
+                'name'           => 'Men Singles',
+                'type'           => 'singles',
+                'competition_id' => 1,
+            )
+        );
         $this->event_repository->expects( self::once() )
             ->method( 'find_by_id' )
             ->with( 5 )
@@ -1075,19 +1125,22 @@ class League_Service_Test extends TestCase {
     public function test_add_league_to_event_with_real_league_repository(): void {
         global $wpdb;
         $real_repo = new \Racketmanager\Repositories\League_Repository( $wpdb );
-        $event     = \Racketmanager\Domain\Competition\Event::from_object( (object) array(
-            'id'             => 10,
-            'name'           => 'Ladies Doubles',
-            'type'           => 'doubles',
-            'competition_id' => 2,
-        ) );
+        $event     = \Racketmanager\Domain\Competition\Event::from_object(
+            (object) array(
+                'id'             => 10,
+                'name'           => 'Ladies Doubles',
+                'type'           => 'doubles',
+                'competition_id' => 2,
+            )
+        );
         $this->event_repository->expects( self::once() )
             ->method( 'find_by_id' )
             ->with( 10 )
             ->willReturn( $event );
 
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $real_repo,
             $this->event_repository,
             $this->league_team_repository,
@@ -1122,13 +1175,15 @@ class League_Service_Test extends TestCase {
         League_Test_Factory::set_property( $primary_league, 'championship', $championship );
 
         $consolation_league = $this->createMock( League::class );
-        $event = \Racketmanager\Domain\Competition\Event::from_object( (object) [
-            'id' => 20,
-            'primary_league' => 1,
-            'name' => 'Consolation Event',
-            'type' => 'singles',
-            'competition_id' => 1,
-        ] );
+        $event = \Racketmanager\Domain\Competition\Event::from_object(
+            (object) [
+                'id' => 20,
+                'primary_league' => 1,
+                'name' => 'Consolation Event',
+                'type' => 'singles',
+                'competition_id' => 1,
+            ]
+        );
         League_Test_Factory::set_property( $consolation_league, 'event', $event );
 
         $this->league_repository->expects( self::once() )
@@ -1157,21 +1212,24 @@ class League_Service_Test extends TestCase {
 
         $league_query = $this->createMock( \Racketmanager\Services\Competition\League_Query_Service::class );
         $league_query->method( 'get_matches' )
-            ->willReturnCallback( function ( $league, $args ) use ( $first_match, $second_match ) {
-                if ( ! empty( $args['loser_id'] ) ) {
-                    return 1; // Team has losses
-                }
-                if ( ! empty( $args['team_id'] ) ) {
-                    if ( ! empty( $args['count'] ) ) {
-                        return 2; // Exactly 2 matches
+            ->willReturnCallback(
+                function ( $league, $args ) use ( $first_match, $second_match ) {
+                    if ( ! empty( $args['loser_id'] ) ) {
+                          return 1; // Team has losses
                     }
-                    return [ $first_match, $second_match ];
+                    if ( ! empty( $args['team_id'] ) ) {
+                        if ( ! empty( $args['count'] ) ) {
+                            return 2; // Exactly 2 matches
+                        }
+                        return [ $first_match, $second_match ];
+                    }
+                    return []; // No pending matches
                 }
-                return []; // No pending matches
-            } );
+            );
 
         $service = new League_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,

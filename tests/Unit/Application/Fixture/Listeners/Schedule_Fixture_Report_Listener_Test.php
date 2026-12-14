@@ -10,7 +10,6 @@ use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use wpdb;
@@ -22,7 +21,7 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
         $GLOBALS['wp_scheduled_events'] = [];
-        unset( $GLOBALS['racketmanager'], $GLOBALS['wp_stubs_cache'], $GLOBALS['wp_stubs_cache_enabled'], $GLOBALS['wp_stubs_cache_mode'] );
+        unset( $GLOBALS['wp_stubs_cache'], $GLOBALS['wp_stubs_cache_enabled'], $GLOBALS['wp_stubs_cache_mode'] );
     }
 
     protected function tearDown(): void {
@@ -109,10 +108,7 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
         $wpdb = $this->createStub( wpdb::class );
         $GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-        $app = $this->createStub( RacketManager::class );
-        $app->method( 'get_options' )->willReturn( [] );
-
-        $container = Container_Bootstrap::boot( $app );
+        $container = Container_Bootstrap::boot();
         $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
 
         $dispatcher->dispatch(

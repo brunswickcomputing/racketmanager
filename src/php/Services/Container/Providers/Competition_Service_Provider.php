@@ -147,7 +147,6 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Competition_Repository;
 use Racketmanager\Repositories\Event_Repository;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
@@ -195,15 +194,6 @@ use wpdb;
  * Service provider for Competition, Event, League, and Tournament bounded context.
  */
 final readonly class Competition_Service_Provider implements Service_Provider_Interface {
-    /**
-     * Constructor.
-     *
-     * @param RacketManager|null $app Application instance.
-     */
-    public function __construct(
-        private ?RacketManager $app = null
-    ) {}
-
     /**
      * Registers competition-related repositories, query services, scheduling services, and aliases in the container.
      *
@@ -394,8 +384,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
      * @return void
      */
     private function register_competition_and_league_services( Simple_Container $container ): void {
-        $app = $this->app;
-
         $container->set(
             Competition_Season_Service_Interface::class,
             fn( Simple_Container $c ): Competition_Season_Service_Interface => new Competition_Season_Service(
@@ -412,7 +400,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Competition_Service::class,
             fn( Simple_Container $c ): Competition_Service => new Competition_Service(
-                $app,
+                $c->get( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+                $c->get( Option_Service::class ),
                 $c->get( Competition_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
@@ -421,8 +410,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Season_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
-                fn() => $c->get( League_Service_Interface::class ),
-                $c->get( Option_Service::class )
+                fn() => $c->get( League_Service_Interface::class )
             )
         );
         $container->alias( Competition_Lookup_Interface::class, Competition_Service::class );
@@ -464,7 +452,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             League_Service_Interface::class,
             fn( Simple_Container $c ): League_Service_Interface => new League_Service(
-                $app,
+                $c->get( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+                $c->get( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( League_Team_Repository_Interface::class ),
@@ -512,13 +501,12 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
      * @return void
      */
     private function register_tournament_and_entry_services( Simple_Container $container ): void {
-        $app = $this->app;
 
         $container->set(
             Tournament_Service::class,
-            function ( Simple_Container $c ) use ( $app ): Tournament_Service {
+            function ( Simple_Container $c ): Tournament_Service {
                 $service = new Tournament_Service(
-                    $app,
+                    $c->get( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
                     $c->get( Tournament_Repository_Interface::class ),
                     $c->get( Charge_Repository_Interface::class ),
                     $c->get( Event_Repository_Interface::class ),
@@ -554,7 +542,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Competition_Entry_Service_Interface::class,
             fn( Simple_Container $c ): Competition_Entry_Service_Interface => new Competition_Entry_Service(
-                $app,
+                $c->get( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( League_Team_Repository_Interface::class ),
@@ -1218,8 +1206,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
      * @return void
      */
     private function register_controllers_and_adapters( Simple_Container $container ): void {
-        $app = $this->app;
-
         // Shortcode Adapters (autowired via container class resolution).
 
         // AJAX.
@@ -1227,9 +1213,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Tournament_Ajax_Controller::class,
             fn( Simple_Container $c ): Tournament_Ajax_Controller => new Tournament_Ajax_Controller(
-                $app,
-                $c->get( Http_Request_Interface::class ),
-                $c->get( Tournament_Ajax_Adapter::class )
+                $c->get( Tournament_Ajax_Adapter::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
     }

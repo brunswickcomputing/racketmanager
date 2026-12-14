@@ -28,7 +28,6 @@ use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Admin\DTO\Championship\Draw_Action_Response_DTO;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Services\Admin\Cup\Cup_Plan_Action_Dispatcher;
 use Racketmanager\Services\Admin\Cup\Cup_Setup_Action_Dispatcher;
@@ -83,10 +82,6 @@ final class Admin_Cup_Delivery_Test extends TestCase {
             renderer: new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
             flash_store: $this->flash_store,
         );
-
-        $racketmanager            = $this->createMock( RacketManager::class );
-        $racketmanager->container = $this->container;
-        $GLOBALS['racketmanager'] = $racketmanager;
 
         $this->screen = $this->create_screen();
     }

@@ -17,7 +17,6 @@ use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Service;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -33,7 +32,8 @@ class Competition_Service_Plan_Test extends TestCase {
         $this->fixture_repository     = $this->createMock( Fixture_Repository_Interface::class );
 
         $this->service = new Competition_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->competition_repository,
             $this->createMock( Club_Repository_Interface::class ),
             $this->createMock( Event_Repository_Interface::class ),

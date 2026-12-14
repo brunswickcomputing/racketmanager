@@ -7,7 +7,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -25,7 +24,8 @@ final class Competition_Deletion_Service_Test extends TestCase {
 
     private function service( Competition_Repository_Interface $competitions, Event_Repository_Interface $events, League_Service $leagues ): Competition_Service {
         return new Competition_Service(
-            ( new \ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $competitions,
             $this->createStub( Club_Repository_Interface::class ),
             $events,
@@ -49,7 +49,8 @@ final class Competition_Deletion_Service_Test extends TestCase {
         $calls   = array();
         $leagues = $this->createMock( League_Service::class );
         $leagues->expects( self::exactly( 2 ) )->method( 'delete_league' )->willReturnCallback(
-            static function ( int $id ) use ( &$calls ): void { $calls[] = $id; }
+            static function ( int $id ) use ( &$calls ): void {
+                $calls[] = $id; }
         );
         $events = $this->createMock( Event_Repository_Interface::class );
         $events->expects( self::once() )->method( 'query_leagues' )->with( 55 )
@@ -81,7 +82,8 @@ final class Competition_Deletion_Service_Test extends TestCase {
         $events->method( 'query_leagues' )->willReturn( array() );
         $events->expects( self::once() )->method( 'delete' )->with( 55 )->willReturn( true );
         $service = new Competition_Service(
-            ( new \ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->createStub( Competition_Repository_Interface::class ),
             $this->createStub( Club_Repository_Interface::class ),
             $events,

@@ -18,7 +18,6 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Domain\Competition\Season_Collection;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Primary_League_Interface;
 use Racketmanager\Services\Admin\Event\Event_Action_Dispatcher;
@@ -72,12 +71,6 @@ final class Tournament_Event_Config_Admin_Controller_Test extends TestCase {
         $this->container->set( Competition_Event_Removal_Interface::class, $this->competition_service );
         $this->container->set( Event_Repository_Interface::class, $this->event_repository );
         $this->container->set( League_Service_Interface::class, $this->league_service );
-
-        $racketmanager = $this->getMockBuilder( RacketManager::class )
-            ->disableOriginalConstructor()
-            ->getMock();
-        $racketmanager->container = $this->container;
-        $GLOBALS['racketmanager'] = $racketmanager;
 
         $dispatcher = new Event_Action_Dispatcher(
             $this->competition_service,

@@ -22,13 +22,6 @@ class Club_Template_Test extends TestCase {
 
         $this->club_template_path        = dirname( __DIR__, 3 ) . '/templates/club.php';
         $this->club_header_template_path = dirname( __DIR__, 3 ) . '/templates/includes/club-header.php';
-
-        global $racketmanager;
-        $racketmanager = new class {
-            public function is_user_favourite( $type = null, $id = null ): bool {
-                return false;
-            }
-        };
     }
 
     protected function tearDown(): void {

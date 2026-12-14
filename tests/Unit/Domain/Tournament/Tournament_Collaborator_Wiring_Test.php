@@ -14,7 +14,6 @@ use Racketmanager\Domain\DTO\Tournament\Tournament_Information_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Tournament_Repository;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Services\Container\Container_Bootstrap;
@@ -185,12 +184,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 		$wpdb->prefix = 'wp_';
 		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-		$app = $this->createStub( RacketManager::class );
-		$app->method( 'get_options' )->willReturn( [] );
-		$app->site_url    = 'https://tennis.example.com';
-		$app->date_format = 'Y-m-d';
-
-		$container = Container_Bootstrap::boot( $app );
+		$container = Container_Bootstrap::boot();
 		$this->assertTrue( $container->has( Tournament_Repository_Interface::class ) );
 		$this->assertTrue( $container->has( Competition_Service::class ) );
 		$this->assertTrue( $container->has( Option_Gateway_Interface::class ) );
@@ -211,6 +205,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 				return false;
 			}
 		};
+
 		$GLOBALS['racketmanager'] = $spy;
 
 		$wp_spy = new class() {

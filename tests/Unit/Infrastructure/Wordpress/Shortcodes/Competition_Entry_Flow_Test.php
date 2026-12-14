@@ -26,7 +26,7 @@ use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View_Models\Competition_Header_View_Model;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Competition_Entry_Service;
@@ -85,7 +85,8 @@ class Competition_Entry_Flow_Test extends TestCase {
         $competition = Competition_Test_Factory::create( seasons: Competition_Test_Factory::season_map() );
         $GLOBALS['query_vars'] = [ 'competition_name' => 'Summer League', 'season' => '2026' ];
         $club = (object) [ 'id' => 4, 'shortcode' => 'WST', 'name' => 'Westcliff Tennis' ];
-        $plugin = $this->createStub( RacketManager::class );
+
+        $plugin = $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
         $plugin->method( 'get_options' )->willReturnCallback(
             static fn( false|string $type = false ): array =>
             ( 'league' === $type || 'cup' === $type )
@@ -109,7 +110,7 @@ class Competition_Entry_Flow_Test extends TestCase {
             registration_service: $this->createStub( Registration_Service::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service::class ),
             template_renderer: $this->create_shortcode_template_renderer(),
-            racketmanager: $plugin,
+            option_service: $plugin,
             club_entry_selection: new Club_Entry_Selection_Service( $club_service, $player_service ),
             competition_shortcode_presenter: $this->create_competition_presenter(),
             tournament_presenter: new Tournament_Presenter(),
@@ -174,7 +175,8 @@ class Competition_Entry_Flow_Test extends TestCase {
         $player_service = $this->createMock( Player_Service::class );
         $player_service->expects( $this->once() )->method( 'find_all_associated_clubs' )
             ->with( 1, 'captain', 4 )->willReturn( [] );
-        $plugin = $this->createStub( RacketManager::class );
+
+        $plugin = $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
         $plugin->method( 'get_options' )->willReturnCallback(
             static fn( false|string $type = false ): array =>
             ( 'league' === $type || 'cup' === $type )
@@ -193,7 +195,7 @@ class Competition_Entry_Flow_Test extends TestCase {
             competition_entry_service: $this->createStub( Competition_Entry_Service::class ),
             finance_service: $this->createStub( Finance_Service::class ),
             template_renderer: $renderer,
-            racketmanager: $plugin,
+            option_service: $plugin,
             club_entry_selection: new Club_Entry_Selection_Service(
                 $club_service,
                 $player_service

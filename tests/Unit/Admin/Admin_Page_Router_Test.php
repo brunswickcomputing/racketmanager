@@ -23,7 +23,7 @@ use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Admin\View_Models\Documentation_Page_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
@@ -59,10 +59,12 @@ final class Admin_Page_Router_Test extends TestCase {
     }
 
     public function test_display_flushes_rewrite_rules_and_updates_version_when_version_mismatch(): void {
-        $plugin          = $this->createMock( RacketManager::class );
-        $plugin->options = array(
-            'version'   => '0.9.0',
-            'dbversion' => RACKETMANAGER_DBVERSION,
+        $plugin = $this->createMock( Option_Service::class );
+        $plugin->method( 'get_options' )->willReturn(
+            array(
+                'version'   => '0.9.0',
+                'dbversion' => RACKETMANAGER_DBVERSION,
+            )
         );
 
         $plugin->expects( self::once() )
@@ -94,10 +96,12 @@ final class Admin_Page_Router_Test extends TestCase {
     }
 
     public function test_display_routes_to_upgrade_screen_when_db_version_mismatch(): void {
-        $plugin          = $this->createMock( RacketManager::class );
-        $plugin->options = array(
-            'version'   => RACKETMANAGER_VERSION,
-            'dbversion' => '10.0.21',
+        $plugin = $this->createMock( Option_Service::class );
+        $plugin->method( 'get_options' )->willReturn(
+            array(
+                'version'   => RACKETMANAGER_VERSION,
+                'dbversion' => '10.0.21',
+            )
         );
 
         $called       = false;
@@ -128,7 +132,7 @@ final class Admin_Page_Router_Test extends TestCase {
 
     #[DataProvider( 'documentation_slugs' )]
     public function test_display_routes_documentation_to_presenter_with_typed_view_model( string $page ): void {
-        $plugin   = $this->plugin_with_current_versions();
+
         $renderer = $this->createMock( View_Renderer_Interface::class );
         $renderer->expects( self::once() )
             ->method( 'render' )
@@ -142,6 +146,7 @@ final class Admin_Page_Router_Test extends TestCase {
 
         $_GET['page'] = $page;
 
+        $plugin = $this->plugin_with_current_versions();
         $router = new Admin_Page_Router( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $this->container ), $plugin, $presenter, $this->container->get( Http_Request_Interface::class ) );
         $router->display();
     }
@@ -172,7 +177,7 @@ final class Admin_Page_Router_Test extends TestCase {
         string $screen_class,
         string $method
     ): void {
-        $plugin        = $this->plugin_with_current_versions();
+
         $called_method = null;
         $captured_view = null;
         $mock_screen   = new class( $called_method, $captured_view ) {
@@ -192,6 +197,7 @@ final class Admin_Page_Router_Test extends TestCase {
         $_GET['page'] = $page;
         $_GET['view'] = $view;
 
+        $plugin = $this->plugin_with_current_versions();
         $router = new Admin_Page_Router( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $this->container ), $plugin, $this->screen_presenter, $this->container->get( Http_Request_Interface::class ) );
         $router->display();
 
@@ -202,7 +208,6 @@ final class Admin_Page_Router_Test extends TestCase {
     }
 
     public function test_unknown_slug_falls_through_to_index(): void {
-        $plugin = $this->plugin_with_current_versions();
 
         $called_method = null;
         $mock_index    = new class( $called_method ) {
@@ -219,17 +224,20 @@ final class Admin_Page_Router_Test extends TestCase {
 
         $_GET['page'] = 'racketmanager-unknown';
 
+        $plugin = $this->plugin_with_current_versions();
         $router = new Admin_Page_Router( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $this->container ), $plugin, $this->screen_presenter, $this->container->get( Http_Request_Interface::class ) );
         $router->display();
 
         self::assertSame( 'display_index_page', $called_method );
     }
 
-    private function plugin_with_current_versions(): RacketManager {
-        $plugin          = $this->createStub( RacketManager::class );
-        $plugin->options = array(
-            'version'   => RACKETMANAGER_VERSION,
-            'dbversion' => RACKETMANAGER_DBVERSION,
+    private function plugin_with_current_versions(): Option_Service {
+        $plugin = $this->createStub( Option_Service::class );
+        $plugin->method( 'get_options' )->willReturn(
+            array(
+                'version'   => RACKETMANAGER_VERSION,
+                'dbversion' => RACKETMANAGER_DBVERSION,
+            )
         );
 
         return $plugin;

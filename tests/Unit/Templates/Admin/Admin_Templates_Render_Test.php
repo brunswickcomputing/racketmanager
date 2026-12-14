@@ -956,15 +956,6 @@ final class Admin_Templates_Render_Test extends TestCase {
     }
 
     public function test_render_admin_show_settings_without_globals(): void {
-        global $racketmanager;
-        $racketmanager = (object) array(
-            'options' => array(
-                'checks' => array(
-                    'rosterLeadTime' => '999',
-                    'playedRounds'   => '888',
-                ),
-            ),
-        );
 
         $vm = new Options_Page_View_Model(
             options: array(

@@ -4,11 +4,9 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Export;
 
 use PHPUnit\Framework\MockObject\MockObject;
-use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
-use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use WP_Error;
 use WP_REST_Request;
@@ -19,22 +17,11 @@ require_once __DIR__ . '/../../../../wp-stubs.php';
 final class Export_Delivery_Adapter_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager|Stub $racketmanager;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        $this->racketmanager      = $this->createStub( RacketManager::class );
         $_GET                     = [];
         wp_stubs_reset_export_rest_globals();
-    }
-
-    public function test_constructor_does_not_fall_back_to_global_racketmanager(): void {
-        $GLOBALS['racketmanager'] = $this->racketmanager;
-        $adapter                  = new Export_Delivery_Adapter( new Wp_Http_Request() );
-
-        $ref = new \ReflectionProperty( Export_Delivery_Adapter::class, 'racketmanager' );
-        $this->assertNull( $ref->getValue( $adapter ) );
     }
 
     protected function tearDown(): void {
@@ -45,14 +32,14 @@ final class Export_Delivery_Adapter_Test extends TestCase {
 
     private function make_send_response_spy(): Export_Delivery_Adapter&MockObject {
         return $this->getMockBuilder( Export_Delivery_Adapter::class )
-            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
+            ->setConstructorArgs( [ new Wp_Http_Request() ] )
             ->onlyMethods( [ 'send_response' ] )
             ->getMock();
     }
 
     private function make_terminate_spy(): Export_Delivery_Adapter&MockObject {
         return $this->getMockBuilder( Export_Delivery_Adapter::class )
-            ->setConstructorArgs( [ new Wp_Http_Request(), $this->racketmanager ] )
+            ->setConstructorArgs( [ new Wp_Http_Request() ] )
             ->onlyMethods( [ 'terminate' ] )
             ->getMock();
     }
@@ -128,7 +115,7 @@ final class Export_Delivery_Adapter_Test extends TestCase {
     }
 
     public function test_handle_export_exits_early_if_no_export_param(): void {
-        $adapter = new Export_Delivery_Adapter( new Wp_Http_Request(), $this->racketmanager );
+        $adapter = new Export_Delivery_Adapter( new Wp_Http_Request() );
         $adapter->handle_export();
         $this->assertNull( $GLOBALS['wp_stubs_last_rest_request'] ?? null );
     }
@@ -246,11 +233,14 @@ final class Export_Delivery_Adapter_Test extends TestCase {
         $_GET['racketmanager_export'] = 'report_results';
         unset( $GLOBALS['wp_stubs_last_wp_die'] );
 
-        $response = new WP_REST_Response( [
-            'code'    => 'rest_forbidden',
-            'message' => 'Sorry, you are not allowed to export match reports.',
-            'data'    => [ 'status' => 403 ],
-        ], 403 );
+        $response = new WP_REST_Response(
+            [
+                'code'    => 'rest_forbidden',
+                'message' => 'Sorry, you are not allowed to export match reports.',
+                'data'    => [ 'status' => 403 ],
+            ],
+            403
+        );
         $GLOBALS['wp_stubs_rest_do_request_return'] = $response;
 
         $adapter = $this->make_terminate_spy();

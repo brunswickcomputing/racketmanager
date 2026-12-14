@@ -122,7 +122,6 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_I
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Rewrites\Rewrite_Rules;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
@@ -144,18 +143,14 @@ use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Validator\Competition_Config_Validator_Factory;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Application\Ports\Locale_Currency_Interface;
+use Racketmanager\Infrastructure\Wordpress\Locale\Locale_Adapter;
 use wpdb;
 
 /**
  * Service provider for core infrastructure, gateways, shared repositories, and general handlers.
  */
 final readonly class Core_Service_Provider implements Service_Provider_Interface {
-    /**
-     * @param RacketManager|null $app a RacketManager instance.
-     */
-    public function __construct(
-        private ?RacketManager $app = null
-    ) {}
 
     /**
      * @param Simple_Container $container a Simple_Container instance.
@@ -179,7 +174,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
      * @return void
      */
     private function register_gateways_and_infrastructure( Simple_Container $container ): void {
-        $app = $this->app;
 
         $container->set( Domain_Event_Dispatcher_Interface::class, fn(): Domain_Event_Dispatcher_Interface => new Simple_Domain_Event_Dispatcher() );
         $container->alias( Simple_Domain_Event_Dispatcher::class, Domain_Event_Dispatcher_Interface::class );
@@ -208,13 +202,13 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( Http_Request_Interface::class, fn(): Http_Request_Interface => new Wp_Http_Request() );
         $container->alias( Wp_Http_Request::class, Http_Request_Interface::class );
 
-        $container->set( Option_Service::class, fn( Simple_Container $c ): Option_Service => $app?->option_service ?? new Option_Service( $c->get( Option_Gateway_Interface::class ) ) );
+        $container->set( Option_Service::class, fn( Simple_Container $c ): Option_Service => new Option_Service( $c->get( Option_Gateway_Interface::class ) ) );
         $container->alias( Player_Roster_Policy_Interface::class, Option_Service::class );
         $container->alias( Site_Info_Interface::class, Option_Service::class );
 
-        $container->set( Asset_Manager::class, fn( Simple_Container $c ): Asset_Manager => $app?->asset_manager ?? new Asset_Manager( $c->get( Http_Request_Interface::class ) ) );
+        $container->set( Asset_Manager::class, fn( Simple_Container $c ): Asset_Manager => new Asset_Manager( $c->get( Http_Request_Interface::class ) ) );
 
-        $container->set( Template_Loader::class, fn(): Template_Loader => $app?->template_loader ?? new Template_Loader() );
+        $container->set( Template_Loader::class, fn(): Template_Loader => new Template_Loader() );
 
         $container->set( Plugin_Bootstrap::class, fn( Simple_Container $c ): Plugin_Bootstrap => new Plugin_Bootstrap( $c ) );
 
@@ -235,9 +229,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
      * @return void
      */
     private function register_core_services( Simple_Container $container ): void {
-        $app = $this->app;
-
-        $container->set( RacketManager::class, fn(): ?RacketManager => $app );
 
         $container->set( Settings_Service_Interface::class, fn( Simple_Container $c ): Settings_Service_Interface => new Settings_Service( $c->get( Option_Service::class )->get_options(), $c->get( Option_Gateway_Interface::class ) ) );
         $container->alias( Settings_Service::class, Settings_Service_Interface::class );
@@ -266,7 +257,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( View_Renderer_Interface::class, fn(): View_Renderer_Interface => new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ) );
         $container->alias( Php_View_Renderer::class, View_Renderer_Interface::class );
 
-        $container->set( Page_Title_Service_Interface::class, fn( Simple_Container $c ): Page_Title_Service_Interface => new Page_Title_Service( $app?->site_name, $c->get( Query_Vars_Interface::class ) ) );
+        $container->set( Page_Title_Service_Interface::class, fn( Simple_Container $c ): Page_Title_Service_Interface => new Page_Title_Service( $c->get( Site_Info_Interface::class )->get_site_name(), $c->get( Query_Vars_Interface::class ) ) );
         $container->alias( Page_Title_Service::class, Page_Title_Service_Interface::class );
 
         $container->set(
@@ -395,7 +386,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
      * @return void
      */
     private function register_services_and_exports( Simple_Container $container ): void {
-        $app = $this->app;
 
         $container->set(
             Season_Service::class,
@@ -409,7 +399,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Finance_Service_Interface::class,
             fn( Simple_Container $c ): Finance_Service_Interface => new Finance_Service(
-                $app,
                 $c->get( Charge_Repository_Interface::class ),
                 $c->get( Invoice_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
@@ -419,10 +408,13 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Payment_Gateway_Interface::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( Option_Service::class ),
+                $c->get( Locale_Currency_Interface::class ),
+                $c->get( View_Renderer_Interface::class ),
                 $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null,
                 $c->has( Send_Tournament_Payment_Receipt_Email_Handler::class ) ? $c->get( Send_Tournament_Payment_Receipt_Email_Handler::class ) : null
             )
         );
+        $container->alias( Locale_Currency_Interface::class, Locale_Adapter::class );
         $container->alias( Finance_Service::class, Finance_Service_Interface::class );
 
         $container->set(
@@ -458,7 +450,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
 
-        $container->set( Notify_Service::class, fn( Simple_Container $c ): Notify_Service => new Notify_Service( $app, $c->get( Mailer_Interface::class ) ) );
+        $container->set( Notify_Service::class, fn( Simple_Container $c ): Notify_Service => new Notify_Service( $c->get( View_Renderer_Interface::class ), $c->get( Mailer_Interface::class ) ) );
 
         $container->set(
             Notification_Service::class,
@@ -472,7 +464,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Settings_Service::class ),
                 $c->get( Notification_Presenter_Interface::class ),
                 $c->get( View_Renderer_Interface::class ),
-                $c->get( RacketManager::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( Option_Service::class ),
                 $c->get( Event_Query_Service::class ),
@@ -504,8 +495,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set(
             Export_Delivery_Adapter::class,
             fn( Simple_Container $c ): Export_Delivery_Adapter => new Export_Delivery_Adapter(
-                $c->get( Http_Request_Interface::class ),
-                $c->get( RacketManager::class )
+                $c->get( Http_Request_Interface::class )
             )
         );
 
@@ -523,8 +513,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
      * @return void
      */
     private function register_ajax_controllers( Simple_Container $container ): void {
-        $app = $this->app;
-
         $container->set(
             Account_Ajax_Adapter::class,
             fn( Simple_Container $c ): Account_Ajax_Adapter => new Account_Ajax_Adapter(
@@ -536,7 +524,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
 
-        $container->set( Account_Ajax_Controller::class, fn( Simple_Container $c ): Account_Ajax_Controller => new Account_Ajax_Controller( $app, $c->get( Http_Request_Interface::class ), $c->get( Account_Ajax_Adapter::class ) ) );
+        $container->set( Account_Ajax_Controller::class, fn( Simple_Container $c ): Account_Ajax_Controller => new Account_Ajax_Controller( $c->get( Account_Ajax_Adapter::class ), $c->get( Http_Request_Interface::class ) ) );
 
         $container->set(
             Set_Purchase_Order_Handler::class,
@@ -556,7 +544,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
 
-        $container->set( Finance_Ajax_Controller::class, fn( Simple_Container $c ): Finance_Ajax_Controller => new Finance_Ajax_Controller( $app, $c->get( Http_Request_Interface::class ), $c->get( Finance_Ajax_Adapter::class ) ) );
+        $container->set( Finance_Ajax_Controller::class, fn( Simple_Container $c ): Finance_Ajax_Controller => new Finance_Ajax_Controller( $c->get( Finance_Ajax_Adapter::class ), $c->get( Http_Request_Interface::class ) ) );
     }
 
     /**

@@ -35,15 +35,15 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        
-        $this->notification_service = $this->createMock(Notification_Service::class);
-        $this->settings_service = $this->createMock(Settings_Service::class);
-        $this->fixture_result_manager = $this->createMock(Fixture_Result_Manager::class);
-        $this->league_repository = $this->createMock(League_Repository_Interface::class);
-        $this->results_checker_repository = $this->createMock(Results_Checker_Repository_Interface::class);
 
-        $fixture_repo = $this->createMock(Fixture_Repository_Interface::class);
-        $results_report_repo = $this->createMock(Results_Report_Repository_Interface::class);
+        $this->notification_service = $this->createMock( Notification_Service::class );
+        $this->settings_service = $this->createMock( Settings_Service::class );
+        $this->fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
+        $this->league_repository = $this->createMock( League_Repository_Interface::class );
+        $this->results_checker_repository = $this->createMock( Results_Checker_Repository_Interface::class );
+
+        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
+        $results_report_repo = $this->createMock( Results_Report_Repository_Interface::class );
 
         $this->service = new Fixture_Maintenance_Service(
             $fixture_repo,
@@ -53,14 +53,6 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
             $this->settings_service,
             $this->fixture_result_manager
         );
-
-        // Mock global $racketmanager
-        $container = new \Racketmanager\Services\Container\Simple_Container();
-        $racketmanager_instance = new class($container) {
-            public $container;
-            public function __construct($container) { $this->container = $container; }
-        };
-        $GLOBALS['racketmanager'] = $racketmanager_instance;
     }
 
     protected function tearDown(): void {
@@ -69,45 +61,50 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
     }
 
     public function test_chase_match_result_integration(): void {
-        $fixture = $this->createMock(Fixture::class);
-        $fixture->method('get_league_id')->willReturn(1);
+        $fixture = $this->createMock( Fixture::class );
+        $fixture->method( 'get_league_id' )->willReturn( 1 );
 
-        $league = $this->createMock(League::class);
+        $league = $this->createMock( League::class );
         $event = new Event();
         $event->set_competition( (object) array( 'type' => 'league' ) );
         League_Test_Factory::set_property( $league, 'event', $event );
 
-        $this->league_repository->expects($this->once())->method('find_by_id')->with(1)->willReturn($league);
-        $this->settings_service->method('get_option')->willReturn('admin@test.com');
+        $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 1 )->willReturn( $league );
+        $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
 
-        $this->notification_service->expects($this->once())
-            ->method('send_chase_result_notification')
-            ->with($fixture, $this->callback(function($args) {
-                return $args['from_email'] === 'admin@test.com' && $args['time_period'] === '2 days';
-            }));
+        $this->notification_service->expects( $this->once() )
+            ->method( 'send_chase_result_notification' )
+            ->with(
+                $fixture,
+                $this->callback(
+                    function ( $args ) {
+                        return $args['from_email'] === 'admin@test.com' && $args['time_period'] === '2 days';
+                    }
+                )
+            );
 
-        $result = $this->service->chase_match_result($fixture, '2 days');
-        $this->assertTrue($result);
+        $result = $this->service->chase_match_result( $fixture, '2 days' );
+        $this->assertTrue( $result );
     }
 
     public function test_complete_result_integration(): void {
-        $fixture = $this->createMock(Fixture::class);
-        $fixture->method('get_league_id')->willReturn(1);
-        $fixture->method('get_home_points')->willReturn('5.0');
-        $fixture->method('get_away_points')->willReturn('3.0');
+        $fixture = $this->createMock( Fixture::class );
+        $fixture->method( 'get_league_id' )->willReturn( 1 );
+        $fixture->method( 'get_home_points' )->willReturn( '5.0' );
+        $fixture->method( 'get_away_points' )->willReturn( '3.0' );
 
-        $league = $this->createMock(League::class);
+        $league = $this->createMock( League::class );
         $event = new Event();
         $event->set_competition( (object) array( 'type' => 'league' ) );
         League_Test_Factory::set_property( $league, 'event', $event );
 
-        $this->league_repository->expects($this->once())->method('find_by_id')->with(1)->willReturn($league);
-        $this->settings_service->method('get_option')->willReturn('admin@test.com');
+        $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 1 )->willReturn( $league );
+        $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
 
-        $response = new Fixture_Update_Response([Fixture_Update_Status::TABLE_UPDATED]);
-        $this->fixture_result_manager->method('confirm_result')->willReturn($response);
+        $response = new Fixture_Update_Response( [ Fixture_Update_Status::TABLE_UPDATED ] );
+        $this->fixture_result_manager->method( 'confirm_result' )->willReturn( $response );
 
-        $result = $this->service->complete_result($fixture, 48);
-        $this->assertEquals(1, $result);
+        $result = $this->service->complete_result( $fixture, 48 );
+        $this->assertEquals( 1, $result );
     }
 }

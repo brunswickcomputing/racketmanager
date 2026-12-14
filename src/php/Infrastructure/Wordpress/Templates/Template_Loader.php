@@ -37,14 +37,14 @@ use function wp_get_theme;
 class Template_Loader {
 
     public const DEFAULT_TEMPLATES = [
-        'templates/page_template/template_notitle.php'        => 'No Title',
+        'templates/page_template/template_notitle.php' => 'No Title',
         'templates/page_template/template-member-account.php' => 'Member Account',
     ];
 
     public const TEMPLATE_ALIASES = [
-        'templates/template_notitle.php'                      => 'templates/page_template/template_notitle.php',
-        'templates/template_member_account.php'               => 'templates/page_template/template-member-account.php',
-        'templates/page_template/template_no_title.php'       => 'templates/page_template/template_notitle.php',
+        'templates/template_notitle.php'                => 'templates/page_template/template_notitle.php',
+        'templates/template_member_account.php'         => 'templates/page_template/template-member-account.php',
+        'templates/page_template/template_no_title.php' => 'templates/page_template/template_notitle.php',
         'templates/page_template/template_member_account.php' => 'templates/page_template/template-member-account.php',
     ];
 
@@ -78,15 +78,6 @@ class Template_Loader {
      */
     public function add_racketmanager_templates(): void {
         $this->register_hooks();
-    }
-
-    /**
-     * Get tracked page templates.
-     *
-     * @return array<string, string>
-     */
-    public function get_templates(): array {
-        return $this->templates;
     }
 
 
@@ -129,8 +120,8 @@ class Template_Loader {
         if ( null !== $post_id && function_exists( 'get_post_meta' ) ) {
             $current_slug = get_post_meta( $post_id, '_wp_page_template', true );
             if ( is_string( $current_slug ) && isset( $this->aliases[ $current_slug ] ) && ! isset( $templates[ $current_slug ] ) ) {
-                $canonical_target = $this->aliases[ $current_slug ];
-                $label            = $this->templates[ $canonical_target ] ?? 'Page Template';
+                $canonical_target           = $this->aliases[ $current_slug ];
+                $label                      = $this->templates[ $canonical_target ] ?? 'Page Template';
                 $templates[ $current_slug ] = $label;
             }
         }

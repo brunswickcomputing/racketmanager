@@ -22,7 +22,7 @@ use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Player\Services\Club_Player_DTO_Assembler;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
@@ -39,7 +39,7 @@ class Registration_Service implements Registration_Service_Interface {
     private Club_Repository_Interface $club_repository;
     private Club_Player_DTO_Assembler $club_player_dto_assembler;
     private Player_Service $player_service;
-    private ?RacketManager $racketmanager;
+    private Option_Service $option_service;
     private Mailer_Interface $mailer;
     private ?Domain_Event_Dispatcher_Interface $event_dispatcher;
     private Clock_Interface $clock;
@@ -47,7 +47,7 @@ class Registration_Service implements Registration_Service_Interface {
     /**
      * Initialise the service dependencies.
      *
-     * @param mixed                                  $plugin_instance plugin instance.
+     * @param Option_Service                         $option_service option service.
      * @param Registration_Repository_Interface      $club_player_repository registration repository.
      * @param Player_Repository_Interface            $player_repository player repository.
      * @param Club_Repository_Interface              $club_repository club repository.
@@ -59,7 +59,7 @@ class Registration_Service implements Registration_Service_Interface {
      * @return void
      */
     public function __construct(
-        mixed $plugin_instance,
+        Option_Service $option_service,
         Registration_Repository_Interface $club_player_repository,
         Player_Repository_Interface $player_repository,
         Club_Repository_Interface $club_repository,
@@ -68,7 +68,7 @@ class Registration_Service implements Registration_Service_Interface {
         Clock_Interface $clock,
         ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
     ) {
-        $this->racketmanager             = $plugin_instance;
+        $this->option_service            = $option_service;
         $this->club_player_repository    = $club_player_repository;
         $this->player_repository         = $player_repository;
         $this->club_repository           = $club_repository;
@@ -136,7 +136,7 @@ class Registration_Service implements Registration_Service_Interface {
         $registration                = Club_Player_Factory::from_object( $club_player );
         $this->club_player_repository->save( $registration );
 
-        $options = $this->racketmanager->get_options( 'rosters' );
+        $options = $this->option_service->get_options( 'rosters' );
         if ( 'auto' === $options['rosterConfirmation'] || current_user_can( 'edit_teams' ) ) {
             $this->approve_registration( $registration->id ?? 0, $registered_by_user_id ?? 0 );
             $action = 'add';
@@ -160,9 +160,9 @@ class Registration_Service implements Registration_Service_Interface {
             $message_args['club']      = $club->shortcode;
             $message_args['player']    = $player->display_name;
             $message_args['btm']       = empty( $player->btm ) ? null : $player->btm;
-            $headers[]                 = RACKETMANAGER_FROM_EMAIL . $this->racketmanager->site_name . ' <' . $options['rosterConfirmationEmail'] . '>';
-            $headers[]                 = RACKETMANAGER_CC_EMAIL . $this->racketmanager->site_name . ' <' . $options['rosterConfirmationEmail'] . '>';
-            $subject                   = $this->racketmanager->site_name . ' - ' . $msg . ' - ' . $club->shortcode;
+            $headers[]                 = RACKETMANAGER_FROM_EMAIL . $this->option_service->get_site_name() . ' <' . $options['rosterConfirmationEmail'] . '>';
+            $headers[]                 = RACKETMANAGER_CC_EMAIL . $this->option_service->get_site_name() . ' <' . $options['rosterConfirmationEmail'] . '>';
+            $subject                   = $this->option_service->get_site_name() . ' - ' . $msg . ' - ' . $club->shortcode;
             $message                   = Template_Tag_Dispatcher::render( 'club-players-notification', $message_args );
             $this->mailer->send( $email_to, $subject, $message, $headers );
         }
@@ -327,7 +327,7 @@ class Registration_Service implements Registration_Service_Interface {
      * @return array Dummy players indexed by type and gender.
      */
     public function get_dummy_players( int $club_id ): array {
-        $player_options                = $this->racketmanager->get_options( 'player' );
+        $player_options                = $this->option_service->get_options( 'player' );
         $players['walkover']['male']   = $this->club_player_repository->find_by_club_and_player( $club_id, $player_options['walkover']['male'] );
         $players['walkover']['female'] = $this->club_player_repository->find_by_club_and_player( $club_id, $player_options['walkover']['female'] );
         $players['noplayer']['male']   = $this->club_player_repository->find_by_club_and_player( $club_id, $player_options['noplayer']['male'] );

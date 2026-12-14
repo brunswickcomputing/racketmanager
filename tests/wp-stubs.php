@@ -426,6 +426,7 @@ namespace {
 
     if ( ! function_exists( 'add_rewrite_tag' ) ) {
         function add_rewrite_tag( $tag, $regex, $query = '' ) {
+            $GLOBALS['wp_stubs_rewrite_tags'][ $tag ] = $regex;
             return true;
         }
     }
@@ -1324,80 +1325,6 @@ namespace {
     if ( ! isset( $GLOBALS['wp'] ) ) {
         $GLOBALS['wp'] = new class() {
             public function set_query_var( $key, $value ) {}
-        };
-    }
-
-    if ( ! isset( $GLOBALS['racketmanager'] ) ) {
-        $GLOBALS['racketmanager'] = new class() {
-            public $container;
-            public string $date_format = 'Y-m-d';
-            public string $site_url = 'https://example.test';
-            public string $site_name = 'RacketManager';
-            public $shortcodes;
-
-            public function __construct() {
-                $this->shortcodes = new class() {
-                    public function load_template( string $slug, array $args = [], string $sub_directory = '' ): string {
-                        return 'Template: ' . $slug;
-                    }
-                };
-                $this->container = new class() {
-                    public function has( string $id ): bool {
-                        return in_array(
-                            $id,
-                            [
-                                'competition_service',
-                                'club_service',
-                                'player_service',
-                                'registration_service',
-                            ],
-                            true
-                        );
-                    }
-                    public function get( string $id ): object {
-                        $reflection = null;
-                        try {
-                            switch ( $id ) {
-                                case 'competition_service':
-                                    $reflection = new ReflectionClass( 'Racketmanager\Services\Competition_Service' );
-                                    break;
-                                case 'club_service':
-                                    $reflection = new ReflectionClass( 'Racketmanager\Services\Club_Service' );
-                                    break;
-                                case 'player_service':
-                                    $reflection = new ReflectionClass( 'Racketmanager\Services\Player_Service' );
-                                    break;
-                                case 'registration_service':
-                                    $reflection = new ReflectionClass( 'Racketmanager\Services\Registration_Service' );
-                                    break;
-                            }
-                        } catch ( Exception ) {
-                            return new stdClass();
-                        }
-
-                        if ( $reflection ) {
-                            return $reflection->newInstanceWithoutConstructor();
-                        }
-
-                        return new stdClass();
-                    }
-                };
-            }
-
-            public function get_options(): array {
-                return [
-                    'league' => [
-                        'resultConfirmation' => 'manual',
-                    ],
-                    'tournament' => [
-                        'resultConfirmation' => 'manual',
-                    ],
-                ];
-            }
-
-            public function get_confirmation_email( string $type ): string {
-                return 'admin@example.test';
-            }
         };
     }
 

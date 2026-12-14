@@ -40,7 +40,8 @@ use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
 use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Exceptions\WTN_Error_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
@@ -63,7 +64,8 @@ class Player_Service implements
     Player_Rating_Scheduler_Interface,
     Player_Registration_Interface {
     private Player_Repository_Interface $player_repository;
-    private ?RacketManager $racketmanager;
+    private View_Renderer_Interface $view_renderer;
+    private Option_Service $option_service;
     private ?Player_Error_Repository_Interface $player_error_repository;
     /**
      * @var mixed|null
@@ -82,7 +84,8 @@ class Player_Service implements
      * Stores the plugin instance and required repositories, gateways, mailer, and
      * optional player details validator used by player-related workflows.
      *
-     * @param RacketManager|null                $plugin_instance Main plugin instance.
+     * @param View_Renderer_Interface           $view_renderer View renderer.
+     * @param Option_Service                    $option_service Option service.
      * @param Player_Repository_Interface       $player_repository Player data repository.
      * @param Player_Error_Repository_Interface $player_error_repository Player error repository.
      * @param Club_Role_Repository_Interface    $club_role_repository Club role repository.
@@ -96,7 +99,8 @@ class Player_Service implements
      * @return void
      */
     public function __construct(
-        ?RacketManager $plugin_instance,
+        View_Renderer_Interface $view_renderer,
+        Option_Service $option_service,
         Player_Repository_Interface $player_repository,
         Player_Error_Repository_Interface $player_error_repository,
         Club_Role_Repository_Interface $club_role_repository,
@@ -107,7 +111,8 @@ class Player_Service implements
         Mailer_Interface $mailer,
         ?Player_Details_Validator $player_details_validator = null
     ) {
-        $this->racketmanager            = $plugin_instance;
+        $this->view_renderer            = $view_renderer;
+        $this->option_service           = $option_service;
         $this->player_repository        = $player_repository;
         $this->player_error_repository  = $player_error_repository;
         $this->club_role_repository     = $club_role_repository;
@@ -617,23 +622,22 @@ class Player_Service implements
             $club = null;
         }
         $headers           = array();
-        $headers[]         = 'From: ' . $this->racketmanager->admin_email;
-        $organisation_name = $this->racketmanager->site_name;
-        $email_subject     = $this->racketmanager->site_name . ' - ' . __( 'WTN Update', 'racketmanager' );
+        $headers[]         = 'From: ' . $this->option_service->get_admin_email();
+        $organisation_name = $this->option_service->get_site_name();
+        $email_subject     = $this->option_service->get_site_name() . ' - ' . __( 'WTN Update', 'racketmanager' );
         if ( $club ) {
             $email_subject .= ' - ' . $club->shortcode;
         }
-        $email_to      = $this->racketmanager->admin_email;
-        $email_message = $this->racketmanager->shortcodes->load_template(
-            'wtn-report',
+        $email_to      = $this->option_service->get_admin_email();
+        $email_message = $this->view_renderer->render_to_string(
+            'email/wtn-report',
             array(
                 'error_count'   => $error_count,
                 'club'          => $club,
                 'player_count'  => count( $players ),
                 'email_subject' => $email_subject,
                 'organisation'  => $organisation_name,
-            ),
-            'email',
+            )
         );
         $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
     }

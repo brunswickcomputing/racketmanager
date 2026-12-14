@@ -24,7 +24,6 @@ require_once __DIR__ . '/../../../../wp-stubs.php';
 final class Competition_Action_Dispatcher_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-
     private function create_dispatcher(
         Competition_Service $competition_service,
         Action_Guard_Interface $guard,
@@ -355,14 +354,13 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
         self::assertSame( 'events', $result->tab_override );
     }
 
-    private $racketmanager;
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
 
         $GLOBALS['wpdb'] = new class() { // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
             public string $racketmanager_events = 'events';
-            public string $racketmanager = 'leagues';
+            public $racketmanager = 'leagues';
 
             public function prepare( string $query, mixed ...$args ): string {
                 return $query;
@@ -380,10 +378,6 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
                 return array();
             }
         };
-
-        $this->racketmanager = new \stdClass();
-        $this->racketmanager->container = $this->createMock( \Racketmanager\Services\Container\Simple_Container::class );
-        $GLOBALS['racketmanager'] = $this->racketmanager;
     }
 
     protected function tearDown(): void {

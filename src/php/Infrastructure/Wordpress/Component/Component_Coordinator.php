@@ -28,24 +28,32 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
-use Racketmanager\Presentation\Presenters\Club_Presenter;
-use Racketmanager\Presentation\Presenters\Player_Presenter;
-use Racketmanager\Public\Shortcodes;
-use Racketmanager\RacketManager;
-use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
-use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Rest\Rest_Routes;
-use Racketmanager\Services\Competition\Event_Query_Service;
-use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
-use Racketmanager\Services\Registration_Service;
 use Throwable;
 
 /**
  * Coordinates frontend component resolution, REST route setup, and AJAX action registrations.
  */
 final readonly class Component_Coordinator implements Component_Coordinator_Interface {
+
+    /**
+     * Shortcode adapters resolved on `init` so they are ready before shortcodes render.
+     *
+     * @var list<class-string>
+     */
+    public const array SHORTCODE_ADAPTERS = [
+        General_Shortcode_Adapter::class,
+        Club_Shortcode_Adapter::class,
+        Competition_Shortcode_Adapter::class,
+        Email_Shortcode_Adapter::class,
+        Event_Shortcode_Adapter::class,
+        League_Shortcode_Adapter::class,
+        Login_Shortcode_Adapter::class,
+        Matches_Shortcode_Adapter::class,
+        Message_Shortcode_Adapter::class,
+        Tournament_Shortcode_Adapter::class,
+    ];
 
     /**
      * Create the service with its dependency container and AJAX registry.
@@ -66,45 +74,26 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
      * Initialises the application components, including shortcode adapters, rewrite rules,
      * login handling, optional portal page routing, REST routes, AJAX actions, and exports.
      *
-     * @param RacketManager $app Application instance to receive initialized components.
+     * Rewrite_Rules and Login_Action_Adapter register their WordPress hooks when constructed,
+     * so resolving them here keeps that registration on `init`.
      *
      * @return void
      * @throws Throwable When component initialisation fails.
      */
-    public function init_components( RacketManager $app ): void {
-        $app->shortcodes_general     = $this->container->get( General_Shortcode_Adapter::class );
-        $app->shortcodes_club        = $this->container->get( Club_Shortcode_Adapter::class );
-        $app->shortcodes_competition = $this->container->get( Competition_Shortcode_Adapter::class );
-        $app->shortcodes_email       = $this->container->get( Email_Shortcode_Adapter::class );
-        $app->shortcodes_event       = $this->container->get( Event_Shortcode_Adapter::class );
-        $app->shortcodes_league      = $this->container->get( League_Shortcode_Adapter::class );
-        $app->shortcodes_login       = $this->container->get( Login_Shortcode_Adapter::class );
-        $app->shortcodes_match       = $this->container->get( Matches_Shortcode_Adapter::class );
-        $app->shortcodes_message     = $this->container->get( Message_Shortcode_Adapter::class );
-        $app->shortcodes_tournament  = $this->container->get( Tournament_Shortcode_Adapter::class );
-        $app->shortcodes             = new Shortcodes(
-            $app,
-            league_query_service: $this->optional( League_Query_Service::class ),
-            event_query_service: $this->optional( Event_Query_Service::class ),
-            league_repository: $this->optional( League_Repository_Interface::class ),
-            event_repository: $this->optional( Event_Repository_Interface::class ),
-            club_repository: $this->optional( Club_Repository_Interface::class ),
-            general_adapter: $app->shortcodes_general,
-            tournament_adapter: $app->shortcodes_tournament,
-            registration_service: $this->optional( Registration_Service::class ),
-            club_presenter: $this->optional( Club_Presenter::class ),
-            player_presenter: $this->optional( Player_Presenter::class ),
-        );
-        $app->rewrites               = $this->container->get( Rewrite_Rules::class );
-        $app->login                  = $this->container->get( Login_Action_Adapter::class );
+    public function init_components(): void {
+        foreach ( self::SHORTCODE_ADAPTERS as $adapter ) {
+            $this->container->get( $adapter );
+        }
+        $this->container->get( Rewrite_Rules::class );
+        $this->container->get( Login_Action_Adapter::class );
 
         if ( $this->container->has_definition( Portal_Page_Router::class ) ) {
             $this->container->get( Portal_Page_Router::class )->register_hooks();
         }
 
-        Rest_Routes::single( $app );
+        Rest_Routes::single( $this->container );
         $this->register_ajax_actions();
-        $this->handle_exports( $app );
+        $this->handle_exports();
     }
 
     /**
@@ -206,28 +195,15 @@ final readonly class Component_Coordinator implements Component_Coordinator_Inte
     }
 
     /**
-     * Resolve an optional service without triggering autowiring.
-     *
-     * @param class-string $id Service identifier.
-     *
-     * @return mixed|null
-     */
-    private function optional( string $id ): mixed {
-        return $this->container->has_definition( $id ) ? $this->container->get( $id ) : null;
-    }
-
-    /**
      * Handle export requests if present in query parameters.
-     *
-     * @param RacketManager $app plugin.
      *
      * @throws Throwable When export handling fails.
      */
-    public function handle_exports( RacketManager $app ): void {
+    public function handle_exports(): void {
         if ( $this->request->query_value( 'racketmanager_export' ) !== null ) {
             $controller = $this->container->has_definition( Export_Delivery_Adapter::class )
                 ? $this->container->get( Export_Delivery_Adapter::class )
-                : new Export_Delivery_Adapter( $this->request, $app );
+                : new Export_Delivery_Adapter( $this->request );
             $controller->handle_export();
         }
     }

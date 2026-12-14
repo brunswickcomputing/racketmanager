@@ -6,7 +6,7 @@
 #   - Validates version format using SemVer pattern (e.g. 1.2.3, 10.0.0, 10.0.0-rc1).
 #   - Protects existing releases on manual dispatch by failing closed if tag exists on remote origin.
 #   - Packages clean distribution zip matching WordPress plugin structure with strict allowlist:
-#     Includes root runtime PHP (racketmanager.php, functions.php, template-tags.php, uninstall.php),
+#     Includes root runtime PHP (racketmanager.php, template-tags.php, uninstall.php),
 #     readme.txt, licence.txt, composer.json, vendor/***, src/*** (excluding raw src/js/***),
 #     templates/***, dist/***, and assets/***.
 #   - Computes SHA256 checksum (${zip_name}.sha256).
@@ -174,7 +174,6 @@ jobs:
           mkdir -p "$STAGE_DIR"
           rsync -av \
             --include='racketmanager.php' \
-            --include='functions.php' \
             --include='template-tags.php' \
             --include='uninstall.php' \
             --include='readme.txt' \

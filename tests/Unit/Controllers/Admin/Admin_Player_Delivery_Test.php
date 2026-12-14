@@ -16,7 +16,6 @@ use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Player\Player_Action_Dispatcher;
 use Racketmanager\Services\Admin\Player\Player_Error_Action_Dispatcher;
@@ -94,10 +93,6 @@ final class Admin_Player_Delivery_Test extends TestCase {
             flash_store: $this->flash_store,
         );
 
-        $racketmanager            = $this->createMock( \Racketmanager\RacketManager::class );
-        $racketmanager->container = $this->container;
-        $GLOBALS['racketmanager'] = $racketmanager;
-
         $this->screen = $this->container->get( Admin_Player::class );
     }
 
@@ -110,17 +105,19 @@ final class Admin_Player_Delivery_Test extends TestCase {
         $_GET['player_id'] = '10';
         $_GET['club_id']   = '2';
 
-        $player = Player_Test_Factory::create_sparse( [
-            'id'           => 10,
-            'display_name' => 'John Doe',
-            'btm'          => '123456',
-            'firstname'    => 'John',
-            'surname'      => 'Doe',
-            'email'        => 'john@example.com',
-            'gender'       => 'M',
-            'contactno'    => '0123456789',
-            'locked'       => true,
-        ] );
+        $player = Player_Test_Factory::create_sparse(
+            [
+                'id'           => 10,
+                'display_name' => 'John Doe',
+                'btm'          => '123456',
+                'firstname'    => 'John',
+                'surname'      => 'Doe',
+                'email'        => 'john@example.com',
+                'gender'       => 'M',
+                'contactno'    => '0123456789',
+                'locked'       => true,
+            ]
+        );
 
         $club = Club_Test_Factory::create( id: 2, name: 'Test Club' );
 
@@ -136,24 +133,28 @@ final class Admin_Player_Delivery_Test extends TestCase {
 
         $this->flash_store->expects( self::once() )
             ->method( 'pop' )
-            ->willReturn( array(
-                'flash_data' => array(
-                    'errors'    => array( 'firstname' => 'First name error' ),
-                    'form_data' => array(
-                        'firstname' => 'Johnny',
+            ->willReturn(
+                array(
+                    'flash_data' => array(
+                        'errors'    => array( 'firstname' => 'First name error' ),
+                        'form_data' => array(
+                            'firstname' => 'Johnny',
+                        ),
                     ),
-                ),
-            ) );
+                )
+            );
 
         $captured_vm = null;
         $this->renderer->expects( self::once() )
             ->method( 'render' )
             ->with(
                 'admin/players/show-player',
-                self::callback( function( $vm ) use ( &$captured_vm ) {
-                    $captured_vm = $vm;
-                    return $vm instanceof Player_Page_View_Model;
-                } )
+                self::callback(
+                    function ( $vm ) use ( &$captured_vm ) {
+                        $captured_vm = $vm;
+                        return $vm instanceof Player_Page_View_Model;
+                    }
+                )
             );
 
         $this->screen->display_player_page();
@@ -199,17 +200,25 @@ final class Admin_Player_Delivery_Test extends TestCase {
 
         $this->flash_store->expects( self::once() )
             ->method( 'set' )
-            ->with( self::callback( function( string $message ): bool {
-                return 'Player updated' === $message;
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $message ): bool {
+                        return 'Player updated' === $message;
+                    }
+                )
+            );
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function( string $url ): bool {
-                return str_contains( $url, 'page=racketmanager-players' )
-                    && str_contains( $url, 'view=player' )
-                    && str_contains( $url, 'player_id=10' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ): bool {
+                        return str_contains( $url, 'page=racketmanager-players' )
+                        && str_contains( $url, 'view=player' )
+                        && str_contains( $url, 'player_id=10' );
+                    }
+                )
+            );
 
         $this->screen->display_player_page();
     }
@@ -235,10 +244,12 @@ final class Admin_Player_Delivery_Test extends TestCase {
             ->method( 'render' )
             ->with(
                 'admin/players/show-errors',
-                self::callback( function( $vm ) use ( &$captured_vm ) {
-                    $captured_vm = $vm;
-                    return $vm instanceof Player_Errors_Page_View_Model;
-                } )
+                self::callback(
+                    function ( $vm ) use ( &$captured_vm ) {
+                        $captured_vm = $vm;
+                        return $vm instanceof Player_Errors_Page_View_Model;
+                    }
+                )
             );
 
         $this->screen->display_errors_page();
@@ -263,16 +274,24 @@ final class Admin_Player_Delivery_Test extends TestCase {
 
         $this->flash_store->expects( self::once() )
             ->method( 'set' )
-            ->with( self::callback( function( string $message ): bool {
-                return str_contains( $message, 'Player error has been removed' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $message ): bool {
+                        return str_contains( $message, 'Player error has been removed' );
+                    }
+                )
+            );
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function( string $url ): bool {
-                return str_contains( $url, 'page=racketmanager-players' )
-                    && str_contains( $url, 'view=errors' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ): bool {
+                        return str_contains( $url, 'page=racketmanager-players' )
+                        && str_contains( $url, 'view=errors' );
+                    }
+                )
+            );
 
         $this->screen->display_errors_page();
     }
@@ -300,10 +319,12 @@ final class Admin_Player_Delivery_Test extends TestCase {
             ->method( 'render' )
             ->with(
                 'admin/players/show-requests',
-                self::callback( function( $vm ) use ( &$captured_vm ) {
-                    $captured_vm = $vm;
-                    return $vm instanceof Player_Requests_Page_View_Model;
-                } )
+                self::callback(
+                    function ( $vm ) use ( &$captured_vm ) {
+                        $captured_vm = $vm;
+                        return $vm instanceof Player_Requests_Page_View_Model;
+                    }
+                )
             );
 
         $this->screen->display_requests_page();
@@ -329,16 +350,24 @@ final class Admin_Player_Delivery_Test extends TestCase {
 
         $this->flash_store->expects( self::once() )
             ->method( 'set' )
-            ->with( self::callback( function( string $message ): bool {
-                return str_contains( $message, 'Player has been approved' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $message ): bool {
+                        return str_contains( $message, 'Player has been approved' );
+                    }
+                )
+            );
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function( string $url ): bool {
-                return str_contains( $url, 'page=racketmanager-players' )
-                    && str_contains( $url, 'view=requests' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ): bool {
+                        return str_contains( $url, 'page=racketmanager-players' )
+                        && str_contains( $url, 'view=requests' );
+                    }
+                )
+            );
 
         $this->screen->display_requests_page();
     }
@@ -357,10 +386,12 @@ final class Admin_Player_Delivery_Test extends TestCase {
             ->method( 'render' )
             ->with(
                 'admin/players/show-players',
-                self::callback( function( $vm ) use ( &$captured_vm ) {
-                    $captured_vm = $vm;
-                    return $vm instanceof Players_Page_View_Model;
-                } )
+                self::callback(
+                    function ( $vm ) use ( &$captured_vm ) {
+                        $captured_vm = $vm;
+                        return $vm instanceof Players_Page_View_Model;
+                    }
+                )
             );
 
         $this->screen->display_players_page();
@@ -412,16 +443,24 @@ final class Admin_Player_Delivery_Test extends TestCase {
 
         $this->flash_store->expects( self::once() )
             ->method( 'set' )
-            ->with( self::callback( function( string $message ): bool {
-                return 'Player added' === $message;
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $message ): bool {
+                        return 'Player added' === $message;
+                    }
+                )
+            );
 
         $this->redirector->expects( self::once() )
             ->method( 'redirect' )
-            ->with( self::callback( function( string $url ): bool {
-                return str_contains( $url, 'page=racketmanager-players' )
-                    && str_contains( $url, 'view=players' );
-            } ) );
+            ->with(
+                self::callback(
+                    function ( string $url ): bool {
+                        return str_contains( $url, 'page=racketmanager-players' )
+                        && str_contains( $url, 'view=players' );
+                    }
+                )
+            );
 
         $this->screen->display_players_page();
     }

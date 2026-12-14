@@ -55,7 +55,6 @@ use Racketmanager\Repositories\Team_Repository;
 use Racketmanager\Repositories\Tournament_Entry_Repository;
 use Racketmanager\Repositories\Tournament_Repository;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Competition_Entry_Service;
@@ -95,7 +94,7 @@ class Competition_Entry_Service_Test extends TestCase {
     private Club_Service $club_service;
     private Finance_Service|MockObject $finance_service;
     private Option_Service|MockObject $option_service;
-    private RacketManager $plugin;
+    private \Racketmanager\Application\Ports\View_Renderer_Interface|\PHPUnit\Framework\MockObject\Stub $view_renderer;
     private ?Club $club_to_return;
     private ?Competition $competition_to_return;
     private array $events_to_return = [];
@@ -109,8 +108,7 @@ class Competition_Entry_Service_Test extends TestCase {
             'racketmanager' => [],
         ];
 
-        $this->plugin = $this->createStub( RacketManager::class );
-        $this->plugin->site_name = 'Test Site';
+        $this->view_renderer = $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class );
         $this->option_service = $this->createMock( Option_Service::class );
         $this->option_service->method( 'get_confirmation_email' )->willReturn( 'league@test.local' );
 
@@ -164,8 +162,6 @@ class Competition_Entry_Service_Test extends TestCase {
             fn( $value, string $search_term = 'id' ): ?Player => $this->validator_players[ $search_term ][ $value ] ?? null
         );
         $container->set( Player_Repository_Interface::class, $player_repository );
-        $this->plugin->container = $container;
-        $GLOBALS['racketmanager'] = $this->plugin;
 
         $club = new Club();
         $club->set_id( 1 );
@@ -183,7 +179,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
     private function create_competition_entry_service(): Competition_Entry_Service {
         return new Competition_Entry_Service(
-            plugin_instance: $this->plugin,
+            view_renderer: $this->view_renderer,
             club_repository: $this->club_repository,
             league_repository: $this->league_repository,
             league_team_repository: $this->league_team_repository,
@@ -2818,8 +2814,8 @@ class Competition_Entry_Service_Test extends TestCase {
 
     public function test_notify_tournament_entry_open_passes_tournament_dates_view_model_to_player_and_club_templates(): void {
         $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
-        $this->plugin->date_format = 'd/m/Y';
-        $this->plugin->site_url = 'https://tennis.example.com';
+        $this->option_service->method( 'get_date_format' )->willReturn( 'd/m/Y' );
+        $this->option_service->method( 'get_site_url' )->willReturn( 'https://tennis.example.com' );
         $this->option_service->method( 'get_confirmation_email' )->willReturn( 'tournaments@test.local' );
 
         $player = $this->create_tournament_player( 10, 'M', 1990, 'opted@test.local' );
@@ -2833,32 +2829,31 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->club_service->method( 'get_clubs_with_details' )->willReturn( [ $club ] );
 
         $captured_templates = [];
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $shortcodes->method( 'load_template' )->willReturnCallback(
+        $shortcodes = $this->view_renderer;
+        $shortcodes->method( 'render_to_string' )->willReturnCallback(
             function ( $tpl, $args ) use ( &$captured_templates ) {
                 $captured_templates[] = [ 'tpl' => $tpl, 'args' => $args ];
                 return 'email-body';
             }
         );
-        $this->plugin->shortcodes = $shortcodes;
 
         $sent = $this->service->notify_tournament_entry_open( 1 );
 
         $this->assertSame( 2, $sent );
         $this->assertCount( 2, $captured_templates );
-        $this->assertSame( 'tournament-entry-open', $captured_templates[0]['tpl'] );
+        $this->assertSame( 'email/tournament-entry-open', $captured_templates[0]['tpl'] );
         $this->assertInstanceOf( \Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO::class, $captured_templates[0]['args']['tournament_dates'] );
         $this->assertStringContainsString( '30/08/2026', $captured_templates[0]['args']['tournament_dates']->date_display );
         $this->assertStringContainsString( 'https://tennis.example.com/entry-form/', $captured_templates[0]['args']['action_url'] );
-        $this->assertSame( 'tournament-entry-open', $captured_templates[1]['tpl'] );
+        $this->assertSame( 'email/tournament-entry-open', $captured_templates[1]['tpl'] );
         $this->assertInstanceOf( \Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO::class, $captured_templates[1]['args']['tournament_dates'] );
         $this->assertStringContainsString( '30/08/2026', $captured_templates[1]['args']['tournament_dates']->date_display );
         $this->assertStringContainsString( 'https://tennis.example.com/entry-form/', $captured_templates[1]['args']['action_url'] );
     }
 
     public function test_confirm_tournament_withdrawal_passes_tournament_dates_view_model_to_template(): void {
-        $this->plugin->date_format = 'd/m/Y';
-        $this->plugin->site_url    = 'https://tennis.example.com';
+        $this->option_service->method( 'get_date_format' )->willReturn( 'd/m/Y' );
+        $this->option_service->method( 'get_site_url' )->willReturn( 'https://tennis.example.com' );
         $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
         $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
 
@@ -2877,20 +2872,19 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
 
         $captured_template = null;
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $shortcodes->method( 'load_template' )->willReturnCallback(
+        $shortcodes = $this->view_renderer;
+        $shortcodes->method( 'render_to_string' )->willReturnCallback(
             function ( $tpl, $args ) use ( &$captured_template ) {
                 $captured_template = [ 'tpl' => $tpl, 'args' => $args ];
                 return 'withdrawal-body';
             }
         );
-        $this->plugin->shortcodes = $shortcodes;
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
         $this->assertSame( 0.0, $refund );
         $this->assertNotNull( $captured_template );
-        $this->assertSame( 'tournament-withdrawal', $captured_template['tpl'] );
+        $this->assertSame( 'email/tournament-withdrawal', $captured_template['tpl'] );
         $this->assertInstanceOf( \Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO::class, $captured_template['args']['tournament_dates'] );
         $this->assertStringContainsString( '30/08/2026', $captured_template['args']['tournament_dates']->date_display );
         $this->assertStringContainsString( 'https://tennis.example.com/entry-form/', $captured_template['args']['action_url'] );
@@ -2900,9 +2894,9 @@ class Competition_Entry_Service_Test extends TestCase {
         $method = new \ReflectionMethod( $this->service, 'format_tournament_date' );
 
         // Default plugin format is Y-m-d (as Tournament_Presenter fallback in HEAD).
+        $this->option_service->method( 'get_date_format' )->willReturn( 'Y-m-d', 'd/m/Y', 'd/m/Y', 'd/m/Y', 'd/m/Y', 'd/m/Y', 'd/m/Y' );
         $this->assertSame( '2026-08-30', $method->invoke( $this->service, '2026-08-30', 'TBC' ) );
 
-        $this->plugin->date_format = 'd/m/Y';
         $this->assertSame( '30/08/2026', $method->invoke( $this->service, '2026-08-30', 'TBC' ) );
 
         // Empty and the exact zero date use the fallback.
@@ -4560,7 +4554,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->event_query_service = $this->createMock( Event_Query_Service::class );
         $service = new Competition_Entry_Service(
-            plugin_instance: $this->plugin,
+            view_renderer: $this->view_renderer,
             club_repository: $this->club_repository,
             league_repository: $this->createStub( League_Repository::class ),
             league_team_repository: $this->league_team_repository,
@@ -4622,8 +4616,8 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->club_repository->expects( $this->once() )->method( 'find_all' )->with( array( 'type' => false ) )->willReturn( [ $club ] );
         $this->option_service->method( 'get_confirmation_email' )->willReturn( 'league@test.local' );
-        $this->plugin->site_name = 'Test Tennis League';
-        $this->plugin->site_url  = 'https://example.com';
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis League' );
+        $this->option_service->method( 'get_site_url' )->willReturn( 'https://example.com' );
 
         $secretary = Player_Test_Factory::create( id: 99, display_name: 'Alice Secretary', email: 'alice@test.local' );
 
@@ -4631,11 +4625,10 @@ class Competition_Entry_Service_Test extends TestCase {
             ->willReturn( $secretary );
 
         $view_renderer      = $this->create_view_renderer();
-        $shortcode_renderer = new Shortcode_Template_Renderer( $view_renderer, new Club_Presenter(), new Player_Presenter() );
-        $shortcodes         = $this->createStub( \Racketmanager\Public\Shortcodes::class );
+        $shortcodes         = $this->view_renderer;
         $warnings           = [];
-        $shortcodes->method( 'load_template' )->willReturnCallback(
-            function ( string $template, array $args, string $subdir = '' ) use ( $shortcode_renderer, &$warnings ): string {
+        $shortcodes->method( 'render_to_string' )->willReturnCallback(
+            function ( string $template, array $args ) use ( $view_renderer, &$warnings ): string {
                 set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
                     static function ( int $errno, string $errstr, string $errfile, int $errline ) use ( &$warnings ): bool {
                         if ( ! ( error_reporting() & $errno ) ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting
@@ -4646,13 +4639,12 @@ class Competition_Entry_Service_Test extends TestCase {
                     }
                 );
                 try {
-                    return $shortcode_renderer->render( $template, $args, $subdir );
+                    return $view_renderer->render_to_string( $template, $args );
                 } finally {
                     restore_error_handler();
                 }
             }
         );
-        $this->plugin->shortcodes = $shortcodes;
 
         $result = $service->notify_team_entry_open( 1, 2026 );
 
@@ -4693,7 +4685,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->event_query_service = $this->createMock( Event_Query_Service::class );
         $service = new Competition_Entry_Service(
-            plugin_instance: $this->plugin,
+            view_renderer: $this->view_renderer,
             club_repository: $this->club_repository,
             league_repository: $this->createStub( League_Repository::class ),
             league_team_repository: $this->league_team_repository,
@@ -4755,8 +4747,8 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->club_repository->expects( $this->once() )->method( 'find_all' )->with( array( 'type' => false ) )->willReturn( [ $club ] );
         $this->option_service->method( 'get_confirmation_email' )->willReturn( 'league@test.local' );
-        $this->plugin->site_name = 'Test Tennis League';
-        $this->plugin->site_url  = 'https://example.com';
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis League' );
+        $this->option_service->method( 'get_site_url' )->willReturn( 'https://example.com' );
 
         $secretary = Player_Test_Factory::create( id: 99, display_name: 'Alice Secretary', email: 'alice@test.local' );
 
@@ -4764,14 +4756,12 @@ class Competition_Entry_Service_Test extends TestCase {
             ->willReturn( $secretary );
 
         $view_renderer      = $this->create_view_renderer();
-        $shortcode_renderer = new Shortcode_Template_Renderer( $view_renderer, new Club_Presenter(), new Player_Presenter() );
-        $shortcodes         = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $shortcodes->method( 'load_template' )->willReturnCallback(
-            function ( string $template, array $args, string $subdir = '' ) use ( $shortcode_renderer ): string {
-                return $shortcode_renderer->render( $template, $args, $subdir );
+        $shortcodes         = $this->view_renderer;
+        $shortcodes->method( 'render_to_string' )->willReturnCallback(
+            function ( string $template, array $args ) use ( $view_renderer ): string {
+                return $view_renderer->render_to_string( $template, $args );
             }
         );
-        $this->plugin->shortcodes = $shortcodes;
 
         $result = $service->notify_team_entry_open( 1, 2026 );
 
@@ -4836,7 +4826,7 @@ class Competition_Entry_Service_Test extends TestCase {
             );
 
         $service = new Competition_Entry_Service(
-            plugin_instance: $this->plugin,
+            view_renderer: $this->view_renderer,
             club_repository: $this->club_repository,
             league_repository: $this->createStub( League_Repository::class ),
             league_team_repository: $this->league_team_repository,
@@ -4861,8 +4851,8 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->club_repository->expects( $this->once() )->method( 'find_all' )->with( array( 'type' => false ) )->willReturn( [ $club ] );
         $this->option_service->method( 'get_confirmation_email' )->willReturn( 'cup@test.local' );
-        $this->plugin->site_name = 'Test Tennis League';
-        $this->plugin->site_url  = 'https://example.com';
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis League' );
+        $this->option_service->method( 'get_site_url' )->willReturn( 'https://example.com' );
 
         $secretary = Player_Test_Factory::create( id: 99, display_name: 'Alice Secretary', email: 'alice@test.local' );
 
@@ -4870,11 +4860,10 @@ class Competition_Entry_Service_Test extends TestCase {
             ->willReturn( $secretary );
 
         $view_renderer      = $this->create_view_renderer();
-        $shortcode_renderer = new Shortcode_Template_Renderer( $view_renderer, new Club_Presenter(), new Player_Presenter() );
-        $shortcodes         = $this->createStub( \Racketmanager\Public\Shortcodes::class );
+        $shortcodes         = $this->view_renderer;
         $warnings           = [];
-        $shortcodes->method( 'load_template' )->willReturnCallback(
-            function ( string $template, array $args, string $subdir = '' ) use ( $shortcode_renderer, &$warnings ): string {
+        $shortcodes->method( 'render_to_string' )->willReturnCallback(
+            function ( string $template, array $args ) use ( $view_renderer, &$warnings ): string {
                 set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
                     static function ( int $errno, string $errstr, string $errfile, int $errline ) use ( &$warnings ): bool {
                         if ( ! ( error_reporting() & $errno ) ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting
@@ -4885,13 +4874,12 @@ class Competition_Entry_Service_Test extends TestCase {
                     }
                 );
                 try {
-                    return $shortcode_renderer->render( $template, $args, $subdir );
+                    return $view_renderer->render_to_string( $template, $args );
                 } finally {
                     restore_error_handler();
                 }
             }
         );
-        $this->plugin->shortcodes = $shortcodes;
 
         $result = $service->notify_team_entry_open( 2, 2026 );
 
@@ -5335,9 +5323,8 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
 
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $shortcodes->method( 'load_template' )->willReturn( 'withdrawal-body' );
-        $this->plugin->shortcodes = $shortcodes;
+        $shortcodes = $this->view_renderer;
+        $shortcodes->method( 'render_to_string' )->willReturn( 'withdrawal-body' );
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
@@ -5501,8 +5488,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )->willReturn( [ $entry_to_withdraw ] );
 
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $this->plugin->shortcodes = $shortcodes;
+        $shortcodes = $this->view_renderer;
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
@@ -5553,8 +5539,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )->willReturn( [ $entry_to_withdraw ] );
 
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $this->plugin->shortcodes = $shortcodes;
+        $shortcodes = $this->view_renderer;
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
@@ -5604,8 +5589,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )->willReturn( [ $entry_to_withdraw ] );
 
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $this->plugin->shortcodes = $shortcodes;
+        $shortcodes = $this->view_renderer;
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
 
@@ -5665,8 +5649,7 @@ class Competition_Entry_Service_Test extends TestCase {
         );
         $entry_to_withdraw = $this->createMock( League_Team::class );
         $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )->willReturn( [ $entry_to_withdraw ] );
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $this->plugin->shortcodes = $shortcodes;
+        $shortcodes = $this->view_renderer;
 
         $refund = $service->confirm_tournament_withdrawal( 1, 10 );
         $this->assertSame( 0.0, $refund );
@@ -6351,9 +6334,8 @@ class Competition_Entry_Service_Test extends TestCase {
                 }
             );
 
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $shortcodes->method( 'load_template' )->willReturn( 'withdrawal-body' );
-        $this->plugin->shortcodes = $shortcodes;
+        $shortcodes = $this->view_renderer;
+        $shortcodes->method( 'render_to_string' )->willReturn( 'withdrawal-body' );
 
         $this->service->confirm_tournament_withdrawal( 1, 50 );
 
@@ -6391,9 +6373,8 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 15.25 );
         $this->finance_service->expects( $this->once() )->method( 'cancel_player_invoices_by_tournament' );
 
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $shortcodes->method( 'load_template' )->willReturn( 'withdrawal-body' );
-        $this->plugin->shortcodes = $shortcodes;
+        $shortcodes = $this->view_renderer;
+        $shortcodes->method( 'render_to_string' )->willReturn( 'withdrawal-body' );
         $this->service = $this->create_competition_entry_service();
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );
@@ -6424,9 +6405,8 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.40 );
         $this->finance_service->expects( $this->once() )->method( 'cancel_player_invoices_by_tournament' );
 
-        $shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $shortcodes->method( 'load_template' )->willReturn( 'withdrawal-body' );
-        $this->plugin->shortcodes = $shortcodes;
+        $shortcodes = $this->view_renderer;
+        $shortcodes->method( 'render_to_string' )->willReturn( 'withdrawal-body' );
         $this->service = $this->create_competition_entry_service();
 
         $refund = $this->service->confirm_tournament_withdrawal( 1, 50 );

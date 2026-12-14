@@ -10,7 +10,6 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Infrastructure\Gateways\Payment\Stripe_Payment_Gateway;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
@@ -155,7 +154,7 @@ final class Option_Service_Test extends TestCase {
         $data = [ 'counter' => 1 ];
         $gateway = $this->createMock( Option_Gateway_Interface::class );
         $gateway->method( 'get_option' )->willReturnCallback(
-            function( string $key, mixed $default = false ) use ( &$data ) {
+            function ( string $key, mixed $default = false ) use ( &$data ) {
                 return 'racketmanager' === $key ? $data : $default;
             }
         );
@@ -180,7 +179,7 @@ final class Option_Service_Test extends TestCase {
         self::assertSame( $service1, $service2 );
     }
 
-    public function test_container_uses_app_option_service_for_settings_and_payment_gateway(): void {
+    public function test_container_uses_registered_option_service_for_settings_and_payment_gateway(): void {
         $options_data = [
             'billing' => [
                 'stripe_is_live'       => true,
@@ -195,12 +194,8 @@ final class Option_Service_Test extends TestCase {
         );
         $option_service = new Option_Service( $gateway );
 
-        $reflection = new \ReflectionClass( RacketManager::class );
-        /** @var RacketManager $app */
-        $app = $reflection->newInstanceWithoutConstructor();
-        $app->option_service = $option_service;
-
-        $container = Container_Bootstrap::boot( $app );
+        $container = Container_Bootstrap::boot();
+        $container->set( Option_Service::class, fn(): Option_Service => $option_service );
 
         self::assertSame( $option_service, $container->get( Option_Service::class ) );
         self::assertSame( $options_data, $container->get( Settings_Service_Interface::class )->get_all_options() );
@@ -209,44 +204,6 @@ final class Option_Service_Test extends TestCase {
         self::assertInstanceOf( Stripe_Payment_Gateway::class, $payment_gateway );
         $billing_options = new \ReflectionProperty( Stripe_Payment_Gateway::class, 'billing_options' );
         self::assertSame( $options_data['billing'], $billing_options->getValue( $payment_gateway ) );
-    }
-
-    public function test_racketmanager_delegates_to_option_service(): void {
-        $gateway = $this->createMock( Option_Gateway_Interface::class );
-        $options_store = [ 'existing' => 'data' ];
-        $gateway->method( 'get_option' )->willReturnCallback(
-            fn( string $key, mixed $default = false ) => 'racketmanager' === $key ? $options_store : $default
-        );
-        $gateway->method( 'update_option' )->willReturnCallback(
-            function( string $key, mixed $val ) use ( &$options_store ) {
-                if ( 'racketmanager' === $key ) {
-                    $options_store = $val;
-                    return true;
-                }
-                return false;
-            }
-        );
-
-        $option_service = new Option_Service( $gateway );
-
-        $reflection = new \ReflectionClass( RacketManager::class );
-        /** @var RacketManager $app */
-        $app = $reflection->newInstanceWithoutConstructor();
-        $app->option_service = $option_service;
-        $app->options = $option_service->get_options();
-
-        self::assertSame( [ 'existing' => 'data' ], $app->get_options() );
-        self::assertSame( 'data', $app->get_options( 'existing' ) );
-
-        $app->update_plugin_options( [ 'new_key' => 'new_val' ] );
-        self::assertSame( 'new_val', $app->get_options( 'new_key' ) );
-        self::assertSame( 'new_val', $option_service->get_option( 'new_key' ) );
-        self::assertSame( [ 'new_key' => 'new_val' ], $app->options );
-
-        $app->set_options( 'section', [ 'setting' => true ] );
-        self::assertSame( [ 'setting' => true ], $app->get_options( 'section' ) );
-        self::assertSame( [ 'setting' => true ], $option_service->get_options( 'section' ) );
-        self::assertSame( [ 'new_key' => 'new_val', 'section' => [ 'setting' => true ] ], $app->options );
     }
 
     public function test_get_confirmation_email_returns_configured_email(): void {

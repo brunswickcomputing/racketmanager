@@ -27,7 +27,6 @@ use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Player\Queries\Get_Player_Details_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
@@ -57,16 +56,6 @@ use Racketmanager\Services\Validator\Player_Validation_Service;
  * Service provider for Player bounded context.
  */
 final readonly class Player_Service_Provider implements Service_Provider_Interface {
-    /**
-     * Initialises the instance with an optional racket manager.
-     *
-     * @param RacketManager|null $app Optional racket manager instance.
-     *
-     * @return void
-     */
-    public function __construct(
-        private ?RacketManager $app = null
-    ) {}
 
     /**
      * Registers player-related repositories, services, validators, and handlers in the container.
@@ -76,7 +65,6 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
      * @return void
      */
     public function register( Simple_Container $container ): void {
-        $app = $this->app;
 
         // Repositories.
         $container->set( Player_Repository_Interface::class, fn( Simple_Container $c ): Player_Repository_Interface => new Player_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
@@ -123,7 +111,8 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
         $container->set(
             Player_Service::class,
             fn( Simple_Container $c ): Player_Service => new Player_Service(
-                $app,
+                $c->get( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+                $c->get( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Player_Error_Repository_Interface::class ),
                 $c->get( Club_Role_Repository_Interface::class ),

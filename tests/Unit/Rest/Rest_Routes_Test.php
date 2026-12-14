@@ -8,7 +8,6 @@ use Racketmanager\Application\Ports\Finance_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -30,13 +29,11 @@ require_once __DIR__ . '/../../wp-stubs.php';
 final class Rest_Routes_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager $plugin;
+    private Simple_Container $container;
 
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-
-        $this->plugin = $this->createStub( RacketManager::class );
 
         $container = new Simple_Container();
         $container->set( Competition_Service::class, fn() => $this->createStub( Competition_Service::class ) );
@@ -62,8 +59,7 @@ final class Rest_Routes_Test extends TestCase {
             )
         );
 
-        $this->plugin->container = $container;
-        $GLOBALS['racketmanager'] = $this->plugin;
+        $this->container = $container;
         $GLOBALS['wp_stubs_registered_rest_routes'] = [];
     }
 
@@ -73,13 +69,13 @@ final class Rest_Routes_Test extends TestCase {
     }
 
     public function test_constructor_registers_rest_api_init_action(): void {
-        $routes = new Rest_Routes( $this->plugin );
+        $routes = new Rest_Routes( $this->container );
 
         self::assertNotFalse( has_action( 'rest_api_init', [ $routes, 'register_rest_routes' ] ) );
     }
 
     public function test_register_rest_routes_registers_all_endpoints(): void {
-        $routes = new Rest_Routes( $this->plugin );
+        $routes = new Rest_Routes( $this->container );
         $routes->register_rest_routes();
 
         $registered = $GLOBALS['wp_stubs_registered_rest_routes']['racketmanager/v1'] ?? [];

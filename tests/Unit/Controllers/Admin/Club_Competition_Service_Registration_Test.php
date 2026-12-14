@@ -30,7 +30,6 @@ use Racketmanager\Admin\Controllers\Club_Teams_Admin_Controller;
 use Racketmanager\Admin\Controllers\Competition_Config_Admin_Controller;
 use Racketmanager\Admin\Controllers\Competition_Season_Modify_Admin_Controller;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Club_Service;
@@ -54,7 +53,7 @@ use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 final class Club_Competition_Service_Registration_Test extends TestCase {
     public function test_runtime_provider_registers_and_resolves_migrated_screens(): void {
         $container = new Simple_Container();
-        $app       = $this->createStub( RacketManager::class );
+        $app       = new \stdClass();
         $app->container = $container;
 
         $container->set( Http_Request_Interface::class, fn() => new Wp_Http_Request() );
@@ -106,8 +105,8 @@ final class Club_Competition_Service_Registration_Test extends TestCase {
         $container->alias( Tournament_Service::class, Tournament_Player_Query_Interface::class );
         $container->alias( Tournament_Service::class, Tournament_Fixture_Query_Interface::class );
 
-        ( new Admin_Service_Provider( $app ) )->register( $container );
-        ( new Admin_Screens_Service_Provider( $app ) )->register( $container );
+        ( new Admin_Service_Provider() )->register( $container );
+        ( new Admin_Screens_Service_Provider() )->register( $container );
 
         self::assertInstanceOf( Admin_Club::class, $container->get( Admin_Club::class ) );
         self::assertInstanceOf( Admin_Competition::class, $container->get( Admin_Competition::class ) );

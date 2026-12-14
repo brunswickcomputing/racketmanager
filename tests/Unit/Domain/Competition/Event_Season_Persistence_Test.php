@@ -18,7 +18,6 @@ use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Tournament\Championship_Settings;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -278,7 +277,8 @@ final class Event_Season_Persistence_Test extends TestCase {
 			->willReturn( true );
 
 		$comp_service = new Competition_Service(
-			$this->createStub( RacketManager::class ),
+			$this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+			$this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
 			$this->createStub( Competition_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -908,7 +908,6 @@ final class Event_Season_Persistence_Test extends TestCase {
 			->method( 'delete_season_fixtures' )
 			->with( 77, 2026 );
 
-		$racketmanager   = new ReflectionClass( RacketManager::class )->newInstanceWithoutConstructor();
 		$comp_repo       = $this->createMock( Competition_Repository_Interface::class );
 		$comp_repo->expects( $this->atLeastOnce() )->method( 'find_by_id' )->with( 10 )->willReturn( $competition );
 		$comp_repo->expects( $this->once() )->method( 'save' );
@@ -927,7 +926,8 @@ final class Event_Season_Persistence_Test extends TestCase {
 		$event_repo->expects( $this->once() )->method( 'update_seasons' )->with( 40, array( 2025 => array( 'name' => '2025' ) ) )->willReturn( true );
 
 		$comp_service = new Competition_Service(
-			$racketmanager,
+			$this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+			$this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
 			$comp_repo,
 			$club_repo,
 			$event_repo,

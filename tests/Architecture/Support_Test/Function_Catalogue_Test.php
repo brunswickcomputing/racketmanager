@@ -37,11 +37,11 @@ final class Function_Catalogue_Test extends TestCase {
         $catalogue = new Function_Catalogue(
             php_functions: [],
             wordpress_functions: [],
-            plugin_functions: [ 'Racketmanager\debug_to_console', 'custom_global' ]
+            plugin_functions: [ 'Racketmanager\maybe_buffer_export', 'custom_global' ]
         );
 
-        self::assertTrue( $catalogue->is_resolved( 'Racketmanager\debug_to_console', 'debug_to_console' ) );
-        self::assertTrue( $catalogue->is_resolved( 'Racketmanager\DEBUG_TO_CONSOLE', null ) );
+        self::assertTrue( $catalogue->is_resolved( 'Racketmanager\maybe_buffer_export', 'maybe_buffer_export' ) );
+        self::assertTrue( $catalogue->is_resolved( 'Racketmanager\MAYBE_BUFFER_EXPORT', null ) );
         self::assertTrue( $catalogue->is_resolved( 'Racketmanager\custom_global', 'custom_global' ) );
         self::assertFalse( $catalogue->is_resolved( 'Racketmanager\other', 'other' ) );
     }
@@ -58,7 +58,7 @@ final class Function_Catalogue_Test extends TestCase {
         $catalogue = new Function_Catalogue(
             php_functions: [ 'strlen' ],
             wordpress_functions: [ 'esc_html' ],
-            plugin_functions: [ 'Racketmanager\debug_to_console' ]
+            plugin_functions: [ 'Racketmanager\maybe_buffer_export' ]
         );
 
         self::assertFalse( $catalogue->is_resolved( 'Racketmanager\missing_func', null ) );

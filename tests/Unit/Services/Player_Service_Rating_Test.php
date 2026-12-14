@@ -10,7 +10,6 @@ use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Exceptions\LTA_Tennis_Number_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface;
@@ -25,7 +24,6 @@ require_once __DIR__ . '/../../wp-stubs.php';
 #[AllowMockObjectsWithoutExpectations]
 final class Player_Service_Rating_Test extends TestCase {
 
-    private RacketManager|MockObject $racketmanager;
     private Player_Repository|MockObject $player_repository;
     private Player_Error_Repository_Interface|MockObject $player_error_repository;
     private Club_Role_Repository_Interface|MockObject $club_role_repository;
@@ -39,7 +37,6 @@ final class Player_Service_Rating_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        $this->racketmanager           = $this->createMock( RacketManager::class );
         $this->player_repository       = $this->createMock( Player_Repository::class );
         $this->player_error_repository = $this->createMock( Player_Error_Repository_Interface::class );
         $this->club_role_repository    = $this->createMock( Club_Role_Repository_Interface::class );
@@ -50,7 +47,8 @@ final class Player_Service_Rating_Test extends TestCase {
         $this->mailer                  = $this->createMock( Mailer_Interface::class );
 
         $this->service = new Player_Service(
-            $this->racketmanager,
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->player_repository,
             $this->player_error_repository,
             $this->club_role_repository,

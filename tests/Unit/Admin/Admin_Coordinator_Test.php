@@ -16,7 +16,6 @@ use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Public_Api;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
@@ -52,9 +51,10 @@ final class Admin_Coordinator_Test extends TestCase {
         parent::tearDown();
     }
 
-    private function create_router( ?Simple_Container $container = null, ?RacketManager $racketmanager = null ): Admin_Page_Router {
+    private function create_router( ?Simple_Container $container = null ): Admin_Page_Router {
         $c  = $container ?? new Simple_Container();
-        $rm = $racketmanager ?? ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
+        $rm = $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
+        $rm->method( 'get_options' )->willReturn( array() );
         return new Admin_Page_Router(
             new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $c ),
             $rm,
@@ -66,29 +66,21 @@ final class Admin_Coordinator_Test extends TestCase {
         );
     }
 
-    public function test_admin_does_not_extend_racketmanager(): void {
-        self::assertFalse(
-            is_subclass_of( Admin::class, RacketManager::class ),
-            'Admin must NOT extend RacketManager; it should be a standalone admin presentation coordinator.'
-        );
-    }
-
     public function test_constructor_accepts_injected_dependencies(): void {
         $container     = new Simple_Container();
-        $racketmanager = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
+
         $asset_manager = new Asset_Manager( new Wp_Http_Request(), 'https://example.test/', '/tmp/test', '1.2.3' );
-        $admin_router  = $this->create_router( $container, $racketmanager );
+        $admin_router  = $this->create_router( $container );
         $ajax_admin    = $this->createStub( Admin_Ajax_Controller::class );
 
         $admin = new Admin(
-            $racketmanager,
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $admin_router,
             $asset_manager,
             $ajax_admin
         );
 
         self::assertFalse( property_exists( $admin, 'container' ), 'Admin must not retain a service container.' );
-        self::assertSame( $racketmanager, $admin->racketmanager );
         self::assertSame( $admin_router, $admin->admin_router );
         self::assertSame( $asset_manager, $admin->asset_manager );
         self::assertSame( $ajax_admin, $admin->ajax_admin );
@@ -98,11 +90,15 @@ final class Admin_Coordinator_Test extends TestCase {
     public function test_constructor_registers_expected_wordpress_admin_hooks(): void {
         $GLOBALS['wp_stubs_added_actions'] = [];
         $container     = new Simple_Container();
-        $racketmanager = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $asset_manager = new Asset_Manager( new Wp_Http_Request() );
-        $admin_router  = $this->create_router( $container, $racketmanager );
 
-        $admin = new Admin( $racketmanager, $admin_router, $asset_manager );
+        $asset_manager = new Asset_Manager( new Wp_Http_Request() );
+        $admin_router  = $this->create_router( $container );
+
+        $admin = new Admin(
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
+            $admin_router,
+            $asset_manager
+        );
 
         $actions = $GLOBALS['wp_stubs_added_actions'] ?? [];
 
@@ -136,13 +132,13 @@ final class Admin_Coordinator_Test extends TestCase {
     public function test_singleton_lifecycle_and_reset(): void {
         Test_Lifecycle_Resetter::reset_admin();
 
-        $app       = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
+        $app       = $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
         $container = new Simple_Container();
-        $router    = $this->create_router( $container, $app );
+        $router    = $this->create_router( $container );
         $container->set( Admin_Page_Router::class, fn() => $router );
         $container->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 
-        $admin1 = Admin::get_instance( $container, $app );
+        $admin1 = Admin::get_instance( $container );
         $admin2 = Admin::get_instance();
 
         self::assertInstanceOf( Admin::class, $admin1 );
@@ -155,7 +151,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $container2 = new Simple_Container();
         $container2->set( Admin_Page_Router::class, fn() => $router );
         $container2->set( Admin::class, fn( Simple_Container $c ) => new Admin( $app, $router, new Asset_Manager( new Wp_Http_Request() ) ) ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
-        $admin3 = Admin::get_instance( $container2, $app );
+        $admin3 = Admin::get_instance( $container2 );
 
         self::assertInstanceOf( Admin::class, $admin3 );
         self::assertNotSame( $admin1, $admin3 );
@@ -173,18 +169,16 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_legacy_option_and_asset_delegations(): void {
-        $racketmanager = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $racketmanager->options = [ 'currency' => 'EUR', 'title' => 'Tennis' ];
         $gateway = $this->createStub( Option_Gateway_Interface::class );
         $gateway->method( 'get_option' )->willReturnCallback(
             fn( string $key, mixed $default = false ) => 'racketmanager' === $key ? [ 'currency' => 'EUR', 'title' => 'Tennis' ] : $default // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound, WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
         );
-        $racketmanager->option_service = new Option_Service( $gateway );
 
         $asset_manager = new Asset_Manager( new Wp_Http_Request(), 'https://test.local/plugin/', '/tmp/test', '2.0.0' );
+        $option_service = new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $gateway );
 
         $admin = new Admin(
-            $racketmanager,
+            $option_service,
             null,
             $asset_manager
         );
@@ -205,7 +199,7 @@ final class Admin_Coordinator_Test extends TestCase {
             ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Scheduled );
 
         $admin = new Admin(
-            ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             null,
             new Asset_Manager( new Wp_Http_Request() ),
             null,
@@ -219,7 +213,7 @@ final class Admin_Coordinator_Test extends TestCase {
 
     public function test_schedule_player_ratings_returns_error_when_player_service_is_not_injected(): void {
         $admin = new Admin(
-            ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             null,
             new Asset_Manager( new Wp_Http_Request() )
         );
@@ -231,7 +225,7 @@ final class Admin_Coordinator_Test extends TestCase {
 
     public function test_plugin_actions_filters_links_array(): void {
         $admin = new Admin(
-            ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             null,
             new Asset_Manager( new Wp_Http_Request() )
         );
@@ -248,14 +242,7 @@ final class Admin_Coordinator_Test extends TestCase {
     }
 
     public function test_admin_service_provider_wires_admin_and_admin_page_router(): void {
-        $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $app->options = [];
-        $app->site_url = 'https://tennis.local';
-        $app->site_name = 'Leigh & Westcliff';
-        $app->option_service = new Option_Service( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() );
-
-        $container = Container_Bootstrap::boot( $app );
-        $app->container = $container;
+        $container = Container_Bootstrap::boot();
 
         self::assertTrue( $container->has( Admin::class ) );
         self::assertFalse( $container->has_definition( 'admin' ) );
@@ -271,54 +258,38 @@ final class Admin_Coordinator_Test extends TestCase {
 
         // Injected dependencies on Admin
         self::assertFalse( property_exists( $admin1, 'container' ) );
-        self::assertSame( $app, $admin1->racketmanager );
         self::assertSame( $router1, $admin1->admin_router );
         self::assertSame( $container->get( Asset_Manager::class ), $admin1->asset_manager );
         self::assertSame( $container->get( Admin_Ajax_Controller::class ), $admin1->ajax_admin );
     }
 
-    public function test_plugin_bootstrap_launch_in_dashboard_returns_admin_and_preserves_racketmanager_global(): void {
+    public function test_plugin_bootstrap_launch_in_dashboard_returns_admin(): void {
         Test_Lifecycle_Resetter::reset_admin();
-
-        $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $app->options   = [];
-        $app->site_url  = 'https://tennis.local';
-        $app->site_name = 'Leigh & Westcliff';
-        $app->option_service = new Option_Service( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() );
-
-        $container      = Container_Bootstrap::boot( $app );
-        $app->container = $container;
+        $app       = new class() {
+            public function boot(): void {}
+        };
+        $container = Container_Bootstrap::boot();
+        Plugin_Bootstrap::set_container( $container );
 
         $result = Plugin_Bootstrap::launch( true, static fn() => $app );
 
         self::assertInstanceOf( Admin::class, $result );
         self::assertSame( $result, Admin::get_instance() );
-
-        // Legacy $GLOBALS['racketmanager'] remains the RacketManager core instance
-        self::assertInstanceOf( RacketManager::class, $GLOBALS['racketmanager'] );
-        self::assertSame( $app, $GLOBALS['racketmanager'] );
-        self::assertSame( $app, $result->racketmanager );
+        self::assertArrayNotHasKey( 'racketmanager', $GLOBALS );
         self::assertFalse( property_exists( $result, 'container' ) );
         self::assertSame( $container->get( Admin::class ), $result );
 
-        // Second launch returns the same admin instance
         $second_launch = Plugin_Bootstrap::launch( true, static fn() => $app );
         self::assertSame( $result, $second_launch );
     }
 
     public function test_early_admin_get_instance_then_launch_shares_single_instance_and_hooks(): void {
         Test_Lifecycle_Resetter::reset_admin();
-
-        $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $app->options   = [];
-        $app->site_url  = 'https://tennis.local';
-        $app->site_name = 'Leigh & Westcliff';
-        $app->option_service = new Option_Service( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() );
-
-        $container      = Container_Bootstrap::boot( $app );
-        $app->container = $container;
+        $app       = new class() {
+            public function boot(): void {}
+        };
+        $container = Container_Bootstrap::boot();
         Plugin_Bootstrap::set_container( $container );
-        $GLOBALS['racketmanager'] = $app;
 
         $GLOBALS['wp_stubs_added_actions'] = [];
 
@@ -462,18 +433,10 @@ final class Admin_Coordinator_Test extends TestCase {
         self::assertCount( 1, $GLOBALS['wp_stubs_added_actions']['admin_menu'] ?? [] );
     }
 
-    public function test_resolving_admin_or_admin_page_router_from_null_app_container_throws_exception(): void {
+    public function test_admin_page_router_resolves_from_null_app_container_without_racketmanager(): void {
         $container = Container_Bootstrap::boot( null );
 
-        $this->expectException( \LogicException::class );
-        $container->get( Admin::class );
-    }
-
-    public function test_resolving_admin_page_router_from_null_app_container_throws_exception(): void {
-        $container = Container_Bootstrap::boot( null );
-
-        $this->expectException( \LogicException::class );
-        $container->get( Admin_Page_Router::class );
+        self::assertInstanceOf( Admin_Page_Router::class, $container->get( Admin_Page_Router::class ) );
     }
 
     public function test_constructor_stores_injected_match_report(): void {
@@ -522,15 +485,7 @@ final class Admin_Coordinator_Test extends TestCase {
 
     public function test_admin_screens_service_provider_wires_match_report(): void {
         Test_Lifecycle_Resetter::reset_admin();
-
-        $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $app->options = [];
-        $app->site_url = 'https://tennis.local';
-        $app->site_name = 'Leigh & Westcliff';
-        $app->option_service = new Option_Service( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() );
-
-        $container = Container_Bootstrap::boot( $app );
-        $app->container = $container;
+        $container = Container_Bootstrap::boot();
 
         $league_repository  = $container->get( League_Repository_Interface::class );
         $fixture_repository = $container->get( Fixture_Repository_Interface::class );
@@ -590,15 +545,7 @@ final class Admin_Coordinator_Test extends TestCase {
 
     public function test_admin_screens_service_provider_wires_all_dependencies_including_player_service(): void {
         Test_Lifecycle_Resetter::reset_admin();
-
-        $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $app->options = [];
-        $app->site_url = 'https://tennis.local';
-        $app->site_name = 'Leigh & Westcliff';
-        $app->option_service = new Option_Service( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() );
-
-        $container = Container_Bootstrap::boot( $app );
-        $app->container = $container;
+        $container = Container_Bootstrap::boot();
 
         $player_service = $container->get( Player_Service::class );
         self::assertInstanceOf( Player_Service::class, $player_service );

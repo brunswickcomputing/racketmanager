@@ -23,7 +23,6 @@ final class Fixture_Container_Isolation_Test extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->backup_globals();
-		unset( $GLOBALS['racketmanager'] );
 	}
 
 	protected function tearDown(): void {
@@ -51,12 +50,14 @@ final class Fixture_Container_Isolation_Test extends TestCase {
 		$wpdb = $this->createStub( wpdb::class );
 		$wpdb->prefix = 'wp_';
 		$wpdb->method( 'prepare' )->willReturnCallback( static fn( string $query ): string => $query );
-		$wpdb->method( 'get_row' )->willReturn( (object) array(
-			'id'         => 998123,
-			'league_id'  => 7,
-			'home_team'  => '11',
-			'away_team'  => '22',
-		) );
+		$wpdb->method( 'get_row' )->willReturn(
+            (object) array(
+                'id'         => 998123,
+                'league_id'  => 7,
+                'home_team'  => '11',
+                'away_team'  => '22',
+            )
+        );
 		$GLOBALS['wpdb'] = $wpdb;
 
 		$lookup  = new Fixture_Relation_Lookup(

@@ -46,7 +46,6 @@ namespace Racketmanager\Tests\Integration\Public { // phpcs:ignore Universal.Nam
     use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
     use Racketmanager\Presentation\Presenters\Player_Presenter;
     use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-    use Racketmanager\RacketManager;
     use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
     use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
     use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -71,7 +70,6 @@ namespace Racketmanager\Tests\Integration\Public { // phpcs:ignore Universal.Nam
  // phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed
         use Creates_Test_Container;
 
-        private $plugin;
         private $container;
         private $shortcode;
         private array $rendered = [];
@@ -89,14 +87,13 @@ namespace Racketmanager\Tests\Integration\Public { // phpcs:ignore Universal.Nam
         }
 
         protected function setUp(): void {
-            $this->plugin            = $this->createMock( RacketManager::class );
-            $this->container         = $this->create_test_container(
+
+            $this->container = $this->create_test_container(
                 [
                     '1' => [ 'name' => 'Home Team', 'type' => 'T' ],
                     '2' => [ 'name' => 'Away Team', 'type' => 'T' ],
                 ]
             );
-            $this->plugin->container = $this->container;
 
             $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
             $league_repo  = $this->createMock( League_Repository_Interface::class );

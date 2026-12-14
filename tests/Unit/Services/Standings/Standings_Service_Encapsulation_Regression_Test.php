@@ -21,7 +21,6 @@ final class Standings_Service_Encapsulation_Regression_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        unset( $GLOBALS['racketmanager'] );
     }
 
     protected function tearDown(): void {

@@ -101,7 +101,6 @@ use Racketmanager\Services\Container\Providers\Admin_Service_Provider;
 use Racketmanager\Services\Container\Providers\Core_Service_Provider;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Admin\Controllers\Upgrade_Admin_Controller;
-use Racketmanager\RacketManager;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\Presenters\League_Archive_Presenter;
 use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
@@ -154,8 +153,6 @@ use wpdb;
 class Modular_Service_Providers_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager $app;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
@@ -164,11 +161,6 @@ class Modular_Service_Providers_Test extends TestCase {
         $wpdb_mock->prefix = 'wp_';
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb'] = $wpdb_mock;
-
-        $this->app = $this->createStub( RacketManager::class );
-        $this->app->method( 'get_options' )->willReturn( [] );
-        $this->app->site_url = 'https://example.com';
-        $this->app->site_name = 'Test Site';
     }
 
     protected function tearDown(): void {
@@ -178,14 +170,14 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_providers_implement_service_provider_interface(): void {
         $providers = [
-            new Core_Service_Provider( $this->app ),
-            new Club_Service_Provider( $this->app ),
-            new Player_Service_Provider( $this->app ),
-            new Fixture_Service_Provider( $this->app ),
-            new Competition_Service_Provider( $this->app ),
-            new Presentation_Service_Provider( $this->app ),
-            new Admin_Service_Provider( $this->app ),
-            new Admin_Screens_Service_Provider( $this->app ),
+            new Core_Service_Provider(),
+            new Club_Service_Provider(),
+            new Player_Service_Provider(),
+            new Fixture_Service_Provider(),
+            new Competition_Service_Provider(),
+            new Presentation_Service_Provider(),
+            new Admin_Service_Provider(),
+            new Admin_Screens_Service_Provider(),
         ];
 
         foreach ( $providers as $provider ) {
@@ -195,7 +187,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_core_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
-        $provider  = new Core_Service_Provider( $this->app );
+        $provider  = new Core_Service_Provider();
         $provider->register( $container );
 
         $this->assertTrue( $container->has( Mailer_Interface::class ) );
@@ -216,7 +208,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_club_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
-        $provider  = new Club_Service_Provider( $this->app );
+        $provider  = new Club_Service_Provider();
         $provider->register( $container );
 
         $this->assertTrue( $container->has( Club_Repository_Interface::class ) );
@@ -238,7 +230,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_player_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
-        $provider  = new Player_Service_Provider( $this->app );
+        $provider  = new Player_Service_Provider();
         $provider->register( $container );
 
         $this->assertTrue( $container->has( Player_Repository_Interface::class ) );
@@ -258,7 +250,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_fixture_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
-        $provider  = new Fixture_Service_Provider( $this->app );
+        $provider  = new Fixture_Service_Provider();
         $provider->register( $container );
 
         $this->assertTrue( $container->has( Fixture_Repository_Interface::class ) );
@@ -289,7 +281,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $container = new Simple_Container();
         $container->set( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class, fn(): \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface => $dispatcher );
 
-        $provider = new Fixture_Service_Provider( $this->app );
+        $provider = new Fixture_Service_Provider();
         $provider->register( $container );
 
         $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event::class, $subscribed );
@@ -309,7 +301,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $container = new Simple_Container();
         $container->set( \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface::class, fn(): \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface => $queue );
 
-        $provider = new Fixture_Service_Provider( $this->app );
+        $provider = new Fixture_Service_Provider();
         $provider->register( $container );
 
         $container->set( \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface::class, fn(): \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface => $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface::class ) );
@@ -324,7 +316,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_competition_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
-        $provider  = new Competition_Service_Provider( $this->app );
+        $provider  = new Competition_Service_Provider();
         $provider->register( $container );
 
         $this->assertTrue( $container->has( Competition_Repository_Interface::class ) );
@@ -369,7 +361,7 @@ class Modular_Service_Providers_Test extends TestCase {
             $this->createStub( \Racketmanager\Application\Ports\Template_Renderer_Interface::class )
         );
 
-        $provider = new Competition_Service_Provider( $this->app );
+        $provider = new Competition_Service_Provider();
         $provider->register( $container );
 
         // Override handler factory after register so resolving Tournament_Partner_Removed_Listener doesn't invoke default Send_Tournament_Partner_Removed_Email_Handler factory which needs Player_Repository_Interface.
@@ -393,7 +385,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $container = new Simple_Container();
         $container->set( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class, fn(): \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface => $dispatcher );
 
-        $provider = new Competition_Service_Provider( $this->app );
+        $provider = new Competition_Service_Provider();
         $provider->register( $container );
 
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event::class, $subscribed );
@@ -404,7 +396,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_admin_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
-        $provider  = new Admin_Service_Provider( $this->app );
+        $provider  = new Admin_Service_Provider();
         $provider->register( $container );
 
         $this->assertTrue( $container->has_definition( Admin_Message_Service::class ) );
@@ -420,7 +412,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_admin_screens_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
-        $provider  = new Admin_Screens_Service_Provider( $this->app );
+        $provider  = new Admin_Screens_Service_Provider();
         $provider->register( $container );
 
         $this->assertTrue( $container->has( Competition_Config_Admin_Controller::class ) );
@@ -489,7 +481,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_presentation_service_provider_registers_expected_keys(): void {
         $container = new Simple_Container();
-        $provider  = new Presentation_Service_Provider( $this->app );
+        $provider  = new Presentation_Service_Provider();
         $provider->register( $container );
 
         $this->assertTrue( $container->has( Club_Presenter::class ) );
@@ -516,7 +508,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_container_bootstrap_boots_all_providers(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $this->assertTrue( $container->has( Mailer_Interface::class ) );
         $this->assertTrue( $container->has( Club_Repository_Interface::class ) );
@@ -538,7 +530,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_booted_container_resolves_moved_presentation_and_admin_keys(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $presentation_keys = [
             Club_Presenter::class                  => \Racketmanager\Presentation\Presenters\Club_Presenter::class,
@@ -599,7 +591,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_competition_and_tournament_commands_are_wired_into_production_adapters(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
         $bindings = [
             Submit_Cup_Entry_Handler::class => [ Frontend_Ajax_Adapter::class, 'submit_cup_entry_handler' ],
             Submit_League_Entry_Handler::class => [ Frontend_Ajax_Adapter::class, 'submit_league_entry_handler' ],
@@ -621,7 +613,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_player_commands_and_queries_are_wired_into_production_adapters(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
         $bindings = [
             Update_Player_Handler::class      => [ Frontend_Ajax_Adapter::class, 'update_player_handler' ],
             Search_Players_Handler::class     => [ Frontend_Ajax_Adapter::class, 'search_players_handler' ],
@@ -645,7 +637,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_finance_commands_and_queries_are_wired_into_production_adapters(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
         $bindings = [
             Set_Purchase_Order_Handler::class        => [ Finance_Ajax_Adapter::class, 'set_purchase_order_handler' ],
             Get_Purchase_Order_Handler::class        => [ Finance_Ajax_Adapter::class, 'get_purchase_order_handler' ],
@@ -665,7 +657,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_last_5_handler_is_wired_with_fixture_presenter(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
         $adapter = $container->get( League_Shortcode_Adapter::class );
 
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter::class, $adapter );
@@ -676,7 +668,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_providers_wire_domain_event_dispatcher_to_services(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class, $dispatcher );
@@ -719,7 +711,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_container_boot_wires_shared_league_query_service_for_five_consumers(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $shared_service = $container->get( League_Query_Service_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Competition\League_Query_Service::class, $shared_service );
@@ -741,7 +733,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_competition_provider_wires_competition_schedule_service(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $this->assertTrue( $container->has( Competition_Scheduler::class ) );
         $this->assertTrue( $container->has( Competition_Schedule_Service::class ) );
@@ -758,7 +750,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_admin_provider_wires_league_schedule_service_to_competition_schedule_service(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $service = $container->get( League_Schedule_Service::class );
         $this->assertInstanceOf( \Racketmanager\Services\Admin\League\League_Schedule_Service::class, $service );
@@ -769,7 +761,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_fixture_service_provider_wires_fixture_details_assembler_and_handler(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $this->assertTrue( $container->has( Fixture_Details_Assembler::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Fixture\Services\Fixture_Details_Assembler::class ) );
@@ -784,7 +776,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_container_boot_wires_rest_account_and_export_adapters(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $rest_adapter = $container->get( Rest_Controller_Adapter::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter::class, $rest_adapter );
@@ -810,14 +802,10 @@ class Modular_Service_Providers_Test extends TestCase {
 
         $export_adapter = $container->get( Export_Delivery_Adapter::class );
         $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Export\Export_Delivery_Adapter::class, $export_adapter );
-        $this->assertSame(
-            $this->app,
-            ( new \ReflectionProperty( $export_adapter, 'racketmanager' ) )->getValue( $export_adapter )
-        );
     }
 
     public function test_player_and_registration_ports_resolve_from_container(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $this->assertInstanceOf(
             \Racketmanager\Services\Player_Service::class,
@@ -838,7 +826,7 @@ class Modular_Service_Providers_Test extends TestCase {
     }
 
     public function test_send_tournament_payment_receipt_email_handler_resolves_with_charge_and_tournament_repositories(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $this->assertTrue( $container->has( \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler::class ) );
 
@@ -890,10 +878,20 @@ class Modular_Service_Providers_Test extends TestCase {
         $core_provider->register( $container );
         $admin_provider = new Admin_Service_Provider();
         $admin_provider->register( $container );
-        $screens_provider = new Admin_Screens_Service_Provider( $this->app );
+        $screens_provider = new Admin_Screens_Service_Provider();
         $screens_provider->register( $container );
+        $container->set( \Racketmanager\Services\Club_Service::class, $this->createStub( \Racketmanager\Services\Club_Service::class ) );
 
         $controller = $container->get( Upgrade_Admin_Controller::class );
+        $this->assertSame(
+            $container->get( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
+            ( new \ReflectionProperty( $controller, 'option_service' ) )->getValue( $controller )
+        );
+        $runner = $container->get( \Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface::class );
+        foreach ( [ 'option_service' => \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class, 'club_service' => \Racketmanager\Services\Club_Service::class ] as $prop => $class ) {
+            $this->assertSame( $container->get( $class ), ( new \ReflectionProperty( $runner, $prop ) )->getValue( $runner ) );
+        }
+        $this->assertSame( $wpdb_stub, ( new \ReflectionProperty( $runner, 'wpdb' ) )->getValue( $runner ) );
 
         $property = ( new \ReflectionClass( $controller ) )->getProperty( 'wpdb' );
         $this->assertSame( $wpdb_stub, $property->getValue( $controller ) );

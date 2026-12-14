@@ -19,7 +19,6 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Message_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Repositories\Message_Repository;
@@ -30,16 +29,13 @@ use Racketmanager\Application\Ports\View_Renderer_Interface;
 class Message_Shortcode_Handlers_Test extends TestCase {
     use Creates_Test_Container;
 
-    private RacketManager $racketmanager;
     private View_Renderer_Interface $renderer;
     private Shortcode_View_Presenter $view_presenter;
 
     protected function setUp(): void {
         parent::setUp();
 
-        $this->racketmanager = $this->createStub( RacketManager::class );
-
-        $this->renderer = new class implements View_Renderer_Interface {
+        $this->renderer = new class() implements View_Renderer_Interface {
             public array $rendered_templates = [];
             public function render( string $template, object|array $data, array $additional_vars = [] ): void {}
             public function render_to_string( string $template, object|array $data, array $additional_vars = [] ): string {
@@ -82,14 +78,16 @@ class Message_Shortcode_Handlers_Test extends TestCase {
         $message_repository = $this->createMock( Message_Repository_Interface::class );
         $message_repository->expects( $this->exactly( 3 ) )
             ->method( 'find_by_user' )
-            ->willReturnCallback( static function ( int $user_id, array $args = [] ) use ( &$message_calls, $details ): array|int {
-                $message_calls[] = $args;
-                return match ( count( $message_calls ) ) {
-                    1 => 3,
-                    2 => $details,
-                    3 => 2,
-                };
-            } );
+            ->willReturnCallback(
+                static function ( int $user_id, array $args = [] ) use ( &$message_calls, $details ): array|int {
+                    $message_calls[] = $args;
+                    return match ( count( $message_calls ) ) {
+                        1 => 3,
+                        2 => $details,
+                        3 => 2,
+                    };
+                }
+            );
 
         $handler = new Get_Messages_Handler( $user_repository, $message_repository );
         $query   = new Get_Messages_Query(
@@ -104,11 +102,14 @@ class Message_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 3, $result->messages['total'] );
         $this->assertSame( 2, $result->messages['unread'] );
         $this->assertSame( $details, $result->messages['detail'] );
-        $this->assertSame( [
-            [ 'count' => true ],
-            [],
-            [ 'count' => true, 'status' => 'unread' ],
-        ], $message_calls );
+        $this->assertSame(
+            [
+                [ 'count' => true ],
+                [],
+                [ 'count' => true, 'status' => 'unread' ],
+            ],
+            $message_calls
+        );
     }
 
     public function test_message_handler_when_logged_out(): void {
@@ -159,11 +160,13 @@ class Message_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_message_handler_unauthorized(): void {
-        $message = Message_Factory::from_array( [
-            'id'     => 42,
-            'userid' => 999,
-            'status' => '1',
-        ] );
+        $message = Message_Factory::from_array(
+            [
+                'id'     => 42,
+                'userid' => 999,
+                'status' => '1',
+            ]
+        );
 
         $message_repository = $this->createMock( Message_Repository_Interface::class );
         $message_repository->expects( $this->once() )
@@ -184,11 +187,13 @@ class Message_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_message_handler_success(): void {
-        $message = Message_Factory::from_array( [
-            'id'     => 42,
-            'userid' => 101,
-            'status' => '1',
-        ] );
+        $message = Message_Factory::from_array(
+            [
+                'id'     => 42,
+                'userid' => 101,
+                'status' => '1',
+            ]
+        );
 
         $message_repository = $this->createMock( Message_Repository_Interface::class );
         $message_repository->expects( $this->once() )
@@ -216,15 +221,17 @@ class Message_Shortcode_Handlers_Test extends TestCase {
     }
 
     public function test_message_handler_renders_real_template_with_message_details(): void {
-        $message = Message_Factory::from_array( [
-            'id'             => 42,
-            'userid'         => 101,
-            'status'         => '0',
-            'sender'         => 'Tennis Admin <admin@example.com>',
-            'subject'        => 'Court booking update',
-            'date'           => '2026-10-12 09:30:00',
-            'message_object' => '<p>New court booking details</p>',
-        ] );
+        $message = Message_Factory::from_array(
+            [
+                'id'             => 42,
+                'userid'         => 101,
+                'status'         => '0',
+                'sender'         => 'Tennis Admin <admin@example.com>',
+                'subject'        => 'Court booking update',
+                'date'           => '2026-10-12 09:30:00',
+                'message_object' => '<p>New court booking details</p>',
+            ]
+        );
 
         $message_repository = $this->createStub( Message_Repository_Interface::class );
         $message_repository->method( 'find' )->willReturn( $message );
@@ -242,11 +249,15 @@ class Message_Shortcode_Handlers_Test extends TestCase {
             $handler,
             new Message_Presenter(),
             request: new Wp_Http_Request(),
-            security_service: new class implements \Racketmanager\Application\Ports\Security_Service_Interface {
-                public function is_user_logged_in(): bool { return true; }
-                public function get_current_user_id(): int { return 101; }
-                public function verify_nonce( string $nonce, string $nonce_action ): bool { return true; }
-                public function current_user_can( string $capability ): bool { return true; }
+            security_service: new class() implements \Racketmanager\Application\Ports\Security_Service_Interface {
+                public function is_user_logged_in(): bool {
+                    return true; }
+                public function get_current_user_id(): int {
+                    return 101; }
+                public function verify_nonce( string $nonce, string $nonce_action ): bool {
+                    return true; }
+                public function current_user_can( string $capability ): bool {
+                    return true; }
             }
         );
 
@@ -262,8 +273,13 @@ class Message_Shortcode_Handlers_Test extends TestCase {
     public function test_messages_handler_renders_real_list_template(): void {
         $make = static function ( int $id, string $status, string $date, string $subject ): object {
             return (object) [
-                'id' => $id, 'status' => $status, 'date' => $date, 'subject' => $subject,
-                'from_name' => 'Admin', 'from_email' => 'a@example.com', 'message_object' => '',
+                'id' => $id,
+                'status' => $status,
+                'date' => $date,
+                'subject' => $subject,
+                'from_name' => 'Admin',
+                'from_email' => 'a@example.com',
+                'message_object' => '',
             ];
         };
         $user = User_Factory::from_array( [ 'id' => 101 ] );
@@ -290,11 +306,15 @@ class Message_Shortcode_Handlers_Test extends TestCase {
             $this->createStub( Get_Message_Handler::class ),
             new Message_Presenter(),
             request: new Wp_Http_Request(),
-            security_service: new class implements \Racketmanager\Application\Ports\Security_Service_Interface {
-                public function is_user_logged_in(): bool { return true; }
-                public function get_current_user_id(): int { return 101; }
-                public function verify_nonce( string $nonce, string $nonce_action ): bool { return true; }
-                public function current_user_can( string $capability ): bool { return true; }
+            security_service: new class() implements \Racketmanager\Application\Ports\Security_Service_Interface {
+                public function is_user_logged_in(): bool {
+                    return true; }
+                public function get_current_user_id(): int {
+                    return 101; }
+                public function verify_nonce( string $nonce, string $nonce_action ): bool {
+                    return true; }
+                public function current_user_can( string $capability ): bool {
+                    return true; }
             }
         );
         $output = $adapter->show_messages( [] );
@@ -328,11 +348,15 @@ class Message_Shortcode_Handlers_Test extends TestCase {
             $this->createStub( Get_Message_Handler::class ),
             new Message_Presenter(),
             request: new Wp_Http_Request(),
-            security_service: new class implements \Racketmanager\Application\Ports\Security_Service_Interface {
-                public function is_user_logged_in(): bool { return true; }
-                public function get_current_user_id(): int { return 101; }
-                public function verify_nonce( string $nonce, string $nonce_action ): bool { return true; }
-                public function current_user_can( string $capability ): bool { return true; }
+            security_service: new class() implements \Racketmanager\Application\Ports\Security_Service_Interface {
+                public function is_user_logged_in(): bool {
+                    return true; }
+                public function get_current_user_id(): int {
+                    return 101; }
+                public function verify_nonce( string $nonce, string $nonce_action ): bool {
+                    return true; }
+                public function current_user_can( string $capability ): bool {
+                    return true; }
             }
         );
         $output = $adapter->show_messages( [] );

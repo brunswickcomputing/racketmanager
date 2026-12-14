@@ -25,24 +25,6 @@ parameters:
 			path: src/php/Admin.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>container" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Admin.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>options" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Admin.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>options" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Admin.php
-
-		-
 			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
 			identifier: throws.notThrowable
 			count: 1
@@ -82,12 +64,6 @@ parameters:
 			message: '#^Constant RACKETMANAGER_VERSION not found\.$#'
 			identifier: constant.notFound
 			count: 2
-			path: src/php/Admin/Admin_Page_Router.php
-
-		-
-			message: '#^Property Racketmanager\\Admin\\Admin_Page_Router\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 1
 			path: src/php/Admin/Admin_Page_Router.php
 
 		-
@@ -1399,12 +1375,6 @@ parameters:
 			path: src/php/Infrastructure/Wordpress/Ajax/Account_Ajax_Controller.php
 
 		-
-			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
-			identifier: throws.notThrowable
-			count: 1
-			path: src/php/Infrastructure/Wordpress/Ajax/Account_Ajax_Controller.php
-
-		-
 			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
 			identifier: attribute.notFound
 			count: 14
@@ -1417,21 +1387,9 @@ parameters:
 			path: src/php/Infrastructure/Wordpress/Ajax/Club_Ajax_Controller.php
 
 		-
-			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
-			identifier: throws.notThrowable
-			count: 1
-			path: src/php/Infrastructure/Wordpress/Ajax/Club_Ajax_Controller.php
-
-		-
 			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
 			identifier: attribute.notFound
 			count: 4
-			path: src/php/Infrastructure/Wordpress/Ajax/Finance_Ajax_Controller.php
-
-		-
-			message: '#^Parameter \#1 \$template_renderer of class Racketmanager\\Presentation\\Presenters\\Shortcode_View_Presenter constructor expects Racketmanager\\Presentation\\View\\Shortcode_Template_Renderer, Racketmanager\\Application\\Ports\\Template_Renderer_Interface given\.$#'
-			identifier: argument.type
-			count: 1
 			path: src/php/Infrastructure/Wordpress/Ajax/Finance_Ajax_Controller.php
 
 		-
@@ -1513,18 +1471,6 @@ parameters:
 			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Controller.php
 
 		-
-			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
-			identifier: throws.notThrowable
-			count: 1
-			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Controller.php
-
-		-
-			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface\|Throwable is not subtype of Throwable$#'
-			identifier: throws.notThrowable
-			count: 2
-			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Controller.php
-
-		-
 			message: '#^Negated boolean expression is always true\.$#'
 			identifier: booleanNot.alwaysTrue
 			count: 1
@@ -1534,12 +1480,6 @@ parameters:
 			message: '#^Attribute class JetBrains\\PhpStorm\\NoReturn does not exist\.$#'
 			identifier: attribute.notFound
 			count: 9
-			path: src/php/Infrastructure/Wordpress/Ajax/Tournament_Ajax_Controller.php
-
-		-
-			message: '#^PHPDoc tag @throws with type Psr\\Container\\ContainerExceptionInterface\|Psr\\Container\\NotFoundExceptionInterface is not subtype of Throwable$#'
-			identifier: throws.notThrowable
-			count: 1
 			path: src/php/Infrastructure/Wordpress/Ajax/Tournament_Ajax_Controller.php
 
 		-
@@ -1817,18 +1757,6 @@ parameters:
 			identifier: identical.alwaysFalse
 			count: 1
 			path: src/php/Presentation/Formatters/Currency_Formatter.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>site_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Presentation/Presentation_Service_Provider.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>site_url" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Presentation/Presentation_Service_Provider.php
 
 		-
 			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
@@ -2178,35 +2106,6 @@ parameters:
 			count: 2
 			path: src/php/Presentation/View_Models/Team_Details_View_Model.php
 
-		-
-			message: '#^Constant RACKETMANAGER_PATH not found\.$#'
-			identifier: constant.notFound
-			count: 2
-			path: src/php/Public/Shortcodes.php
-
-		-
-			message: '#^Property Racketmanager\\Public\\Shortcodes\:\:\$club_repository is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: src/php/Public/Shortcodes.php
-
-		-
-			message: '#^Offset ''int_curr_symbol'' on array\{decimal_point\: string, thousands_sep\: string, int_curr_symbol\: string, currency_symbol\: string, mon_decimal_point\: string, mon_thousands_sep\: string, positive_sign\: string, negative_sign\: string, \.\.\.\} in isset\(\) always exists and is not nullable\.$#'
-			identifier: isset.offset
-			count: 1
-			path: src/php/RacketManager.php
-
-		-
-			message: '#^Right side of && is always true\.$#'
-			identifier: booleanAnd.rightAlwaysTrue
-			count: 1
-			path: src/php/RacketManager.php
-
-		-
-			message: '#^Template type T of method Racketmanager\\RacketManager\:\:resolve_service\(\) is not referenced in a parameter\.$#'
-			identifier: method.templateTypeNotInParameter
-			count: 1
-			path: src/php/RacketManager.php
 
 		-
 			message: '#^PHPDoc tag @return with type Racketmanager\\Domain\\Club\\Club_Role\|null is not subtype of native type array\|null\.$#'
@@ -2514,11 +2413,6 @@ parameters:
 			count: 4
 			path: src/php/Rest/Rest_Resources.php
 
-		-
-			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Container\\Simple_Container and ''get'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Rest/Rest_Resources.php
 
 		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Container\\Simple_Container and ''has_definition'' will always evaluate to true\.$#'
@@ -2538,11 +2432,6 @@ parameters:
 			count: 1
 			path: src/php/Rest/Rest_Resources.php
 
-		-
-			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Container\\Simple_Container and ''has_definition'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Rest/Rest_Routes.php
 
 		-
 			message: '#^Variable \$result in PHPDoc tag @var does not exist\.$#'
@@ -3097,12 +2986,6 @@ parameters:
 			path: src/php/Services/Competition_Entry_Service.php
 
 		-
-			message: '#^Property Racketmanager\\Services\\Competition_Entry_Service\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 3
-			path: src/php/Services/Competition_Entry_Service.php
-
-		-
 			message: '#^Variable \$event might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -3151,24 +3034,6 @@ parameters:
 			path: src/php/Services/Container/Providers/Core_Service_Provider.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>asset_manager" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Services/Container/Providers/Core_Service_Provider.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>option_service" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Services/Container/Providers/Core_Service_Provider.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>template_loader" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/php/Services/Container/Providers/Core_Service_Provider.php
-
-		-
 			message: '#^Parameter \#1 \$text of function esc_html expects float\|int\|string, Racketmanager\\Services\\Container\\Autowire_Unresolvable_Exception given\.$#'
 			identifier: argument.type
 			count: 1
@@ -3208,12 +3073,6 @@ parameters:
 			message: '#^Property Racketmanager\\Application\\Payment\\Ports\\Payment_Intent_Result\:\:\$client_secret \(string\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
-			path: src/php/Services/Finance_Service.php
-
-		-
-			message: '#^Property Racketmanager\\Services\\Finance_Service\:\:\$racketmanager on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 2
 			path: src/php/Services/Finance_Service.php
 
 		-
@@ -3300,11 +3159,6 @@ parameters:
 			count: 1
 			path: src/php/Services/Notification/Notification_Service.php
 
-		-
-			message: '#^Property Racketmanager\\Services\\Notification\\Notification_Service\:\:\$app on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 3
-			path: src/php/Services/Notification/Notification_Service.php
 
 		-
 			message: '#^Method Racketmanager\\Services\\Player_Query_Service\:\:resolve_event\(\) never returns null so it can be removed from the return type\.$#'

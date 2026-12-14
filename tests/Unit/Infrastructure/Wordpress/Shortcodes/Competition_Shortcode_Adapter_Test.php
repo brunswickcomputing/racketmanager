@@ -30,7 +30,7 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
@@ -311,12 +311,6 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
 
         $fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
         $relation_loader    = new Fixture_Relation_Loader( $this->createStub( League_Repository_Interface::class ) );
-        $GLOBALS['racketmanager'] = $this->create_app_with_services(
-            [
-                'fixture_repository'      => $fixture_repository,
-                'fixture_relation_loader' => $relation_loader,
-            ]
-        );
 
         $comp_service = $this->createStub( Competition_Service::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
@@ -367,7 +361,6 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $this->assertFalse( $result->is_error() );
         $this->assert_decorated_and_sorted( $low, $high, $result->competition_club->players );
     }
-
 
     /**
      * Build two players (low wins first) and a real stats service over a mocked query service.
@@ -472,14 +465,15 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
     public function test_non_admin_club_selection_passes_null_for_unspecified_club(): void {
         $GLOBALS['wp_stubs_current_user_can'] = false;
         $competition = Competition_Test_Factory::create( id: 7 );
-        $plugin      = $this->createStub( RacketManager::class );
+
+        $plugin = $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
         $plugin->method( 'get_options' )->willReturn( [ 'entry_level' => 'captain' ] );
         $player_service = $this->createMock( Player_Service::class );
         $player_service->expects( $this->once() )->method( 'find_all_associated_clubs' )
             ->with( 1, 'captain', null )->willReturn( [ (object) [ 'shortcode' => 'WST' ] ] );
         $adapter = $this->create_competition_adapter(
             player_service: $player_service,
-            racketmanager: $plugin,
+            option_service: $plugin,
             club_entry_selection: new Club_Entry_Selection_Service( $this->createStub( Club_Service::class ), $player_service )
         );
 

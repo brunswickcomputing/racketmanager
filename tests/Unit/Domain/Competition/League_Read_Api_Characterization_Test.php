@@ -37,7 +37,6 @@ final class League_Read_Api_Characterization_Test extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->backup_globals();
-		unset( $GLOBALS['racketmanager'] );
 		$_GET = array();
 	}
 
@@ -47,12 +46,17 @@ final class League_Read_Api_Characterization_Test extends TestCase {
 	}
 
 	private function league( array $overrides = array() ): League {
-		$league                 = League_Test_Factory::from_object( (object) array_merge( array(
-			'id'      => 42,
-			'title'   => 'Division 1',
-			'sport'   => 'tennis',
-			'seasons' => array( '2026' => array( 'name' => '2026' ) ),
-		), $overrides ) );
+		$league                 = League_Test_Factory::from_object(
+            (object) array_merge(
+                array(
+                    'id'      => 42,
+                    'title'   => 'Division 1',
+                    'sport'   => 'tennis',
+                    'seasons' => array( '2026' => array( 'name' => '2026' ) ),
+                ),
+                $overrides
+            )
+        );
 		$league->set_current_season( array( 'name' => '2026' ) );
 		return $league;
 	}
@@ -175,17 +179,19 @@ final class League_Read_Api_Characterization_Test extends TestCase {
 				return array( (object) array( 'table_id' => 77 ) );
 			}
 		);
-		$team = League_Team::from_object( (object) array(
-			'id'             => 940,
-			'table_id'       => 77,
-			'title'          => 'Leigh A',
-			'points_plus'    => 3,
-			'points_minus'   => 1,
-			'points_2_plus'  => 0,
-			'points_2_minus' => 0,
-			'custom'         => '',
-			'roster'         => '',
-		) );
+		$team = League_Team::from_object(
+            (object) array(
+                'id'             => 940,
+                'table_id'       => 77,
+                'title'          => 'Leigh A',
+                'points_plus'    => 3,
+                'points_minus'   => 1,
+                'points_2_plus'  => 0,
+                'points_2_minus' => 0,
+                'custom'         => '',
+                'roster'         => '',
+            )
+        );
 		$league_teams = $this->createMock( League_Team_Repository_Interface::class );
 		$league_teams->expects( $this->once() )->method( 'find_by_id' )->with( 77 )->willReturn( $team );
 		$before = $league->get_team_query_args();
@@ -221,20 +227,22 @@ final class League_Read_Api_Characterization_Test extends TestCase {
 	public function test_get_team_dtls_enriches_captain_club_and_roster_through_repositories(): void {
 		$league     = $this->league();
 		$repository = $this->createStub( League_Repository_Interface::class );
-		$repository->method( 'get_team_details' )->willReturn( (object) array(
-			'id'             => 940,
-			'title'          => 'Leigh A',
-			'captain'        => '55',
-			'club_id'        => '3',
-			'stadium'        => 'Main Courts',
-			'roster'         => array( 61 ),
-			'team_type'      => 'P',
-			'league_status'  => 'W',
-			'points_plus'    => 0,
-			'points_minus'   => 0,
-			'points_2_plus'  => 0,
-			'points_2_minus' => 0,
-		) );
+		$repository->method( 'get_team_details' )->willReturn(
+            (object) array(
+                'id'             => 940,
+                'title'          => 'Leigh A',
+                'captain'        => '55',
+                'club_id'        => '3',
+                'stadium'        => 'Main Courts',
+                'roster'         => array( 61 ),
+                'team_type'      => 'P',
+                'league_status'  => 'W',
+                'points_plus'    => 0,
+                'points_minus'   => 0,
+                'points_2_plus'  => 0,
+                'points_2_minus' => 0,
+            )
+        );
 		$captain = Player_Test_Factory::create(
 			display_name: 'Captain Kirk',
 			email: 'kirk@example.test',

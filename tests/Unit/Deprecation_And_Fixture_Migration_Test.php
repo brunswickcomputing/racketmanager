@@ -152,8 +152,6 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
     }
 
     public function test_render_order_of_play_court_template_no_container(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $court_times = [
             [],
         ];

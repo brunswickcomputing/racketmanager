@@ -68,7 +68,6 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Pre
 use Racketmanager\Infrastructure\Wordpress\Rewrites\Rewrite_Rules;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Charge_Repository;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
@@ -102,7 +101,6 @@ use wpdb;
 class Core_Service_ProviderTest extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager $app;
     private Core_Service_Provider $provider;
     private Simple_Container $container;
 
@@ -114,12 +112,7 @@ class Core_Service_ProviderTest extends TestCase {
         $wpdb_mock->prefix = 'wp_';
         $GLOBALS['wpdb'] = $wpdb_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-        $this->app = $this->createStub( RacketManager::class );
-        $this->app->method( 'get_options' )->willReturn( [] );
-        $this->app->site_url = 'https://example.com';
-        $this->app->site_name = 'Test Site';
-
-        $this->provider  = new Core_Service_Provider( $this->app );
+        $this->provider  = new Core_Service_Provider();
         $this->container = new Simple_Container();
         $this->provider->register( $this->container );
     }
@@ -131,31 +124,6 @@ class Core_Service_ProviderTest extends TestCase {
 
     public function test_implements_service_provider_interface(): void {
         $this->assertInstanceOf( Service_Provider_Interface::class, $this->provider );
-    }
-
-    public function test_construct_with_null_and_app_instance(): void {
-        $null_provider  = new Core_Service_Provider( null );
-        $null_container = new Simple_Container();
-        $null_provider->register( $null_container );
-
-        $this->assertTrue( $null_container->has( RacketManager::class ) );
-        $this->assertTrue( $null_container->has_definition( RacketManager::class ) );
-
-        $app_provider  = new Core_Service_Provider( $this->app );
-        $app_container = new Simple_Container();
-        $app_provider->register( $app_container );
-
-        $this->assertTrue( $app_container->has( RacketManager::class ) );
-        $this->assertSame( $this->app, $app_container->get( RacketManager::class ) );
-    }
-
-    public function test_get_racketmanager_app_when_null_throws_type_error(): void {
-        $null_provider  = new Core_Service_Provider( null );
-        $null_container = new Simple_Container();
-        $null_provider->register( $null_container );
-
-        $this->expectException( TypeError::class );
-        $null_container->get( RacketManager::class );
     }
 
     public function test_registers_gateways_and_infrastructure_by_canonical_ids(): void {
@@ -205,7 +173,6 @@ class Core_Service_ProviderTest extends TestCase {
     }
 
     public function test_registers_core_services_by_canonical_ids(): void {
-        $this->assertTrue( $this->container->has( RacketManager::class ) );
 
         $this->assertTrue( $this->container->has( Settings_Service_Interface::class ) );
         $this->assertTrue( $this->container->has( Settings_Service::class ) );
@@ -449,9 +416,6 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertSame( $page_title, $this->container->get( Page_Title_Service::class ) );
         $this->assertSame( $page_title, $this->container->get( Page_Title_Service_Interface::class ) );
 
-        $app_service = $this->container->get( RacketManager::class );
-        $this->assertSame( $app_service, $this->container->get( RacketManager::class ) );
-
         $settings = $this->container->get( Settings_Service_Interface::class );
         $this->assertSame( $settings, $this->container->get( Settings_Service_Interface::class ) );
         $this->assertSame( $settings, $this->container->get( Settings_Service::class ) );
@@ -523,35 +487,8 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertSame( $alert, $this->container->get( Get_Alert_Handler::class ) );
     }
 
-    public function test_resolves_with_app_properties(): void {
-        $custom_option_service  = $this->createStub( Option_Service::class );
-        $custom_asset_manager   = $this->createStub( Asset_Manager::class );
-        $custom_template_loader = $this->createStub( Template_Loader::class );
-
-        $app                  = $this->createStub( RacketManager::class );
-        $app->option_service  = $custom_option_service;
-        $app->asset_manager   = $custom_asset_manager;
-        $app->template_loader = $custom_template_loader;
-        $app->site_name       = 'Custom Site Name';
-
-        $provider  = new Core_Service_Provider( $app );
-        $container = new Simple_Container();
-        $provider->register( $container );
-
-        $this->assertSame( $custom_option_service, $container->get( Option_Service::class ) );
-
-        $this->assertSame( $custom_asset_manager, $container->get( Asset_Manager::class ) );
-
-        $this->assertSame( $custom_template_loader, $container->get( Template_Loader::class ) );
-
-        $page_title_service = $container->get( Page_Title_Service_Interface::class );
-        $this->assertInstanceOf( Page_Title_Service::class, $page_title_service );
-        $ref = new ReflectionProperty( Page_Title_Service::class, 'site_name' );
-        $this->assertSame( 'Custom Site Name', $ref->getValue( $page_title_service ) );
-    }
-
-    public function test_resolves_with_null_app_fallback(): void {
-        $provider  = new Core_Service_Provider( null );
+    public function test_resolves_infrastructure_services_without_app(): void {
+        $provider  = new Core_Service_Provider();
         $container = new Simple_Container();
         $provider->register( $container );
 
@@ -570,7 +507,7 @@ class Core_Service_ProviderTest extends TestCase {
         $page_title_service = $container->get( Page_Title_Service_Interface::class );
         $this->assertInstanceOf( Page_Title_Service::class, $page_title_service );
         $ref = new ReflectionProperty( Page_Title_Service::class, 'site_name' );
-        $this->assertNull( $ref->getValue( $page_title_service ) );
+        $this->assertSame( '', (string) $ref->getValue( $page_title_service ) );
     }
 
     public function test_resolve_wpdb_throws_when_no_connection_is_available(): void {
@@ -580,7 +517,7 @@ class Core_Service_ProviderTest extends TestCase {
             $this->expectException( \RuntimeException::class );
             Core_Service_Provider::resolve_wpdb( new Simple_Container() );
         } finally {
-            $GLOBALS['wpdb'] = $saved;
+            $GLOBALS['wpdb'] = $saved; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restores test stub.
         }
     }
 

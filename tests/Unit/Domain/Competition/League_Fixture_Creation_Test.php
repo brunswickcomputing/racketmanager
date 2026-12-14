@@ -28,8 +28,6 @@ class League_Fixture_Creation_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        unset( $GLOBALS['racketmanager'] );
-
         $this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
         $this->rubber_repository  = $this->createMock( Rubber_Repository_Interface::class );
 
@@ -84,15 +82,17 @@ class League_Fixture_Creation_Test extends TestCase {
         $league->set_is_championship( true );
         $league->set_event( $event );
 
-        $fixture = Fixture_Factory::from_object( (object) [
-            'id'        => 100,
-            'league_id' => 50,
-            'home_team' => '1',
-            'away_team' => '2',
-            'season'    => '2026',
-            'date'      => '2026-06-01 10:00:00',
-            'final'     => 'semi',
-        ] );
+        $fixture = Fixture_Factory::from_object(
+            (object) [
+                'id'        => 100,
+                'league_id' => 50,
+                'home_team' => '1',
+                'away_team' => '2',
+                'season'    => '2026',
+                'date'      => '2026-06-01 10:00:00',
+                'final'     => 'semi',
+            ]
+        );
 
         // Should save leg 1, then leg 2 fixture, then update leg 1 linked match
         $this->fixture_repository->expects( $this->atLeast( 2 ) )
@@ -114,15 +114,17 @@ class League_Fixture_Creation_Test extends TestCase {
         $league->set_is_championship( true );
         $league->set_event( $event );
 
-        $fixture = Fixture_Factory::from_object( (object) [
-            'id'          => 100,
-            'league_id'   => 50,
-            'home_team'   => '1',
-            'away_team'   => '2',
-            'season'      => '2026',
-            'date'        => '2026-06-01 10:00:00',
-            'final_round' => 'final',
-        ] );
+        $fixture = Fixture_Factory::from_object(
+            (object) [
+                'id'          => 100,
+                'league_id'   => 50,
+                'home_team'   => '1',
+                'away_team'   => '2',
+                'season'      => '2026',
+                'date'        => '2026-06-01 10:00:00',
+                'final_round' => 'final',
+            ]
+        );
 
         // Should only save once, no second leg
         $this->fixture_repository->expects( $this->once() )

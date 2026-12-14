@@ -50,7 +50,6 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Fixture_Shortcode_Controller;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Fixture_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
@@ -98,14 +97,6 @@ use Racketmanager\Services\Validator\Score_Validation_Service;
  * Service provider for Fixture, Match, Rubber, and Scoring bounded context.
  */
 final readonly class Fixture_Service_Provider implements Service_Provider_Interface {
-    /**
-     * Constructor.
-     *
-     * @param RacketManager|null $app Application instance.
-     */
-    public function __construct(
-        private ?RacketManager $app = null
-    ) {}
 
     /**
      * Registers fixture services in the container.
@@ -200,7 +191,6 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
      * @return void
      */
     private function register_services( Simple_Container $container ): void {
-        $app = $this->app;
 
         $container->set( Fixture_Link_Service_Interface::class, fn(): Fixture_Link_Service_Interface => new Fixture_Link_Service() );
         $container->alias( Fixture_Link_Service::class, Fixture_Link_Service_Interface::class );
@@ -213,7 +203,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Registration_Service_Interface::class ),
-                $app?->get_options() ?? []
+                $c->get( Option_Service::class )->get_options()
             )
         );
         $container->alias( Fixture_Permission_Service::class, Fixture_Permission_Service_Interface::class );

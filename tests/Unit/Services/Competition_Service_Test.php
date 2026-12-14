@@ -15,7 +15,6 @@ use Racketmanager\Domain\Competition\Competition_Settings;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Tournament\DTO\Championship_Rounds_Request_DTO;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -39,14 +38,15 @@ class Competition_Service_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        $this->app = $this->createMock( RacketManager::class );
+        $this->app = new \stdClass();
         $this->competition_repository = $this->createMock( Competition_Repository_Interface::class );
         $this->event_repository = $this->createMock( Event_Repository_Interface::class );
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
         $this->league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
 
         $this->service = new Competition_Service(
-            $this->app,
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->competition_repository,
             $this->createMock( Club_Repository_Interface::class ),
             $this->event_repository,

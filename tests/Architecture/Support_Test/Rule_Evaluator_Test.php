@@ -625,7 +625,7 @@ namespace Racketmanager;
 
 echo esc_html( (string) strlen( 'hello' ) );
 sydney_masonry_data();
-debug_to_console( 'info' );
+maybe_buffer_export( 'info' );
 $obj->method_call();
 Sample_Class::static_call();
 PHP;
@@ -643,7 +643,7 @@ PHP;
 namespace Racketmanager;
 
 echo ESC_HTML( STRLEN( 'x' ) );
-DEBUG_TO_CONSOLE( 'y' );
+MAYBE_BUFFER_EXPORT( 'y' );
 SYDNEY_MASONRY_DATA();
 PHP;
         $file = Source_Scanner::scan_source( $code, 'templates/test.php' );

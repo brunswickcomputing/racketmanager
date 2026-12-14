@@ -186,11 +186,6 @@ class General_Shortcode_Handlers_Test extends TestCase {
 
     public function test_players_list_template_renders_search_results(): void {
         $GLOBALS['wp_stubs_is_user_logged_in'] = false;
-        $GLOBALS['racketmanager'] = new class() {
-            public function is_user_favourite( string $type, int $id ): bool {
-                return false;
-            }
-        };
 
         $player = new Players_List_DTO(
             [

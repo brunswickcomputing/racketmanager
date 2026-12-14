@@ -393,12 +393,12 @@ final class Source_Scanner_Test extends TestCase {
         self::assertSame( [], $file->variables );
     }
 
-    public function test_plugin_scan_covers_src_templates_and_root_helper_files(): void {
+    public function test_plugin_scan_covers_src_and_templates(): void {
         $files = Source_Scanner::scan_plugin();
 
-        self::assertArrayHasKey( 'functions.php', $files );
         self::assertArrayNotHasKey( 'template-tags.php', $files );
-        self::assertArrayHasKey( 'src/php/RacketManager.php', $files );
+        self::assertArrayNotHasKey( 'functions.php', $files );
+        self::assertArrayNotHasKey( 'src/php/RacketManager.php', $files );
         self::assertNotEmpty( array_filter( array_keys( $files ), static fn( string $path ): bool => str_starts_with( $path, 'templates/' ) ) );
         self::assertNotEmpty( array_filter( array_keys( $files ), static fn( string $path ): bool => str_starts_with( $path, 'src/php/Domain/' ) ) );
         self::assertSame( [], array_filter( array_keys( $files ), static fn( string $path ): bool => str_starts_with( $path, 'tests/' ) ) );

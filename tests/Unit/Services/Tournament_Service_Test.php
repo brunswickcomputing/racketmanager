@@ -21,7 +21,7 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Tournament\DTO\Tournament_Finals_Config_Request_DTO;
 use Racketmanager\Application\Tournament\DTO\Tournament_Request_DTO;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Repositories\Charge_Repository;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
@@ -304,19 +304,13 @@ final class Tournament_Service_Test extends TestCase {
         $tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
         $tournament_repository->method( 'find_finalists_for_tournament' )->willReturn( $finalists );
 
-        $racketmanager             = $this->createStub( RacketManager::class );
-        $racketmanager->site_name  = 'Test Club';
-        $racketmanager->site_url   = 'https://example.com';
-        $racketmanager->shortcodes = new class() {
-            public function load_template( string $template, array $args, string $type ): string {
-                return 'finalists email body';
-            }
-        };
+        $view_renderer = $this->createStub( View_Renderer_Interface::class );
+        $view_renderer->method( 'render_to_string' )->willReturn( 'finalists email body' );
 
         $service = $this->getMockBuilder( Tournament_Service::class )
             ->setConstructorArgs(
                 [
-                    $racketmanager,
+                    $view_renderer,
                     $tournament_repository,
                     $this->createMock( Charge_Repository::class ),
                     $this->createMock( Event_Repository_Interface::class ),
@@ -345,7 +339,7 @@ final class Tournament_Service_Test extends TestCase {
         return $this->getMockBuilder( Tournament_Service::class )
                     ->setConstructorArgs(
                         [
-                            $this->createMock( RacketManager::class ),
+                            $this->createMock( View_Renderer_Interface::class ),
                             $tournament_repository,
                             $this->createMock( Charge_Repository::class ),
                             $this->createMock( Event_Repository_Interface::class ),
@@ -504,7 +498,7 @@ final class Tournament_Service_Test extends TestCase {
         ?Tournament_Entry_Repository_Interface $tournament_entry_repository = null
     ): Tournament_Service {
         return new Tournament_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $tournament_repository ?? $this->createMock( Tournament_Repository_Interface::class ),
             $this->createMock( Charge_Repository::class ),
             $this->createMock( Event_Repository_Interface::class ),
@@ -657,7 +651,7 @@ final class Tournament_Service_Test extends TestCase {
         $tournament_repository->expects( self::never() )->method( 'save' );
 
         $service = new Tournament_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $tournament_repository,
             $charge_repository,
             $this->createMock( Event_Repository_Interface::class ),

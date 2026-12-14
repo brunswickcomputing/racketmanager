@@ -15,7 +15,6 @@ use Racketmanager\Admin\View_Models\Player_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Container\Simple_Container;
@@ -69,9 +68,6 @@ final class Admin_Club_Delivery_Test extends TestCase {
             renderer: $this->renderer,
             flash_store: $this->flash_store,
         );
-
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->container = $this->container;
 
         $this->screen = $this->container->get( Admin_Club::class );
     }

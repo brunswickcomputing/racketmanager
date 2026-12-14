@@ -39,11 +39,7 @@ class Fixture_Service_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $GLOBALS['racketmanager']              = new stdClass();
-        $GLOBALS['racketmanager']->date_format = 'Y-m-d';
-        $GLOBALS['racketmanager']->time_format = 'H:i';
-
-        $GLOBALS['wpdb'] = new class {
+        $GLOBALS['wpdb'] = new class() {
             public string $racketmanager_rubbers = 'wp_racketmanager_rubbers';
             public string $racketmanager_rubber_players = 'wp_racketmanager_rubber_players';
             public int $insert_id = 1;
@@ -102,28 +98,6 @@ class Fixture_Service_Test extends TestCase {
             $permission_service,
             $detail_service
         );
-
-        $container = new class( $this->fixture_repository, $this->registration_service ) {
-            private $repo;
-            private $registration_service;
-            public function __construct( $repo, $reg_service ) {
-                $this->repo = $repo;
-                $this->registration_service = $reg_service;
-            }
-            public function has( $name ): bool {
-                return in_array( $name, [ 'fixture_repository', 'registration_service' ], true );
-            }
-            public function get( $name ) {
-                if ( 'fixture_repository' === $name ) {
-                    return $this->repo;
-                }
-                if ( 'registration_service' === $name ) {
-                    return $this->registration_service;
-                }
-                return null;
-            }
-        };
-        $GLOBALS['racketmanager']->container = $container;
     }
 
     protected function tearDown(): void {
@@ -172,7 +146,7 @@ class Fixture_Service_Test extends TestCase {
         $fixture_id = 456;
         $new_date = '2026-05-01 18:30:00';
         $original_date = '2026-05-01 10:00:00';
-        
+
         $fixture = $this->createMock( Fixture::class );
         $fixture->method( 'get_id' )->willReturn( $fixture_id );
         // First call to get_date_original returns null, then it returns the value
@@ -196,7 +170,7 @@ class Fixture_Service_Test extends TestCase {
         $start_date = '2026-06-01'; // Monday
         $match_day = 'Wednesday';   // +2 days
         $match_time = '19:30';
-        
+
         // Mock set_date and other methods since set_fixture_date calls update_fixture_date
         $fixture->method( 'get_id' )->willReturn( 789 );
         $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
@@ -216,7 +190,7 @@ class Fixture_Service_Test extends TestCase {
         $start_date = '2026-06-01T00:00:00Z'; // Longer than 10 chars
         $match_day = null;
         $match_time = '10:00';
-        
+
         $fixture->method( 'get_id' )->willReturn( 111 );
         $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
 
@@ -290,10 +264,12 @@ class Fixture_Service_Test extends TestCase {
 
     private function assert_created_rubbers( Fixture $fixture, stdClass $league, array $expected_types ): void {
         $created_types = [];
-        $this->rubber_repository->method( 'save' )->willReturnCallback( function ( $rubber ) use ( &$created_types ) {
-            $created_types[] = $rubber->get_type();
-            return 1;
-        } );
+        $this->rubber_repository->method( 'save' )->willReturnCallback(
+            function ( $rubber ) use ( &$created_types ) {
+                $created_types[] = $rubber->get_type();
+                return 1;
+            }
+        );
         $this->service->create_fixture( $fixture, $league );
         $this->assertCount( count( $expected_types ), $created_types );
         $this->assertSame( $expected_types, $created_types );
@@ -444,29 +420,33 @@ class Fixture_Service_Test extends TestCase {
     }
 
     public function test_create_fixture_championship_legs_preserves_start_time(): void {
-        $fixture = \Racketmanager\Domain\Fixture\Fixture_Factory::from_object( (object) [
-            'id'     => 570,
-            'date'   => '2026-05-15 19:30:00',
-            'season' => '2026',
-            'host'   => 'home',
-        ] );
+        $fixture = \Racketmanager\Domain\Fixture\Fixture_Factory::from_object(
+            (object) [
+                'id'     => 570,
+                'date'   => '2026-05-15 19:30:00',
+                'season' => '2026',
+                'host'   => 'home',
+            ]
+        );
 
         $league = $this->create_league_fixture_structure( type: 'MD', num_rubbers: 6, is_championship: true, home_away: true );
         $league->event->current_season = [ 'home_away' => true ];
-        $league->event->competition = new class {
+        $league->event->competition = new class() {
             public function get_season_by_name( string $season ): array {
                 return [ 'home_away_diff' => 2 ];
             }
         };
 
         $saved_fixtures = [];
-        $this->fixture_repository->method( 'save' )->willReturnCallback( function ( Fixture $f ) use ( &$saved_fixtures ) {
-            if ( ! $f->get_id() ) {
-                $f->set_id( 571 );
+        $this->fixture_repository->method( 'save' )->willReturnCallback(
+            function ( Fixture $f ) use ( &$saved_fixtures ) {
+                if ( ! $f->get_id() ) {
+                      $f->set_id( 571 );
+                }
+                $saved_fixtures[] = clone $f;
+                return $f->get_id();
             }
-            $saved_fixtures[] = clone $f;
-            return $f->get_id();
-        } );
+        );
 
         $this->service->create_fixture( $fixture, $league );
 
@@ -608,10 +588,12 @@ class Fixture_Service_Test extends TestCase {
         $saved_rubbers = [];
         $this->rubber_repository->expects( $this->exactly( 6 ) )
             ->method( 'save' )
-            ->willReturnCallback( function ( Rubber $rubber ) use ( &$saved_rubbers ) {
-                $saved_rubbers[] = $rubber;
-                return true;
-            } );
+            ->willReturnCallback(
+                function ( Rubber $rubber ) use ( &$saved_rubbers ) {
+                    $saved_rubbers[] = $rubber;
+                    return true;
+                }
+            );
 
         $fixture = new Fixture();
         $fixture->set_id( 42 );

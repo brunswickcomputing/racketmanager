@@ -20,7 +20,6 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Finance_Service;
@@ -70,10 +69,6 @@ final class Admin_Finances_Delivery_Test extends TestCase {
             renderer: $this->renderer,
             flash_store: $this->flash_store,
         );
-
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->container = $container;
-        $GLOBALS['racketmanager'] = $racketmanager;
 
         $this->screen = $container->get( Admin_Finances::class );
     }

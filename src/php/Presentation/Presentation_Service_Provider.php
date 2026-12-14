@@ -11,6 +11,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation;
 
+use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
@@ -53,7 +54,6 @@ use Racketmanager\Presentation\Presenters\Team_Details_Presenter;
 use Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
-use Racketmanager\RacketManager;
 use Racketmanager\Infrastructure\Wordpress\Response\Logging_Json_Response_Factory;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -78,14 +78,6 @@ use Racketmanager\Application\Ports\View_Renderer_Interface;
  */
 final readonly class Presentation_Service_Provider implements Service_Provider_Interface {
 
-    /**
-     * Presentation_Service_Provider constructor.
-     *
-     * @param RacketManager|null $app Application instance.
-     */
-    public function __construct(
-        private ?RacketManager $app = null
-    ) {}
 
     /**
      * Registers presentation services in the container.
@@ -159,8 +151,8 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Team_Service_Interface::class ),
                 $c->get( Competition_Event_Lookup_Interface::class ),
                 $c->get( Fixture_Permission_Service_Interface::class ),
-                $this->site_url(),
-                $this->site_name(),
+                $c->get( Site_Info_Interface::class )->get_site_url(),
+                $c->get( Site_Info_Interface::class )->get_site_name(),
                 $c->get( League_Query_Service_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
                 $c->get( Option_Gateway_Interface::class )
@@ -177,8 +169,8 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 team_service: $c->get( Team_Service_Interface::class ),
                 fixture_link_service: $c->get( Fixture_Link_Service_Interface::class ),
                 permission_service: $c->get( Fixture_Permission_Service_Interface::class ),
-                site_url: $this->site_url(),
-                site_name: $this->site_name(),
+                site_url: $c->get( Site_Info_Interface::class )->get_site_url(),
+                site_name: $c->get( Site_Info_Interface::class )->get_site_name(),
                 rubber_repository: $c->get( Rubber_Repository_Interface::class ),
                 option_gateway: $c->get( Option_Gateway_Interface::class )
             )
@@ -381,23 +373,5 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
     private function bind_interface( Simple_Container $c, string $interface_service, string $concrete, callable $factory ): void {
         $c->set( $interface_service, $factory );
         $c->alias( $concrete, $interface_service );
-    }
-
-    /**
-     * Returns the site URL from the application, or an empty string.
-     *
-     * @return string
-     */
-    private function site_url(): string {
-        return $this->app?->site_url ?? '';
-    }
-
-    /**
-     * Returns the site name from the application, or an empty string.
-     *
-     * @return string
-     */
-    private function site_name(): string {
-        return $this->app?->site_name ?? '';
     }
 }

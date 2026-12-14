@@ -11,7 +11,6 @@ use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Team\Team_Factory;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
@@ -35,7 +34,6 @@ final class Admin_Club_Regression_Test extends TestCase {
 	use Manages_Wordpress_Globals;
 
 	private Simple_Container $container;
-	private RacketManager $plugin;
 	private Club_Service $club_service;
 	private League_Service $league_service;
 	private Team_Service $team_service;
@@ -76,9 +74,6 @@ final class Admin_Club_Regression_Test extends TestCase {
 			renderer: new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
 		);
 
-		$this->plugin             = $this->createStub( RacketManager::class );
-		$this->plugin->container  = $this->container;
-		$GLOBALS['racketmanager'] = $this->plugin;
 		$this->screen             = $this->container->get( Admin_Club::class );
 		$this->warnings           = array();
 

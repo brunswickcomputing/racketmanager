@@ -15,7 +15,7 @@ use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Public_Api;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
@@ -39,7 +39,8 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
     private View_Renderer_Interface $renderer;
     private Admin_Flash_Message_Store $flash_store;
     private Action_Guard_Interface $guard;
-    private RacketManager $racketmanager;
+    private Option_Service $racketmanager;
+    private array $options = array();
     private wpdb $db;
     private Admin_Upgrade $screen;
 
@@ -56,13 +57,15 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         $this->db           = $this->createMock( wpdb::class );
         $this->db->postmeta = 'wp_postmeta';
 
-        $this->racketmanager = $this->createMock( RacketManager::class );
-        $this->racketmanager->options = array(
+        $this->racketmanager = $this->createMock( Option_Service::class );
+        $this->racketmanager->method( 'get_options' )->willReturnCallback( fn(): array => $this->options );
+        $this->options = array(
             'dbversion' => RACKETMANAGER_DBVERSION,
         );
 
         $this->container = new Simple_Container();
-        $this->container->set( Club_Service::class, $this->createStub( Club_Service::class ) );
+        $club_service = $this->createStub( Club_Service::class );
+        $this->container->set( Club_Service::class, $club_service );
 
         $message_service = new Admin_Message_Service( $this->flash_store );
         $actions         = new Admin_Action_Adapter( $message_service, $this->redirector, new Wp_Http_Request() );
@@ -72,12 +75,10 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
             $this->racketmanager,
             $this->guard,
             $this->db,
-            new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $this->racketmanager, $this->db )
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $this->racketmanager, $club_service, $this->db )
         );
 
         $this->container->set( Upgrade_Admin_Controller::class, fn() => $controller );
-
-        $this->racketmanager->container = $this->container;
 
         $this->screen = new Admin_Upgrade(
             new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $this->container ),
@@ -155,7 +156,7 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_POST['doUpgrade']        = '1';
 
-        $this->racketmanager->options = array( 'dbversion' => '10.0.17' );
+        $this->options = array( 'dbversion' => '10.0.17' );
         $this->db->last_error         = 'Table already exists';
 
         $this->flash_store->expects( self::once() )
@@ -198,7 +199,7 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_POST['doUpgrade']        = '1';
 
-        $this->racketmanager->options = array( 'dbversion' => '10.0.17' );
+        $this->options = array( 'dbversion' => '10.0.17' );
         $this->db->last_error         = '[Unknown column \'x\' in \'field list\'] \path\to\file';
 
         $captured_flash_message = null;

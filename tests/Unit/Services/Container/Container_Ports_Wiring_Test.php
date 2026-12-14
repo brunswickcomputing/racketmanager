@@ -18,7 +18,6 @@ use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition\Competition_Season_Service;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
@@ -33,8 +32,6 @@ use wpdb;
 final class Container_Ports_Wiring_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager $app;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
@@ -43,11 +40,6 @@ final class Container_Ports_Wiring_Test extends TestCase {
         $wpdb_mock->prefix = 'wp_';
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb'] = $wpdb_mock;
-
-        $this->app = $this->createStub( RacketManager::class );
-        $this->app->method( 'get_options' )->willReturn( [] );
-        $this->app->site_url = 'https://example.com';
-        $this->app->site_name = 'Test Site';
     }
 
     protected function tearDown(): void {
@@ -56,14 +48,14 @@ final class Container_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_container_resolves_season_and_admin_message_ports(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         self::assertInstanceOf( Season_Service::class, $container->get( Season_Service_Interface::class ) );
         self::assertInstanceOf( Admin_Message_Service::class, $container->get( Admin_Message_Service_Interface::class ) );
     }
 
     public function test_container_resolves_admin_support_service_ports(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         foreach ( array(
             \Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface::class => \Racketmanager\Services\Fixture\Fixture_Relation_Loader::class,
@@ -77,7 +69,7 @@ final class Container_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_container_resolves_admin_action_dispatcher_ports(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         foreach ( glob( dirname( __DIR__, 4 ) . '/src/php/Application/Admin/Ports/*_Action_Dispatcher_Interface.php' ) as $file ) {
             $port = 'Racketmanager\\Application\\Admin\\Ports\\' . basename( $file, '.php' );
@@ -91,7 +83,7 @@ final class Container_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_container_resolves_finance_and_settings_service_interfaces(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         self::assertTrue( $container->has( Finance_Service_Interface::class ) );
         $finance_service = $container->get( Finance_Service_Interface::class );
@@ -107,7 +99,7 @@ final class Container_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_container_resolves_competition_config_validator_factory_and_update_payment_handler(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         self::assertTrue( $container->has( Competition_Config_Validator_Factory_Interface::class ) );
         $factory = $container->get( Competition_Config_Validator_Factory_Interface::class );
@@ -123,7 +115,7 @@ final class Container_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_container_resolves_competition_season_handler_with_injected_dependencies(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         self::assertTrue( $container->has( Competition_Season_Handler::class ) );
         $handler = $container->get( Competition_Season_Handler::class );
@@ -131,7 +123,7 @@ final class Container_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_container_resolves_tournament_service_singleton(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         self::assertTrue( $container->has( Tournament_Service::class ) );
         $tournament_service = $container->get( Tournament_Service::class );
@@ -140,7 +132,7 @@ final class Container_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_container_resolves_competition_ports_wiring(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         self::assertTrue( $container->has( Competition_Event_Removal_Interface::class ) );
         $competition_service = $container->get( Competition_Event_Removal_Interface::class );
@@ -172,7 +164,7 @@ final class Container_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_container_resolves_controller_locator_and_screens(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         self::assertTrue( $container->has( \Racketmanager\Application\Admin\Ports\Controller_Locator_Interface::class ) );
         $locator = $container->get( \Racketmanager\Application\Admin\Ports\Controller_Locator_Interface::class );

@@ -46,7 +46,7 @@ class Favourites_Render_Test extends TestCase {
         $GLOBALS['wp_stubs_user_meta'] = [];
         $GLOBALS['wp_stubs_is_user_logged_in'] = true;
         $GLOBALS['wp_stubs_get_current_user_id'] = 41;
-        unset( $GLOBALS['racketmanager'], $GLOBALS['wp_stubs_stylesheet_directory'], $GLOBALS['wp_stubs_template_directory'] );
+        unset( $GLOBALS['wp_stubs_stylesheet_directory'], $GLOBALS['wp_stubs_template_directory'] );
 
         $this->container = new Simple_Container();
         new Core_Service_Provider()->register( $this->container );
@@ -117,17 +117,15 @@ class Favourites_Render_Test extends TestCase {
         self::assertTrue( ( new \ReflectionClass( $controls->selected['player'][12] ) )->isReadOnly() );
 
         $GLOBALS['wp_stubs_is_user_logged_in'] = false;
-        $GLOBALS['racketmanager'] = new class {
-            public function is_user_favourite(): never {
-                throw new \LogicException( 'Templates must not query the plugin' );
-            }
-        };
-        $html = $this->container->get( View_Renderer_Interface::class )->render_to_string( 'includes/favourite-button', [
-            'favourite_controls' => $controls,
-            'favourite_type' => 'player',
-            'favourite_id' => 12,
-            'hidden' => true,
-        ] );
+        $html = $this->container->get( View_Renderer_Interface::class )->render_to_string(
+            'includes/favourite-button',
+            [
+                'favourite_controls' => $controls,
+                'favourite_type' => 'player',
+                'favourite_id' => 12,
+                'hidden' => true,
+            ]
+        );
         self::assertStringContainsString( 'title="Remove favourite"', $html );
         self::assertStringContainsString( 'data-status="1"', $html );
         self::assertStringContainsString( 'hidden-svg', $html );
@@ -150,11 +148,13 @@ class Favourites_Render_Test extends TestCase {
     }
 
     public function test_favourites_handler_renders_all_types_with_exact_links_and_no_domain_mutation(): void {
-        $real_team = Team_Factory::from_array( [
-            'id'      => 12,
-            'title'   => 'Westcliff 1',
-            'club_id' => 99,
-        ] );
+        $real_team = Team_Factory::from_array(
+            [
+                'id'      => 12,
+                'title'   => 'Westcliff 1',
+                'club_id' => 99,
+            ]
+        );
         self::assertNull( $real_team->club );
 
         $details = [
@@ -201,11 +201,13 @@ class Favourites_Render_Test extends TestCase {
     }
 
     public function test_favourites_handler_with_real_team_and_dangling_or_null_details_degrades_gracefully_without_warnings(): void {
-        $real_team_missing_club = Team_Factory::from_array( [
-            'id'      => 14,
-            'title'   => 'Orphan Team',
-            'club_id' => 999,
-        ] );
+        $real_team_missing_club = Team_Factory::from_array(
+            [
+                'id'      => 14,
+                'title'   => 'Orphan Team',
+                'club_id' => 999,
+            ]
+        );
 
         $groups = [
             [
@@ -268,10 +270,12 @@ class Favourites_Render_Test extends TestCase {
         $users->expects( self::once() )->method( 'find' )->with( 41 )->willReturn( $user );
         $users->expects( self::once() )->method( 'get_favourites' )->with( $user, 'player' )->willReturn( $favourites );
         $players = $this->createMock( Player_Repository_Interface::class );
-        $players->expects( self::once() )->method( 'find_players_summary' )->with( [ 'name' => 'Smith' ] )->willReturn( [
-            new Players_List_DTO( [ 'ID' => 12, 'firstname' => 'Jane', 'surname' => 'Smith', 'display_name' => 'Jane Smith' ] ),
-            new Players_List_DTO( [ 'ID' => 13, 'firstname' => 'John', 'surname' => 'Smith', 'display_name' => 'John Smith' ] ),
-        ] );
+        $players->expects( self::once() )->method( 'find_players_summary' )->with( [ 'name' => 'Smith' ] )->willReturn(
+            [
+                new Players_List_DTO( [ 'ID' => 12, 'firstname' => 'Jane', 'surname' => 'Smith', 'display_name' => 'Jane Smith' ] ),
+                new Players_List_DTO( [ 'ID' => 13, 'firstname' => 'John', 'surname' => 'Smith', 'display_name' => 'John Smith' ] ),
+            ]
+        );
         $handler = new Get_Players_Handler( $players, $users );
         $res = $handler->handle( new Get_Players_Query( search_string: 'Smith', is_logged_in: true, user_id: 41 ) );
         self::assertSame( $favourites, $res->favourites );
@@ -319,9 +323,16 @@ class Favourites_Render_Test extends TestCase {
         mkdir( $theme_dir . '/racketmanager/forms', 0777, true );
         $GLOBALS['wp_stubs_stylesheet_directory'] = $theme_dir;
         $GLOBALS['wp_stubs_user_meta'][41]['favourite-league'] = [ '12' ];
-        $vars = [ 'favourite_types' => [ [ 'name' => 'league', 'favourites' => [
-            (object) [ 'id' => '12', 'name' => 'Premier Division', 'detail' => (object) [ 'id' => 12, 'title' => 'Premier Division' ] ],
-        ] ] ] ];
+        $vars = [
+            'favourite_types' => [
+                [
+                    'name' => 'league',
+                    'favourites' => [
+                        (object) [ 'id' => '12', 'name' => 'Premier Division', 'detail' => (object) [ 'id' => 12, 'title' => 'Premier Division' ] ],
+                    ],
+                ],
+            ],
+        ];
         $template = '<?php echo $vm->favourite_types[0]["favourites"][0]->name . "|" . $vm->favourite_rows_by_type["league"][0]->url . "|" . $vm->favourite_controls->selected["league"][12]->title;';
         $flat = $theme_dir . '/racketmanager/form-favourites.php';
         $typed = $theme_dir . '/racketmanager/forms/form-favourites.php';
@@ -344,10 +355,12 @@ class Favourites_Render_Test extends TestCase {
 
     private function render( string $template, array $vars, false|string $type = false ): string {
         $warnings = [];
-        set_error_handler( static function ( int $severity, string $message ) use ( &$warnings ): bool {
-            $warnings[] = $message;
-            return true;
-        } );
+        set_error_handler(
+            static function ( int $severity, string $message ) use ( &$warnings ): bool {
+                $warnings[] = $message;
+                return true;
+            }
+        );
         try {
             $html = $this->renderer->render( $template, $vars, $type );
         } finally {

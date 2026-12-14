@@ -13,7 +13,7 @@ use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
 use Racketmanager\Repositories\Player_Repository;
@@ -24,7 +24,7 @@ use Racketmanager\Tests\Support\Fixed_Clock;
 final class Registration_Service_Test extends TestCase {
 
     public function test_register_player_to_club_dispatches_pending_event_when_confirmation_is_manual(): void {
-        $app = $this->createStub( RacketManager::class );
+        $app = $this->createStub( Option_Service::class );
         $app->method( 'get_options' )->willReturn( [ 'rosterConfirmation' => 'manual', 'rosterConfirmationEmail' => '' ] );
 
         $club_player_repo = $this->createMock( Registration_Repository_Interface::class );
@@ -48,12 +48,14 @@ final class Registration_Service_Test extends TestCase {
         $dispatched_events = [];
         $dispatcher->expects( $this->once() )
             ->method( 'dispatch' )
-            ->willReturnCallback( function ( Domain_Event_Interface $event ) use ( &$dispatched_events ) {
-                $dispatched_events[] = $event;
-            } );
+            ->willReturnCallback(
+                function ( Domain_Event_Interface $event ) use ( &$dispatched_events ) {
+                    $dispatched_events[] = $event;
+                }
+            );
 
         $service = new Registration_Service(
-            plugin_instance: $app,
+            option_service: $app,
             club_player_repository: $club_player_repo,
             player_repository: $player_repo,
             club_repository: $club_repo,
@@ -75,7 +77,7 @@ final class Registration_Service_Test extends TestCase {
     }
 
     public function test_register_player_to_club_dispatches_approved_event_when_confirmation_is_auto(): void {
-        $app = $this->createStub( RacketManager::class );
+        $app = $this->createStub( Option_Service::class );
         $app->method( 'get_options' )->willReturn( [ 'rosterConfirmation' => 'auto', 'rosterConfirmationEmail' => '' ] );
 
         $club_player_repo = $this->createMock( Registration_Repository_Interface::class );
@@ -95,14 +97,16 @@ final class Registration_Service_Test extends TestCase {
 
         $club_player_repo->expects( $this->once() )->method( 'find_by_club_and_player' )->with( 5, 20 )->willReturn( null );
 
-        $created_registration = Club_Player::from_object( (object) [
-            'id'             => 100,
-            'club_id'        => 5,
-            'player_id'      => 20,
-            'status'         => 'pending',
-            'requested_date' => '2026-01-01',
-            'requested_user' => 1,
-        ] );
+        $created_registration = Club_Player::from_object(
+            (object) [
+                'id'             => 100,
+                'club_id'        => 5,
+                'player_id'      => 20,
+                'status'         => 'pending',
+                'requested_date' => '2026-01-01',
+                'requested_user' => 1,
+            ]
+        );
 
         $club_player_repo->expects( $this->once() )->method( 'find' )->with( 0 )->willReturn( $created_registration );
         // Saved twice: once initially, once upon approval
@@ -111,12 +115,14 @@ final class Registration_Service_Test extends TestCase {
         $dispatched_events = [];
         $dispatcher->expects( $this->once() )
             ->method( 'dispatch' )
-            ->willReturnCallback( function ( Domain_Event_Interface $event ) use ( &$dispatched_events ) {
-                $dispatched_events[] = $event;
-            } );
+            ->willReturnCallback(
+                function ( Domain_Event_Interface $event ) use ( &$dispatched_events ) {
+                    $dispatched_events[] = $event;
+                }
+            );
 
         $service = new Registration_Service(
-            plugin_instance: $app,
+            option_service: $app,
             club_player_repository: $club_player_repo,
             player_repository: $player_repo,
             club_repository: $club_repo,
@@ -174,7 +180,7 @@ final class Registration_Service_Test extends TestCase {
 
     private function service_with_clock( Registration_Repository_Interface $club_player_repo, Fixed_Clock $clock ): Registration_Service {
         return new Registration_Service(
-            plugin_instance: $this->createStub( RacketManager::class ),
+            option_service: $this->createStub( Option_Service::class ),
             club_player_repository: $club_player_repo,
             player_repository: $this->createStub( Player_Repository::class ),
             club_repository: $this->createStub( Club_Repository::class ),

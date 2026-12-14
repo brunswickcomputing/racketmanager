@@ -25,7 +25,8 @@ use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -67,11 +68,11 @@ class Rest_Resources extends WP_REST_Controller {
      */
     public $namespace;
     /**
-     * Plugin instance
+     * Plugin service container.
      *
-     * @var RacketManager
+     * @var Simple_Container
      */
-    private RacketManager $racketmanager;
+    private Simple_Container $container;
     private ?Competition_Service $competition_service;
     private ?Club_Service $club_service;
     private ?Season_Service $season_service;
@@ -87,7 +88,7 @@ class Rest_Resources extends WP_REST_Controller {
     /**
      * Initialise the REST controller with plugin dependencies, services, repositories, and namespace configuration.
      *
-     * @param mixed                             $plugin_instance Plugin instance providing access to the application container.
+     * @param Simple_Container                  $container Service container.
      * @param Rest_Controller_Adapter           $adapter Adapter used to prepare REST response data.
      * @param Competition_Service|null          $competition_service Optional competition service instance.
      * @param Club_Service|null                 $club_service Optional club service instance.
@@ -102,7 +103,7 @@ class Rest_Resources extends WP_REST_Controller {
      * @return void
      */
     public function __construct(
-        mixed $plugin_instance,
+        Simple_Container $container,
         Rest_Controller_Adapter $adapter,
         ?Competition_Service $competition_service = null,
         ?Club_Service $club_service = null,
@@ -114,30 +115,18 @@ class Rest_Resources extends WP_REST_Controller {
         ?Fixture_Repository_Interface $fixture_repository = null,
         ?Update_Payment_Handler $update_payment_handler = null
     ) {
-        $this->racketmanager = $plugin_instance;
-        $this->adapter       = $adapter;
-        $c                   = $this->racketmanager->container ?? null;
-        if ( $c ) {
-            $this->competition_service    = $competition_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Competition_Service::class ) ? $c->get( Competition_Service::class ) : null );
-            $this->club_service           = $club_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Club_Service::class ) ? $c->get( Club_Service::class ) : null );
-            $this->season_service         = $season_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Season_Service::class ) ? $c->get( Season_Service::class ) : null );
-            $this->league_query_service   = $league_query_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( League_Query_Service::class ) ? $c->get( League_Query_Service::class ) : null );
-            $this->event_query_service    = $event_query_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Event_Query_Service::class ) ? $c->get( Event_Query_Service::class ) : null );
-            $this->league_repository      = $league_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( League_Repository_Interface::class ) ? $c->get( League_Repository_Interface::class ) : null );
-            $this->event_repository       = $event_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Event_Repository_Interface::class ) ? $c->get( Event_Repository_Interface::class ) : null );
-            $this->fixture_repository     = $fixture_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null );
-            $this->competition_repository = method_exists( $c, 'has_definition' ) && $c->has_definition( Competition_Repository_Interface::class ) ? $c->get( Competition_Repository_Interface::class ) : null;
-        } else {
-            $this->competition_service    = $competition_service;
-            $this->club_service           = $club_service;
-            $this->season_service         = $season_service;
-            $this->league_query_service   = $league_query_service;
-            $this->event_query_service    = $event_query_service;
-            $this->league_repository      = $league_repository;
-            $this->event_repository       = $event_repository;
-            $this->fixture_repository     = $fixture_repository;
-            $this->competition_repository = null;
-        }
+        $this->container              = $container;
+        $this->adapter                = $adapter;
+        $c                            = $this->container;
+        $this->competition_service    = $competition_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Competition_Service::class ) ? $c->get( Competition_Service::class ) : null );
+        $this->club_service           = $club_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Club_Service::class ) ? $c->get( Club_Service::class ) : null );
+        $this->season_service         = $season_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Season_Service::class ) ? $c->get( Season_Service::class ) : null );
+        $this->league_query_service   = $league_query_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( League_Query_Service::class ) ? $c->get( League_Query_Service::class ) : null );
+        $this->event_query_service    = $event_query_service ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Event_Query_Service::class ) ? $c->get( Event_Query_Service::class ) : null );
+        $this->league_repository      = $league_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( League_Repository_Interface::class ) ? $c->get( League_Repository_Interface::class ) : null );
+        $this->event_repository       = $event_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Event_Repository_Interface::class ) ? $c->get( Event_Repository_Interface::class ) : null );
+        $this->fixture_repository     = $fixture_repository ?? ( method_exists( $c, 'has_definition' ) && $c->has_definition( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null );
+        $this->competition_repository = method_exists( $c, 'has_definition' ) && $c->has_definition( Competition_Repository_Interface::class ) ? $c->get( Competition_Repository_Interface::class ) : null;
         $this->update_payment_handler = $update_payment_handler;
 
         $this->version   = '1';
@@ -154,11 +143,7 @@ class Rest_Resources extends WP_REST_Controller {
             return $this->update_payment_handler;
         }
 
-        $c = $this->racketmanager->container ?? null;
-        if ( ! $c || ! method_exists( $c, 'get' ) ) {
-            return null;
-        }
-
+        $c = $this->container;
         if ( method_exists( $c, 'has_definition' ) ) {
             if ( $c->has_definition( Update_Payment_Handler::class ) ) {
                 $handler = $c->get( Update_Payment_Handler::class );
@@ -870,7 +855,7 @@ class Rest_Resources extends WP_REST_Controller {
     public function stripe_event( ?WP_REST_Request $request = null ): WP_Error|WP_REST_Response {
         $data           = null;
         $status         = 200;
-        $stripe_details = new Stripe_Settings( $this->racketmanager->get_options( 'billing' ) );
+        $stripe_details = new Stripe_Settings( $this->container->get( Option_Service::class )->get_options( 'billing' ) );
         Stripe::setApiKey( $stripe_details->api_secret_key );
         $command = $this->adapter->prepare_stripe_webhook_command_from_request( $request ?? new WP_REST_Request() );
         $payload = $command->payload;
@@ -888,7 +873,7 @@ class Rest_Resources extends WP_REST_Controller {
         if ( $stripe_details->api_endpoint_key ) {
             // Only verify the event if there is an endpoint secret defined
             // Otherwise use the basic decoded event.
-            $sig_header = $command->signature_header ?? ( $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '' );
+            $sig_header = $command->signature_header ?? '';
             try {
                 $event = Webhook::constructEvent(
                     $payload,

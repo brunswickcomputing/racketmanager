@@ -21,7 +21,8 @@ use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Has_Matches_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -52,7 +53,8 @@ use stdClass;
  */
 class League_Service implements League_Service_Interface {
 
-    private ?RacketManager $racketmanager;
+    private View_Renderer_Interface $view_renderer;
+    private Option_Service $option_service;
     private League_Team_Repository_Interface $league_team_repository;
     private League_Repository_Interface $league_repository;
     private Event_Repository_Interface $event_repository;
@@ -71,7 +73,8 @@ class League_Service implements League_Service_Interface {
      * standings updates, league queries, and notifications. Optional collaborators may
      * be provided directly or as closures for deferred resolution where supported.
      *
-     * @param RacketManager|null                            $racketmanager RacketManager instance, or null when unavailable.
+     * @param View_Renderer_Interface                       $view_renderer View renderer.
+     * @param Option_Service                                $option_service Option service.
      * @param League_Repository_Interface                   $league_repository League repository dependency.
      * @param Event_Repository_Interface                    $event_repository Event repository dependency.
      * @param League_Team_Repository_Interface              $league_team_repository League team repository dependency.
@@ -86,7 +89,8 @@ class League_Service implements League_Service_Interface {
      * @return void
      */
     public function __construct(
-        ?RacketManager $racketmanager,
+        View_Renderer_Interface $view_renderer,
+        Option_Service $option_service,
         League_Repository_Interface $league_repository,
         Event_Repository_Interface $event_repository,
         League_Team_Repository_Interface $league_team_repository,
@@ -98,7 +102,8 @@ class League_Service implements League_Service_Interface {
         ?Competition_Notification_Service $competition_notification_service = null,
         League_Query_Service|Closure|null $league_query_service = null
     ) {
-        $this->racketmanager                    = $racketmanager;
+        $this->view_renderer                    = $view_renderer;
+        $this->option_service                   = $option_service;
         $this->league_repository                = $league_repository;
         $this->event_repository                 = $event_repository;
         $this->league_team_repository           = $league_team_repository;
@@ -858,7 +863,7 @@ class League_Service implements League_Service_Interface {
                 }
             }
             if ( ! empty( $failed_ids ) ) {
-                throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for league ' . $league_id );
+                throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for league ' . $league_id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
         }
 
@@ -912,7 +917,7 @@ class League_Service implements League_Service_Interface {
                 }
             }
             if ( ! empty( $failed_ids ) ) {
-                throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for team ' . $team_id . ' in league ' . $league_id );
+                throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for team ' . $team_id . ' in league ' . $league_id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
         }
 
@@ -965,7 +970,7 @@ class League_Service implements League_Service_Interface {
             }
         }
         if ( ! empty( $failed_ids ) ) {
-            throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for season ' . $season . ' in league ' . $league_id );
+            throw new Plugin_Exception( 'Failed to delete fixture(s) [' . implode( ', ', $failed_ids ) . '] for season ' . $season . ' in league ' . $league_id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
     }
 
@@ -1120,22 +1125,21 @@ class League_Service implements League_Service_Interface {
      * @return string
      */
     public function get_contact_preview( League $league, string $season, string $email_title, string $email_intro, array $email_body, string $email_close ): string {
-        $email_subject = $this->racketmanager->site_name . ' - ' . $league->title . ' ' . $season . ' - ' . __( 'Important Message', 'racketmanager' );
+        $email_subject = $this->option_service->get_site_name() . ' - ' . $league->title . ' ' . $season . ' - ' . __( 'Important Message', 'racketmanager' );
 
         return strval(
-            $this->racketmanager->shortcodes->load_template(
-                'contact-teams',
+            $this->view_renderer->render_to_string(
+                'email/contact-teams',
                 array(
                     'league'        => $league,
-                    'organisation'  => $this->racketmanager->site_name,
+                    'organisation'  => $this->option_service->get_site_name(),
                     'season'        => $season,
                     'title_text'    => $email_title,
                     'intro'         => $email_intro,
                     'body'          => $email_body,
                     'closing_text'  => $email_close,
                     'email_subject' => $email_subject,
-                ),
-                'email'
+                )
             )
         );
     }

@@ -5,7 +5,6 @@ namespace Racketmanager\Infrastructure\Wordpress\Export;
 
 use JetBrains\PhpStorm\NoReturn;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\RacketManager;
 use Throwable;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -19,22 +18,17 @@ use WP_REST_Response;
  */
 class Export_Delivery_Adapter {
 
-    protected ?RacketManager $racketmanager;
-
     /**
-     * Initialise the instance with an HTTP request abstraction and optional racket manager.
+     * Initialise the instance with an HTTP request abstraction.
      *
-     * @param Http_Request_Interface $request       HTTP request abstraction.
-     * @param ?RacketManager         $racketmanager The racket manager instance to assign, or null if none is provided.
+     * @param Http_Request_Interface $request HTTP request abstraction.
      *
      * @return void
      * @throws Throwable This constructor does not throw exceptions.
      */
     public function __construct(
-        private Http_Request_Interface $request,
-        ?RacketManager $racketmanager = null
+        private Http_Request_Interface $request
     ) {
-        $this->racketmanager = $racketmanager;
     }
 
     /**
@@ -122,7 +116,7 @@ class Export_Delivery_Adapter {
 
         if ( is_wp_error( $response ) ) {
             $status = (int) ( $response->get_error_data()['status'] ?? 500 );
-            wp_die( esc_html( $response->get_error_message() ), '', array( 'response' => $status ) );
+            wp_die( esc_html( $response->get_error_message() ), '', array( 'response' => absint( $status ) ) );
             return;
         }
 
@@ -136,7 +130,7 @@ class Export_Delivery_Adapter {
                 $message = __( 'Export request failed', 'racketmanager' );
             }
             $status = $response->get_status();
-            wp_die( esc_html( $message ), '', array( 'response' => $status ) );
+            wp_die( esc_html( $message ), '', array( 'response' => absint( $status ) ) );
             return;
         }
 

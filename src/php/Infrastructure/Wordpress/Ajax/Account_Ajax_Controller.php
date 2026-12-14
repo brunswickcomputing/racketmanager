@@ -5,10 +5,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use JetBrains\PhpStorm\NoReturn;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\RacketManager;
 use Throwable;
 
 /**
@@ -18,16 +15,14 @@ readonly class Account_Ajax_Controller {
     /**
      * Initialises the account AJAX handler with its required dependencies.
      *
-     * @param RacketManager             $racketmanager Manages racket-related operations.
-     * @param Http_Request_Interface    $request Provides the current HTTP request data.
-     * @param Account_Ajax_Adapter|null $adapter Optional adapter for account AJAX operations.
+     * @param Account_Ajax_Adapter   $adapter Handles account AJAX operations.
+     * @param Http_Request_Interface $request Provides the current HTTP request data.
      *
      * @return void
      */
     public function __construct(
-        private RacketManager $racketmanager,
-        private Http_Request_Interface $request,
-        private ?Account_Ajax_Adapter $adapter = null
+        private Account_Ajax_Adapter $adapter,
+        private Http_Request_Interface $request
     ) {}
 
     /**
@@ -93,11 +88,11 @@ readonly class Account_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If the adapter cannot be resolved, the logged-out response cannot be created, or sending fails.
+     * @throws Throwable If the logged-out response cannot be created, or sending fails.
      */
     #[NoReturn]
     public function logged_out(): void {
-        $this->send( $this->get_adapter()->logged_out() );
+        $this->send( $this->adapter->logged_out() );
     }
 
     /**
@@ -107,11 +102,11 @@ readonly class Account_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable When retrieving the request or adapter, logging in, or sending the response fails.
+     * @throws Throwable When retrieving the request, logging in, or sending the response fails.
      */
     #[NoReturn]
     public function login(): void {
-        $this->send( $this->get_adapter()->login( $this->get_request() ) );
+        $this->send( $this->adapter->login( $this->get_request() ) );
     }
 
     /**
@@ -121,11 +116,11 @@ readonly class Account_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If retrieving the request or adapter, adding the favourite, or sending the response fails.
+     * @throws Throwable If retrieving the request, adding the favourite, or sending the response fails.
      */
     #[NoReturn]
     public function add_favourite(): void {
-        $this->send( $this->get_adapter()->add_favourite( $this->get_request() ) );
+        $this->send( $this->adapter->add_favourite( $this->get_request() ) );
     }
 
     /**
@@ -133,11 +128,11 @@ readonly class Account_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If retrieving the request, resolving the adapter, generating the user message, or sending the response fails.
+     * @throws Throwable If retrieving the request, generating the user message, or sending the response fails.
      */
     #[NoReturn]
     public function get_user_message(): void {
-        $this->send( $this->get_adapter()->get_user_message( $this->get_request() ) );
+        $this->send( $this->adapter->get_user_message( $this->get_request() ) );
     }
 
     /**
@@ -147,11 +142,11 @@ readonly class Account_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If resolving the adapter or request, deleting the message, or sending the response fails.
+     * @throws Throwable If resolving the request, deleting the message, or sending the response fails.
      */
     #[NoReturn]
     public function delete_message(): void {
-        $this->send( $this->get_adapter()->delete_message( $this->get_request() ) );
+        $this->send( $this->adapter->delete_message( $this->get_request() ) );
     }
 
     /**
@@ -166,7 +161,7 @@ readonly class Account_Ajax_Controller {
      */
     #[NoReturn]
     public function delete_messages(): void {
-        $this->send( $this->get_adapter()->delete_messages( $this->get_request() ) );
+        $this->send( $this->adapter->delete_messages( $this->get_request() ) );
     }
 
     /**
@@ -174,11 +169,11 @@ readonly class Account_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If retrieving the request or adapter, resetting the password, or sending the response fails.
+     * @throws Throwable If retrieving the request, resetting the password, or sending the response fails.
      */
     #[NoReturn]
     public function reset_password(): void {
-        $this->send( $this->get_adapter()->reset_password( $this->get_request() ) );
+        $this->send( $this->adapter->reset_password( $this->get_request() ) );
     }
 
     /**
@@ -192,7 +187,7 @@ readonly class Account_Ajax_Controller {
      */
     #[NoReturn]
     public function update_account(): void {
-        $this->send( $this->get_adapter()->update_account( $this->get_request() ) );
+        $this->send( $this->adapter->update_account( $this->get_request() ) );
     }
 
     /**
@@ -202,22 +197,6 @@ readonly class Account_Ajax_Controller {
      */
     public function get_request(): array {
         return $this->request->input();
-    }
-
-    /**
-     * Retrieves the account AJAX adapter instance.
-     *
-     * @return Account_Ajax_Adapter The cached or resolved account AJAX adapter.
-     *
-     * @throws NotFoundExceptionInterface If the adapter service is not registered.
-     * @throws ContainerExceptionInterface If the container cannot resolve the adapter service.
-     */
-    protected function get_adapter(): Account_Ajax_Adapter {
-        if ( null !== $this->adapter ) {
-            return $this->adapter;
-        }
-
-        return $this->racketmanager->container->get( Account_Ajax_Adapter::class );
     }
 
     /**

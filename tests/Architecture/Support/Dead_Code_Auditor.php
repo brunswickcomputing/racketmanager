@@ -65,42 +65,49 @@ class Dead_Code_Auditor {
 
     /**
      * Map of lowercase trait FQCN => array of lowercase using class FQCNs.
+     *
      * @var array<string, array<string, true>>
      */
     public array $trait_usage_map = [];
 
     /**
      * Map of lowercase class FQCN => array of lowercase used trait FQCNs.
+     *
      * @var array<string, array<string, true>>
      */
     public array $class_trait_map = [];
 
     /**
      * Map of lowercase class FQCN => lowercase parent class FQCN.
+     *
      * @var array<string, string>
      */
     public array $class_parent_map = [];
 
     /**
      * Set of lowercase FQCNs declared inside src/php.
+     *
      * @var array<string, true>
      */
     public array $internal_classes = [];
 
     /**
      * Map of lowercase interface FQCN => list of lowercase method names.
+     *
      * @var array<string, array<string, true>>
      */
     public array $interface_method_map = [];
 
     /**
      * Map of lowercase class/interface FQCN => array of lowercase ancestor FQCNs.
+     *
      * @var array<string, array<string, true>>
      */
     public array $ancestor_map = [];
 
     /**
      * Set of method names registered dynamically via hooks, shortcodes, or targeted callables.
+     *
      * @var array<string, true>
      */
     public array $dynamic_callables = [];
@@ -148,7 +155,7 @@ class Dead_Code_Auditor {
             try {
                 $raw_stmts = $parser->parse( $code );
             } catch ( \Throwable $e ) {
-                $this->parse_errors_count++;
+                ++$this->parse_errors_count;
                 $this->parse_error_files[] = $file;
                 throw new \RuntimeException( "Parse error in {$file}: " . $e->getMessage(), 0, $e );
             }
@@ -398,7 +405,6 @@ class Dead_Code_Auditor {
         if ( ! $is_tests ) {
             $root_files = [
                 $this->plugin_root . '/racketmanager.php',
-                $this->plugin_root . '/functions.php',
             ];
             foreach ( $root_files as $rf ) {
                 if ( file_exists( $rf ) ) {
@@ -412,7 +418,7 @@ class Dead_Code_Auditor {
             try {
                 $raw_stmts = $parser->parse( $code );
             } catch ( \Throwable $e ) {
-                $this->parse_errors_count++;
+                ++$this->parse_errors_count;
                 $this->parse_error_files[] = $file;
                 throw new \RuntimeException( "Parse error in {$file}: " . $e->getMessage(), 0, $e );
             }
@@ -516,28 +522,25 @@ class Dead_Code_Auditor {
 
                     if ( ! $this->is_tests ) {
                         // Inspect known hook and registration arrays:
-                        // Plugin_Bootstrap::APP_HOOKS: [ type, tag, method, prio, args ]
-                        // Plugin_Bootstrap::APP_TASK_HOOKS: [ tag, method, prio, args ]
+                        // Plugin_Bootstrap::APP_HOOKS: [ type, tag, adapter class, method, prio, args ]
+                        // Plugin_Bootstrap::APP_TASK_HOOKS: [ tag, adapter class, method, prio, args ]
                         // Plugin_Bootstrap::SERVICE_TASK_HOOKS: [ tag, service, method, prio, args ]
                         // Shortcode_Registrar::SHORTCODE_DEFINITIONS: [ tag, service, method ]
                         if ( $node instanceof Stmt\ClassConst ) {
                             foreach ( $node->consts as $c ) {
                                 $const_name = $c->name->toString();
-                                if ( 'APP_HOOKS' === $const_name && $c->value instanceof Expr\Array_ ) {
+                                if ( ( 'APP_HOOKS' === $const_name || 'APP_TASK_HOOKS' === $const_name ) && $c->value instanceof Expr\Array_ ) {
+                                    $class_index = 'APP_HOOKS' === $const_name ? 2 : 1;
                                     foreach ( $c->value->items as $item ) {
-                                        if ( $item && $item->value instanceof Expr\Array_ && isset( $item->value->items[2]->value ) ) {
-                                            $m = $item->value->items[2]->value;
-                                            if ( $m instanceof Node\Scalar\String_ ) {
-                                                $this->auditor->record_dynamic_callable( $m->value, 'Racketmanager\RacketManager' );
+                                        if ( $item && $item->value instanceof Expr\Array_ && isset( $item->value->items[ $class_index ]->value, $item->value->items[ $class_index + 1 ]->value ) ) {
+                                            $adapter = $item->value->items[ $class_index ]->value;
+                                            $m       = $item->value->items[ $class_index + 1 ]->value;
+                                            $adapter_class = null;
+                                            if ( $adapter instanceof Expr\ClassConstFetch && $adapter->class instanceof Node\Name ) {
+                                                $adapter_class = ltrim( $adapter->class->toString(), '\\' );
                                             }
-                                        }
-                                    }
-                                } elseif ( 'APP_TASK_HOOKS' === $const_name && $c->value instanceof Expr\Array_ ) {
-                                    foreach ( $c->value->items as $item ) {
-                                        if ( $item && $item->value instanceof Expr\Array_ && isset( $item->value->items[1]->value ) ) {
-                                            $m = $item->value->items[1]->value;
                                             if ( $m instanceof Node\Scalar\String_ ) {
-                                                $this->auditor->record_dynamic_callable( $m->value, 'Racketmanager\RacketManager' );
+                                                $this->auditor->record_dynamic_callable( $m->value, $adapter_class );
                                             }
                                         }
                                     }
@@ -714,9 +717,23 @@ class Dead_Code_Auditor {
 
     public function is_magic_or_framework_method( string $name ): bool {
         $magic = [
-            '__construct', '__destruct', '__call', '__callstatic', '__get', '__set',
-            '__isset', '__unset', '__sleep', '__wakeup', '__serialize', '__unserialize',
-            '__tostring', '__invoke', '__set_state', '__clone', '__debuginfo',
+            '__construct',
+            '__destruct',
+            '__call',
+            '__callstatic',
+            '__get',
+            '__set',
+            '__isset',
+            '__unset',
+            '__sleep',
+            '__wakeup',
+            '__serialize',
+            '__unserialize',
+            '__tostring',
+            '__invoke',
+            '__set_state',
+            '__clone',
+            '__debuginfo',
         ];
         return in_array( strtolower( $name ), $magic, true );
     }
@@ -729,16 +746,34 @@ class Dead_Code_Auditor {
         $known_overrides = [
             'wp_widget'          => [ 'widget', 'update', 'form', 'is_preview' ],
             'wp_rest_controller' => [
-                'register_routes', 'get_items_permissions_check', 'get_items',
-                'get_item_permissions_check', 'get_item', 'create_item_permissions_check',
-                'create_item', 'update_item_permissions_check', 'update_item',
-                'delete_item_permissions_check', 'delete_item', 'prepare_item_for_response',
-                'prepare_response_for_collection', 'get_schema', 'get_collection_params',
+                'register_routes',
+                'get_items_permissions_check',
+                'get_items',
+                'get_item_permissions_check',
+                'get_item',
+                'create_item_permissions_check',
+                'create_item',
+                'update_item_permissions_check',
+                'update_item',
+                'delete_item_permissions_check',
+                'delete_item',
+                'prepare_item_for_response',
+                'prepare_response_for_collection',
+                'get_schema',
+                'get_collection_params',
             ],
             'wp_list_table'      => [
-                'get_columns', 'get_sortable_columns', 'prepare_items', 'display_rows',
-                'single_row', 'column_default', 'column_cb', 'get_views',
-                'extra_tablenav', 'get_bulk_actions', 'process_bulk_action',
+                'get_columns',
+                'get_sortable_columns',
+                'prepare_items',
+                'display_rows',
+                'single_row',
+                'column_default',
+                'column_cb',
+                'get_views',
+                'extra_tablenav',
+                'get_bulk_actions',
+                'process_bulk_action',
             ],
         ];
 
@@ -796,12 +831,12 @@ class Dead_Code_Auditor {
             $fq_lower = strtolower( $fq );
 
             if ( $this->is_magic_or_framework_method( $info['name'] ) || $this->is_interface_method_implementation( $info ) || $this->is_external_parent_override( $info ) ) {
-                $alive_methods_count++;
+                ++$alive_methods_count;
                 continue;
             }
 
             if ( isset( $this->dynamic_callables[ $lower ] ) || isset( $this->dynamic_callables[ $fq_lower ] ) ) {
-                $alive_methods_count++;
+                ++$alive_methods_count;
                 continue;
             }
 
@@ -825,7 +860,7 @@ class Dead_Code_Auditor {
             }
 
             if ( $prod_count > 0 ) {
-                $alive_methods_count++;
+                ++$alive_methods_count;
             } elseif ( $test_count > 0 ) {
                 $test_only_methods[ $fq ] = array_merge( $info, [ 'prod_refs' => $prod_count, 'test_refs' => $test_count ] );
             } else {
@@ -860,7 +895,7 @@ class Dead_Code_Auditor {
             }
 
             if ( $prod_count > 0 ) {
-                $alive_props_count++;
+                ++$alive_props_count;
             } elseif ( $test_count > 0 ) {
                 $test_only_props[ $fq ] = array_merge( $info, [ 'prod_refs' => $prod_count, 'test_refs' => $test_count ] );
             } else {
@@ -880,7 +915,7 @@ class Dead_Code_Auditor {
             $test_count = ( $this->test_const_refs[ $lower ] ?? 0 ) + ( $this->test_const_refs[ $fq_lower ] ?? 0 );
 
             if ( $prod_count > 0 ) {
-                $alive_consts_count++;
+                ++$alive_consts_count;
             } elseif ( $test_count > 0 ) {
                 $test_only_consts[ $fq ] = array_merge( $info, [ 'prod_refs' => $prod_count, 'test_refs' => $test_count ] );
             } else {

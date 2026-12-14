@@ -21,7 +21,6 @@ final class Club_Widget_Test extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->backup_globals();
-		unset( $GLOBALS['racketmanager'] );
 		Test_Lifecycle_Resetter::reset_public_api();
 	}
 

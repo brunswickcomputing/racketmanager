@@ -10,7 +10,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Admin;
 
 use Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Upgrade;
 use wpdb;
 
@@ -20,11 +21,13 @@ use wpdb;
 final readonly class Database_Upgrade_Runner implements Database_Upgrade_Runner_Interface {
 
     /**
-     * @param RacketManager $racketmanager Main plugin instance.
-     * @param wpdb          $wpdb          Database connection.
+     * @param Option_Service $option_service Option service.
+     * @param Club_Service   $club_service   Club service.
+     * @param wpdb           $wpdb           Database connection.
      */
     public function __construct(
-        private RacketManager $racketmanager,
+        private Option_Service $option_service,
+        private Club_Service $club_service,
         private wpdb $wpdb,
     ) {
     }
@@ -35,6 +38,6 @@ final readonly class Database_Upgrade_Runner implements Database_Upgrade_Runner_
      * @return void
      */
     public function run(): void {
-        ( new Upgrade( $this->racketmanager, $this->wpdb ) )->run();
+        ( new Upgrade( $this->option_service, $this->club_service, $this->wpdb ) )->run();
     }
 }

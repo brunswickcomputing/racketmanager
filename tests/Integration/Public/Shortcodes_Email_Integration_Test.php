@@ -29,7 +29,6 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\Email_Shortcode_Adapter;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Email_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -64,13 +63,7 @@ class Shortcodes_Email_Integration_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $plugin                   = $this->createMock( RacketManager::class );
-        $plugin->site_name        = 'Test Tennis League';
-        $plugin->site_url         = 'https://example.com';
-        $plugin->date_format      = 'd/m/Y';
         $container = new Simple_Container();
-        $plugin->container        = $container;
-        $GLOBALS['racketmanager'] = $plugin;
 
         $this->fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $league_repo        = $this->createMock( League_Repository_Interface::class );

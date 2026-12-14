@@ -145,11 +145,9 @@ use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Public\Shortcodes;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use ReflectionClass;
 use ReflectionProperty;
 use stdClass;
 
@@ -257,13 +255,9 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
     use Creates_Competition_Season_Service;
     use Manages_Wordpress_Globals;
 
-    private RacketManager $racketmanager;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        $this->racketmanager = $this->createStub( RacketManager::class );
-        $this->racketmanager->container = new Simple_Container();
     }
 
     protected function tearDown(): void {
@@ -434,16 +428,13 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
     }
 
     public function test_racketmanager_load_shortcodes_delegates_to_shortcode_registrar(): void {
-        $racketmanager = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $container = new Simple_Container();
-
         $mock_registrar = $this->createMock( Shortcode_Registrar::class );
         $mock_registrar->expects( $this->once() )->method( 'register' );
 
-        $container->set( Shortcode_Registrar::class, fn() => $mock_registrar );
-        $racketmanager->container = $container;
-
-        $racketmanager->load_shortcodes();
+        ( new \Racketmanager\Infrastructure\Wordpress\Component\Component_Hook_Adapter(
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator_Interface::class ),
+            $mock_registrar
+        ) )->load_shortcodes();
     }
 
     public function test_container_bootstrap_registers_shortcode_registrar(): void {
@@ -461,8 +452,6 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
     }
 
     private function create_adapter_with_mock_handler( string $var, string $method_name, string $legacy_method, string $dummy_output ): object { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.varFound
-        $racketmanager = $this->createStub( RacketManager::class );
-        $racketmanager->container = new Simple_Container();
 
         switch ( $var ) {
             case 'general':
@@ -699,7 +688,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             ),
             winners_handler: $overrides['winners_handler'] ?? new \Racketmanager\Application\Competition\Queries\Get_Competition_Winners_Handler( $comp_service, $comp_service, $this->competition_season_service() ),
             view_presenter: $view_presenter,
-            racketmanager: $overrides['racketmanager'] ?? $this->racketmanager
+            option_service: $overrides['option_service'] ?? $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class )
         );
     }
 

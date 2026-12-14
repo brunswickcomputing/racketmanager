@@ -23,7 +23,7 @@ use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
@@ -43,7 +43,7 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
     use Creates_Competition_Season_Service;
     use \Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
-    private RacketManager $plugin;
+    private Option_Service $plugin;
     private Simple_Container $container;
     private Competition_Shortcode_Adapter $adapter;
 
@@ -51,9 +51,8 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $this->plugin            = $this->createMock( RacketManager::class );
-        $this->container         = new Simple_Container();
-        $this->plugin->container = $this->container;
+        $this->container = new Simple_Container();
+        $this->plugin    = $this->createStub( Option_Service::class );
 
         $comp_service   = $this->createStub( Competition_Service::class );
         $club_service   = $this->createStub( Club_Service::class );
@@ -144,7 +143,7 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
                 new \Racketmanager\Services\Player_Query_Service( new \Racketmanager\Repositories\Player_Statistics_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() ) )
             ),
             view_presenter: $view_presenter,
-            racketmanager: $this->plugin
+            option_service: $this->plugin
         );
 
         $this->container->set( Competition_Shortcode_Adapter::class, fn() => $this->adapter );

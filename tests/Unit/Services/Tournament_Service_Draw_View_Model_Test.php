@@ -22,7 +22,6 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -58,7 +57,6 @@ final class Tournament_Service_Draw_View_Model_Test extends TestCase {
     }
 
     public function test_get_draw_data_presents_championship_finals_with_enum_competition_data(): void {
-        $plugin            = $this->createStub( RacketManager::class );
 
         $tournament_repo     = $this->createMock( Tournament_Repository_Interface::class );
         $league_service      = $this->createMock( League_Service::class );
@@ -67,7 +65,7 @@ final class Tournament_Service_Draw_View_Model_Test extends TestCase {
         $league_repository   = $this->createMock( League_Repository_Interface::class );
 
         $service = new Tournament_Service(
-            plugin_instance: $plugin,
+            view_renderer: $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             tournament_repository: $tournament_repo,
             charge_repository: $this->createStub( Charge_Repository_Interface::class ),
             event_repository: $this->createStub( Event_Repository_Interface::class ),

@@ -11,7 +11,6 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Event_Factory;
 use Racketmanager\Domain\DTO\Competition\Event_Hydration_DTO;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Event_Repository;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
@@ -31,8 +30,6 @@ class Event_Mutation_Test extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->backup_globals();
-		unset( $GLOBALS['racketmanager'] );
-
 		$this->event_repository = $this->createMock( Event_Repository_Interface::class );
 
 		$competition = Competition_Test_Factory::create(
@@ -120,7 +117,8 @@ class Event_Mutation_Test extends TestCase {
 			->willReturn( true );
 
 		$comp_service = new Competition_Service(
-			$this->createStub( RacketManager::class ),
+			$this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+			$this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
 			$this->createStub( \Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface::class ),
 			$this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ),
 			$this->event_repository,
@@ -180,16 +178,20 @@ class Event_Mutation_Test extends TestCase {
 	}
 
 	public function test_set_season_explicit_unknown_season_falls_back_to_latest(): void {
-		$event = Event::from_object( (object) [
-			'id'             => 10,
-			'name'           => 'Men Singles',
-			'type'           => 'singles',
-			'competition_id' => 1,
-			'seasons'        => json_encode( [
-				'2025' => [ 'name' => '2025' ],
-				'2026' => [ 'name' => '2026' ],
-			] ),
-		] );
+		$event = Event::from_object(
+            (object) [
+                'id'             => 10,
+                'name'           => 'Men Singles',
+                'type'           => 'singles',
+                'competition_id' => 1,
+                'seasons'        => json_encode(
+                    [
+                        '2025' => [ 'name' => '2025' ],
+                        '2026' => [ 'name' => '2026' ],
+                    ]
+                ),
+            ]
+        );
 
 		// Explicit unknown season 1999 without strict mode falls back to latest season (2026)
 		$event->set_season( '1999', force_overwrite: true, strict: false );
@@ -198,16 +200,20 @@ class Event_Mutation_Test extends TestCase {
 	}
 
 	public function test_set_season_default_arguments_unknown_season_falls_back_to_latest_and_sets_match_days(): void {
-		$event = Event::from_object( (object) [
-			'id'             => 10,
-			'name'           => 'Men Singles',
-			'type'           => 'singles',
-			'competition_id' => 1,
-			'seasons'        => json_encode( [
-				'2025' => [ 'name' => '2025', 'match_days' => [ '2025-05-01' ] ],
-				'2026' => [ 'name' => '2026', 'match_days' => [ '2026-05-01', '2026-05-08' ] ],
-			] ),
-		] );
+		$event = Event::from_object(
+            (object) [
+                'id'             => 10,
+                'name'           => 'Men Singles',
+                'type'           => 'singles',
+                'competition_id' => 1,
+                'seasons'        => json_encode(
+                    [
+                        '2025' => [ 'name' => '2025', 'match_days' => [ '2025-05-01' ] ],
+                        '2026' => [ 'name' => '2026', 'match_days' => [ '2026-05-01', '2026-05-08' ] ],
+                    ]
+                ),
+            ]
+        );
 
 		$event->set_season( '1999' );
 		$this->assertIsArray( $event->current_season );
@@ -216,16 +222,20 @@ class Event_Mutation_Test extends TestCase {
 	}
 
 	public function test_set_season_strict_mode_evaluates_to_false_for_unknown_season(): void {
-		$event = Event::from_object( (object) [
-			'id'             => 10,
-			'name'           => 'Men Singles',
-			'type'           => 'singles',
-			'competition_id' => 1,
-			'seasons'        => json_encode( [
-				'2025' => [ 'name' => '2025' ],
-				'2026' => [ 'name' => '2026' ],
-			] ),
-		] );
+		$event = Event::from_object(
+            (object) [
+                'id'             => 10,
+                'name'           => 'Men Singles',
+                'type'           => 'singles',
+                'competition_id' => 1,
+                'seasons'        => json_encode(
+                    [
+                        '2025' => [ 'name' => '2025' ],
+                        '2026' => [ 'name' => '2026' ],
+                    ]
+                ),
+            ]
+        );
 
 		// Request-style strict mode: unknown season yields false, not a latest-season fallback.
 		$event->set_season( '1999', force_overwrite: false, strict: true );
@@ -233,16 +243,20 @@ class Event_Mutation_Test extends TestCase {
 	}
 
 	public function test_set_season_force_overwrite_updates_current_season(): void {
-		$event = Event::from_object( (object) [
-			'id'             => 10,
-			'name'           => 'Men Singles',
-			'type'           => 'singles',
-			'competition_id' => 1,
-			'seasons'        => json_encode( [
-				'2025' => [ 'name' => '2025' ],
-				'2026' => [ 'name' => '2026' ],
-			] ),
-		] );
+		$event = Event::from_object(
+            (object) [
+                'id'             => 10,
+                'name'           => 'Men Singles',
+                'type'           => 'singles',
+                'competition_id' => 1,
+                'seasons'        => json_encode(
+                    [
+                        '2025' => [ 'name' => '2025' ],
+                        '2026' => [ 'name' => '2026' ],
+                    ]
+                ),
+            ]
+        );
 
 		$event->set_season();
 		$this->assertSame( '2026', $event->current_season['name'] );
@@ -271,10 +285,12 @@ class Event_Mutation_Test extends TestCase {
 				'id'      => 10,
 				'name'    => 'Men Singles',
 				'type'    => 'singles',
-				'seasons' => json_encode( [
-					'2025' => [ 'name' => '2025' ],
-					'2026' => [ 'name' => '2026' ],
-				] ),
+				'seasons' => json_encode(
+                    [
+                        '2025' => [ 'name' => '2025' ],
+                        '2026' => [ 'name' => '2026' ],
+                    ]
+                ),
 			],
 			$competition
 		);

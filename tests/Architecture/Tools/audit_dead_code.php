@@ -119,7 +119,7 @@ $md .= sprintf( "**Decision check:** %d candidates; %d unhandled; %d stale decis
 $md .= "## 2. Methodology & Dynamic Entry Point Resolution\n\n";
 $md .= "The audit parses the Abstract Syntax Tree (AST) of every source file in `src/php/` via `PhpParser`.\n";
 $md .= "References are categorized into two distinct buckets:\n";
-$md .= "- **Production References:** `src/php/`, `templates/`, `racketmanager.php`, `functions.php`, and `wp-content/themes/`.\n";
+$md .= "- **Production References:** `src/php/`, `templates/`, `racketmanager.php`, and `wp-content/themes/`.\n";
 $md .= "- **Test References:** `tests/Unit/`, `tests/Integration/`, `tests/Architecture/`.\n\n";
 $md .= "Dynamic contract and entry-point handling includes:\n";
 $md .= "1. **Callbacks:** Targeted two-item variable/class/string callables, `Shortcode_Registrar::SHORTCODE_DEFINITIONS`, `Plugin_Bootstrap::APP_HOOKS` / task maps, and explicit `Class::method` strings.\n";
@@ -229,7 +229,7 @@ if ( $is_stdout ) {
 } else {
     file_put_contents( $output_path, $md );
     $elapsed = round( microtime( true ) - $start_time, 2 );
-    echo sprintf(
+    printf(
         "Audit completed in %.2fs. Report written to %s (Unhandled candidates: %d).\n",
         $elapsed,
         $output_path,

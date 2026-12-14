@@ -29,7 +29,6 @@ use Racketmanager\Domain\Fixture\Rubber_Factory;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Presentation\Presenters\Notification_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
@@ -40,7 +39,6 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
@@ -239,18 +237,6 @@ class Fixture_Result_Manager_Test extends TestCase {
     }
 
     protected function setUp(): void {
-        $racketmanager = $this->createMock( RacketManager::class );
-        $container     = new Simple_Container();
-        $container->set( Competition_Event_Removal_Interface::class, $this->createMock( Competition_Service::class ) );
-        $container->set( Club_Service_Interface::class, $this->createMock( Club_Service::class ) );
-        $container->set( Player_Service::class, $this->createMock( Player_Service::class ) );
-        $container->set( Registration_Service_Interface::class, $this->createMock( Registration_Service::class ) );
-        $container->set( Notification_Presenter_Interface::class, $this->createMock( Notification_Presenter::class ) );
-        $container->set( View_Renderer_Interface::class, $this->createMock( View_Renderer_Interface::class ) );
-
-        $racketmanager->container = $container;
-        $GLOBALS['racketmanager'] = $racketmanager;
-
         $this->fixture_repository         = $this->createMock( Fixture_Repository_Interface::class );
         $this->results_report_repository  = $this->createMock( Results_Report_Repository_Interface::class );
         $this->rubber_repository          = $this->createMock( Rubber_Repository_Interface::class );

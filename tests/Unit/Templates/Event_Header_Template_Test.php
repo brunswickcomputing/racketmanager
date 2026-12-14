@@ -25,12 +25,9 @@ class Event_Header_Template_Test extends TestCase {
     }
 
     public function test_renders_with_enum_competition_type() {
-        global $wp_query, $racketmanager;
+        global $wp_query;
         $wp_query = new \stdClass();
         $wp_query->query = [];
-        $racketmanager = (object) [
-            'date_format' => 'Y-m-d',
-        ];
 
         $event = (object) [
             'name'        => 'Men Singles',
@@ -47,7 +44,7 @@ class Event_Header_Template_Test extends TestCase {
         ];
         $curr_season = '2026';
         $seasons     = [
-            ['name' => '2026'],
+            [ 'name' => '2026' ],
         ];
 
         $event_header = $this->presenter->present_event_header(
@@ -71,12 +68,9 @@ class Event_Header_Template_Test extends TestCase {
     }
 
     public function test_renders_with_league_enum_competition_type() {
-        global $wp_query, $racketmanager;
+        global $wp_query;
         $wp_query = new \stdClass();
         $wp_query->query = [];
-        $racketmanager = (object) [
-            'date_format' => 'Y-m-d',
-        ];
 
         $event = (object) [
             'name'        => 'Premier Division',
@@ -93,7 +87,7 @@ class Event_Header_Template_Test extends TestCase {
         ];
         $curr_season = '2026';
         $seasons     = [
-            ['name' => '2026'],
+            [ 'name' => '2026' ],
         ];
 
         $event_header = $this->presenter->present_event_header(

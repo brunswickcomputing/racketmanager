@@ -14,7 +14,6 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
@@ -564,14 +563,10 @@ class Php_View_Renderer_Test extends TestCase {
     }
 
     public function test_production_render_pipeline_login_form_end_to_end(): void {
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->site_name = 'Leigh Tennis';
-        $racketmanager->site_url  = 'http://example.com';
 
         $handler = new Get_Login_Form_Handler(
             $this->createStub( Option_Gateway_Interface::class ),
-            new Settings_Service( [] ),
-            $racketmanager
+            new Settings_Service( [] )
         );
         $query   = new Get_Login_Form_Query(
             redirect_to: 'http://example.com/members',
@@ -600,14 +595,10 @@ class Php_View_Renderer_Test extends TestCase {
     }
 
     public function test_production_render_pipeline_login_form_with_errors_end_to_end(): void {
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->site_name = 'Leigh Tennis';
-        $racketmanager->site_url  = 'http://example.com';
 
         $handler = new Get_Login_Form_Handler(
             $this->createStub( Option_Gateway_Interface::class ),
-            new Settings_Service( [] ),
-            $racketmanager
+            new Settings_Service( [] )
         );
         $query   = new Get_Login_Form_Query(
             login_errors: 'empty_username,incorrect_password',
@@ -637,11 +628,8 @@ class Php_View_Renderer_Test extends TestCase {
     }
 
     public function test_production_render_pipeline_password_lost_form_end_to_end(): void {
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->site_name = 'Leigh Tennis';
-        $racketmanager->site_url  = 'http://example.com';
 
-        $handler = new Get_Password_Lost_Form_Handler( $racketmanager );
+        $handler = new Get_Password_Lost_Form_Handler();
         $query   = new Get_Password_Lost_Form_Query(
             errors: 'empty_username'
         );
@@ -667,11 +655,8 @@ class Php_View_Renderer_Test extends TestCase {
     }
 
     public function test_production_render_pipeline_password_reset_form_end_to_end(): void {
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->site_name = 'Leigh Tennis';
-        $racketmanager->site_url  = 'http://example.com';
 
-        $handler = new Get_Password_Reset_Form_Handler( $racketmanager );
+        $handler = new Get_Password_Reset_Form_Handler();
         $query   = new Get_Password_Reset_Form_Query(
             login: 'member_user',
             key: 'member_secret_key',

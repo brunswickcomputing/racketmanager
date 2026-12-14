@@ -18,7 +18,6 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Scoring\Scoring_Context;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
@@ -48,8 +47,6 @@ class Event_Matches_Hydration_Test extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->backup_globals();
-		unset( $GLOBALS['racketmanager'] );
-
 		$this->event_repository   = $this->createMock( Event_Repository_Interface::class );
 		$this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
 		$this->fixture_lookup     = $this->createMock( Fixture_Lookup_Interface::class );
@@ -450,9 +447,14 @@ class Event_Matches_Hydration_Test extends TestCase {
 			)
 		);
 
-		$fixture = Fixture_Factory::from_array( array(
-			'id' => 80, 'season' => '2026', 'home_team' => '1', 'away_team' => '2',
-		) );
+		$fixture = Fixture_Factory::from_array(
+            array(
+                'id' => 80,
+                'season' => '2026',
+                'home_team' => '1',
+                'away_team' => '2',
+            )
+        );
 		$fixture->set_league( $league_mock );
 		$this->rubber_repository->expects( $this->once() )
 			->method( 'find_by_fixture_id' )

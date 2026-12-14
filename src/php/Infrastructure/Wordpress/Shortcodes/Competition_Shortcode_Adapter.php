@@ -41,7 +41,7 @@ use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition_Entry_Service;
@@ -96,7 +96,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
      * @param Get_Competition_Players_Handler|null  $players_handler Get competition players handler.
      * @param Get_Competition_Winners_Handler|null  $winners_handler Get competition winners handler.
      * @param Shortcode_View_Presenter|null         $view_presenter Shortcode view presenter.
-     * @param RacketManager|null                    $racketmanager Racket manager.
+     * @param Option_Service|null                   $option_service Option service.
      * @param Get_Competition_Dropdown_Handler|null $dropdown_handler Get competition dropdown handler.
      * @param Get_Competitions_Handler|null         $competitions_handler Get competitions handler.
      * @param Get_Competition_Payment_Handler|null  $payment_handler Get competition payment handler.
@@ -127,7 +127,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         private ?Get_Competition_Players_Handler $players_handler = null,
         private ?Get_Competition_Winners_Handler $winners_handler = null,
         ?Shortcode_View_Presenter $view_presenter = null,
-        private ?RacketManager $racketmanager = null,
+        private ?Option_Service $option_service = null,
         private ?Get_Competition_Dropdown_Handler $dropdown_handler = null,
         private ?Get_Competitions_Handler $competitions_handler = null,
         private ?Get_Competition_Payment_Handler $payment_handler = null,
@@ -808,7 +808,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             return null;
         }
 
-        $competition_options = $this->racketmanager?->get_options( $type );
+        $competition_options = $this->option_service?->get_options( $type );
         $entry_level         = is_array( $competition_options ) ? ( $competition_options['entry_level'] ?? null ) : null;
 
         return is_string( $entry_level ) ? $entry_level : null;
@@ -852,7 +852,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             'competition_type' => $this->query_vars?->get( 'competition_type' ),
             'tournament'       => $this->query_vars?->get( 'tournament' ),
         ];
-        $billing_options = $this->racketmanager?->get_options( 'billing' );
+        $billing_options = $this->option_service?->get_options( 'billing' );
         $query           = Competition_Request_Parser::competition_payment(
             $atts,
             $query_vars,
@@ -912,7 +912,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         if ( $type instanceof BackedEnum ) {
             $type = $type->value;
         }
-        $competition_options = $this->racketmanager?->get_options( (string) $type );
+        $competition_options = $this->option_service?->get_options( (string) $type );
         $entry_level         = is_array( $competition_options ) ? ( $competition_options['entry_level'] ?? null ) : null;
 
         return $this->club_entry_selection->available_clubs(

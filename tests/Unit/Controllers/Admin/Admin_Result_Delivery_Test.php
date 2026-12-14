@@ -18,7 +18,6 @@ use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Competition\League_Hydration_DTO;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Hydration_DTO;
@@ -120,13 +119,6 @@ final class Admin_Result_Delivery_Test extends TestCase {
             renderer: new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
             flash_store: $this->flash_store,
         );
-
-        $plugin = $this->createStub( RacketManager::class );
-        $plugin->container = $container;
-        $plugin->method( 'get_options' )->willReturnCallback( fn() => $this->plugin_options );
-
-        global $racketmanager;
-        $racketmanager = $plugin;
 
         $this->admin_result = $container->get( Admin_Result::class );
     }

@@ -25,10 +25,8 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Component\Component_Coordinator;
 use Racketmanager\Application\Ports\Json_Result;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use ReflectionClass;
 use ReflectionMethod;
 
 use function add_action;
@@ -744,15 +742,13 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         $frontend_adapter ??= $this->createStub( Frontend_Ajax_Adapter::class );
         $registry          = new Ajax_Registry( $guard );
         $container         = new Simple_Container();
-        $rm                = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $rm->container     = $container;
 
         $fixture_controller    = new Fixture_Ajax_Controller( $fixture_adapter, new Wp_Http_Request() );
-        $account_controller    = new Account_Ajax_Controller( $rm, new Wp_Http_Request(), $account_adapter );
-        $club_controller       = new Club_Ajax_Controller( $rm, new Wp_Http_Request() );
-        $finance_controller    = new Finance_Ajax_Controller( $rm, new Wp_Http_Request(), $this->createStub( Finance_Ajax_Adapter::class ) );
-        $frontend_controller   = new Frontend_Ajax_Controller( $rm, new Wp_Http_Request(), $frontend_adapter );
-        $tournament_controller = new Tournament_Ajax_Controller( $rm, new Wp_Http_Request() );
+        $account_controller    = new Account_Ajax_Controller( $account_adapter, new Wp_Http_Request() );
+        $club_controller       = new Club_Ajax_Controller( $this->createStub( \Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter::class ), new Wp_Http_Request() );
+        $finance_controller    = new Finance_Ajax_Controller( $this->createStub( Finance_Ajax_Adapter::class ), new Wp_Http_Request() );
+        $frontend_controller   = new Frontend_Ajax_Controller( $frontend_adapter, new Wp_Http_Request() );
+        $tournament_controller = new Tournament_Ajax_Controller( $this->createStub( \Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter::class ), new Wp_Http_Request() );
         $admin_adapter         = $this->createStub( Admin_Ajax_Adapter::class );
         $admin_controller      = new Admin_Ajax_Controller( $admin_adapter, new Wp_Http_Request() );
 
@@ -1411,8 +1407,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         $registry = $booted['registry'];
 
         // Add rejector AND bare callback to a nopriv hook
-        $racketmanager = $this->createStub( RacketManager::class );
-        add_action( 'wp_ajax_nopriv_racketmanager_mixed_action', [ new Frontend_Ajax_Controller( $racketmanager, new Wp_Http_Request() ), 'logged_out' ] );
+        add_action( 'wp_ajax_nopriv_racketmanager_mixed_action', [ new Frontend_Ajax_Controller( $this->createStub( Frontend_Ajax_Adapter::class ), new Wp_Http_Request() ), 'logged_out' ] );
         add_action( 'wp_ajax_nopriv_racketmanager_mixed_action', static fn() => 'extra' );
 
         $rogue_hooks = $this->find_unpolicied_hooks( $registry );

@@ -111,7 +111,6 @@ use Racketmanager\Application\Fixture\Ports\Results_Checker_Manager_Interface;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Fixture_Repository;
 use Racketmanager\Domain\Result\Ports\Result_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
@@ -140,12 +139,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $wpdb_mock->prefix = 'wp_';
         $GLOBALS['wpdb'] = $wpdb_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-        $app_mock = $this->createStub( RacketManager::class );
-        $app_mock->method( 'get_options' )->willReturn( [] );
-        $app_mock->site_url = 'https://example.com';
-        $app_mock->site_name = 'Test Site';
-
-        $this->container = Container_Bootstrap::boot( $app_mock );
+        $this->container = Container_Bootstrap::boot();
     }
 
     protected function tearDown(): void {
@@ -160,9 +154,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
     }
 
     public function test_container_resolves_fixture_result_manager_first_and_wires_maintenance(): void {
-        $app_mock = $this->createStub( RacketManager::class );
-        $app_mock->method( 'get_options' )->willReturn( [] );
-        $c = Container_Bootstrap::boot( $app_mock );
+        $c = Container_Bootstrap::boot();
 
         $manager = $c->get( Fixture_Result_Manager_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Fixture\Fixture_Result_Manager::class, $manager );
@@ -173,9 +165,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
     }
 
     public function test_container_resolves_fixture_maintenance_service_first_and_shares_instances(): void {
-        $app_mock = $this->createStub( RacketManager::class );
-        $app_mock->method( 'get_options' )->willReturn( [] );
-        $c = Container_Bootstrap::boot( $app_mock );
+        $c = Container_Bootstrap::boot();
 
         $maintenance = $c->get( Fixture_Maintenance_Service_Interface::class );
         $this->assertInstanceOf( \Racketmanager\Services\Fixture\Fixture_Maintenance_Service::class, $maintenance );
@@ -217,9 +207,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
 
     public function test_league_repository_uses_explicitly_registered_wpdb_when_defined(): void {
         $custom_wpdb = new \wpdb( 'custom_user', 'custom_pass', 'custom_db', 'localhost' );
-        $app_mock    = $this->createStub( RacketManager::class );
-        $app_mock->method( 'get_options' )->willReturn( [] );
-        $c = Container_Bootstrap::boot( $app_mock );
+        $c = Container_Bootstrap::boot();
         $c->set( 'wpdb', fn() => $custom_wpdb );
 
         $league_repo = $c->get( League_Repository_Interface::class );

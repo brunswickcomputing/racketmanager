@@ -26,7 +26,6 @@ use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
@@ -972,10 +971,6 @@ class Admin_Plan_Templates_Test extends TestCase {
             flash_store: $flash_store,
         );
 
-        $racketmanager = $this->createStub( RacketManager::class );
-        $racketmanager->container = $container;
-        $GLOBALS['racketmanager'] = $racketmanager;
-
         $admin_league = $container->get( Admin_League::class );
 
         $GLOBALS['wp_stubs_current_user_can'] = true;
@@ -1094,15 +1089,24 @@ class Admin_Plan_Templates_Test extends TestCase {
     private function make_tournament( array $order_of_play, int $courts, string $time_increment = '00:30:00', string $start_time = '09:00:00' ): object {
         return new class( $order_of_play, $courts, $time_increment, $start_time ) {
             public function __construct( private array $order_of_play, private int $courts, private string $time_increment, private string $start_time ) {}
-            public function get_id(): int { return 5; }
-            public function get_season(): string { return '2026'; }
-            public function get_name(): string { return 'Annual Open'; }
-            public function get_meta( string $key ): string { return 'Tennis Club'; }
-            public function get_end_date(): string { return '2026-07-01'; }
-            public function get_num_courts(): int { return $this->courts; }
-            public function get_time_increment(): string { return $this->time_increment; }
-            public function get_start_time(): string { return $this->start_time; }
-            public function get_order_of_play(): array { return $this->order_of_play; }
+            public function get_id(): int {
+                return 5; }
+            public function get_season(): string {
+                return '2026'; }
+            public function get_name(): string {
+                return 'Annual Open'; }
+            public function get_meta( string $key ): string {
+                return 'Tennis Club'; }
+            public function get_end_date(): string {
+                return '2026-07-01'; }
+            public function get_num_courts(): int {
+                return $this->courts; }
+            public function get_time_increment(): string {
+                return $this->time_increment; }
+            public function get_start_time(): string {
+                return $this->start_time; }
+            public function get_order_of_play(): array {
+                return $this->order_of_play; }
         };
     }
 
@@ -1184,7 +1188,6 @@ class Admin_Plan_Templates_Test extends TestCase {
             [ 'vm' => $this->tournament_vm( order_of_play: $order_of_play, courts: $courts, finals: $finals, player_ids: $player_ids ) ]
         );
     }
-
 
     /**
      * @param array<string, mixed> $vars

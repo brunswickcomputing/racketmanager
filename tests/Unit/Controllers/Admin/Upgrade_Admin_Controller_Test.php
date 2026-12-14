@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Upgrade_Admin_Controller;
 use Racketmanager\Admin\View_Models\Upgrade_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Container\Simple_Container;
@@ -27,7 +27,8 @@ final class Upgrade_Admin_Controller_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
     private Action_Guard_Interface $guard;
-    private RacketManager $racketmanager;
+    private Option_Service $racketmanager;
+    private array $options = array();
     private wpdb $db;
     private Upgrade_Admin_Controller $controller;
 
@@ -38,19 +39,21 @@ final class Upgrade_Admin_Controller_Test extends TestCase {
         $this->guard         = $this->createMock( Action_Guard_Interface::class );
         $this->db           = $this->createMock( wpdb::class );
         $this->db->postmeta = 'wp_postmeta';
-        $this->racketmanager = $this->createMock( RacketManager::class );
-        $this->racketmanager->options = array(
+
+        $this->racketmanager = $this->createMock( Option_Service::class );
+        $this->racketmanager->method( 'get_options' )->willReturnCallback( fn(): array => $this->options );
+        $this->options = array(
             'dbversion' => '10.0.17',
         );
         $container = new Simple_Container();
-        $container->set( Club_Service::class, $this->createStub( Club_Service::class ) );
-        $this->racketmanager->container = $container;
+        $club_service = $this->createStub( Club_Service::class );
+        $container->set( Club_Service::class, $club_service );
 
         $this->controller = new Upgrade_Admin_Controller(
             $this->racketmanager,
             $this->guard,
             $this->db,
-            new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $this->racketmanager, $this->db )
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $this->racketmanager, $club_service, $this->db )
         );
     }
 
@@ -85,7 +88,7 @@ final class Upgrade_Admin_Controller_Test extends TestCase {
     }
 
     public function test_post_upgrade_executes_and_redirects(): void {
-        $this->racketmanager->options = array(
+        $this->options = array(
             'dbversion' => RACKETMANAGER_DBVERSION,
         );
 

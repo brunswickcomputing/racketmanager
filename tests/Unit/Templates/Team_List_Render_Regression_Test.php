@@ -52,7 +52,6 @@ class Team_List_Render_Regression_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        unset( $GLOBALS['racketmanager'] );
         $GLOBALS['wp_stubs_user_meta'] = [];
         $GLOBALS['wp_stubs_get_current_user_id'] = 41;
 

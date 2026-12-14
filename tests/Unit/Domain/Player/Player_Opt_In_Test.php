@@ -8,7 +8,6 @@ use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface;
@@ -111,7 +110,8 @@ class Player_Opt_In_Test extends TestCase {
 
     private function make_player_service( Player_Repository $repo ): Player_Service {
         return new Player_Service(
-            $this->createStub( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $repo,
             $this->createStub( Player_Error_Repository_Interface::class ),
             $this->createStub( Club_Role_Repository_Interface::class ),

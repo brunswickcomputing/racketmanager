@@ -24,8 +24,6 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Json_Result;
-use Racketmanager\Public\Shortcodes;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
@@ -576,39 +574,6 @@ class Ajax_Adapter_Test extends TestCase {
         $this->assertFalse( $vm->is_error() );
         $this->assertArrayHasKey( 'x', $vm->vars['club_players'] );
         $this->assertCount( 1, $vm->vars['club_players']['x'] );
-    }
-
-    public function test_shortcodes_get_club_players_gender_inclusive_for_s_and_o_events(): void {
-        $rm          = $this->createStub( RacketManager::class );
-        $rm->method( 'get_options' )->willReturn( [ 'ageLimitCheck' => false ] );
-        $reg_service = $this->createMock( Registration_Service::class );
-
-        $container = new Simple_Container();
-        $container->set( Registration_Service::class, fn() => $reg_service );
-        $rm->container = $container;
-
-        $club = $this->createStub( Club::class );
-        $club->method( 'get_id' )->willReturn( 100 );
-
-        $shortcodes = new class( $rm, $reg_service ) extends Shortcodes {
-            public function __construct( $plugin, Registration_Service $registration_service ) {
-                parent::__construct( $plugin, registration_service: $registration_service );
-            }
-
-            public function call_get_club_players( object $event, object $club ): array {
-                return $this->get_club_players( $event, $club );
-            }
-        };
-
-        $event_s = (object) [ 'type' => 'SD', 'age_limit' => null ];
-        $reg_service->expects( $this->once() )
-            ->method( 'get_registered_players_list' )
-            ->with( 'active', null, 100, null, true, null, null )
-            ->willReturn( [ (object) [ 'id' => 5 ] ] );
-
-        $res = $shortcodes->call_get_club_players( $event_s, $club );
-        $this->assertArrayHasKey( 'x', $res );
-        $this->assertCount( 1, $res['x'] );
     }
 
     private function create_frontend_adapter( ?\Racketmanager\Domain\Competition\Ports\Event_Repository_Interface $event_repository = null ): Frontend_Ajax_Adapter {

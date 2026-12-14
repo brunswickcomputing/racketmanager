@@ -22,6 +22,7 @@ use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Locale_Currency_Interface;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
 use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
@@ -51,7 +52,7 @@ use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
@@ -63,7 +64,6 @@ use stdClass;
  * Class to implement the Finance Management Service
  */
 class Finance_Service implements Finance_Service_Interface {
-    private RacketManager $racketmanager;
     private Charge_Repository_Interface $charge_repository;
     private Invoice_Repository_Interface $invoice_repository;
     private Club_Repository_Interface $club_repository;
@@ -73,13 +73,14 @@ class Finance_Service implements Finance_Service_Interface {
     private Payment_Gateway_Interface $payment_gateway;
     private Mailer_Interface $mailer;
     private Option_Service $option_service;
+    private Locale_Currency_Interface $locale_currency;
+    private View_Renderer_Interface $view_renderer;
     private ?Domain_Event_Dispatcher_Interface $event_dispatcher;
     private ?Send_Tournament_Payment_Receipt_Email_Handler $payment_receipt_handler;
 
     /**
      * Constructor.
      *
-     * @param RacketManager                                      $plugin_instance         Plugin instance.
      * @param Charge_Repository_Interface                        $charge_repository       Charge repository.
      * @param Invoice_Repository_Interface                       $invoice_repository      Invoice repository.
      * @param Club_Repository_Interface                          $club_repository         Club repository.
@@ -89,11 +90,12 @@ class Finance_Service implements Finance_Service_Interface {
      * @param Payment_Gateway_Interface                          $payment_gateway         Payment gateway.
      * @param Mailer_Interface                                   $mailer                  Mailer instance.
      * @param Option_Service                                     $option_service          Option service.
+     * @param Locale_Currency_Interface                          $locale_currency         Locale currency port.
+     * @param View_Renderer_Interface                            $view_renderer           View renderer.
      * @param Domain_Event_Dispatcher_Interface|null             $event_dispatcher        Domain event dispatcher.
      * @param Send_Tournament_Payment_Receipt_Email_Handler|null $payment_receipt_handler Tournament payment receipt email handler.
      */
     public function __construct(
-        RacketManager $plugin_instance,
         Charge_Repository_Interface $charge_repository,
         Invoice_Repository_Interface $invoice_repository,
         Club_Repository_Interface $club_repository,
@@ -103,10 +105,11 @@ class Finance_Service implements Finance_Service_Interface {
         Payment_Gateway_Interface $payment_gateway,
         Mailer_Interface $mailer,
         Option_Service $option_service,
+        Locale_Currency_Interface $locale_currency,
+        View_Renderer_Interface $view_renderer,
         ?Domain_Event_Dispatcher_Interface $event_dispatcher = null,
         ?Send_Tournament_Payment_Receipt_Email_Handler $payment_receipt_handler = null
     ) {
-        $this->racketmanager           = $plugin_instance;
         $this->charge_repository       = $charge_repository;
         $this->invoice_repository      = $invoice_repository;
         $this->club_repository         = $club_repository;
@@ -116,6 +119,8 @@ class Finance_Service implements Finance_Service_Interface {
         $this->payment_gateway         = $payment_gateway;
         $this->mailer                  = $mailer;
         $this->option_service          = $option_service;
+        $this->locale_currency         = $locale_currency;
+        $this->view_renderer           = $view_renderer;
         $this->event_dispatcher        = $event_dispatcher;
         $this->payment_receipt_handler = $payment_receipt_handler;
     }
@@ -400,7 +405,7 @@ class Finance_Service implements Finance_Service_Interface {
      * @throws Invoice_Not_Created_Exception If billing details are missing.
      */
     public function add_invoice( string $type, int $charge_id, string $invoice_date, stdClass|Tournament_Invoice_Details_DTO $entry, string|Invoice_Status $status = Invoice_Status::DRAFT ): Invoice|bool {
-        $billing = $this->racketmanager->get_options( 'billing' );
+        $billing = $this->option_service->get_options( 'billing' );
         if ( ! $billing ) {
             throw new Invoice_Not_Created_Exception( esc_html__( 'No billing details', 'racketmanager' ) );
         }
@@ -435,7 +440,7 @@ class Finance_Service implements Finance_Service_Interface {
         $updates = $this->invoice_repository->save( $invoice );
         if ( $updates ) {
             $billing['invoiceNumber'] += 1;
-            $this->racketmanager->set_options( 'billing', $billing );
+            $this->option_service->set_options( 'billing', $billing );
 
             return $invoice;
         } else {
@@ -490,19 +495,19 @@ class Finance_Service implements Finance_Service_Interface {
         }
         $email_to              = $invoice->contact->display_name . ' <' . $invoice->contact->email . '>';
         $competition_type      = $invoice->competition_type;
-        $billing               = $this->racketmanager->get_options( 'billing' );
+        $billing               = $this->option_service->get_options( 'billing' );
         $headers               = array();
         $from_email            = $this->option_service->get_confirmation_email( $competition_type );
         $competition_secretary = ucfirst( $competition_type ) . __( 'Secretary', 'racketmanager' ) . ' <' . $from_email . '>';
         if ( $from_email ) {
             $headers[]         = 'From: ' . $competition_secretary;
             $headers[]         = 'cc: ' . $competition_secretary;
-            $organisation_name = $this->racketmanager->site_name;
+            $organisation_name = $this->option_service->get_site_name();
             $headers[]         = 'cc: ' . __( 'Treasurer', 'racketmanager' ) . ' <' . $billing['billingEmail'] . '>';
-            $action_url        = $this->racketmanager->site_url . '/invoice/' . $invoice->invoice->get_id() . '/';
-            $email_subject     = $this->racketmanager->site_name . ' - ' . ucfirst( $invoice->charge_name ) . ' ' . __( 'Entry Fees Invoice', 'racketmanager' ) . ' - ' . $invoice->billable_name;
-            $email_message     = $this->racketmanager->shortcodes->load_template(
-                'send-invoice',
+            $action_url        = $this->option_service->get_site_url() . '/invoice/' . $invoice->invoice->get_id() . '/';
+            $email_subject     = $this->option_service->get_site_name() . ' - ' . ucfirst( $invoice->charge_name ) . ' ' . __( 'Entry Fees Invoice', 'racketmanager' ) . ' - ' . $invoice->billable_name;
+            $email_message     = $this->view_renderer->render_to_string(
+                'email/send-invoice',
                 array(
                     'email_subject' => $email_subject,
                     'action_url'    => $action_url,
@@ -511,8 +516,7 @@ class Finance_Service implements Finance_Service_Interface {
                     'resend'        => $resend,
                     'from_email'    => $from_email,
                     'addressee'     => $invoice->contact->display_name,
-                ),
-                'email'
+                )
             );
             $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
 
@@ -790,10 +794,10 @@ class Finance_Service implements Finance_Service_Interface {
      * @return Currency
      */
     public function get_currency(): Currency {
-        $billing = $this->racketmanager->get_options( 'billing' );
+        $billing = $this->option_service->get_options( 'billing' );
         $code    = is_array( $billing ) ? ( $billing['billingCurrency'] ?? null ) : null;
         if ( ! is_string( $code ) || '' === trim( $code ) ) {
-            $code = $this->racketmanager->currency_code ?? 'GBP';
+            $code = $this->locale_currency->currency_code();
         }
         return Currency::try_from_symbol_or_code( $code ) ?? Currency::GBP;
     }
@@ -907,7 +911,7 @@ class Finance_Service implements Finance_Service_Interface {
         $money                               = $invoice->get_money( $currency );
         $args['description']                 = $player->get_fullname() . ' - ' . $tournament_name;
         $args['amount']                      = $money ? $money->get_cents() : intval( round( floatval( $invoice->get_amount() ) * 100 ) );
-        $args['currency']                    = $this->racketmanager->currency_code ?? 'GBP';
+        $args['currency']                    = $this->locale_currency->currency_code();
         $args['payment_method_types']        = array( 'card' );
         $args['statement_descriptor_suffix'] = $tournament_name;
         $args['receipt_email']               = $player->get_email();

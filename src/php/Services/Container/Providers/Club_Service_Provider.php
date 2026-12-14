@@ -32,7 +32,6 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Repositories\Club_Role_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -58,15 +57,6 @@ use Racketmanager\Services\Validator\Club_Validator_Factory;
  */
 final readonly class Club_Service_Provider implements Service_Provider_Interface {
     /**
-     * Constructor.
-     *
-     * @param RacketManager|null $app Racketmanager app.
-     */
-    public function __construct(
-        private ?RacketManager $app = null
-    ) {}
-
-    /**
      * Register services.
      *
      * @param Simple_Container $container Simple container.
@@ -74,8 +64,6 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
      * @return void
      */
     public function register( Simple_Container $container ): void {
-        $app = $this->app;
-
         // Repositories.
         $container->set( Club_Repository_Interface::class, fn( Simple_Container $c ): Club_Repository_Interface => new Club_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
         $container->alias( Club_Repository::class, Club_Repository_Interface::class );
@@ -114,7 +102,7 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         $container->set(
             Registration_Service_Interface::class,
             fn( Simple_Container $c ): Registration_Service_Interface => new Registration_Service(
-                $app,
+                $c->get( Option_Service::class ),
                 $c->get( Registration_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
@@ -235,9 +223,8 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         $container->set(
             Club_Ajax_Controller::class,
             fn( Simple_Container $c ): Club_Ajax_Controller => new Club_Ajax_Controller(
-                $app,
-                $c->get( Http_Request_Interface::class ),
-                $c->get( Club_Ajax_Adapter::class )
+                $c->get( Club_Ajax_Adapter::class ),
+                $c->get( Http_Request_Interface::class )
             )
         );
     }

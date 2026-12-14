@@ -29,7 +29,6 @@ final class Standings_Service_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        unset( $GLOBALS['racketmanager'] );
     }
 
     protected function tearDown(): void {
@@ -60,14 +59,22 @@ final class Standings_Service_Test extends TestCase {
         $league->set_match_query_arg( 'season', '2026' );
         $league->set_standings( [ 'status' => 1 ] );
         $league->set_point_rule( 'three' );
-        $fixture = Fixture_Factory::from_array( [
-            'id' => 70, 'home_team' => '10', 'away_team' => '20',
-            'winner_id' => 10, 'loser_id' => 20, 'home_points' => '3', 'away_points' => '1',
-        ] );
+        $fixture = Fixture_Factory::from_array(
+            [
+                'id' => 70,
+                'home_team' => '10',
+                'away_team' => '20',
+                'winner_id' => 10,
+                'loser_id' => 20,
+                'home_points' => '3',
+                'away_points' => '1',
+            ]
+        );
         $league_repository = $this->createMock( League_Repository_Interface::class );
         $league_repository->expects( $this->once() )->method( 'query_matches' )->with(
             12,
-            $this->callback( static fn( array $args ): bool =>
+            $this->callback(
+                static fn( array $args ): bool =>
                 10 === ( $args[ $team_filter ] ?? null )
                 && 3 === $args['match_day']
                 && true === $args['confirmed']
@@ -113,7 +120,9 @@ final class Standings_Service_Test extends TestCase {
         $league->set_current_season( [ 'name' => '2026' ] );
         $repository = $this->createMock( League_Repository_Interface::class );
         $repository->expects( $this->once() )->method( 'update_standings_manually' )->with(
-            12, '2026', 41,
+            12,
+            '2026',
+            41,
             [ 'points_plus' => 12, 'points_minus' => 3, 'add_points' => 0 ],
             [ 'num_done_matches' => 5, 'num_won_matches' => 4, 'num_draw_matches' => 0, 'num_lost_matches' => 1 ]
         );
@@ -128,8 +137,11 @@ final class Standings_Service_Test extends TestCase {
             rubber_repository: $this->createStub( Rubber_Repository_Interface::class ),
             league_query_service: $this->league_query_service( $repository )
         ) )->save_standings_manually(
-            $league, [ 41 => 10 ], [ 'points_plus' => [ 41 => 12 ], 'points_minus' => [ 41 => 3 ] ],
-            [ 'num_done_matches' => [ 41 => 5 ], 'num_won_matches' => [ 41 => 4 ], 'num_lost_matches' => [ 41 => 1 ] ], []
+            $league,
+            [ 41 => 10 ],
+            [ 'points_plus' => [ 41 => 12 ], 'points_minus' => [ 41 => 3 ] ],
+            [ 'num_done_matches' => [ 41 => 5 ], 'num_won_matches' => [ 41 => 4 ], 'num_lost_matches' => [ 41 => 1 ] ],
+            []
         );
     }
 
@@ -191,16 +203,22 @@ final class Standings_Service_Test extends TestCase {
                 return [ $team ];
             }
         );
-        $league_query_service->method( 'get_matches' )->willReturnCallback( static function ( object $query_league, array $args ) use ( &$count_queries ): array|int {
-            if ( $args['count'] ?? false ) {
-                $count_queries[] = $args;
-                return 0;
+        $league_query_service->method( 'get_matches' )->willReturnCallback(
+            static function ( object $query_league, array $args ) use ( &$count_queries ): array|int {
+                if ( $args['count'] ?? false ) {
+                    $count_queries[] = $args;
+                    return 0;
+                }
+                return [];
             }
-            return [];
-        } );
+        );
         $repository = $this->createMock( League_Repository_Interface::class );
         $repository->expects( $this->once() )->method( 'update_team_standings' )->with(
-            12, '2026', 10, $this->callback( static fn( array $data ): bool =>
+            12,
+            '2026',
+            10,
+            $this->callback(
+                static fn( array $data ): bool =>
                 0 === $data['points_plus'] && 0 === $data['points_minus'] && 0 === $data['custom']['sets_won']
             )
         );

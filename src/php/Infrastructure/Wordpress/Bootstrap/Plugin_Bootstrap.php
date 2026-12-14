@@ -17,17 +17,26 @@ use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Scheduled_Tasks_Interface;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
+use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Hook_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Auth\Login_Redirect_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Component\Component_Hook_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Locale\Locale_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Mail\Mail_Hook_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Rewrite\Rewrite_Tag_Registrar;
+use Racketmanager\Infrastructure\Wordpress\Tasks\Pending_Result_Hook_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Hook_Adapter;
 use Racketmanager\Public_Api;
-use Racketmanager\RacketManager;
+use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 
 /**
  * Orchestrates the WordPress lifecycle for the plugin: loads procedural libraries
  * and registers the core action/filter hooks and scheduled task hooks.
  *
- * Callbacks keep their historical identity (`[ $racketmanager, 'method' ]` or
- * `[ $service, 'method' ]` with the shared container instance) so that third-party
- * `remove_action()` / `has_action()` calls keep working.
+ * Callbacks are `[ $adapter, 'method' ]` or `[ $service, 'method' ]` using the shared container
+ * instances. Contract change: callbacks formerly registered as `[ $racketmanager, 'method' ]`
+ * no longer exist, so third-party `remove_action()` / `has_action()` calls against the
+ * RacketManager object no longer match.
  */
 final class Plugin_Bootstrap {
 
@@ -35,33 +44,33 @@ final class Plugin_Bootstrap {
     public const string TYPE_FILTER = 'filter';
 
     /**
-     * Lifecycle hooks handled by the RacketManager application instance.
-     * Format: [ type, hook, method, priority, accepted_args ].
+     * Lifecycle hooks handled by Infrastructure adapters resolved from the container.
+     * Format: [ type, hook, adapter class, method, priority, accepted_args ].
      */
     public const array APP_HOOKS = [
-        [ self::TYPE_ACTION, 'widgets_init', 'register_widget', 10, 1 ],
-        [ self::TYPE_ACTION, 'init', 'racketmanager_locale', 10, 1 ],
-        [ self::TYPE_ACTION, 'init', 'init_components', 10, 1 ],
-        [ self::TYPE_ACTION, 'init', 'load_shortcodes', 10, 1 ],
-        [ self::TYPE_ACTION, 'wp_enqueue_scripts', 'load_styles', 5, 1 ],
-        [ self::TYPE_ACTION, 'wp_enqueue_scripts', 'load_scripts', 10, 1 ],
-        [ self::TYPE_ACTION, 'wp_loaded', 'add_racketmanager_templates', 10, 1 ],
-        [ self::TYPE_ACTION, 'template_redirect', 'redirect_to_login', 10, 1 ],
-        [ self::TYPE_FILTER, 'wp_privacy_personal_data_exporters', 'racketmanager_register_exporter', 10, 1 ],
-        [ self::TYPE_FILTER, 'wp_mail', 'racketmanager_mail', 10, 1 ],
-        [ self::TYPE_FILTER, 'email_change_email', 'racketmanager_change_email_address', 10, 3 ],
-        [ self::TYPE_FILTER, 'pre_get_document_title', 'set_page_title', 999, 1 ],
+        [ self::TYPE_ACTION, 'widgets_init', Component_Hook_Adapter::class, 'register_widget', 10, 1 ],
+        [ self::TYPE_ACTION, 'init', Locale_Adapter::class, 'racketmanager_locale', 10, 1 ],
+        [ self::TYPE_ACTION, 'init', Component_Hook_Adapter::class, 'init_components', 10, 1 ],
+        [ self::TYPE_ACTION, 'init', Component_Hook_Adapter::class, 'load_shortcodes', 10, 1 ],
+        [ self::TYPE_ACTION, 'wp_enqueue_scripts', Asset_Hook_Adapter::class, 'load_styles', 5, 1 ],
+        [ self::TYPE_ACTION, 'wp_enqueue_scripts', Asset_Hook_Adapter::class, 'load_scripts', 10, 1 ],
+        [ self::TYPE_ACTION, 'wp_loaded', Template_Hook_Adapter::class, 'add_racketmanager_templates', 10, 1 ],
+        [ self::TYPE_ACTION, 'template_redirect', Login_Redirect_Adapter::class, 'redirect_to_login', 10, 1 ],
+        [ self::TYPE_FILTER, 'wp_privacy_personal_data_exporters', Component_Hook_Adapter::class, 'racketmanager_register_exporter', 10, 1 ],
+        [ self::TYPE_FILTER, 'wp_mail', Mail_Hook_Adapter::class, 'racketmanager_mail', 10, 1 ],
+        [ self::TYPE_FILTER, 'email_change_email', Mail_Hook_Adapter::class, 'racketmanager_change_email_address', 10, 3 ],
+        [ self::TYPE_FILTER, 'pre_get_document_title', Mail_Hook_Adapter::class, 'set_page_title', 999, 1 ],
     ];
 
     /**
-     * Scheduled (cron) task hooks handled by the RacketManager application instance.
-     * Format: [ hook, method, priority, accepted_args ].
+     * Scheduled (cron) task hooks handled by Infrastructure adapters.
+     * Format: [ hook, adapter class, method, priority, accepted_args ].
      */
     public const array APP_TASK_HOOKS = [
-        [ 'rm_resultPending', 'chase_pending_results', 1, 1 ],
-        [ 'rm_confirmationPending', 'chase_pending_approvals', 1, 1 ],
-        [ 'rm_calculate_player_ratings', 'calculate_player_ratings', 1, 1 ],
-        [ 'racketmanager_report_fixture_result', 'report_fixture_result', 10, 2 ],
+        [ 'rm_resultPending', Pending_Result_Hook_Adapter::class, 'chase_pending_results', 1, 1 ],
+        [ 'rm_confirmationPending', Pending_Result_Hook_Adapter::class, 'chase_pending_approvals', 1, 1 ],
+        [ 'rm_calculate_player_ratings', Pending_Result_Hook_Adapter::class, 'calculate_player_ratings', 1, 1 ],
+        [ 'racketmanager_report_fixture_result', Pending_Result_Hook_Adapter::class, 'report_fixture_result', 10, 2 ],
     ];
 
     /**
@@ -83,8 +92,8 @@ final class Plugin_Bootstrap {
     private static ?Simple_Container $container_instance = null;
     private string $plugin_path;
     private bool $libraries_loaded = false;
-    /** @var array<int, true> Object ids of application instances whose hooks are registered. */
-    private array $booted = [];
+    /** @var bool Whether hooks are registered. */
+    private bool $booted = false;
 
     /**
      * Initialises the service container reference and plugin path.
@@ -134,50 +143,25 @@ final class Plugin_Bootstrap {
     }
 
     /**
-     * Launch the plugin runtime: instantiates RacketManager, exposes it via the legacy `$racketmanager` global,
-     * and in the dashboard resolves the decoupled Admin coordinator.
+     * Launch the plugin runtime: boots the container, registers hooks and in the dashboard resolves the Admin coordinator.
      *
-     * @param bool|null     $is_admin         Override for is_admin() detection.
-     * @param callable|null $frontend_factory Factory for the frontend instance.
-     * @param callable|null $admin_factory    Factory for the admin instance.
+     * @param bool|null     $is_admin      Override for is_admin() detection.
+     * @param callable|null $boot_factory  Factory returning the Plugin_Bootstrap to use (defaults to container boot).
+     * @param callable|null $admin_factory Factory for the admin instance.
      * @return object
      */
-    public static function launch( ?bool $is_admin = null, ?callable $frontend_factory = null, ?callable $admin_factory = null ): object {
-        $app                      = self::resolve_frontend_instance( $frontend_factory );
-        $GLOBALS['racketmanager'] = $app;
-
-        self::sync_container_and_api( $app );
+    public static function launch( ?bool $is_admin = null, ?callable $boot_factory = null, ?callable $admin_factory = null ): object {
+        $bootstrap = $boot_factory ? $boot_factory() : Container_Bootstrap::boot()->get( self::class );
+        $bootstrap->boot();
 
         if ( self::is_admin_context( $is_admin ) ) {
-            return self::resolve_admin_instance( $app, $admin_factory );
+            if ( null !== $admin_factory ) {
+                return $admin_factory();
+            }
+            return Admin::get_instance( self::$container_instance );
         }
 
-        return $app;
-    }
-
-    /**
-     * Resolves the frontend instance using the provided factory callback or the default racket manager instance.
-     *
-     * @param callable|null $frontend_factory Optional factory callback used to create or retrieve the frontend instance.
-     *
-     * @return object Resolved frontend instance.
-     */
-    private static function resolve_frontend_instance( ?callable $frontend_factory ): object {
-        return $frontend_factory ? $frontend_factory() : RacketManager::get_instance();
-    }
-
-    /**
-     * Synchronises the application container with the stored container instance and initialises the public API when available.
-     *
-     * @param object $app Application object that may contain a container instance.
-     *
-     * @return void
-     */
-    private static function sync_container_and_api( object $app ): void {
-        if ( isset( $app->container ) ) {
-            self::$container_instance = $app->container;
-            Public_Api::init( $app->container );
-        }
+        return $bootstrap;
     }
 
     /**
@@ -192,31 +176,10 @@ final class Plugin_Bootstrap {
     }
 
     /**
-     * Resolves the admin instance using the provided factory when available, or falls back to the application container and manager.
-     *
-     * @param object        $app Application object used to derive the container and manager when applicable.
-     * @param callable|null $admin_factory Optional factory callable used to create the admin instance.
-     *
-     * @return object Resolved admin instance.
-     */
-    private static function resolve_admin_instance( object $app, ?callable $admin_factory ): object {
-        if ( null !== $admin_factory ) {
-            return $admin_factory();
-        }
-
-        $container = $app instanceof RacketManager ? $app->container : null;
-        $manager   = $app instanceof RacketManager ? $app : null;
-
-        return Admin::get_instance( $container, $manager );
-    }
-
-    /**
-     * Boot the plugin lifecycle for an application instance: load procedural libraries
+     * Boot the plugin lifecycle for the plugin: load procedural libraries
      * and register hooks exactly once.
-     *
-     * @param RacketManager $app Application instance.
      */
-    public function boot( RacketManager $app ): void {
+    public function boot(): void {
         global $wpdb;
         if ( isset( $wpdb ) && method_exists( $wpdb, 'show_errors' ) ) {
             $wpdb->show_errors();
@@ -224,32 +187,20 @@ final class Plugin_Bootstrap {
         self::$container_instance = $this->container;
         Public_Api::init( $this->container );
         $this->load_libraries();
-        $this->register_hooks( $app );
+        $this->register_hooks();
     }
 
     /**
-     * Determines whether the specified application instance has been booted.
-     *
-     * @param RacketManager $app Application instance to check.
-     *
-     * @return bool True if the application instance has been booted, false otherwise.
+     * Register all core lifecycle and scheduled-task hooks (idempotent).
      */
-    public function is_booted( RacketManager $app ): bool {
-        return isset( $this->booted[ spl_object_id( $app ) ] );
-    }
-
-    /**
-     * Register all core lifecycle and scheduled-task hooks (idempotent per instance).
-     *
-     * @param RacketManager $app Application instance.
-     */
-    public function register_hooks( RacketManager $app ): void {
-        if ( $this->is_booted( $app ) ) {
+    public function register_hooks(): void {
+        if ( $this->booted ) {
             return;
         }
-        $this->booted[ spl_object_id( $app ) ] = true;
+        $this->booted = true;
 
-        foreach ( $this->get_hook_definitions( $app ) as $definition ) {
+        $this->container->get( Rewrite_Tag_Registrar::class )->register();
+        foreach ( $this->get_hook_definitions() as $definition ) {
             if ( self::TYPE_FILTER === $definition['type'] ) {
                 add_filter( $definition['hook'], $definition['callback'], $definition['priority'], $definition['accepted_args'] );
             } else {
@@ -261,26 +212,24 @@ final class Plugin_Bootstrap {
     /**
      * Build the full list of hook definitions for the application instance.
      *
-     * @param RacketManager $app Application instance.
      * @return array<int, array{type: string, hook: string, callback: callable, priority: int, accepted_args: int}>
      */
-    public function get_hook_definitions( RacketManager $app ): array {
+    public function get_hook_definitions(): array {
         return array_merge(
-            $this->get_lifecycle_hook_definitions( $app ),
-            $this->get_scheduled_task_hook_definitions( $app )
+            $this->get_lifecycle_hook_definitions(),
+            $this->get_scheduled_task_hook_definitions()
         );
     }
 
     /**
      * Frontend/core WordPress lifecycle hooks.
      *
-     * @param RacketManager $app Application instance.
      * @return array<int, array{type: string, hook: string, callback: callable, priority: int, accepted_args: int}>
      */
-    public function get_lifecycle_hook_definitions( RacketManager $app ): array {
+    public function get_lifecycle_hook_definitions(): array {
         $definitions = [];
-        foreach ( self::APP_HOOKS as [ $type, $hook, $method, $priority, $accepted_args ] ) {
-            $definitions[] = $this->definition( $type, $hook, [ $app, $method ], $priority, $accepted_args );
+        foreach ( self::APP_HOOKS as [ $type, $hook, $adapter, $method, $priority, $accepted_args ] ) {
+            $definitions[] = $this->definition( $type, $hook, [ $this->container->get( $adapter ), $method ], $priority, $accepted_args );
         }
 
         return $definitions;
@@ -290,13 +239,12 @@ final class Plugin_Bootstrap {
      * Scheduled (cron) task hooks. Service callbacks are resolved from the shared container
      * at registration time; services that are not defined are skipped.
      *
-     * @param RacketManager $app Application instance.
      * @return array<int, array{type: string, hook: string, callback: callable, priority: int, accepted_args: int}>
      */
-    public function get_scheduled_task_hook_definitions( RacketManager $app ): array {
+    public function get_scheduled_task_hook_definitions(): array {
         $definitions = [];
-        foreach ( self::APP_TASK_HOOKS as [ $hook, $method, $priority, $accepted_args ] ) {
-            $definitions[] = $this->definition( self::TYPE_ACTION, $hook, [ $app, $method ], $priority, $accepted_args );
+        foreach ( self::APP_TASK_HOOKS as [ $hook, $adapter, $method, $priority, $accepted_args ] ) {
+            $definitions[] = $this->definition( self::TYPE_ACTION, $hook, [ $this->container->get( $adapter ), $method ], $priority, $accepted_args );
         }
         foreach ( self::SERVICE_TASK_HOOKS as [ $hook, $service_id, $method, $priority, $accepted_args ] ) {
             if ( ! $this->container->has( $service_id ) ) {
@@ -321,7 +269,6 @@ final class Plugin_Bootstrap {
             require_once $file;
         }
 
-        require_once $this->plugin_path . '/functions.php';
         if ( defined( 'ABSPATH' ) && file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
             include_once ABSPATH . 'wp-admin/includes/plugin.php';
         }

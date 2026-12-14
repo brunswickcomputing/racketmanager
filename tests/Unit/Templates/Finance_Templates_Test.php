@@ -47,13 +47,6 @@ class Finance_Templates_Test extends TestCase {
 
         $this->renderer  = new Php_View_Renderer( dirname( __DIR__, 3 ) . '/templates/' );
         $this->presenter = new Invoice_Presenter();
-
-        global $racketmanager;
-        $racketmanager = new class() {
-            public function is_user_favourite( $type = null, $id = null ): bool {
-                return false;
-            }
-        };
     }
 
     protected function tearDown(): void {

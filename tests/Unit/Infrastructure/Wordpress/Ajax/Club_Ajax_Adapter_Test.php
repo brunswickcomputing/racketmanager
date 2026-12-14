@@ -19,7 +19,6 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Json_Result;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
@@ -100,7 +99,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
-        $controller = new Club_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
+        $controller = new Club_Ajax_Controller( $this->createStub( \Racketmanager\Infrastructure\Wordpress\Ajax\Club_Ajax_Adapter::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();

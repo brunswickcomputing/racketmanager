@@ -13,7 +13,6 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Response\Json_Response_Factory;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Json_Result;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Communication\Ports\Message_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
@@ -47,7 +46,7 @@ class Account_Ajax_Controller_Test extends TestCase {
             ->with( $this->callback( $callback ) )
             ->willReturn( $response );
 
-        $controller = new Account_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request(), $adapter );
+        $controller = new Account_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $this->expectOutputString( $expected_output );
         $controller->$controller_method();
     }
@@ -56,7 +55,7 @@ class Account_Ajax_Controller_Test extends TestCase {
         $_GET  = array( 'shared' => 'from_get', 'only_get' => 'get_val' );
         $_POST = array( 'shared' => 'from_post', 'only_post' => 'post_val' );
 
-        $controller = new Account_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
+        $controller = new Account_Ajax_Controller( $this->createStub( Account_Ajax_Adapter::class ), new Wp_Http_Request() );
         $request    = $controller->get_request();
 
         $this->assertSame( 'from_post', $request['shared'] );
@@ -113,89 +112,5 @@ class Account_Ajax_Controller_Test extends TestCase {
             '{"msg":"ok"}',
             'reset_password'
         );
-    }
-
-    public function test_get_adapter_resolves_registered_adapter_from_container(): void {
-        $container = new Simple_Container();
-        $adapter   = new Account_Ajax_Adapter(
-            $this->createStub( Security_Service_Interface::class ),
-            $this->createStub( Json_Response_Factory_Interface::class ),
-            $this->createStub( Message_Repository_Interface::class ),
-            $this->createStub( User_Repository_Interface::class ),
-            $this->createStub( Option_Service::class )
-        );
-        $container->set( Account_Ajax_Adapter::class, $adapter );
-
-        $app            = $this->createStub( RacketManager::class );
-        $app->container = $container;
-
-        $controller = new Account_Ajax_Controller( $app, new Wp_Http_Request() );
-
-        $ref = new \ReflectionMethod( $controller, 'get_adapter' );
-        $ref->setAccessible( true );
-
-        $this->assertSame( $adapter, $ref->invoke( $controller ) );
-    }
-
-    public function test_container_adapter_enforces_btm_requirement_when_option_service_configured(): void {
-        $GLOBALS['wp_stubs_current_user_id'] = 5;
-
-        $security = $this->createStub( Security_Service_Interface::class );
-        $security->method( 'verify_nonce' )->willReturn( true );
-
-        $option_service = $this->createStub( Option_Service::class );
-        $option_service->method( 'get_options' )
-            ->willReturn( array( 'btm' => '1' ) );
-
-        $user      = User_Factory::from_array( [ 'id' => 5 ] );
-        $user_repo = $this->createStub( User_Repository_Interface::class );
-        $user_repo->method( 'find' )->willReturn( $user );
-
-        $container = new Simple_Container();
-        $container->set(
-            Account_Ajax_Adapter::class,
-            new Account_Ajax_Adapter(
-                $security,
-                new Json_Response_Factory(),
-                $this->createStub( Message_Repository_Interface::class ),
-                $user_repo,
-                $option_service
-            )
-        );
-
-        $app            = $this->createStub( RacketManager::class );
-        $app->container = $container;
-
-        $_POST = array(
-            'racketmanager_nonce' => 'valid_nonce',
-            'username'            => 'player@example.test',
-            'firstname'           => 'John',
-            'lastname'            => 'Smith',
-            'gender'              => 'M',
-            'btm'                 => '',
-        );
-
-        $controller = new Account_Ajax_Controller( $app, new Wp_Http_Request() );
-
-        $ref = new \ReflectionMethod( $controller, 'get_adapter' );
-        $ref->setAccessible( true );
-        $adapter = $ref->invoke( $controller );
-
-        $request = array(
-            'racketmanager_nonce' => 'valid_nonce',
-            'username'            => 'player@example.test',
-            'firstname'           => 'John',
-            'lastname'            => 'Smith',
-            'gender'              => 'M',
-            'btm'                 => '',
-        );
-
-        $response = $adapter->update_account( $request );
-
-        $this->assertSame( 401, $response->get_status_code() );
-        $content = $response->get_content();
-        $data    = is_array( $content ) && isset( $content['data'] ) ? $content['data'] : $content;
-        $this->assertTrue( $data->error );
-        $this->assertContains( 'btm', $data->err_flds );
     }
 }

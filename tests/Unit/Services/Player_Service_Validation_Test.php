@@ -8,7 +8,6 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Exceptions\Player_Not_Updated_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Error_Repository_Interface;
@@ -36,10 +35,10 @@ final class Player_Service_Validation_Test extends TestCase {
         $club_repository               = $this->createStub( Club_Repository::class );
         $registration_repository       = $this->createStub( Registration_Repository_Interface::class );
         $mailer                        = $this->createStub( Mailer_Interface::class );
-        $racketmanager                 = $this->createStub( RacketManager::class );
 
         $this->service = new Player_Service(
-            $racketmanager,
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->player_repository,
             $player_error_repository,
             $club_role_repository,
@@ -189,7 +188,8 @@ final class Player_Service_Validation_Test extends TestCase {
             );
 
         $service = new Player_Service(
-            $this->createStub( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $player_repo,
             $this->createStub( Player_Error_Repository_Interface::class ),
             $this->createStub( Club_Role_Repository_Interface::class ),
@@ -253,7 +253,8 @@ final class Player_Service_Validation_Test extends TestCase {
         $player_repo->expects( $this->never() )->method( 'update' );
 
         $service = new Player_Service(
-            $this->createStub( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $player_repo,
             $this->createStub( Player_Error_Repository_Interface::class ),
             $this->createStub( Club_Role_Repository_Interface::class ),
@@ -300,7 +301,8 @@ final class Player_Service_Validation_Test extends TestCase {
             );
 
         $service = new Player_Service(
-            $this->createStub( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $player_repo,
             $this->createStub( Player_Error_Repository_Interface::class ),
             $this->createStub( Club_Role_Repository_Interface::class ),
@@ -340,7 +342,8 @@ final class Player_Service_Validation_Test extends TestCase {
             ->with( $this->isInstanceOf( Player::class ) );
 
         $service = new Player_Service(
-            $this->createStub( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $player_repo,
             $this->createStub( Player_Error_Repository_Interface::class ),
             $this->createStub( Club_Role_Repository_Interface::class ),
@@ -398,7 +401,8 @@ final class Player_Service_Validation_Test extends TestCase {
             );
 
         $service = new Player_Service(
-            $this->createStub( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $player_repo,
             $this->createStub( Player_Error_Repository_Interface::class ),
             $this->createStub( Club_Role_Repository_Interface::class ),

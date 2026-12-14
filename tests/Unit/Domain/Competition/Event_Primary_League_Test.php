@@ -11,7 +11,6 @@ use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
@@ -35,8 +34,6 @@ class Event_Primary_League_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        unset( $GLOBALS['racketmanager'] );
-
         $this->event_repository = $this->createMock( Event_Repository_Interface::class );
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
         $this->event_query_service = new Event_Query_Service( $this->event_repository, league_repository: $this->league_repository );

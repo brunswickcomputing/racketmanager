@@ -34,14 +34,6 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
         $this->season_service         = $this->createMock( Competition_Season_Service::class );
-        $container                    = new \Racketmanager\Services\Container\Simple_Container();
-        $existence_service            = $this->createStub( Competition_Service::class );
-        $existence_service->method( 'get_by_id' )->willReturn( $this->createStub( Competition::class ) );
-        $container->set( Competition_Service::class, fn() => $existence_service );
-        $container->set( Competition_Event_Removal_Interface::class, fn() => $existence_service );
-        $racketmanager            = $this->createStub( \Racketmanager\RacketManager::class );
-        $racketmanager->container = $container;
-        $GLOBALS['racketmanager'] = $racketmanager;
     }
 
     protected function tearDown(): void {

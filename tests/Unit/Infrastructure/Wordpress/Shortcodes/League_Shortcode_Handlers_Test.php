@@ -99,7 +99,6 @@ class League_Shortcode_Handlers_Test extends TestCase {
         ?Team_Details_Presenter $team_details_presenter = null,
         ?Player_Presenter $player_presenter = null,
         ?Fixture_Presenter $fixture_presenter = null,
-        ?RacketManager $racketmanager = null,
         ?Get_League_Standings_Handler $get_league_standings_handler = null,
         ?League_Standings_Presenter $league_standings_presenter = null,
         ?Shortcode_View_Presenter $view_presenter = null,
@@ -530,7 +529,6 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $this->assertInstanceOf( stdClass::class, $low->team );
         $this->assertEquals( new stdClass(), $low->team );
     }
-
 
     /**
      * Build two players (low wins first) and a real stats service over a mocked query service.

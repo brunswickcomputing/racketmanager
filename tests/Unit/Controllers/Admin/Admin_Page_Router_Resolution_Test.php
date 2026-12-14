@@ -15,7 +15,7 @@ use Racketmanager\Admin\Admin_Player;
 use Racketmanager\Admin\Admin_Tournament;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Creates_Admin_Delivery_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -49,11 +49,12 @@ final class Admin_Page_Router_Resolution_Test extends TestCase {
     }
 
     private function create_router(): Admin_Page_Router {
-        $plugin            = $this->createStub( RacketManager::class );
-        $plugin->container = $this->container;
-        $plugin->options   = array(
-            'version'   => RACKETMANAGER_VERSION,
-            'dbversion' => RACKETMANAGER_DBVERSION,
+        $plugin = $this->createStub( Option_Service::class );
+        $plugin->method( 'get_options' )->willReturn(
+            array(
+                'version'   => RACKETMANAGER_VERSION,
+                'dbversion' => RACKETMANAGER_DBVERSION,
+            )
         );
         $presenter         = $this->container->get( Admin_Screen_Presenter::class );
         return new Admin_Page_Router( new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $this->container ), $plugin, $presenter, $this->container->get( Http_Request_Interface::class ) );

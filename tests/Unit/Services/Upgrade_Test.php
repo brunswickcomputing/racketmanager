@@ -12,7 +12,7 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Security\Wp_Action_Guard;
 use Racketmanager\Services\Club_Service;
@@ -45,46 +45,45 @@ final class Upgrade_Test extends TestCase {
         parent::tearDown();
     }
 
-    /**
-     * Configure plugin options and a Club_Service stub on a RacketManager test double.
-     */
-    private function configure_plugin( RacketManager $plugin, string $dbversion ): RacketManager {
-        $plugin->options = [ 'dbversion' => $dbversion, 'keep' => 'me' ];
+    private Club_Service $club_service;
 
-        $container = new Simple_Container();
-        $container->set( Club_Service::class, $this->createStub( Club_Service::class ) );
-        $plugin->container = $container;
+    private Simple_Container $container;
+
+    /**
+     * Configure plugin options and a Club_Service stub on an Option_Service test double.
+     */
+    private function configure_plugin( Option_Service $plugin, string $dbversion ): Option_Service {
+        $plugin->method( 'get_options' )->willReturn( [ 'dbversion' => $dbversion, 'keep' => 'me' ] );
+
+        $this->club_service = $this->createStub( Club_Service::class );
+        $this->container    = new Simple_Container();
+        $this->container->set( Club_Service::class, $this->club_service );
 
         return $plugin;
     }
 
     /**
-     * @return RacketManager&MockObject partial double exposing options/container with update_plugin_options() intercepted.
+     * @return Option_Service&MockObject double with update_plugin_options() intercepted.
      */
-    private function make_plugin( string $dbversion ): RacketManager|MockObject {
-        $plugin = $this->getMockBuilder( RacketManager::class )
-            ->disableOriginalConstructor()
-            ->onlyMethods( [ 'update_plugin_options' ] )
-            ->getMock();
-
-        return $this->configure_plugin( $plugin, $dbversion );
+    private function make_plugin( string $dbversion ): Option_Service|MockObject {
+        return $this->configure_plugin( $this->createMock( Option_Service::class ), $dbversion );
     }
 
     /**
      * Stub plugin for upgrade steps that never call update_plugin_options().
      */
-    private function make_plugin_stub( string $dbversion ): RacketManager {
-        return $this->configure_plugin( $this->createStub( RacketManager::class ), $dbversion );
+    private function make_plugin_stub( string $dbversion ): Option_Service {
+        return $this->configure_plugin( $this->createStub( Option_Service::class ), $dbversion );
     }
 
     public function test_constructor_stores_the_injected_connection_without_touching_the_global(): void {
         $injected        = $this->createStub( wpdb::class );
-        $GLOBALS['wpdb'] = $this->createStub( wpdb::class );
+        $GLOBALS['wpdb'] = $this->createStub( wpdb::class ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- verifies the injected connection wins.
 
         $plugin = $this->make_plugin( RACKETMANAGER_DBVERSION );
         $plugin->expects( self::never() )->method( 'update_plugin_options' );
 
-        $upgrade = new Upgrade( $plugin, $injected );
+        $upgrade = new Upgrade( $plugin, $this->club_service, $injected );
 
         $property = new ReflectionProperty( Upgrade::class, 'wpdb' );
         self::assertSame( $injected, $property->getValue( $upgrade ) );
@@ -102,12 +101,11 @@ final class Upgrade_Test extends TestCase {
             ->method( 'update_plugin_options' )
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
-        $GLOBALS['racketmanager'] = null;
         $GLOBALS['wp_stubs_cache_enabled'] = true;
         $GLOBALS['wp_stubs_cache'] = [ 'tournaments' => [ 'cached' => 'keep' ] ];
         $this->expectOutputString( '' );
 
-        ( new Upgrade( $plugin, $db ) )->run();
+        ( new Upgrade( $plugin, $this->club_service, $db ) )->run();
         self::assertSame( [ 'tournaments' => [ 'cached' => 'keep' ] ], $GLOBALS['wp_stubs_cache'] );
         self::assertSame( [], $GLOBALS['wp_stubs_cache_flushed_groups'] ?? [] );
         self::assertSame( 0, $GLOBALS['wp_stubs_cache_flush_calls'] ?? 0 );
@@ -130,7 +128,7 @@ final class Upgrade_Test extends TestCase {
         );
         $this->expectOutputString( '<p>starting 10.0.22 upgrade</p><p>starting 10.0.23 upgrade</p>' );
 
-        ( new Upgrade( $plugin, $db ) )->run();
+        ( new Upgrade( $plugin, $this->club_service, $db ) )->run();
 
         self::assertSame( [ 'unrelated' => [ 'cached' => 'old' ] ], $GLOBALS['wp_stubs_cache'] );
         self::assertSame( [ 'tournaments', 'clubs', 'players', 'competitions', 'leagues' ], $GLOBALS['wp_stubs_cache_flushed_groups'] ?? [] );
@@ -139,6 +137,7 @@ final class Upgrade_Test extends TestCase {
 
     public function test_v10_0_22_flushes_entire_cache_when_group_flush_is_unsupported(): void {
         $db = $this->createStub( wpdb::class );
+
         $plugin = $this->make_plugin( '10.0.21' );
         $plugin->expects( self::once() )->method( 'update_plugin_options' );
 
@@ -147,7 +146,7 @@ final class Upgrade_Test extends TestCase {
         $GLOBALS['wp_stubs_cache'] = [ 'tournaments' => [ 1 => 'old' ], 'unrelated' => [ 2 => 'other' ] ];
         $this->expectOutputString( '<p>starting 10.0.22 upgrade</p><p>starting 10.0.23 upgrade</p>' );
 
-        ( new Upgrade( $plugin, $db ) )->run();
+        ( new Upgrade( $plugin, $this->club_service, $db ) )->run();
 
         self::assertSame( [], $GLOBALS['wp_stubs_cache'] );
         self::assertSame( [], $GLOBALS['wp_stubs_cache_flushed_groups'] ?? [] );
@@ -171,7 +170,7 @@ final class Upgrade_Test extends TestCase {
 
         $this->expectOutputString( '<p>starting 10.0.19 upgrade</p><p>starting 10.0.20 upgrade</p><p>starting 10.0.21 upgrade</p><p>starting 10.0.22 upgrade</p><p>starting 10.0.23 upgrade</p>' );
 
-        ( new Upgrade( $plugin, $db ) )->run();
+        ( new Upgrade( $plugin, $this->club_service, $db ) )->run();
     }
 
     public function test_v10_0_19_skips_alter_when_column_already_exists(): void {
@@ -187,7 +186,7 @@ final class Upgrade_Test extends TestCase {
 
         $this->expectOutputString( '<p>starting 10.0.19 upgrade</p><p>starting 10.0.20 upgrade</p><p>starting 10.0.21 upgrade</p><p>starting 10.0.22 upgrade</p><p>starting 10.0.23 upgrade</p>' );
 
-        ( new Upgrade( $plugin, $db ) )->run();
+        ( new Upgrade( $plugin, $this->club_service, $db ) )->run();
     }
 
     public function test_v10_0_21_migrates_orderofplay_column_to_json(): void {
@@ -236,7 +235,7 @@ final class Upgrade_Test extends TestCase {
 
         $this->expectOutputString( '<p>starting 10.0.21 upgrade</p><p>starting 10.0.22 upgrade</p><p>starting 10.0.23 upgrade</p>' );
 
-        ( new Upgrade( $plugin, $db ) )->run();
+        ( new Upgrade( $plugin, $this->club_service, $db ) )->run();
     }
 
     public function test_admin_upgrade_page_runs_the_upgrade_with_the_global_connection_and_flashes_its_output(): void {
@@ -248,7 +247,6 @@ final class Upgrade_Test extends TestCase {
         $db = $this->createMock( wpdb::class );
         $db->expects( self::once() )->method( 'show_errors' );
         $db->postmeta    = 'wp_postmeta';
-        $GLOBALS['wpdb'] = $db;
 
         $plugin = $this->make_plugin( '10.0.17' );
         $plugin->expects( self::once() )
@@ -279,8 +277,8 @@ final class Upgrade_Test extends TestCase {
         $actions         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request() );
         $guard           = new Wp_Action_Guard();
 
-        $controller = new Upgrade_Admin_Controller( $plugin, $guard, $db, new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $plugin, $db ) );
-        $plugin->container->set( Upgrade_Admin_Controller::class, fn() => $controller );
+        $controller = new Upgrade_Admin_Controller( $plugin, $guard, $db, new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $plugin, $this->club_service, $db ) );
+        $this->container->set( Upgrade_Admin_Controller::class, fn() => $controller );
 
         $screens = new Admin_Screen_Presenter(
             $this->createStub( View_Renderer_Interface::class ),
@@ -288,7 +286,7 @@ final class Upgrade_Test extends TestCase {
         );
 
         $admin = new Admin_Upgrade(
-            new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $plugin->container ),
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $this->container ),
             $message_service,
             $actions,
             $screens
@@ -355,7 +353,7 @@ final class Upgrade_Test extends TestCase {
 
         $this->expectOutputString( '<p>starting 10.0.23 upgrade</p>' );
 
-        ( new Upgrade( $plugin, $db ) )->run();
+        ( new Upgrade( $plugin, $this->club_service, $db ) )->run();
     }
 
     public function test_v10_0_23_migration_error_prevents_dbversion_update(): void {
@@ -403,8 +401,8 @@ final class Upgrade_Test extends TestCase {
 
         $db->expects( self::never() )->method( 'update' );
 
-        $plugin = $this->make_plugin( '10.0.22' );
         // update_plugin_options must NEVER be called with 10.0.23 when migration fails
+        $plugin = $this->make_plugin( '10.0.22' );
         $plugin->expects( self::never() )->method( 'update_plugin_options' );
 
         $this->expectOutputString( '<p>starting 10.0.23 upgrade</p>' );
@@ -413,7 +411,7 @@ final class Upgrade_Test extends TestCase {
         $this->expectExceptionMessage( 'Migration to JSON encountered 1 error(s)' );
         $this->expectExceptionMessage( 'wp racketmanager migrate-serialized-data' );
 
-        ( new Upgrade( $plugin, $db ) )->run();
+        ( new Upgrade( $plugin, $this->club_service, $db ) )->run();
     }
 
     public function test_v10_0_7_migrates_serialized_arrays_only(): void {
@@ -432,13 +430,15 @@ final class Upgrade_Test extends TestCase {
 
         $db->expects( self::once() )
             ->method( 'get_results' )
-            ->willReturn( [
-                (object) [ 'id' => 1, 'seasons' => $serialized_array ],
-                (object) [ 'id' => 2, 'seasons' => $serialized_scalar ],
-                (object) [ 'id' => 3, 'seasons' => $serialized_null ],
-                (object) [ 'id' => 4, 'seasons' => $corrupt ],
-                (object) [ 'id' => 5, 'seasons' => $already_json ],
-            ] );
+            ->willReturn(
+                [
+                    (object) [ 'id' => 1, 'seasons' => $serialized_array ],
+                    (object) [ 'id' => 2, 'seasons' => $serialized_scalar ],
+                    (object) [ 'id' => 3, 'seasons' => $serialized_null ],
+                    (object) [ 'id' => 4, 'seasons' => $corrupt ],
+                    (object) [ 'id' => 5, 'seasons' => $already_json ],
+                ]
+            );
 
         // Only row 1 (the serialized array) should be updated to JSON
         $db->expects( self::once() )
@@ -452,8 +452,8 @@ final class Upgrade_Test extends TestCase {
             )
             ->willReturn( 1 );
 
-        $plugin  = $this->make_plugin_stub( '10.0.6' );
-        $upgrade = new Upgrade( $plugin, $db );
+        $plugin = $this->make_plugin_stub( '10.0.6' );
+        $upgrade = new Upgrade( $plugin, $this->club_service, $db );
 
         $method = new \ReflectionMethod( Upgrade::class, 'v10_0_7' );
         $method->setAccessible( true );
@@ -484,29 +484,33 @@ final class Upgrade_Test extends TestCase {
 
         $db->expects( self::once() )
             ->method( 'get_results' )
-            ->willReturn( [
-                (object) [ 'id' => 1, 'seasons' => $serialized_array ],
-                (object) [ 'id' => 2, 'seasons' => $serialized_scalar ],
-                (object) [ 'id' => 3, 'seasons' => $serialized_null ],
-                (object) [ 'id' => 4, 'seasons' => $corrupt ],
-                (object) [ 'id' => 5, 'seasons' => $already_json_arr ],
-                (object) [ 'id' => 6, 'seasons' => $empty_string ],
-                (object) [ 'id' => 7, 'seasons' => $null_value ],
-            ] );
+            ->willReturn(
+                [
+                    (object) [ 'id' => 1, 'seasons' => $serialized_array ],
+                    (object) [ 'id' => 2, 'seasons' => $serialized_scalar ],
+                    (object) [ 'id' => 3, 'seasons' => $serialized_null ],
+                    (object) [ 'id' => 4, 'seasons' => $corrupt ],
+                    (object) [ 'id' => 5, 'seasons' => $already_json_arr ],
+                    (object) [ 'id' => 6, 'seasons' => $empty_string ],
+                    (object) [ 'id' => 7, 'seasons' => $null_value ],
+                ]
+            );
 
         $updates = [];
         $db->expects( self::exactly( 6 ) )
             ->method( 'update' )
-            ->willReturnCallback( function ( $table, $data, $where ) use ( &$updates ) {
-                $updates[ $where['id'] ] = [
-                    'table' => $table,
-                    'data'  => $data,
-                ];
-                return 1;
-            } );
+            ->willReturnCallback(
+                function ( $table, $data, $where ) use ( &$updates ) {
+                    $updates[ $where['id'] ] = [
+                        'table' => $table,
+                        'data'  => $data,
+                    ];
+                    return 1;
+                }
+            );
 
-        $plugin  = $this->make_plugin_stub( '10.0.7' );
-        $upgrade = new Upgrade( $plugin, $db );
+        $plugin = $this->make_plugin_stub( '10.0.7' );
+        $upgrade = new Upgrade( $plugin, $this->club_service, $db );
 
         $method = new \ReflectionMethod( Upgrade::class, 'v10_0_8' );
         $method->setAccessible( true );
@@ -546,28 +550,32 @@ final class Upgrade_Test extends TestCase {
 
         $db->expects( self::once() )
             ->method( 'get_results' )
-            ->willReturn( [
-                (object) [ 'id' => 1, 'settings' => $serialized_array ],
-                (object) [ 'id' => 2, 'settings' => $serialized_scalar ],
-                (object) [ 'id' => 3, 'settings' => $serialized_null ],
-                (object) [ 'id' => 4, 'settings' => $corrupt ],
-                (object) [ 'id' => 5, 'settings' => $already_json ],
-                (object) [ 'id' => 6, 'settings' => $empty_string ],
-            ] );
+            ->willReturn(
+                [
+                    (object) [ 'id' => 1, 'settings' => $serialized_array ],
+                    (object) [ 'id' => 2, 'settings' => $serialized_scalar ],
+                    (object) [ 'id' => 3, 'settings' => $serialized_null ],
+                    (object) [ 'id' => 4, 'settings' => $corrupt ],
+                    (object) [ 'id' => 5, 'settings' => $already_json ],
+                    (object) [ 'id' => 6, 'settings' => $empty_string ],
+                ]
+            );
 
         $updates = [];
         $db->expects( self::exactly( 2 ) )
             ->method( 'update' )
-            ->willReturnCallback( function ( $table, $data, $where ) use ( &$updates ) {
-                $updates[ $where['id'] ] = [
-                    'table' => $table,
-                    'data'  => $data,
-                ];
-                return 1;
-            } );
+            ->willReturnCallback(
+                function ( $table, $data, $where ) use ( &$updates ) {
+                    $updates[ $where['id'] ] = [
+                        'table' => $table,
+                        'data'  => $data,
+                    ];
+                    return 1;
+                }
+            );
 
-        $plugin  = $this->make_plugin_stub( '10.0.8' );
-        $upgrade = new Upgrade( $plugin, $db );
+        $plugin = $this->make_plugin_stub( '10.0.8' );
+        $upgrade = new Upgrade( $plugin, $this->club_service, $db );
 
         $method = new \ReflectionMethod( Upgrade::class, 'v10_0_9' );
         $method->setAccessible( true );

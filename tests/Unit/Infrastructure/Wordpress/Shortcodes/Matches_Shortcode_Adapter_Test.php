@@ -37,7 +37,6 @@ use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Matches_List_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -506,12 +505,9 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         );
         $container->set( Fixture_Service_Interface::class, fn() => $fixture_service );
 
-        $app = $this->createStub( RacketManager::class );
+        $app = new \stdClass();
         $app->container   = $container;
         $app->date_format = 'Y-m-d';
-
-        global $racketmanager;
-        $racketmanager = $app;
 
         $finder = new Legacy_Fixture_Listing_Finder( $fixture_repository );
         if ( null === $clubs ) {

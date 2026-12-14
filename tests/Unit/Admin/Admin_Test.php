@@ -17,7 +17,6 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Container\Simple_Container;
@@ -106,16 +105,13 @@ final class Admin_Test extends TestCase {
         self::assertSame( $admin, $resolved );
     }
 
-    public function test_get_instance_resolves_from_racketmanager_argument_container(): void {
+    public function test_get_instance_resolves_from_container_argument(): void {
         $container = new Simple_Container();
         $admin     = new Admin();
         $container->set( Admin::class, fn() => $admin );
 
-        $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $app->container = $container;
-
         Test_Lifecycle_Resetter::reset_admin();
-        $resolved = Admin::get_instance( null, $app );
+        $resolved = Admin::get_instance( $container );
         self::assertSame( $admin, $resolved );
     }
 
@@ -131,7 +127,7 @@ final class Admin_Test extends TestCase {
         $admin     = new Admin();
         $container->set( Admin::class, fn() => $admin );
 
-        $app            = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
+        $app            = new \stdClass();
         $app->container = $container;
         $GLOBALS['racketmanager'] = $app;
 
@@ -1463,7 +1459,7 @@ final class Admin_Test extends TestCase {
         );
         $admin_router = new Admin_Page_Router(
             new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $container ),
-            $this->createStub( RacketManager::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $presenter,
             new Wp_Http_Request()
         );
@@ -1503,7 +1499,7 @@ final class Admin_Test extends TestCase {
         );
         $admin_router = new Admin_Page_Router(
             new \Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator( $container ),
-            $this->createStub( RacketManager::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $presenter,
             new Wp_Http_Request()
         );

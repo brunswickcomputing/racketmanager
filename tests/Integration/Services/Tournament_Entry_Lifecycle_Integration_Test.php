@@ -168,7 +168,7 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             ->willReturn( $tournament );
 
         $service = new Tournament_Service(
-            $this->createStub( \Racketmanager\RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $tournament_repo,
             $this->createStub( \Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface::class ),
             $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class ),
@@ -362,14 +362,11 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             ->method( 'send' )
             ->with( self::stringContains( 'withdrawing@example.com' ) );
 
-        $racketmanager             = $this->createStub( \Racketmanager\RacketManager::class );
-        $racketmanager->site_name  = 'RacketManager Test';
-        $racketmanager->site_url   = 'https://test.local';
-        $racketmanager->shortcodes = $this->createStub( \Racketmanager\Public\Shortcodes::class );
-        $racketmanager->shortcodes->method( 'load_template' )->willReturn( 'withdrawal content' );
+        $view_renderer = $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class );
+        $view_renderer->method( 'render_to_string' )->willReturn( 'withdrawal content' );
 
         $service = new Competition_Entry_Service(
-            plugin_instance: $racketmanager,
+            view_renderer: $view_renderer,
             club_repository: $this->createMock( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ),
             league_repository: $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class ),
             league_team_repository: $league_team_repo,

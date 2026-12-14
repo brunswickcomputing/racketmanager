@@ -96,18 +96,6 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        $GLOBALS['racketmanager'] = new class() {
-            public string $date_format = 'Y-m-d';
-            public function is_user_favourite( mixed $type = null, mixed $id = null ): bool {
-                return false;
-            }
-            public function is_player_in_club( array $args = [] ): bool {
-                return false;
-            }
-            public function get_options( ?string $key = null ): array {
-                return [];
-            }
-        };
     }
 
     protected function tearDown(): void {

@@ -16,7 +16,6 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -34,6 +33,20 @@ class Notification_Service {
 
     /**
      * Constructor.
+     *
+     * @param League_Repository_Interface       $league_repository      League repository.
+     * @param League_Team_Repository_Interface  $league_team_repository League team repository.
+     * @param Team_Repository_Interface         $team_repository        Team repository.
+     * @param Player_Repository_Interface       $player_repository      Player repository.
+     * @param Club_Repository_Interface         $club_repository        Club repository.
+     * @param Event_Repository_Interface        $event_repository       Event repository.
+     * @param Settings_Service                  $settings_service       Settings service.
+     * @param Notification_Presenter_Interface  $presenter              Presenter.
+     * @param View_Renderer_Interface           $view_renderer          View renderer.
+     * @param Mailer_Interface                  $mailer                 Mailer.
+     * @param Option_Service                    $option_service         Option service.
+     * @param Event_Query_Service|null          $event_query_service    Event query service.
+     * @param League_Query_Service|Closure|null $league_query_service  League query service.
      */
     public function __construct(
         private readonly League_Repository_Interface $league_repository,
@@ -45,12 +58,20 @@ class Notification_Service {
         private readonly Settings_Service $settings_service,
         private readonly Notification_Presenter_Interface $presenter,
         private readonly View_Renderer_Interface $view_renderer,
-        private readonly RacketManager $app,
         private readonly Mailer_Interface $mailer,
         private readonly Option_Service $option_service,
         private ?Event_Query_Service $event_query_service = null,
         private League_Query_Service|Closure|null $league_query_service = null
     ) {
+    }
+
+    /**
+     * Build the From header for the current user.
+     *
+     * @return string
+     */
+    private function get_from_user_email(): string {
+        return 'From: ' . wp_get_current_user()->display_name . ' <' . $this->option_service->get_admin_email() . '>';
     }
 
     /**
@@ -132,13 +153,13 @@ class Notification_Service {
         $away_team     = $this->team_repository->find_by_id( (int) $fixture->get_away_team() );
         $fixture_title = $this->get_fixture_title( $home_team, $away_team );
 
-        $subject = $this->app->site_name . ' - ' . $this->get_league_name( $league ) . ' - ' . $fixture_title . ' - ' . $fixture_message;
+        $subject = $this->option_service->get_site_name() . ' - ' . $this->get_league_name( $league ) . ' - ' . $fixture_title . ' - ' . $fixture_message;
 
         $confirmation_email = $this->get_confirmation_email( $fixture, $fixture_status, (string) $fixture_updated_by, $result_notification );
 
         if ( $confirmation_email ) {
             $email_to  = $confirmation_email;
-            $headers[] = $this->app->get_from_user_email();
+            $headers[] = $this->get_from_user_email();
             $headers[] = RACKETMANAGER_CC_EMAIL . ucfirst( $comp_type ) . ' Secretary <' . $admin_email . '>';
 
             if ( $confirmation_required ) {
@@ -149,7 +170,7 @@ class Notification_Service {
             $message_args['confirmation_timeout']  = $confirmation_timeout;
         } else {
             $email_to  = $admin_email;
-            $headers[] = $this->app->get_from_user_email();
+            $headers[] = $this->get_from_user_email();
 
             if ( 'Y' === $fixture_status ) {
                 // To replace has_result_check(), we'd need to migrate that logic too.
@@ -251,7 +272,7 @@ class Notification_Service {
      * @return void
      */
     public function send_result_error_notification( Results_Checker $checker, Fixture $fixture, float $penalty ): void {
-        $organisation_name = $this->app->site_name;
+        $organisation_name = $this->option_service->get_site_name();
         $league            = $this->league_repository->find_by_id( $fixture->get_league_id() );
         if ( ! $league ) {
             return;
@@ -350,7 +371,7 @@ class Notification_Service {
         }
 
         $headers   = array();
-        $headers[] = $this->app->get_from_user_email();
+        $headers[] = $this->get_from_user_email();
         $headers[] = RACKETMANAGER_CC_EMAIL . ucfirst( $comp_type ) . ' Secretary <' . $admin_email . '>';
 
         $home_team     = $this->team_repository->find_by_id( (int) $fixture->get_home_team() );
@@ -656,9 +677,9 @@ class Notification_Service {
         }
 
         $fixture_title = $home_team->get_name() . ' v ' . $away_team->get_name();
-        $subject       = $this->app->site_name . ' - ' . $this->get_league_name( $league ) . ' - ' . $fixture_title . ' - ' . __( 'Team withdrawn', 'racketmanager' );
+        $subject       = $this->option_service->get_site_name() . ' - ' . $this->get_league_name( $league ) . ' - ' . $fixture_title . ' - ' . __( 'Team withdrawn', 'racketmanager' );
         $headers       = array();
-        $headers[]     = $this->app->get_from_user_email();
+        $headers[]     = $this->get_from_user_email();
         $headers[]     = RACKETMANAGER_CC_EMAIL . ucfirst( $comp_type ) . ' Secretary <' . $admin_email . '>';
 
         $message_args = array(
@@ -691,7 +712,7 @@ class Notification_Service {
         $message_sent      = false;
         $comp_type         = $this->get_competition_type_string( $event->competition->type ?? 'league' );
         $from_email        = $this->option_service->get_confirmation_email( $comp_type );
-        $organisation_name = $this->app->site_name ?? '';
+        $organisation_name = $this->option_service->get_site_name();
         $leagues           = $this->event_query()->get_leagues( $event );
 
         foreach ( $leagues as $league_item ) {
@@ -731,7 +752,7 @@ class Notification_Service {
                 $league_title_slug = Seo_Slug::encode( $league_name );
                 $team_title_slug   = Seo_Slug::encode( $team->title ?? '' );
                 $team_label        = __( 'team', 'racketmanager' );
-                $action_url        = ( $this->app->site_url ?? '' ) . '/' . $comp_type . '/' . $league_title_slug . '/' . ( $team->season ?? '' ) . '/' . $team_label . '/' . $team_title_slug;
+                $action_url        = ( $this->option_service->get_site_url() ) . '/' . $comp_type . '/' . $league_title_slug . '/' . ( $team->season ?? '' ) . '/' . $team_label . '/' . $team_title_slug;
 
                 $presented_matches = [];
                 foreach ( $matches as $m ) {
@@ -746,7 +767,7 @@ class Notification_Service {
                     'team'          => $team,
                     'action_url'    => $action_url,
                     'organisation'  => $organisation_name,
-                    'site_url'      => $this->app->site_url ?? '',
+                    'site_url'      => $this->option_service->get_site_url(),
                     'contact_email' => $from_email,
                 ];
 

@@ -27,7 +27,6 @@ use Racketmanager\Admin\Admin_Upgrade;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Competition_Repository;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Player_Service;
@@ -42,8 +41,6 @@ use wpdb;
 final class Container_Resolution_Regression_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager $app;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
@@ -51,11 +48,6 @@ final class Container_Resolution_Regression_Test extends TestCase {
         $wpdb_mock = $this->createStub( wpdb::class );
         $wpdb_mock->prefix = 'wp_';
         $GLOBALS['wpdb'] = $wpdb_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-
-        $this->app = $this->createStub( RacketManager::class );
-        $this->app->method( 'get_options' )->willReturn( [] );
-        $this->app->site_url = 'https://example.com';
-        $this->app->site_name = 'Test Site';
     }
 
     protected function tearDown(): void {
@@ -64,7 +56,7 @@ final class Container_Resolution_Regression_Test extends TestCase {
     }
 
     public function test_player_and_registration_service_chain_resolves_without_circular_dependency(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $player_details_validator = $container->get( Player_Details_Validator::class );
         $this->assertInstanceOf( Player_Details_Validator::class, $player_details_validator );
@@ -95,7 +87,7 @@ final class Container_Resolution_Regression_Test extends TestCase {
     }
 
     public function test_scheduling_and_scoring_services_resolve(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $scheduler = $container->get( \Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler::class );
         $this->assertInstanceOf( \Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler::class, $scheduler );
@@ -127,7 +119,7 @@ final class Container_Resolution_Regression_Test extends TestCase {
 
     #[DataProvider( 'router_dispatch_targets' )]
     public function test_production_container_resolves_router_dispatch_targets( string $service_class ): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         $this->assertInstanceOf( $service_class, $container->get( $service_class ) );
     }
@@ -144,7 +136,7 @@ final class Container_Resolution_Regression_Test extends TestCase {
 
     #[DataProvider( 'presenter_resolution_orders' )]
     public function test_player_and_competition_presenters_resolve_together_and_share_the_competition_instance( bool $player_first ): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
 
         if ( $player_first ) {
             $player_presenter      = $container->get( Player_Presenter::class );

@@ -5,10 +5,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use JetBrains\PhpStorm\NoReturn;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\RacketManager;
 use Throwable;
 
 /**
@@ -16,18 +13,16 @@ use Throwable;
  */
 readonly class Club_Ajax_Controller {
     /**
-     * Initialises the instance with racket management, request, and optional AJAX adapter dependencies.
+     * Initialises the instance with request and AJAX adapter dependencies.
      *
-     * @param RacketManager          $racketmanager Manages racket-related operations.
+     * @param Club_Ajax_Adapter      $adapter Handles club AJAX interactions.
      * @param Http_Request_Interface $request Provides the current HTTP request context.
-     * @param Club_Ajax_Adapter|null $adapter Handles optional club AJAX interactions.
      *
      * @return void
      */
     public function __construct(
-        private RacketManager $racketmanager,
-        private Http_Request_Interface $request,
-        private ?Club_Ajax_Adapter $adapter = null
+        private Club_Ajax_Adapter $adapter,
+        private Http_Request_Interface $request
     ) {}
 
     /**
@@ -77,11 +72,11 @@ readonly class Club_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If resolving the adapter, creating the logged-out response, or sending it fails.
+     * @throws Throwable If creating the logged-out response, or sending it fails.
      */
     #[NoReturn]
     public function logged_out(): void {
-        $this->send( $this->get_adapter()->logged_out() );
+        $this->send( $this->adapter->logged_out() );
     }
 
     /**
@@ -93,7 +88,7 @@ readonly class Club_Ajax_Controller {
      */
     #[NoReturn]
     public function logged_out_modal(): void {
-        $this->send( $this->get_adapter()->logged_out_modal() );
+        $this->send( $this->adapter->logged_out_modal() );
     }
 
     /**
@@ -103,7 +98,7 @@ readonly class Club_Ajax_Controller {
      */
     #[NoReturn]
     public function update_club(): void {
-        $this->send( $this->get_adapter()->update_club( $this->get_request() ) );
+        $this->send( $this->adapter->update_club( $this->get_request() ) );
     }
 
     /**
@@ -115,7 +110,7 @@ readonly class Club_Ajax_Controller {
      */
     #[NoReturn]
     public function club_player_request(): void {
-        $this->send( $this->get_adapter()->club_player_request( $this->get_request() ) );
+        $this->send( $this->adapter->club_player_request( $this->get_request() ) );
     }
 
     /**
@@ -127,7 +122,7 @@ readonly class Club_Ajax_Controller {
      */
     #[NoReturn]
     public function club_player_remove(): void {
-        $this->send( $this->get_adapter()->club_player_remove( $this->get_request() ) );
+        $this->send( $this->adapter->club_player_remove( $this->get_request() ) );
     }
 
     /**
@@ -139,7 +134,7 @@ readonly class Club_Ajax_Controller {
      */
     #[NoReturn]
     public function show_club_role_modal(): void {
-        $this->send( $this->get_adapter()->show_club_role_modal( $this->get_request() ) );
+        $this->send( $this->adapter->show_club_role_modal( $this->get_request() ) );
     }
 
     /**
@@ -153,7 +148,7 @@ readonly class Club_Ajax_Controller {
      */
     #[NoReturn]
     public function set_club_role(): void {
-        $this->send( $this->get_adapter()->set_club_role( $this->get_request() ) );
+        $this->send( $this->adapter->set_club_role( $this->get_request() ) );
     }
 
     /**
@@ -163,24 +158,6 @@ readonly class Club_Ajax_Controller {
      */
     public function get_request(): array {
         return $this->request->input();
-    }
-
-    /**
-     * Returns the configured club AJAX adapter.
-     *
-     * Resolves the adapter from the dependency container when no adapter has been explicitly provided.
-     *
-     * @return Club_Ajax_Adapter The available club AJAX adapter instance.
-     *
-     * @throws ContainerExceptionInterface If the container fails to resolve the adapter.
-     * @throws NotFoundExceptionInterface If the adapter service is not registered.
-     */
-    protected function get_adapter(): Club_Ajax_Adapter {
-        if ( null !== $this->adapter ) {
-            return $this->adapter;
-        }
-
-        return $this->racketmanager->container->get( Club_Ajax_Adapter::class );
     }
 
     /**

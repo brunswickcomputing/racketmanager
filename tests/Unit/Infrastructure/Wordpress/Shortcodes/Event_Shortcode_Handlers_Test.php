@@ -61,7 +61,6 @@ use Racketmanager\Tests\Helpers\Creates_League_Query_Service;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use ReflectionClass;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
@@ -202,7 +201,6 @@ class Event_Shortcode_Handlers_Test extends TestCase {
 
     #[DataProvider( 'repository_backed_handlers' )]
     public function test_public_handlers_query_real_events_through_injected_repositories( string $handler_name, string $repository_method, string $template ): void {
-        unset( $GLOBALS['racketmanager'] );
         $event = $this->create_test_event( 93, 10, $this->create_test_competition( 10, [ 93 ] ) );
         $competition_service = $this->createStub( Competition_Service::class );
         $competition_service->method( 'get_event_by_id' )->willReturn( $event );
@@ -442,7 +440,6 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $this->assertFalse( $vm->is_error() );
         $this->assert_decorated_and_sorted( $low, $high, $vm->vars['event_club']->players );
     }
-
 
     /**
      * Build two players (low wins first) and a real stats service over a mocked query service.
@@ -1003,8 +1000,6 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $club_service = $this->createStub( Club_Service::class );
         $reg_service  = $this->createStub( Registration_Service::class );
         $settings_service = $this->createStub( Settings_Service::class );
-        $rm           = $this->createStub( RacketManager::class );
-        $rm->method( 'get_options' )->willReturn( [ 'ageLimitCheck' => 'seniors' ] );
 
         $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
 
@@ -1426,11 +1421,13 @@ class Event_Shortcode_Handlers_Test extends TestCase {
 
         foreach ( $cases as $case ) {
             $competition = $this->create_test_competition( 10, [ 101 ], $case['type'] );
-            $competition->apply_current_season( [
-                'name'       => '2026',
-                'date_start' => '2026-06-01',
-                'date_end'   => '2026-06-07',
-            ] );
+            $competition->apply_current_season(
+                [
+                    'name'       => '2026',
+                    'date_start' => '2026-06-01',
+                    'date_end'   => '2026-06-07',
+                ]
+            );
             $event       = $this->create_test_event( 101, 10, $competition );
             $event->set_name( 'Mens Singles' );
 

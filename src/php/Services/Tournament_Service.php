@@ -56,7 +56,7 @@ use Racketmanager\Exceptions\Tournament_Not_Updated_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -83,7 +83,7 @@ use WP_Error;
  * or league dependencies cannot be found.
  */
 class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Finder_Interface, Tournament_Overview_Query_Interface, Tournament_Event_Query_Interface, Tournament_Draw_Query_Interface, Tournament_Player_Query_Interface, Tournament_Fixture_Query_Interface, Tournament_Scheduled_Tasks_Interface, Tournament_Plan_Interface, Tournament_Setup_Interface, Tournament_Listing_Interface {
-    private RacketManager $racketmanager;
+    private View_Renderer_Interface $view_renderer;
     private Tournament_Repository_Interface $tournament_repository;
     private Charge_Repository_Interface $charge_repository;
     private Event_Repository_Interface $event_repository;
@@ -103,7 +103,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
     /**
      * Initialise the tournament service with required repositories and services.
      *
-     * @param RacketManager                         $plugin_instance Plugin instance.
+     * @param View_Renderer_Interface               $view_renderer View renderer.
      * @param Tournament_Repository_Interface       $tournament_repository Tournament repository.
      * @param Charge_Repository_Interface           $charge_repository Charge repository.
      * @param Event_Repository_Interface            $event_repository Event repository.
@@ -123,7 +123,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      * @return void
      */
     public function __construct(
-        RacketManager $plugin_instance,
+        View_Renderer_Interface $view_renderer,
         Tournament_Repository_Interface $tournament_repository,
         Charge_Repository_Interface $charge_repository,
         Event_Repository_Interface $event_repository,
@@ -140,7 +140,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         Option_Service $option_service,
         ?League_Repository_Interface $league_repository = null
     ) {
-        $this->racketmanager               = $plugin_instance;
+        $this->view_renderer               = $view_renderer;
         $this->tournament_repository       = $tournament_repository;
         $this->charge_repository           = $charge_repository;
         $this->event_repository            = $event_repository;
@@ -852,7 +852,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         }
         sort( $times );
         $headers    = array();
-        $action_url = $this->racketmanager->site_url . '/tournament/' . Seo_Slug::encode( $tournament->name ) . '/order_of_play/';
+        $action_url = $this->option_service->get_site_url() . '/tournament/' . Seo_Slug::encode( $tournament->name ) . '/order_of_play/';
         $from_email = $this->option_service->get_confirmation_email( 'tournament' );
         if ( ! $from_email ) {
             throw new Invalid_Argument_Exception( esc_html( Competition_Message_Lookup::secretary_email_not_found( 'tournament' ) ) );
@@ -860,12 +860,12 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         $message_sent      = false;
         $headers[]         = RACKETMANAGER_FROM_EMAIL . 'Tournament Secretary <' . $from_email . '>';
         $headers[]         = RACKETMANAGER_CC_EMAIL . 'Tournament Secretary <' . $from_email . '>';
-        $organisation_name = $this->racketmanager->site_name;
-        $email_subject     = $this->racketmanager->site_name . ' ' . ucwords( $tournament->name ) . ' ' . __( 'tournament finals day', 'racketmanager' );
+        $organisation_name = $this->option_service->get_site_name();
+        $email_subject     = $this->option_service->get_site_name() . ' ' . ucwords( $tournament->name ) . ' ' . __( 'tournament finals day', 'racketmanager' );
         foreach ( $players as $player ) {
             $email_to      = $player->display_name . ' <' . $player->email . '>';
-            $email_message = $this->racketmanager->shortcodes->load_template(
-                'tournament-finalists',
+            $email_message = $this->view_renderer->render_to_string(
+                'email/tournament-finalists',
                 array(
                     'email_subject' => $email_subject,
                     'from_email'    => $from_email,
@@ -874,8 +874,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
                     'tournament'    => $tournament,
                     'rounds'        => $times,
                     'addressee'     => $player->display_name,
-                ),
-                'email'
+                )
             );
             $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
             $message_sent = true;
@@ -1316,7 +1315,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         $email_from    = $this->option_service->get_confirmation_email( 'tournament' );
         $headers[]     = RACKETMANAGER_FROM_EMAIL . ucfirst( 'tournament' ) . ' Secretary <' . $email_from . '>';
         $headers[]     = RACKETMANAGER_CC_EMAIL . ucfirst( 'tournament' ) . ' Secretary <' . $email_from . '>';
-        $email_subject = $this->racketmanager->site_name . ' - ' . $tournament->get_name() . ' - ' . __( 'Important Message', 'racketmanager' );
+        $email_subject = $this->option_service->get_site_name() . ' - ' . $tournament->get_name() . ' - ' . __( 'Important Message', 'racketmanager' );
         $email_to      = array();
         foreach ( $players as $player ) {
             if ( ! empty( $player->email ) ) {
@@ -1346,22 +1345,21 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
     public function get_contact_preview( ?int $tournament_id, string $season, string $email_title, string $email_intro, array $email_body, string $email_close ): string {
         $tournament = $this->get_tournament( $tournament_id );
 
-        $email_subject = $this->racketmanager->site_name . ' - ' . $tournament->get_name() . ' ' . $season . ' - ' . __( 'Important Message', 'racketmanager' );
+        $email_subject = $this->option_service->get_site_name() . ' - ' . $tournament->get_name() . ' ' . $season . ' - ' . __( 'Important Message', 'racketmanager' );
 
         return strval(
-            $this->racketmanager->shortcodes->load_template(
-                'contact-teams',
+            $this->view_renderer->render_to_string(
+                'email/contact-teams',
                 array(
                     'tournament'    => $tournament,
-                    'organisation'  => $this->racketmanager->site_name,
+                    'organisation'  => $this->option_service->get_site_name(),
                     'season'        => $season,
                     'title_text'    => $email_title,
                     'intro'         => $email_intro,
                     'body'          => $email_body,
                     'closing_text'  => $email_close,
                     'email_subject' => $email_subject,
-                ),
-                'email'
+                )
             )
         );
     }

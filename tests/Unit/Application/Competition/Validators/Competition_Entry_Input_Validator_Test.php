@@ -473,8 +473,6 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
     }
 
     public function test_constructs_cleanly_without_dependencies(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $validator = new Competition_Entry_Input_Validator();
 
         $this->assertFalse( $validator->has_errors() );

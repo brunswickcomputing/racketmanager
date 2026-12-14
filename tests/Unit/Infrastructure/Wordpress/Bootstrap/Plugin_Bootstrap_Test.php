@@ -12,8 +12,14 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
+use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Hook_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Auth\Login_Redirect_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Component\Component_Hook_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Locale\Locale_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Mail\Mail_Hook_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Tasks\Pending_Result_Hook_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Hook_Adapter;
 use Racketmanager\Public_Api;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Container_Bootstrap;
@@ -100,26 +106,26 @@ final class Plugin_Bootstrap_Test extends TestCase {
     }
 
     public function test_hook_definitions_match_legacy_racketmanager_constructor_wiring(): void {
-        [ $app, $container, $services ] = $this->create_app_with_services();
+        [ $container, $services ] = $this->create_app_with_services();
         $bootstrap = new Plugin_Bootstrap( $container );
 
         $expected = [
-            [ 'action', 'widgets_init', [ $app, 'register_widget' ], 10, 1 ],
-            [ 'action', 'init', [ $app, 'racketmanager_locale' ], 10, 1 ],
-            [ 'action', 'init', [ $app, 'init_components' ], 10, 1 ],
-            [ 'action', 'init', [ $app, 'load_shortcodes' ], 10, 1 ],
-            [ 'action', 'wp_enqueue_scripts', [ $app, 'load_styles' ], 5, 1 ],
-            [ 'action', 'wp_enqueue_scripts', [ $app, 'load_scripts' ], 10, 1 ],
-            [ 'action', 'wp_loaded', [ $app, 'add_racketmanager_templates' ], 10, 1 ],
-            [ 'action', 'template_redirect', [ $app, 'redirect_to_login' ], 10, 1 ],
-            [ 'filter', 'wp_privacy_personal_data_exporters', [ $app, 'racketmanager_register_exporter' ], 10, 1 ],
-            [ 'filter', 'wp_mail', [ $app, 'racketmanager_mail' ], 10, 1 ],
-            [ 'filter', 'email_change_email', [ $app, 'racketmanager_change_email_address' ], 10, 3 ],
-            [ 'filter', 'pre_get_document_title', [ $app, 'set_page_title' ], 999, 1 ],
-            [ 'action', 'rm_resultPending', [ $app, 'chase_pending_results' ], 1, 1 ],
-            [ 'action', 'rm_confirmationPending', [ $app, 'chase_pending_approvals' ], 1, 1 ],
-            [ 'action', 'rm_calculate_player_ratings', [ $app, 'calculate_player_ratings' ], 1, 1 ],
-            [ 'action', 'racketmanager_report_fixture_result', [ $app, 'report_fixture_result' ], 10, 2 ],
+            [ 'action', 'widgets_init', [ $services[ Component_Hook_Adapter::class ], 'register_widget' ], 10, 1 ],
+            [ 'action', 'init', [ $services[ Locale_Adapter::class ], 'racketmanager_locale' ], 10, 1 ],
+            [ 'action', 'init', [ $services[ Component_Hook_Adapter::class ], 'init_components' ], 10, 1 ],
+            [ 'action', 'init', [ $services[ Component_Hook_Adapter::class ], 'load_shortcodes' ], 10, 1 ],
+            [ 'action', 'wp_enqueue_scripts', [ $services[ Asset_Hook_Adapter::class ], 'load_styles' ], 5, 1 ],
+            [ 'action', 'wp_enqueue_scripts', [ $services[ Asset_Hook_Adapter::class ], 'load_scripts' ], 10, 1 ],
+            [ 'action', 'wp_loaded', [ $services[ Template_Hook_Adapter::class ], 'add_racketmanager_templates' ], 10, 1 ],
+            [ 'action', 'template_redirect', [ $services[ Login_Redirect_Adapter::class ], 'redirect_to_login' ], 10, 1 ],
+            [ 'filter', 'wp_privacy_personal_data_exporters', [ $services[ Component_Hook_Adapter::class ], 'racketmanager_register_exporter' ], 10, 1 ],
+            [ 'filter', 'wp_mail', [ $services[ Mail_Hook_Adapter::class ], 'racketmanager_mail' ], 10, 1 ],
+            [ 'filter', 'email_change_email', [ $services[ Mail_Hook_Adapter::class ], 'racketmanager_change_email_address' ], 10, 3 ],
+            [ 'filter', 'pre_get_document_title', [ $services[ Mail_Hook_Adapter::class ], 'set_page_title' ], 999, 1 ],
+            [ 'action', 'rm_resultPending', [ $services[ Pending_Result_Hook_Adapter::class ], 'chase_pending_results' ], 1, 1 ],
+            [ 'action', 'rm_confirmationPending', [ $services[ Pending_Result_Hook_Adapter::class ], 'chase_pending_approvals' ], 1, 1 ],
+            [ 'action', 'rm_calculate_player_ratings', [ $services[ Pending_Result_Hook_Adapter::class ], 'calculate_player_ratings' ], 1, 1 ],
+            [ 'action', 'racketmanager_report_fixture_result', [ $services[ Pending_Result_Hook_Adapter::class ], 'report_fixture_result' ], 10, 2 ],
             [ 'action', 'rm_calculate_tournament_ratings', [ $services[ Tournament_Scheduled_Tasks_Interface::class ], 'calculate_player_team_rating_for_tournament' ], 1, 1 ],
             [ 'action', 'rm_calculate_team_ratings', [ $services[ Competition_Rating_Interface::class ], 'calculate_team_ratings' ], 10, 3 ],
             [ 'action', 'rm_notify_team_entry_open', [ $services[ Competition_Entry_Service_Interface::class ], 'notify_team_entry_open' ], 10, 2 ],
@@ -133,33 +139,35 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
         $actual = array_map(
             static fn( array $d ): array => [ $d['type'], $d['hook'], $d['callback'], $d['priority'], $d['accepted_args'] ],
-            $bootstrap->get_hook_definitions( $app )
+            $bootstrap->get_hook_definitions()
         );
 
         self::assertSame( $expected, $actual );
     }
 
     public function test_register_hooks_adds_actions_and_filters_with_priorities_and_callback_identity(): void {
-        [ $app, $container, $services ] = $this->create_app_with_services();
+        [ $container, $services ] = $this->create_app_with_services();
         $bootstrap = new Plugin_Bootstrap( $container );
 
-        $bootstrap->register_hooks( $app );
+        $bootstrap->register_hooks();
 
         $actions = $GLOBALS['wp_stubs_added_actions'];
         $filters = $GLOBALS['wp_stubs_added_filters'];
 
         self::assertSame(
             [
-                [ 'callback' => [ $app, 'racketmanager_locale' ], 'priority' => 10, 'accepted_args' => 1 ],
-                [ 'callback' => [ $app, 'init_components' ], 'priority' => 10, 'accepted_args' => 1 ],
-                [ 'callback' => [ $app, 'load_shortcodes' ], 'priority' => 10, 'accepted_args' => 1 ],
+                [ 'callback' => [ $services[ Locale_Adapter::class ], 'racketmanager_locale' ], 'priority' => 10, 'accepted_args' => 1 ],
+                [ 'callback' => [ $services[ Component_Hook_Adapter::class ], 'init_components' ], 'priority' => 10, 'accepted_args' => 1 ],
+                [ 'callback' => [ $services[ Component_Hook_Adapter::class ], 'load_shortcodes' ], 'priority' => 10, 'accepted_args' => 1 ],
             ],
-            $actions['init']
+            array_slice( $actions['init'], 1 )
         );
+        self::assertCount( 4, $actions['init'] );
+        self::assertSame( 'register_tags', $actions['init'][0]['callback'][1] );
         self::assertSame(
             [
-                [ 'callback' => [ $app, 'load_styles' ], 'priority' => 5, 'accepted_args' => 1 ],
-                [ 'callback' => [ $app, 'load_scripts' ], 'priority' => 10, 'accepted_args' => 1 ],
+                [ 'callback' => [ $services[ Asset_Hook_Adapter::class ], 'load_styles' ], 'priority' => 5, 'accepted_args' => 1 ],
+                [ 'callback' => [ $services[ Asset_Hook_Adapter::class ], 'load_scripts' ], 'priority' => 10, 'accepted_args' => 1 ],
             ],
             $actions['wp_enqueue_scripts']
         );
@@ -172,34 +180,29 @@ final class Plugin_Bootstrap_Test extends TestCase {
         self::assertSame( $services[ Competition_Rating_Interface::class ], $team_ratings['callback'][0] );
         self::assertSame( [ 10, 3 ], [ $team_ratings['priority'], $team_ratings['accepted_args'] ] );
         self::assertSame( $services[ Finance_Service_Interface::class ], $actions['rm_send_invoices'][0]['callback'][0] );
-        self::assertSame( [ $app, 'report_fixture_result' ], $actions['racketmanager_report_fixture_result'][0]['callback'] );
+        self::assertSame( [ $services[ Pending_Result_Hook_Adapter::class ], 'report_fixture_result' ], $actions['racketmanager_report_fixture_result'][0]['callback'] );
         self::assertSame( 2, $actions['racketmanager_report_fixture_result'][0]['accepted_args'] );
 
         $total = array_sum( array_map( 'count', $actions ) ) + array_sum( array_map( 'count', $filters ) );
-        self::assertSame( 25, $total );
-        self::assertTrue( $bootstrap->is_booted( $app ) );
+        self::assertSame( 26, $total );
     }
 
     public function test_register_hooks_is_idempotent_per_application_instance(): void {
-        [ $app, $container ] = $this->create_app_with_services();
+        [ $container ] = $this->create_app_with_services();
         $bootstrap = new Plugin_Bootstrap( $container );
 
-        $bootstrap->register_hooks( $app );
-        $bootstrap->register_hooks( $app );
+        $bootstrap->register_hooks();
+        $bootstrap->register_hooks();
 
-        self::assertCount( 3, $GLOBALS['wp_stubs_added_actions']['init'] );
+        self::assertCount( 4, $GLOBALS['wp_stubs_added_actions']['init'] );
         self::assertCount( 1, $GLOBALS['wp_stubs_added_actions']['rm_send_invoices'] );
         self::assertCount( 1, $GLOBALS['wp_stubs_added_filters']['wp_mail'] );
-
-        $other_app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        self::assertFalse( $bootstrap->is_booted( $other_app ) );
     }
 
     public function test_service_task_hooks_are_skipped_when_service_is_not_defined(): void {
-        $app       = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $bootstrap = new Plugin_Bootstrap( new Simple_Container() );
+        $bootstrap = new Plugin_Bootstrap( $this->container_with_adapters() );
 
-        $hooks = array_column( $bootstrap->get_scheduled_task_hook_definitions( $app ), 'hook' );
+        $hooks = array_column( $bootstrap->get_scheduled_task_hook_definitions(), 'hook' );
 
         self::assertSame(
             [ 'rm_resultPending', 'rm_confirmationPending', 'rm_calculate_player_ratings', 'racketmanager_report_fixture_result' ],
@@ -208,8 +211,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
     }
 
     public function test_service_task_hooks_resolve_services_lazily_at_registration(): void {
-        $app       = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $container = new Simple_Container();
+        $container = $this->container_with_adapters();
         $resolved  = 0;
         $container->set(
             Finance_Service_Interface::class,
@@ -222,20 +224,20 @@ final class Plugin_Bootstrap_Test extends TestCase {
         $bootstrap = new Plugin_Bootstrap( $container );
         self::assertSame( 0, $resolved, 'Constructing the bootstrap must not resolve services' );
 
-        $bootstrap->get_lifecycle_hook_definitions( $app );
+        $bootstrap->get_lifecycle_hook_definitions();
         self::assertSame( 0, $resolved, 'Lifecycle hooks must not resolve services' );
 
-        $bootstrap->register_hooks( $app );
+        $bootstrap->register_hooks();
         self::assertSame( 1, $resolved );
         self::assertSame( $container->get( Finance_Service_Interface::class ), $GLOBALS['wp_stubs_added_actions']['rm_send_invoices'][0]['callback'][0] );
     }
 
-    public function test_app_hook_callbacks_are_public_racketmanager_methods_accepting_declared_args(): void {
-        foreach ( Plugin_Bootstrap::APP_HOOKS as [ , $hook, $method, , $accepted_args ] ) {
-            $this->assert_callable_method( RacketManager::class, $method, $accepted_args, $hook );
+    public function test_app_hook_callbacks_are_public_adapter_methods_accepting_declared_args(): void {
+        foreach ( Plugin_Bootstrap::APP_HOOKS as [ , $hook, $adapter, $method, , $accepted_args ] ) {
+            $this->assert_callable_method( $adapter, $method, $accepted_args, $hook );
         }
-        foreach ( Plugin_Bootstrap::APP_TASK_HOOKS as [ $hook, $method, , $accepted_args ] ) {
-            $this->assert_callable_method( RacketManager::class, $method, $accepted_args, $hook );
+        foreach ( Plugin_Bootstrap::APP_TASK_HOOKS as [ $hook, $adapter, $method, , $accepted_args ] ) {
+            $this->assert_callable_method( $adapter, $method, $accepted_args, $hook );
         }
     }
 
@@ -277,15 +279,13 @@ final class Plugin_Bootstrap_Test extends TestCase {
         );
     }
 
-    public function test_load_libraries_requires_registrars_and_functions_once(): void {
+    public function test_load_libraries_requires_registrars_once(): void {
         $plugin_dir = $this->create_temp_dir();
         // phpcs:ignore WordPress.WP.AlternativeFunctions
         mkdir( $plugin_dir . '/src/php/sports', 0777, true );
         $counter = '$GLOBALS["plugin_bootstrap_test_loaded"][] = basename( __FILE__ );';
         // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $plugin_dir . '/src/php/sports/squash.php', '<?php ' . $counter );
-        // phpcs:ignore WordPress.WP.AlternativeFunctions
-        file_put_contents( $plugin_dir . '/functions.php', '<?php ' . $counter );
         $GLOBALS['wp_stubs_stylesheet_directory'] = $plugin_dir . '/missing-theme';
         $GLOBALS['plugin_bootstrap_test_loaded']  = [];
 
@@ -294,7 +294,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
             $bootstrap->load_libraries();
             $bootstrap->load_libraries();
 
-            self::assertSame( [ 'squash.php', 'functions.php' ], $GLOBALS['plugin_bootstrap_test_loaded'] );
+            self::assertSame( [ 'squash.php' ], $GLOBALS['plugin_bootstrap_test_loaded'] );
         } finally {
             unset( $GLOBALS['plugin_bootstrap_test_loaded'] );
         }
@@ -302,58 +302,74 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
     public function test_boot_loads_libraries_and_registers_hooks(): void {
         $plugin_dir = $this->create_temp_dir();
-        // phpcs:ignore WordPress.WP.AlternativeFunctions
-        file_put_contents( $plugin_dir . '/functions.php', '<?php $GLOBALS["plugin_bootstrap_test_boot"] = true;' );
         $GLOBALS['wp_stubs_stylesheet_directory'] = '';
 
-        [ $app, $container ] = $this->create_app_with_services();
+        [ $container ] = $this->create_app_with_services();
         $bootstrap = new Plugin_Bootstrap( $container, $plugin_dir . '/' );
-        try {
-            $bootstrap->boot( $app );
+        $bootstrap->boot();
 
-            self::assertTrue( $GLOBALS['plugin_bootstrap_test_boot'] ?? false );
-            self::assertTrue( $bootstrap->is_booted( $app ) );
-            self::assertSame( $container, Public_Api::get_container() );
-            self::assertCount( 3, $GLOBALS['wp_stubs_added_actions']['init'] );
-        } finally {
-            unset( $GLOBALS['plugin_bootstrap_test_boot'] );
-        }
+        self::assertSame( $container, Public_Api::get_container() );
+        self::assertCount( 4, $GLOBALS['wp_stubs_added_actions']['init'] );
     }
 
-    public function test_launch_uses_frontend_instance_outside_admin_and_sets_global(): void {
-        $frontend = new stdClass();
+    public function test_boot_twice_registers_hooks_once(): void {
+        $plugin_dir                              = $this->create_temp_dir();
+        $GLOBALS['wp_stubs_stylesheet_directory'] = '';
+
+        [ $container ] = $this->create_app_with_services();
+        $bootstrap     = new Plugin_Bootstrap( $container, $plugin_dir . '/' );
+        $bootstrap->boot();
+        $bootstrap->boot();
+
+        self::assertCount( 4, $GLOBALS['wp_stubs_added_actions']['init'] );
+    }
+
+    public function test_default_launch_outside_admin_returns_bootstrap_without_global(): void {
+        unset( $GLOBALS['racketmanager'] );
+
+        $instance = Plugin_Bootstrap::launch( false );
+
+        self::assertInstanceOf( Plugin_Bootstrap::class, $instance );
+        self::assertNotNull( Plugin_Bootstrap::container() );
+        self::assertArrayNotHasKey( 'racketmanager', $GLOBALS );
+    }
+
+    public function test_default_launch_in_admin_returns_admin_bound_to_same_container(): void {
+        unset( $GLOBALS['racketmanager'] );
+
+        $instance = Plugin_Bootstrap::launch( true );
+
+        self::assertInstanceOf( \Racketmanager\Admin::class, $instance );
+        self::assertNotNull( Plugin_Bootstrap::container() );
+        self::assertArrayNotHasKey( 'racketmanager', $GLOBALS );
+    }
+
+    public function test_launch_boots_the_bootstrap_and_returns_it_outside_admin(): void {
+        unset( $GLOBALS['racketmanager'] );
+        $frontend = $this->bootable_stub();
         $admin    = new stdClass();
 
         $instance = Plugin_Bootstrap::launch( false, static fn() => $frontend, static fn() => $admin );
 
         self::assertSame( $frontend, $instance );
-        self::assertSame( $frontend, $GLOBALS['racketmanager'] );
-        self::assertNull( Public_Api::get_container() );
+        self::assertSame( 1, $frontend->boots );
+        self::assertArrayNotHasKey( 'racketmanager', $GLOBALS );
     }
 
-    public function test_launch_initializes_public_api_with_frontend_container(): void {
-        $container = new Simple_Container();
-        $frontend  = new stdClass();
-        $frontend->container = $container;
-
-        $instance = Plugin_Bootstrap::launch( false, static fn() => $frontend );
-
-        self::assertSame( $frontend, $instance );
-        self::assertSame( $container, Public_Api::get_container() );
-    }
-
-    public function test_launch_uses_admin_instance_in_dashboard_and_sets_global(): void {
-        $frontend = new stdClass();
+    public function test_launch_uses_admin_instance_in_dashboard(): void {
+        unset( $GLOBALS['racketmanager'] );
+        $frontend = $this->bootable_stub();
         $admin    = new stdClass();
 
         $instance = Plugin_Bootstrap::launch( true, static fn() => $frontend, static fn() => $admin );
 
         self::assertSame( $admin, $instance );
-        self::assertSame( $frontend, $GLOBALS['racketmanager'] );
+        self::assertSame( 1, $frontend->boots );
+        self::assertArrayNotHasKey( 'racketmanager', $GLOBALS );
     }
 
     public function test_launch_detects_admin_context_from_is_admin(): void {
-        $frontend = new stdClass();
+        $frontend = $this->bootable_stub();
         $admin    = new stdClass();
 
         $GLOBALS['wp_stubs_is_admin'] = true;
@@ -366,21 +382,14 @@ final class Plugin_Bootstrap_Test extends TestCase {
         }
     }
 
-    public function test_racketmanager_resolves_task_services_lazily_from_container(): void {
-        $app       = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-        $container = new Simple_Container();
-        $player    = $this->createMock( Player_Service::class );
-        $player->expects( self::once() )->method( 'calculate_player_ratings' )->with( 42 );
-        $container->set( Player_Service::class, $player );
-        $app->container = $container;
+    private function bootable_stub(): object {
+        return new class() {
+            public int $boots = 0;
 
-        $app->calculate_player_ratings( 42 );
-
-        $orchestrator = $this->createMock( \Racketmanager\Application\Fixture\Ports\Pending_Result_Orchestrator_Interface::class );
-        $orchestrator->expects( self::once() )->method( 'chase_pending_results' )->with( 'league' );
-        $container->set( \Racketmanager\Application\Fixture\Ports\Pending_Result_Orchestrator_Interface::class, $orchestrator );
-
-        $app->chase_pending_results( 'league' );
+            public function boot(): void {
+                ++$this->boots;
+            }
+        };
     }
 
     public function test_plugin_textdomain_is_registered_on_init_action(): void {
@@ -392,18 +401,6 @@ final class Plugin_Bootstrap_Test extends TestCase {
         );
     }
 
-    public function test_racketmanager_constructor_delegates_hook_registration_to_bootstrap(): void {
-        // phpcs:ignore WordPress.WP.AlternativeFunctions
-        $source = (string) file_get_contents( dirname( __DIR__, 5 ) . '/src/php/RacketManager.php' );
-        preg_match( '/function __construct\(\) \{(.*?)\n    \}/s', $source, $constructor );
-
-        self::assertNotEmpty( $constructor[1] ?? '' );
-        self::assertStringContainsString( '$this->container->get( Plugin_Bootstrap::class )', $constructor[1] );
-        self::assertStringContainsString( '$this->plugin_bootstrap->boot( $this )', $constructor[1] );
-        self::assertStringNotContainsString( 'add_action(', $constructor[1] );
-        self::assertStringNotContainsString( 'add_filter(', $constructor[1] );
-    }
-
     public function test_boot_calls_wpdb_show_errors(): void {
         $prev_wpdb = $GLOBALS['wpdb'] ?? null;
         try {
@@ -412,8 +409,6 @@ final class Plugin_Bootstrap_Test extends TestCase {
             mkdir( $plugin_dir . '/src/php/sports', 0777, true );
             // phpcs:ignore WordPress.WP.AlternativeFunctions
             file_put_contents( $plugin_dir . '/template-tags.php', '<?php' );
-            // phpcs:ignore WordPress.WP.AlternativeFunctions
-            file_put_contents( $plugin_dir . '/functions.php', '<?php' );
             $GLOBALS['wp_stubs_stylesheet_directory'] = $plugin_dir . '/missing-theme';
 
             $recording_wpdb = new class() {
@@ -425,10 +420,8 @@ final class Plugin_Bootstrap_Test extends TestCase {
             // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
             $GLOBALS['wpdb'] = $recording_wpdb;
 
-            $bootstrap = new Plugin_Bootstrap( new Simple_Container(), $plugin_dir . '/' );
-            /** @var RacketManager $app */
-            $app = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
-            $bootstrap->boot( $app );
+            $bootstrap = new Plugin_Bootstrap( $this->container_with_adapters(), $plugin_dir . '/' );
+            $bootstrap->boot();
 
             self::assertTrue( $recording_wpdb->show_errors_called );
         } finally {
@@ -438,19 +431,43 @@ final class Plugin_Bootstrap_Test extends TestCase {
     }
 
     /**
-     * @return array{0: RacketManager, 1: Simple_Container, 2: array<string, object>}
+     * @return string[]
      */
+    private static function adapter_classes(): array {
+        $ids = [];
+        foreach ( Plugin_Bootstrap::APP_HOOKS as $hook ) {
+            $ids[] = $hook[2];
+        }
+        foreach ( Plugin_Bootstrap::APP_TASK_HOOKS as $hook ) {
+            $ids[] = $hook[1];
+        }
+
+        return array_values( array_unique( $ids ) );
+    }
+
+    private function container_with_adapters(): Simple_Container {
+        $container = new Simple_Container();
+        foreach ( self::adapter_classes() as $id ) {
+            $container->set( $id, new stdClass() );
+        }
+
+        return $container;
+    }
+
     private function create_app_with_services(): array {
-        /** @var RacketManager $app */
-        $app       = ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor();
+        /** @var object $app */
         $container = new Simple_Container();
         $services  = [];
         foreach ( array_keys( self::SERVICE_CLASSES ) as $id ) {
             $services[ $id ] = new stdClass();
             $container->set( $id, $services[ $id ] );
         }
+        foreach ( self::adapter_classes() as $id ) {
+            $services[ $id ] = new stdClass();
+            $container->set( $id, $services[ $id ] );
+        }
 
-        return [ $app, $container, $services ];
+        return [ $container, $services ];
     }
 
     private function assert_callable_method( string $class_name, string $method, int $accepted_args, string $hook ): void {

@@ -110,8 +110,6 @@ final class Public_Links_Modernization_Test extends TestCase {
     }
 
     public function test_email_event_constitution_renders_with_presenter_urls_and_no_globals(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $event                 = new stdClass();
         $event->name           = 'Premier Division';
         $event->is_box         = false;
@@ -158,8 +156,6 @@ final class Public_Links_Modernization_Test extends TestCase {
     }
 
     public function test_notification_presenter_event_constitution_renders_correctly(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $event                 = new stdClass();
         $event->name           = 'Box League Event';
         $event->is_box         = true;

@@ -124,8 +124,6 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     public function test_entry_league_template_renders_with_real_handler_output_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $club_service         = $this->createStub( Club_Service::class );
         $player_service       = $this->createStub( Player_Service::class );
         $comp_service         = $this->createStub( Competition_Service::class );
@@ -253,8 +251,6 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     public function test_entry_cup_template_renders_with_real_handler_output_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $club_service         = $this->createStub( Club_Service::class );
         $player_service       = $this->createStub( Player_Service::class );
         $comp_service         = $this->createStub( Competition_Service::class );
@@ -370,7 +366,6 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     public function test_entry_tournament_template_renders_with_real_handler_output_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
         $GLOBALS['wp_stubs_current_user_id']  = 42;
         $GLOBALS['wp_stubs_current_user_can'] = false;
         $GLOBALS['wp_stubs_clubs'][1]         = (object) [ 'id' => 1, 'name' => 'Leigh Tennis Club' ];
@@ -539,7 +534,6 @@ class Entry_And_Match_Templates_Test extends TestCase {
     }
 
     public function test_two_row_differing_favourite_buttons_do_not_leak_state(): void {
-        unset( $GLOBALS['racketmanager'] );
         $GLOBALS['wp_stubs_is_user_logged_in'] = true;
         $GLOBALS['wp_stubs_get_current_user_id'] = 41;
         $GLOBALS['wp_stubs_user_meta'][41] = [

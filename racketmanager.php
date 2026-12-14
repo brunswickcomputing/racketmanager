@@ -125,7 +125,7 @@ add_action( 'init', __NAMESPACE__ . '\\maybe_buffer_export' );
 add_action(
     'plugins_loaded',
     function () {
-        // Initialize RacketManager core, expose $racketmanager global, and resolve Admin coordinator in dashboard.
+        // Boot the container and hooks, and resolve the Admin coordinator in the dashboard.
         Plugin_Bootstrap::launch();
     },
     5

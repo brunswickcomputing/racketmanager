@@ -50,7 +50,6 @@ use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
@@ -266,7 +265,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_routes_all_frontend_actions(): void {
-        $controller = new Frontend_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
+        $controller = new Frontend_Ajax_Controller( $this->createStub( \Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = [];

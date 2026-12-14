@@ -6,7 +6,7 @@ namespace Racketmanager\Services;
 use Racketmanager\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
 use Racketmanager\Infrastructure\Wordpress\Page_Installer;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Random\RandomException;
 use wpdb;
 
@@ -31,23 +31,23 @@ class Upgrade {
     private array $options;
     private Club_Service $club_service;
     private wpdb $wpdb;
-    private RacketManager $racketmanager;
+    private Option_Service $option_service;
 
     /**
      * Initialise the upgrade handler with plugin and database dependencies.
      *
-     * @param RacketManager $plugin_instance RacketManager plugin instance.
-     * @param wpdb          $database WordPress database instance.
+     * @param Option_Service $option_service Option service.
+     * @param Club_Service   $club_service   Club service.
+     * @param wpdb           $database       WordPress database instance.
      *
      * @return void
      */
-    public function __construct( RacketManager $plugin_instance, wpdb $database ) {
-        $this->wpdb          = $database;
-        $this->racketmanager = $plugin_instance;
-        $this->options       = $this->racketmanager->options;
-        $this->installed     = $this->options['dbversion'] ?? null;
-        $c                   = $this->racketmanager->container;
-        $this->club_service  = $c->get( Club_Service::class );
+    public function __construct( Option_Service $option_service, Club_Service $club_service, wpdb $database ) {
+        $this->wpdb           = $database;
+        $this->option_service = $option_service;
+        $this->options        = $option_service->get_options();
+        $this->installed      = $this->options['dbversion'] ?? null;
+        $this->club_service   = $club_service;
     }
 
     /**
@@ -88,7 +88,7 @@ class Upgrade {
         * Update version and dbversion
         */
         $this->options['dbversion'] = RACKETMANAGER_DBVERSION;
-        $this->racketmanager->update_plugin_options( $this->options );
+        $this->option_service->update_plugin_options( $this->options );
     }
 
     /**

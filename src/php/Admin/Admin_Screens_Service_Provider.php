@@ -79,6 +79,7 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Services\Club_Service;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
@@ -171,7 +172,6 @@ use Racketmanager\Admin\Controllers\Player_Admin_Controller;
 use Racketmanager\Admin\Controllers\Player_Errors_Admin_Controller;
 use Racketmanager\Admin\Controllers\Player_Requests_Admin_Controller;
 use Racketmanager\Admin\Controllers\Players_Admin_Controller;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Providers\Service_Provider_Interface;
 use Racketmanager\Application\Admin\Ports\Controller_Locator_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Container_Controller_Locator;
@@ -182,16 +182,6 @@ use Throwable;
  * Admin Screens Service Provider.
  */
 final readonly class Admin_Screens_Service_Provider implements Service_Provider_Interface {
-
-    /**
-     * @param RacketManager|null $app application instance.
-     *
-     * @return void
-     */
-    public function __construct(
-        private ?RacketManager $app = null
-    ) {
-    }
 
     /**
      * @param Simple_Container $container container.
@@ -1082,17 +1072,14 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      *
      * @param Simple_Container $container Container.
      *
-     * @throws LogicException If application instance is missing for Upgrade_Admin_Controller.
-     *
      * @return void
      */
     private function register_admin_secondary_controllers( Simple_Container $container ): void {
-        $app = $this->app;
-
         $container->set(
             Database_Upgrade_Runner_Interface::class,
             fn( Simple_Container $c ) => new Database_Upgrade_Runner(
-                $app ?? throw new LogicException( 'RacketManager instance required for database upgrade runner' ),
+                $c->get( Option_Service::class ),
+                $c->get( Club_Service::class ),
                 $c->get( wpdb::class ),
             )
         );
@@ -1100,7 +1087,7 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         $container->set(
             Upgrade_Admin_Controller::class,
             fn( Simple_Container $c ) => new Upgrade_Admin_Controller(
-                $app ?? throw new LogicException( 'RacketManager instance required for upgrade_admin_controller' ),
+                $c->get( Option_Service::class ),
                 $c->get( Action_Guard_Interface::class ),
                 $c->get( wpdb::class ),
                 $c->get( Database_Upgrade_Runner_Interface::class ),
@@ -1213,18 +1200,12 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
      *
      * @param Simple_Container $container Container.
      *
-     * @throws LogicException If application instance is missing.
-     *
      * @return Admin_Page_Router
      */
     private function create_admin_page_router( Simple_Container $container ): Admin_Page_Router {
-        if ( null === $this->app ) {
-            throw new LogicException( 'Admin_Page_Router service requires a valid RacketManager application instance.' );
-        }
-
         return new Admin_Page_Router(
             $container->get( Controller_Locator_Interface::class ),
-            $this->app,
+            $container->get( Option_Service::class ),
             $container->get( Admin_Screen_Presenter::class ),
             $container->get( Http_Request_Interface::class )
         );
@@ -1244,15 +1225,11 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             return $current_instance;
         }
 
-        if ( null === $this->app ) {
-            throw new LogicException( 'Admin service requires a valid RacketManager application instance.' );
-        }
-
         $optional = static fn( string $id ): ?object => $container->has( $id ) ? $container->get( $id ) : null;
         $request  = $container->get( Http_Request_Interface::class );
 
         return new Admin(
-            $this->app,
+            $container->get( Option_Service::class ),
             $container->get( Admin_Page_Router::class ),
             $optional( Asset_Manager::class ),
             $optional( Admin_Ajax_Controller::class ),

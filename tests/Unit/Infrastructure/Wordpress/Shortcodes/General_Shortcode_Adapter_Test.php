@@ -35,7 +35,6 @@ use Racketmanager\Application\General\DTOs\Purchase_Order_Result;
 use Racketmanager\Application\General\DTOs\Team_Order_Result;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
-use Racketmanager\Public\Shortcodes;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -54,7 +53,6 @@ class General_Shortcode_Adapter_Test extends TestCase {
     private Get_Alert_Handler $alert_handler;
     private Shortcode_View_Presenter $view_presenter;
     private Shortcode_Template_Renderer $template_renderer;
-    private Shortcodes $legacy_handler;
 
     protected function setUp(): void {
         parent::setUp();
@@ -70,7 +68,6 @@ class General_Shortcode_Adapter_Test extends TestCase {
         $this->alert_handler          = $this->createStub( Get_Alert_Handler::class );
         $this->view_presenter         = $this->createMock( Shortcode_View_Presenter::class );
         $this->template_renderer      = $this->createMock( Shortcode_Template_Renderer::class );
-        $this->legacy_handler         = $this->createStub( Shortcodes::class );
 
         $this->adapter = new General_Shortcode_Adapter(
             view_presenter: $this->view_presenter,
@@ -103,11 +100,15 @@ class General_Shortcode_Adapter_Test extends TestCase {
         $this->view_presenter
             ->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( function( Shortcode_View_Model $vm ) {
-                return $vm->template === 'players-custom' &&
-                       isset( $vm->vars['search_results'] ) &&
-                       $vm->vars['search_results'] === 'RENDERED_LIST';
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Shortcode_View_Model $vm ) {
+                        return $vm->template === 'players-custom' &&
+                          isset( $vm->vars['search_results'] ) &&
+                          $vm->vars['search_results'] === 'RENDERED_LIST';
+                    }
+                )
+            )
             ->willReturn( '<div class="players-list"></div>' );
 
         $output = $this->adapter->show_players( [ 'template' => 'custom' ] );
@@ -125,10 +126,14 @@ class General_Shortcode_Adapter_Test extends TestCase {
         $this->view_presenter
             ->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( function( Shortcode_View_Model $vm ) {
-                return $vm->template === 'players'
-                    && ( $vm->vars['search_results'] ?? null ) === '<p>No players found</p>';
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Shortcode_View_Model $vm ) {
+                        return $vm->template === 'players'
+                        && ( $vm->vars['search_results'] ?? null ) === '<p>No players found</p>';
+                    }
+                )
+            )
             ->willReturn( '<div class="players">No players found</div>' );
 
         $this->assertSame( '<div class="players">No players found</div>', $this->adapter->show_players() );
@@ -245,11 +250,15 @@ class General_Shortcode_Adapter_Test extends TestCase {
         $this->view_presenter
             ->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( function( Shortcode_View_Model $vm ) {
-                return $vm->is_error()
-                    && $vm->error_message === 'Invoice not found'
-                    && $vm->error_variant === 'modal';
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Shortcode_View_Model $vm ) {
+                        return $vm->is_error()
+                        && $vm->error_message === 'Invoice not found'
+                        && $vm->error_variant === 'modal';
+                    }
+                )
+            )
             ->willReturn( '<div class="alert-modal">Invoice not found</div>' );
 
         $this->assertSame(
@@ -265,11 +274,15 @@ class General_Shortcode_Adapter_Test extends TestCase {
         $this->view_presenter
             ->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( function( Shortcode_View_Model $vm ) {
-                return $vm->template === 'player-clubs-custom'
-                    && $vm->vars === [ 'clubs' => [], 'clubs_archive' => [] ]
-                    && $vm->template_type === 'account';
-            } ) )
+            ->with(
+                $this->callback(
+                    function ( Shortcode_View_Model $vm ) {
+                        return $vm->template === 'player-clubs-custom'
+                        && $vm->vars === [ 'clubs' => [], 'clubs_archive' => [] ]
+                        && $vm->template_type === 'account';
+                    }
+                )
+            )
             ->willReturn( '<div class="memberships">Clubs</div>' );
 
         $output = $this->adapter->show_memberships( [] );
@@ -310,30 +323,6 @@ class General_Shortcode_Adapter_Test extends TestCase {
 
         $output = $this->adapter->show_alert( [ 'type' => 'info', 'msg' => 'Test message' ] );
         $this->assertSame( '<div class="alert alert-info">Test message</div>', $output );
-    }
-
-    public function test_load_template_renders_via_template_renderer(): void {
-        $this->template_renderer
-            ->method( 'render' )
-            ->willReturn( '<div>hello</div>' );
-
-        $output = $this->adapter->load_template( 'alert', [ 'msg' => 'hello' ], false );
-        $this->assertSame( '<div>hello</div>', $output );
-    }
-
-    public function test_facade_delegates_to_adapter(): void {
-        $racketmanager = $this->create_app_with_services( [ General_Shortcode_Adapter::class => $this->adapter ] );
-
-        $facade = new Shortcodes( $racketmanager, general_adapter: $this->adapter );
-
-        $this->players_handler
-            ->method( 'handle' )
-            ->willReturn( new Players_Result() );
-        $this->view_presenter
-            ->method( 'render' )
-            ->willReturn( '<div class="players">Players List</div>' );
-
-        $this->assertSame( '<div class="players">Players List</div>', $facade->show_players( [] ) );
     }
 
     public function test_resolve_user_context_uses_security_service_when_authenticated(): void {

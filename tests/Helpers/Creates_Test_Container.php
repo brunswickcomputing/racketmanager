@@ -22,7 +22,6 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
@@ -175,10 +174,10 @@ trait Creates_Test_Container {
         return $container;
     }
 
-    protected function create_app_with_services( array $services = [] ): RacketManager {
-        $container     = $this->create_container_with_services( $services );
-        $racketmanager = $this->createStub( RacketManager::class );
-        $racketmanager->container = $container;
-        return $racketmanager;
+    protected function create_app_with_services( array $services = [] ): object {
+        $container                = $this->create_container_with_services( $services );
+        $app                      = new \stdClass();
+        $app->container           = $container;
+        return $app;
     }
 }

@@ -11,8 +11,6 @@ use Racketmanager\Infrastructure\Gateways\Rating\Lta_Wtn_Gateway_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Account\Account_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
-use Racketmanager\Public\Shortcodes;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Providers\Fixture_Service_Provider;
 use Racketmanager\Services\Container\Simple_Container;
 
@@ -92,32 +90,6 @@ final class Deprecated_Symbols_Removal_Test extends TestCase {
         $this->assertTrue(
             method_exists( Rest_Controller_Adapter::class, 'resolve_league_name' ),
             'Canonical resolve_league_name() must exist on Rest_Controller_Adapter.'
-        );
-    }
-
-    public function test_shortcodes_show_daily_matches_and_latest_results_are_removed(): void {
-        $this->assertFalse(
-            method_exists( Shortcodes::class, 'show_daily_matches' ),
-            'Deprecated show_daily_matches() must be removed from Shortcodes.'
-        );
-        $this->assertFalse(
-            method_exists( Shortcodes::class, 'show_latest_results' ),
-            'Deprecated show_latest_results() must be removed from Shortcodes.'
-        );
-        $this->assertTrue(
-            method_exists( Matches_Shortcode_Adapter::class, 'show_daily_matches' ),
-            'Matches_Shortcode_Adapter must provide show_daily_matches().'
-        );
-        $this->assertTrue(
-            method_exists( Matches_Shortcode_Adapter::class, 'show_latest_results' ),
-            'Matches_Shortcode_Adapter must provide show_latest_results().'
-        );
-    }
-
-    public function test_racketmanager_read_directory_is_removed(): void {
-        $this->assertFalse(
-            method_exists( RacketManager::class, 'read_directory' ),
-            'Deprecated read_directory() must be removed from RacketManager.'
         );
     }
 

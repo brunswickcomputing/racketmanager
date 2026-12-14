@@ -10,7 +10,6 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Player_Factory;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Player_Repository;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Player_Query_Service;
@@ -25,7 +24,7 @@ final class Player_Collaborator_Wiring_Test extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->backup_globals();
-		unset( $GLOBALS['racketmanager'], $GLOBALS['wp_stubs_cache'], $GLOBALS['wp_stubs_cache_enabled'], $GLOBALS['wp_stubs_cache_mode'] );
+		unset( $GLOBALS['wp_stubs_cache'], $GLOBALS['wp_stubs_cache_enabled'], $GLOBALS['wp_stubs_cache_mode'] );
 	}
 
 	protected function tearDown(): void {
@@ -139,14 +138,10 @@ final class Player_Collaborator_Wiring_Test extends TestCase {
 		$wpdb = $this->createStub( wpdb::class );
 		$wpdb->users = 'wp_users';
 		$wpdb->usermeta = 'wp_usermeta';
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Container_Bootstrap::boot() reads the global wpdb to build repositories.
 		$GLOBALS['wpdb'] = $wpdb;
 
-		$app = $this->createStub( RacketManager::class );
-		$app->method( 'get_options' )->willReturn( [] );
-		$app->site_url  = 'https://example.com';
-		$app->site_name = 'Test Site';
-
-		$container = Container_Bootstrap::boot( $app );
+		$container = Container_Bootstrap::boot();
 		$this->assertTrue( $container->has( Player_Repository_Interface::class ) );
 		$this->assertTrue( $container->has( Player_Query_Service_Interface::class ) );
 		$this->assertTrue( $container->has( Player_Stats_Service_Interface::class ) );

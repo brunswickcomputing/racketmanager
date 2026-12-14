@@ -13,7 +13,6 @@ use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition_Service;
@@ -369,19 +368,21 @@ final class Rest_Controller_Adapter_Test extends TestCase {
 
         $lookup_count = 0;
         $team_repo = $this->createStub( Team_Repository_Interface::class );
-        $team_repo->method( 'find_by_id' )->willReturnCallback( function( int $id ) use ( $home_team, $empty_title_team, &$lookup_count ) {
-            $lookup_count++;
-            if ( 10 === $id ) {
-                return $home_team;
+        $team_repo->method( 'find_by_id' )->willReturnCallback(
+            function ( int $id ) use ( $home_team, $empty_title_team, &$lookup_count ) {
+                $lookup_count++;
+                if ( 10 === $id ) {
+                      return $home_team;
+                }
+                if ( 777 === $id ) {
+                    return $empty_title_team;
+                }
+                if ( 999 === $id ) {
+                    return null;
+                }
+                throw new Team_Not_Found_Exception( 'Team 888 not found' );
             }
-            if ( 777 === $id ) {
-                return $empty_title_team;
-            }
-            if ( 999 === $id ) {
-                return null;
-            }
-            throw new Team_Not_Found_Exception( 'Team 888 not found' );
-        } );
+        );
 
         $adapter = new Rest_Controller_Adapter( new Wp_Http_Request(), team_repository: $team_repo );
 

@@ -16,7 +16,6 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Admin_League;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
@@ -58,10 +57,6 @@ final class Admin_League_Delivery_Test extends TestCase {
         $this->container->set( Competition_Event_Reader_Interface::class, $this->competition_service );
         $this->container->set( Competition_Event_Removal_Interface::class, $this->competition_service );
         $this->container->set( Season_Service::class, $this->season_service );
-
-        $plugin                   = $this->createStub( RacketManager::class );
-        $plugin->container        = $this->container;
-        $GLOBALS['racketmanager'] = $plugin;
 
         $this->screen = $this->container->get( Admin_League::class );
     }

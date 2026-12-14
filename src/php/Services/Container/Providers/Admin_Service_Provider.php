@@ -114,7 +114,6 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Pre
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -175,17 +174,6 @@ use Racketmanager\Services\Season_Service;
  * Service provider for Administration, Controllers, and Action Dispatchers.
  */
 final readonly class Admin_Service_Provider implements Service_Provider_Interface {
-    /**
-     * Creates a new instance with an optional Racket manager.
-     *
-     * @param RacketManager|null $app Optional application manager instance.
-     *
-     * @return void
-     */
-    public function __construct(
-        private ?RacketManager $app = null
-    ) {}
-
     /**
      * Registers admin-related services, guards, handlers, and action dispatchers in the service container.
      *
@@ -848,8 +836,6 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
      * @return void
      */
     private function register_ajax_controllers( Simple_Container $container ): void {
-        $app = $this->app;
-
         $container->set(
             Admin_Ajax_Adapter::class,
             fn( Simple_Container $c ) => new Admin_Ajax_Adapter(
@@ -893,7 +879,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 view_presenter: $c->get( Shortcode_View_Presenter_Interface::class )
             )
         );
-        $container->set( Frontend_Ajax_Controller::class, fn( Simple_Container $c ) => new Frontend_Ajax_Controller( $app, $c->get( Http_Request_Interface::class ), $c->get( Frontend_Ajax_Adapter::class ) ) );
+        $container->set( Frontend_Ajax_Controller::class, fn( Simple_Container $c ): Frontend_Ajax_Controller => new Frontend_Ajax_Controller( $c->get( Frontend_Ajax_Adapter::class ), $c->get( Http_Request_Interface::class ) ) );
         $container->alias( Club_Action_Dispatcher_Interface::class, Club_Action_Dispatcher::class );
         $container->alias( Club_Player_Action_Dispatcher_Interface::class, Club_Player_Action_Dispatcher::class );
         $container->alias( Club_Role_Action_Dispatcher_Interface::class, Club_Role_Action_Dispatcher::class );

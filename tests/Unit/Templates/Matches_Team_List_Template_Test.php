@@ -63,11 +63,6 @@ class Matches_Team_List_Template_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
         $this->template_path = dirname( __DIR__, 3 ) . '/templates/includes/matches-team-list.php';
-        $GLOBALS['racketmanager'] = new class() {
-            public function is_user_favourite( string $type, int|string $id ): bool {
-                return false;
-            }
-        };
     }
 
     protected function tearDown(): void {
@@ -85,13 +80,6 @@ class Matches_Team_List_Template_Test extends TestCase {
     }
 
     public function test_renders_with_fixture_domain_objects() {
-        global $racketmanager;
-        $racketmanager = new class() {
-            public string $date_format = 'Y-m-d';
-            public function is_player_in_club( array $args ): bool {
-                return false;
-            }
-        };
 
         $fixture = Fixture_Test_Factory::create(
             id: 101,
@@ -204,8 +192,6 @@ class Matches_Team_List_Template_Test extends TestCase {
     }
 
     public function test_unloaded_fixture_relations_are_enriched_for_match_list_template(): void {
-        global $racketmanager;
-
         $league = $this->createStub( League::class );
         League_Test_Factory::set_property( $league, 'title', 'Division 1' );
         $event = new Event();
@@ -258,8 +244,6 @@ class Matches_Team_List_Template_Test extends TestCase {
     }
 
     public function test_fixture_presentation_adapter_renders_with_authorized_result_link_and_no_container(): void {
-        global $racketmanager;
-        $racketmanager = null;
 
         $fixture = Fixture_Test_Factory::create(
             id: 201,
@@ -300,8 +284,6 @@ class Matches_Team_List_Template_Test extends TestCase {
     }
 
     public function test_fixture_presentation_adapter_renders_unauthorized_with_no_container(): void {
-        global $racketmanager;
-        $racketmanager = null;
 
         $fixture = Fixture_Test_Factory::create(
             id: 202,
@@ -342,8 +324,6 @@ class Matches_Team_List_Template_Test extends TestCase {
     }
 
     public function test_matches_team_list_group_renders_without_global_racketmanager(): void {
-        global $racketmanager;
-        $racketmanager = null;
 
         $fixture = Fixture_Test_Factory::create(
             id: 203,
@@ -522,11 +502,6 @@ class Matches_Team_List_Template_Test extends TestCase {
     }
 
     public function test_get_league_teams_handler_renders_team_details_with_wtn_and_precomputed_links(): void {
-        $GLOBALS['racketmanager'] = new class() {
-            public function is_user_favourite( string $type, int|string $id ): bool {
-                return false;
-            }
-        };
 
         $team = new Team();
         $team->set_id( 12 );
@@ -674,11 +649,6 @@ class Matches_Team_List_Template_Test extends TestCase {
     }
 
     public function test_get_league_teams_handler_renders_team_details_without_wtn_when_disabled(): void {
-        $GLOBALS['racketmanager'] = new class() {
-            public function is_user_favourite( string $type, int|string $id ): bool {
-                return false;
-            }
-        };
 
         $team = new Team();
         $team->set_id( 12 );

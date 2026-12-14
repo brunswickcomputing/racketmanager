@@ -48,7 +48,7 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
@@ -77,7 +77,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private League_Repository_Interface $league_repository;
     private League_Team_Repository_Interface $league_team_repository;
     private Player_Service $player_service;
-    private RacketManager $racketmanager;
+    private View_Renderer_Interface $view_renderer;
     private Team_Repository_Interface $team_repository;
     private Tournament_Entry_Repository_Interface $tournament_entry_repository;
     private Tournament_Repository_Interface $tournament_repository;
@@ -95,7 +95,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     /**
      * Initialises the service with repositories, services, and optional collaborators.
      *
-     * @param RacketManager                          $plugin_instance Plugin instance used by the service.
+     * @param View_Renderer_Interface                $view_renderer View renderer used for emails.
      * @param Club_Repository_Interface              $club_repository Club repository dependency.
      * @param League_Repository_Interface            $league_repository League repository dependency.
      * @param League_Team_Repository_Interface       $league_team_repository League team repository dependency.
@@ -119,7 +119,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @return void
      */
     public function __construct(
-        RacketManager $plugin_instance,
+        View_Renderer_Interface $view_renderer,
         Club_Repository_Interface $club_repository,
         League_Repository_Interface $league_repository,
         League_Team_Repository_Interface $league_team_repository,
@@ -140,7 +140,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         ?Domain_Event_Dispatcher_Interface $event_dispatcher = null,
         ?Fixture_Repository_Interface $fixture_repository = null
     ) {
-        $this->racketmanager               = $plugin_instance;
+        $this->view_renderer               = $view_renderer;
         $this->club_repository             = $club_repository;
         $this->club_service                = $club_service;
         $this->competition_service         = $competition_service;
@@ -264,7 +264,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return $fallback;
         }
 
-        $format    = ( $this->racketmanager->date_format ?? 'Y-m-d' );
+        $format    = $this->option_service->get_date_format();
         $formatted = mysql2date( $format, $date );
         if ( false === $formatted || '' === $formatted ) {
             return $fallback;
@@ -342,7 +342,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $return->msg     = __( 'Competition type not valid', 'racketmanager' );
         }
         if ( empty( $return->error ) ) {
-            $url              = $this->racketmanager->site_url . '/entry-form/' . Seo_Slug::encode( $competition->name ) . '/' . $season . '/';
+            $url              = $this->option_service->get_site_url() . '/entry-form/' . Seo_Slug::encode( $competition->name ) . '/' . $season . '/';
             $competition_name = $competition->name . ' ' . $season;
             $clubs            = $this->club_repository->find_all( array( 'type' => false ) );
             $headers          = array();
@@ -350,23 +350,23 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             if ( $from_email ) {
                 $headers[]         = RACKETMANAGER_FROM_EMAIL . ucfirst( $competition->get_type() ) . 'Secretary <' . $from_email . '>';
                 $headers[]         = RACKETMANAGER_CC_EMAIL . ucfirst( $competition->get_type() ) . 'Secretary <' . $from_email . '>';
-                $organisation_name = $this->racketmanager->site_name;
+                $organisation_name = $this->option_service->get_site_name();
                 $messages_sent     = 0;
 
                 [ $date_closing_display, $date_start_display, $date_end_display ] = $this->present_entry_open_dates( $season_dtls );
 
                 foreach ( $clubs as $club ) {
                     $match_secretary = $this->player_service->get_match_secretary_details( $club->id );
-                    $email_subject   = $this->racketmanager->site_name . ' - ' . ucwords( $competition_name ) . ' ' . __( 'Entry Open', 'racketmanager' ) . ' - ' . $club->name;
+                    $email_subject   = $this->option_service->get_site_name() . ' - ' . ucwords( $competition_name ) . ' ' . __( 'Entry Open', 'racketmanager' ) . ' - ' . $club->name;
                     $email_to        = $match_secretary->display_name . ' <' . $match_secretary->email . '>';
                     $action_url      = $url . Seo_Slug::encode( $club->shortcode ) . '/';
-                    $email_message   = $this->racketmanager->shortcodes->load_template(
-                        'competition-entry-open',
+                    $email_message   = $this->view_renderer->render_to_string(
+                        'email/competition-entry-open',
                         array(
                             'email_subject'        => $email_subject,
                             'from_email'           => $from_email,
                             'action_url'           => $action_url,
-                            'site_url'             => $this->racketmanager->site_url ?? '',
+                            'site_url'             => $this->option_service->get_site_url(),
                             'organisation'         => $organisation_name,
                             'is_championship'      => $is_championship,
                             'competition'          => $competition_name,
@@ -375,8 +375,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                             'date_closing_display' => $date_closing_display,
                             'date_start_display'   => $date_start_display,
                             'date_end_display'     => $date_end_display,
-                        ),
-                        'email'
+                        )
                     );
                     $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
                     ++$messages_sent;
@@ -460,29 +459,29 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $season_dtls->venue_name = $this->get_venue_name( $season_dtls->venue );
         }
         $days_remaining   = $this->get_remaining_days( $season_dtls->date_closing );
-        $url              = $this->racketmanager->site_url . '/entry-form/' . Seo_Slug::encode( $competition->get_name() ) . '/' . $season . '/';
+        $url              = $this->option_service->get_site_url() . '/entry-form/' . Seo_Slug::encode( $competition->get_name() ) . '/' . $season . '/';
         $competition_name = $competition->get_name() . ' ' . $season;
         $headers          = array();
         $from_email       = $this->option_service->get_confirmation_email( $competition->get_type() );
         if ( $from_email ) {
             $headers[]         = RACKETMANAGER_FROM_EMAIL . ucfirst( $competition->get_type() ) . 'Secretary <' . $from_email . '>';
             $headers[]         = RACKETMANAGER_CC_EMAIL . ucfirst( $competition->get_type() ) . 'Secretary <' . $from_email . '>';
-            $organisation_name = $this->racketmanager->site_name;
+            $organisation_name = $this->option_service->get_site_name();
 
             [ $date_closing_display, $date_start_display, $date_end_display ] = $this->present_entry_open_dates( $season_dtls );
 
             foreach ( $clubs as $club ) {
                 $match_secretary = $this->player_service->get_match_secretary_details( $club->id );
-                $email_subject   = $this->racketmanager->site_name . ' - ' . ucwords( $competition_name ) . ' ' . __( 'Entries Closing Soon', 'racketmanager' ) . ' - ' . $club->name;
+                $email_subject   = $this->option_service->get_site_name() . ' - ' . ucwords( $competition_name ) . ' ' . __( 'Entries Closing Soon', 'racketmanager' ) . ' - ' . $club->name;
                 $email_to        = $match_secretary->display_name . ' <' . $match_secretary->email . '>';
                 $action_url      = $url . Seo_Slug::encode( $club->shortcode ) . '/';
-                $email_message   = $this->racketmanager->shortcodes->load_template(
-                    'competition-entry-open',
+                $email_message   = $this->view_renderer->render_to_string(
+                    'email/competition-entry-open',
                     array(
                         'email_subject'        => $email_subject,
                         'from_email'           => $from_email,
                         'action_url'           => $action_url,
-                        'site_url'             => $this->racketmanager->site_url ?? '',
+                        'site_url'             => $this->option_service->get_site_url(),
                         'organisation'         => $organisation_name,
                         'is_championship'      => $is_championship,
                         'competition'          => $competition_name,
@@ -492,8 +491,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                         'date_closing_display' => $date_closing_display,
                         'date_start_display'   => $date_start_display,
                         'date_end_display'     => $date_end_display,
-                    ),
-                    'email'
+                    )
                 );
                 $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
                 ++$messages_sent;
@@ -836,7 +834,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return $this->league_entry_valid( $request->club_id, $club_entry );
         }
 
-        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid league entry', 'racketmanager' ) );
+        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid league entry', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
     }
 
     /**
@@ -1001,7 +999,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $this->competition_service->set_court_availability( $club_entry->competition->id, $club_id, $club_entry->num_courts_available );
 
         $email_from      = $this->option_service->get_confirmation_email( 'league' );
-        $email_subject   = $this->racketmanager->site_name . ' - ' . ucfirst( $club_entry->competition->name ) . ' ' . $club_entry->season . ' League Entry - ' . $club->get_shortcode();
+        $email_subject   = $this->option_service->get_site_name() . ' - ' . ucfirst( $club_entry->competition->name ) . ' ' . $club_entry->season . ' League Entry - ' . $club->get_shortcode();
         $headers         = array();
         $secretary_email = __( 'League Secretary', 'racketmanager' ) . ' <' . $email_from . '>';
         $headers[]       = RACKETMANAGER_FROM_EMAIL . $secretary_email;
@@ -1064,7 +1062,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $match_secretary = $this->player_service->get_match_secretary_details( $club_id );
         $email_to        = $match_secretary->display_name . ' <' . $match_secretary->email . '> ';
 
-        $template_args['organisation']     = $this->racketmanager->site_name;
+        $template_args['organisation']     = $this->option_service->get_site_name();
         $template_args['season']           = $club_entry->season;
         $template_args['competition_name'] = $club_entry->competition->name;
         $template_args['club']             = $club_entry->club_name;
@@ -1180,7 +1178,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return true;
         }
 
-        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid cup entry', 'racketmanager' ) );
+        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid cup entry', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
     }
 
     /**
@@ -1255,7 +1253,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $cup_entries[]             = $cup_entry;
         }
         $email_from      = $this->option_service->get_confirmation_email( 'cup' );
-        $email_subject   = $this->racketmanager->site_name . ' - ' . ucfirst( $club_entry->competition->name ) . ' ' . $club_entry->season . ' ' . __( 'Entry', 'racketmanager' ) . ' - ' . $club->get_shortcode();
+        $email_subject   = $this->option_service->get_site_name() . ' - ' . ucfirst( $club_entry->competition->name ) . ' ' . $club_entry->season . ' ' . __( 'Entry', 'racketmanager' ) . ' - ' . $club->get_shortcode();
         $headers         = array();
         $secretary_email = __( 'Cup Secretary', 'racketmanager' ) . ' <' . $email_from . '>';
         $headers[]       = RACKETMANAGER_FROM_EMAIL . $secretary_email;
@@ -1301,7 +1299,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         if ( ! $from_email ) {
             throw new Invalid_Argument_Exception( esc_html( Competition_Message_Lookup::secretary_email_not_found( 'tournament' ) ) );
         }
-        $url              = rtrim( $this->racketmanager->site_url, '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
+        $url              = rtrim( $this->option_service->get_site_url(), '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
         $competition_name = $tournament->name . ' ' . __( 'Tournament', 'racketmanager' );
 
         switch ( $type ) {
@@ -1331,14 +1329,14 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $messages_sent     = 0;
         $headers[]         = RACKETMANAGER_FROM_EMAIL . $tournament_secretary;
         $headers[]         = RACKETMANAGER_CC_EMAIL . $tournament_secretary;
-        $organisation_name = $this->racketmanager->site_name;
-        $account_link      = '<a href="' . $this->racketmanager->site_url . '/member-account/" style="text-decoration: none; color: #006800;">' . __( 'link', 'racketmanager' ) . '</a>';
-        $email_subject     = $this->racketmanager->site_name . ' - ' . ucwords( $competition_name ) . ' ' . $subject;
+        $organisation_name = $this->option_service->get_site_name();
+        $account_link      = '<a href="' . $this->option_service->get_site_url() . '/member-account/" style="text-decoration: none; color: #006800;">' . __( 'link', 'racketmanager' ) . '</a>';
+        $email_subject     = $this->option_service->get_site_name() . ' - ' . ucwords( $competition_name ) . ' ' . $subject;
         foreach ( $players as $player ) {
             $email_to      = $player->fullname . ' <' . $player->email . '>';
             $action_url    = $url;
-            $email_message = $this->racketmanager->shortcodes->load_template(
-                'tournament-entry-open',
+            $email_message = $this->view_renderer->render_to_string(
+                'email/tournament-entry-open',
                 array(
                     'email_subject'    => $email_subject,
                     'from_email'       => $from_email,
@@ -1350,8 +1348,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     'days_remaining'   => $remaining,
                     'type'             => $type,
                     'account_link'     => $account_link,
-                ),
-                'email'
+                )
             );
             $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
             ++$messages_sent;
@@ -1363,8 +1360,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $email_subject = $base_subject . ' - ' . $club->name;
                 $email_to      = $club->match_secretary->display_name . ' <' . $club->match_secretary->email . '>';
                 $action_url    = $url . Seo_Slug::encode( $club->shortcode ) . '/';
-                $email_message = $this->racketmanager->shortcodes->load_template(
-                    'tournament-entry-open',
+                $email_message = $this->view_renderer->render_to_string(
+                    'email/tournament-entry-open',
                     array(
                         'email_subject'    => $email_subject,
                         'from_email'       => $from_email,
@@ -1374,8 +1371,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                         'tournament_dates' => $this->present_tournament_dates( $tournament ),
                         'addressee'        => $club->match_secretary->display_name,
                         'type'             => 'club',
-                    ),
-                    'email'
+                    )
                 );
                 $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
                 ++$messages_sent;
@@ -1616,7 +1612,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
 
-        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid tournament entry', 'racketmanager' ) );
+        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid tournament entry', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
     }
 
     /**
@@ -1911,9 +1907,9 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $tournament_name                     = $tournament->get_name();
             $email_to                            = $player->display_name . ' <' . $player->email . '>';
             $email_from                          = $this->option_service->get_confirmation_email( 'tournament' );
-            $email_subject                       = $this->racketmanager->site_name . ' - ' . $tournament_name . ' ' . __( 'Tournament Entry', 'racketmanager' );
-            $action_url                          = rtrim( $this->racketmanager->site_url, '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
-            $tournament_link                     = '<a href="' . $this->racketmanager->site_url . '/tournament/' . Seo_Slug::encode( $tournament->name ) . '/">' . $tournament_name . '</a>';
+            $email_subject                       = $this->option_service->get_site_name() . ' - ' . $tournament_name . ' ' . __( 'Tournament Entry', 'racketmanager' );
+            $action_url                          = rtrim( $this->option_service->get_site_url(), '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
+            $tournament_link                     = '<a href="' . $this->option_service->get_site_url() . '/tournament/' . Seo_Slug::encode( $tournament->name ) . '/">' . $tournament_name . '</a>';
             $headers                             = array();
             $secretary_email                     = __( 'Tournament Secretary', 'racketmanager' ) . ' <' . $email_from . '>';
             $headers[]                           = RACKETMANAGER_FROM_EMAIL . $secretary_email;
@@ -1923,7 +1919,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $template_args['tournament_link']    = $tournament_link;
             $template_args['action_url']         = $action_url;
             $template_args['tournament_entries'] = $tournament_entries;
-            $template_args['organisation']       = $this->racketmanager->site_name;
+            $template_args['organisation']       = $this->option_service->get_site_name();
             $template_args['season']             = $tournament->get_season();
             $template_args['contactno']          = $player->get_contactno();
             $template_args['contactemail']       = $player->get_email();
@@ -2146,7 +2142,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
         if ( ! empty( $validator->error ) ) {
-            throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid partner selection', 'racketmanager' ) );
+            throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid partner selection', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         // Perform age check (Since we didn't return above, we know they are in the same team or no team)
@@ -2218,10 +2214,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         }
         $email_to                          = $player->display_name . ' <' . $player->email . '>';
         $email_from                        = $this->option_service->get_confirmation_email( 'tournament' );
-        $email_subject                     = $this->racketmanager->site_name . ' - ' . $tournament->name . ' ' . __( 'Tournament Withdrawal', 'racketmanager' );
-        $action_url                        = rtrim( $this->racketmanager->site_url, '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
+        $email_subject                     = $this->option_service->get_site_name() . ' - ' . $tournament->name . ' ' . __( 'Tournament Withdrawal', 'racketmanager' );
+        $action_url                        = rtrim( $this->option_service->get_site_url(), '/' ) . '/entry-form/' . Seo_Slug::encode( $tournament->name ) . '-tournament/';
         $t_link                            = '/tournament/' . Seo_Slug::encode( $tournament->name ) . '/';
-        $tournament_link                   = '<a href="' . $this->racketmanager->site_url . $t_link . '">' . $tournament->name . '</a>';
+        $tournament_link                   = '<a href="' . $this->option_service->get_site_url() . $t_link . '">' . $tournament->name . '</a>';
         $headers                           = array();
         $secretary_email                   = __( 'Tournament Secretary', 'racketmanager' ) . ' <' . $email_from . '>';
         $headers[]                         = RACKETMANAGER_FROM_EMAIL . $secretary_email;
@@ -2232,10 +2228,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $template_args['tournament_name']  = $tournament->name;
         $template_args['tournament_link']  = $tournament_link;
         $template_args['action_url']       = $action_url;
-        $template_args['organisation']     = $this->racketmanager->site_name;
+        $template_args['organisation']     = $this->option_service->get_site_name();
         $template_args['player']           = $player;
         $template_args['contact_email']    = $email_from;
-        $email_message                     = $this->racketmanager->shortcodes->load_template( $template, $template_args, 'email' );
+        $email_message                     = $this->view_renderer->render_to_string( 'email/' . $template, $template_args );
         $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
 
         return (float) $amount_refund;

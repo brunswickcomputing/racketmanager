@@ -31,19 +31,10 @@ namespace Racketmanager\Tests\Unit\Services\Result { // phpcs:ignore Universal.N
     use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
     use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
     use Racketmanager\Services\Result\Result_Reporting_Service;
-    use stdClass;
 
     // phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed
     class Result_Reporting_Service_Test extends TestCase {
  // phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed
-
-        protected function setUp(): void {
-            parent::setUp();
-            if ( ! isset( $GLOBALS['racketmanager'] ) || ! ( $GLOBALS['racketmanager'] instanceof stdClass ) ) {
-                $GLOBALS['racketmanager'] = new stdClass();
-            }
-            $GLOBALS['racketmanager']->site_name = 'Test Site';
-        }
 
         private function create_reporting_fixture( array $overrides = [] ): Fixture {
             $fixture = $this->createStub( Fixture::class );

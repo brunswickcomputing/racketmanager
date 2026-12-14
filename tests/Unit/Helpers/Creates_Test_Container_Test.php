@@ -5,7 +5,6 @@ namespace Racketmanager\Tests\Unit\Helpers;
 
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Club_Test_Factory;
@@ -19,10 +18,12 @@ class Creates_Test_Container_Test extends TestCase {
         $service_one = $this->createStub( Club_Service::class );
         $service_two = new stdClass();
 
-        $container = $this->create_container_with_services( [
-            Club_Service_Interface::class => $service_one,
-            'custom_obj'                  => $service_two,
-        ] );
+        $container = $this->create_container_with_services(
+            [
+                Club_Service_Interface::class => $service_one,
+                'custom_obj'                  => $service_two,
+            ]
+        );
 
         $this->assertInstanceOf( Simple_Container::class, $container );
         $this->assertSame( $service_one, $container->get( Club_Service_Interface::class ) );
@@ -35,11 +36,12 @@ class Creates_Test_Container_Test extends TestCase {
         $service = $this->createMock( Club_Service::class );
         $service->expects( $this->once() )->method( 'get_club' )->with( 1 )->willReturn( $club );
 
-        $app = $this->create_app_with_services( [
-            Club_Service_Interface::class => $service,
-        ] );
+        $app = $this->create_app_with_services(
+            [
+                Club_Service_Interface::class => $service,
+            ]
+        );
 
-        $this->assertInstanceOf( RacketManager::class, $app );
         $this->assertInstanceOf( Simple_Container::class, $app->container );
         $this->assertSame( $service, $app->container->get( Club_Service_Interface::class ) );
         $this->assertFalse( $app->container->has_definition( 'club_service' ) );
@@ -49,7 +51,6 @@ class Creates_Test_Container_Test extends TestCase {
     public function test_create_app_with_services_handles_empty_services(): void {
         $app = $this->create_app_with_services();
 
-        $this->assertInstanceOf( RacketManager::class, $app );
         $this->assertInstanceOf( Simple_Container::class, $app->container );
     }
 }

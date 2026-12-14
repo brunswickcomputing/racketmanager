@@ -11,10 +11,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
 use Racketmanager\Infrastructure\Wordpress\Response\Response;
 use JetBrains\PhpStorm\NoReturn;
-use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\RacketManager;
 use Throwable;
 
 /**
@@ -24,16 +21,14 @@ readonly class Tournament_Ajax_Controller {
     /**
      * Creates a tournament AJAX controller with its required services.
      *
-     * @param RacketManager                $racketmanager Manager responsible for racket-related tournament operations.
-     * @param Http_Request_Interface       $request HTTP request abstraction used to read incoming request data.
-     * @param Tournament_Ajax_Adapter|null $adapter Optional adapter for tournament AJAX interactions.
+     * @param Tournament_Ajax_Adapter $adapter Adapter for tournament AJAX interactions.
+     * @param Http_Request_Interface  $request HTTP request abstraction used to read incoming request data.
      *
      * @return void
      */
     public function __construct(
-        private RacketManager $racketmanager,
-        private Http_Request_Interface $request,
-        private ?Tournament_Ajax_Adapter $adapter = null
+        private Tournament_Ajax_Adapter $adapter,
+        private Http_Request_Interface $request
     ) {}
 
     /**
@@ -106,7 +101,7 @@ readonly class Tournament_Ajax_Controller {
      */
     #[NoReturn]
     public function logged_out(): void {
-        $this->send( $this->get_adapter()->logged_out() );
+        $this->send( $this->adapter->logged_out() );
     }
 
     /**
@@ -118,7 +113,7 @@ readonly class Tournament_Ajax_Controller {
      */
     #[NoReturn]
     public function logged_out_modal(): void {
-        $this->send( $this->get_adapter()->logged_out_modal() );
+        $this->send( $this->adapter->logged_out_modal() );
     }
 
     /**
@@ -126,11 +121,11 @@ readonly class Tournament_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If retrieving the request or adapter, processing the tournament entry request, or sending the response fails.
+     * @throws Throwable If retrieving the request, processing the tournament entry request, or sending the response fails.
      */
     #[NoReturn]
     public function tournament_entry_request(): void {
-        $this->send( $this->get_adapter()->tournament_entry_request( $this->get_request() ) );
+        $this->send( $this->adapter->tournament_entry_request( $this->get_request() ) );
     }
 
     /**
@@ -140,11 +135,11 @@ readonly class Tournament_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If retrieving the adapter or request, creating the payment, or sending the response fails.
+     * @throws Throwable If retrieving the request, creating the payment, or sending the response fails.
      */
     #[NoReturn]
     public function tournament_payment_create(): void {
-        $this->send( $this->get_adapter()->tournament_payment_create( $this->get_request() ) );
+        $this->send( $this->adapter->tournament_payment_create( $this->get_request() ) );
     }
 
     /**
@@ -158,7 +153,7 @@ readonly class Tournament_Ajax_Controller {
      */
     #[NoReturn]
     public function tournament_withdrawal(): void {
-        $this->send( $this->get_adapter()->tournament_withdrawal( $this->get_request() ) );
+        $this->send( $this->adapter->tournament_withdrawal( $this->get_request() ) );
     }
 
     /**
@@ -168,11 +163,11 @@ readonly class Tournament_Ajax_Controller {
      *
      * @return void
      *
-     * @throws Throwable If the request retrieval, adapter resolution, withdrawal confirmation, or response dispatch fails.
+     * @throws Throwable If the request retrieval, withdrawal confirmation, or response dispatch fails.
      */
     #[NoReturn]
     public function confirm_tournament_withdrawal(): void {
-        $this->send( $this->get_adapter()->confirm_tournament_withdrawal( $this->get_request() ) );
+        $this->send( $this->adapter->confirm_tournament_withdrawal( $this->get_request() ) );
     }
 
     /**
@@ -184,7 +179,7 @@ readonly class Tournament_Ajax_Controller {
      */
     #[NoReturn]
     public function team_partner(): void {
-        $this->send( $this->get_adapter()->team_partner( $this->get_request() ) );
+        $this->send( $this->adapter->team_partner( $this->get_request() ) );
     }
 
     /**
@@ -198,23 +193,7 @@ readonly class Tournament_Ajax_Controller {
      */
     #[NoReturn]
     public function validate_partner(): void {
-        $this->send( $this->get_adapter()->validate_partner( $this->get_request() ) );
-    }
-
-    /**
-     * Retrieves the tournament AJAX adapter instance.
-     *
-     * @return Tournament_Ajax_Adapter The cached adapter or the adapter resolved from the container.
-     *
-     * @throws ContainerExceptionInterface If the container fails to resolve the adapter.
-     * @throws NotFoundExceptionInterface If the adapter service is not registered in the container.
-     */
-    protected function get_adapter(): Tournament_Ajax_Adapter {
-        if ( null !== $this->adapter ) {
-            return $this->adapter;
-        }
-
-        return $this->racketmanager->container->get( Tournament_Ajax_Adapter::class );
+        $this->send( $this->adapter->validate_partner( $this->get_request() ) );
     }
 
     /**

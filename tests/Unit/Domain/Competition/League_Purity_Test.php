@@ -30,7 +30,7 @@ final class League_Purity_Test extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->backup_globals();
-		unset( $GLOBALS['racketmanager'], $GLOBALS['wp_stubs_cache'], $GLOBALS['wp_stubs_cache_enabled'], $GLOBALS['wp_stubs_cache_mode'] );
+		unset( $GLOBALS['wp_stubs_cache'], $GLOBALS['wp_stubs_cache_enabled'], $GLOBALS['wp_stubs_cache_mode'] );
 	}
 
 	protected function tearDown(): void {
@@ -189,9 +189,6 @@ final class League_Purity_Test extends TestCase {
 		$this->assertSame( $event, $league->event );
 	}
 
-
-
-
 	public function test_construct_championship_league_without_warnings(): void {
 		$event_raw                 = new stdClass();
 		$event_raw->id             = 10;
@@ -200,11 +197,13 @@ final class League_Purity_Test extends TestCase {
 		$event_raw->competition_id = 1;
 		$event_raw->seasons        = '[]';
 
-		$competition = \Racketmanager\Domain\Competition\Competition_Factory::from_object( (object) array(
-			'id'       => 1,
-			'name'     => 'Cup Comp',
-			'settings' => array( 'mode' => 'championship' ),
-		) );
+		$competition = \Racketmanager\Domain\Competition\Competition_Factory::from_object(
+            (object) array(
+                'id'       => 1,
+                'name'     => 'Cup Comp',
+                'settings' => array( 'mode' => 'championship' ),
+            )
+        );
 
 		$event = Event::from_object( $event_raw, $competition );
 
@@ -230,11 +229,13 @@ final class League_Purity_Test extends TestCase {
 		$event_raw->competition_id = 1;
 		$event_raw->seasons        = wp_json_encode( array( '2026' => array( 'name' => '2026', 'num_match_days' => 4 ) ) );
 
-		$competition = \Racketmanager\Domain\Competition\Competition_Factory::from_object( (object) array(
-			'id'       => 1,
-			'name'     => 'Cup Comp',
-			'settings' => array( 'mode' => 'championship' ),
-		) );
+		$competition = \Racketmanager\Domain\Competition\Competition_Factory::from_object(
+            (object) array(
+                'id'       => 1,
+                'name'     => 'Cup Comp',
+                'settings' => array( 'mode' => 'championship' ),
+            )
+        );
 
 		$event = Event::from_object( $event_raw, $competition );
 
@@ -435,16 +436,18 @@ final class League_Purity_Test extends TestCase {
 	}
 
 	public function test_league_does_not_permit_dynamic_properties_from_legacy_settings(): void {
-		$league = League_Test_Factory::from_object( (object) array(
-			'id'       => 10,
-			'settings' => array(
-				'templates'            => array( 'standings' => 'foo.php' ),
-				'archive_tab'          => 'matches',
-				'is_archive'           => true,
-				'num_matches_per_page' => 50,
-				'fields_match'         => array(),
-			),
-		) );
+		$league = League_Test_Factory::from_object(
+            (object) array(
+                'id'       => 10,
+                'settings' => array(
+                    'templates'            => array( 'standings' => 'foo.php' ),
+                    'archive_tab'          => 'matches',
+                    'is_archive'           => true,
+                    'num_matches_per_page' => 50,
+                    'fields_match'         => array(),
+                ),
+            )
+        );
 		$this->assertFalse( property_exists( $league, 'templates' ) );
 		$this->assertFalse( property_exists( $league, 'archive_tab' ) );
 		$this->assertFalse( property_exists( $league, 'is_archive' ) );

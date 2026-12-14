@@ -100,7 +100,6 @@ use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -432,12 +431,7 @@ trait Creates_Admin_Delivery_Container {
         $results_checker_repo = $services['results_checker_repository'] ?? $this->createStub( Results_Checker_Repository_Interface::class );
         $container->set( Results_Checker_Repository_Interface::class, fn() => $results_checker_repo );
         $container->set( Results_Checker_Action_Dispatcher::class, fn() => $services['results_checker_action_dispatcher'] ?? new Results_Checker_Action_Dispatcher( $results_checker_mgr, $results_checker_repo, $guard_instance, $services['results_checker_handler'] ?? new Results_Checker_Handler( $results_checker_mgr, $results_checker_repo ) ) );
-        $app = $services['app'] ?? null;
-        if ( null === $app ) {
-            $app            = $this->createStub( RacketManager::class );
-            $app->container = $container;
-        }
-        new Admin_Screens_Service_Provider( $app )->register( $container );
+        new Admin_Screens_Service_Provider()->register( $container );
         if ( isset( $services['admin_player_screen'] ) ) {
             $container->set( Admin_Player::class, fn() => $services['admin_player_screen'] );
         }

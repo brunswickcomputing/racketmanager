@@ -13,7 +13,6 @@ use Racketmanager\Admin\Admin_League;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Enums\Team_Profile;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
@@ -33,7 +32,6 @@ final class Admin_League_Regression_Test extends TestCase {
 	use Manages_Wordpress_Globals;
 
 	private Simple_Container $container;
-	private RacketManager $plugin;
 	/** @var string[] */
 	private array $warnings = array();
 
@@ -50,9 +48,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$this->container          = $this->create_admin_delivery_container(
 			renderer: new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' )
 		);
-		$this->plugin             = $this->createStub( RacketManager::class );
-		$this->plugin->container  = $this->container;
-		$GLOBALS['racketmanager'] = $this->plugin;
+
 		$this->warnings           = array();
 		set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
 			function ( int $severity, string $message ): bool {

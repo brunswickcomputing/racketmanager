@@ -9,7 +9,6 @@ use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Frontend_Ajax_Controller;
 use Racketmanager\Application\Ports\Json_Result;
-use Racketmanager\RacketManager;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
@@ -17,13 +16,10 @@ require_once __DIR__ . '/../../../../wp-stubs.php';
 final class Frontend_Ajax_Controller_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager $racketmanager;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        $this->racketmanager = $this->createStub( RacketManager::class );
-        $_GET  = [];
+                $_GET  = [];
         $_POST = [];
     }
 
@@ -43,7 +39,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
             'targetId' => '42',
         ];
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request() );
+        $controller = new Frontend_Ajax_Controller( $this->createStub( Frontend_Ajax_Adapter::class ), new Wp_Http_Request() );
         $request    = $controller->get_request();
 
         $this->assertSame(
@@ -75,7 +71,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"ok"}' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->update_team();
     }
 
@@ -90,7 +86,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"ok"}' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->update_player();
     }
 
@@ -105,7 +101,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"ok"}' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->cup_entry();
     }
 
@@ -120,7 +116,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"ok"}' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->league_entry();
     }
 
@@ -135,7 +131,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( 'HTML' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->search_players();
     }
 
@@ -150,7 +146,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( 'HTML' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->tab_data();
     }
 
@@ -165,7 +161,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '[]' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->get_player_details();
     }
 
@@ -177,7 +173,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"unauth"}' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->logged_out();
     }
 
@@ -189,7 +185,7 @@ final class Frontend_Ajax_Controller_Test extends TestCase {
 
         $this->expectOutputString( '{"msg":"unauth"}' );
 
-        $controller = new Frontend_Ajax_Controller( $this->racketmanager, new Wp_Http_Request(), $adapter );
+        $controller = new Frontend_Ajax_Controller( $adapter, new Wp_Http_Request() );
         $controller->logged_out_modal();
     }
 }

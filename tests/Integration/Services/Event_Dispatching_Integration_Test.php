@@ -52,7 +52,6 @@ use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Result_Service;
 use Racketmanager\Exceptions\Database_Operation_Exception;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
@@ -134,7 +133,6 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $service = $this->getMockBuilder( Finance_Service::class )
             ->setConstructorArgs(
                 [
-                    $this->createStub( RacketManager::class ),
                     $charge_repo,
                     $invoice_repo,
                     $this->createStub( Club_Repository_Interface::class ),
@@ -144,6 +142,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
                     $this->createStub( Payment_Gateway_Interface::class ),
                     $this->createStub( Mailer_Interface::class ),
                     $this->createStub( Option_Service::class ),
+                    $this->createStub( \Racketmanager\Application\Ports\Locale_Currency_Interface::class ),
+                    $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
                     $dispatcher,
                 ]
             )

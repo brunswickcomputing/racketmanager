@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Services\Container;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Tournament_Service;
@@ -14,8 +13,6 @@ use wpdb;
 final class Competition_Tournament_Ports_Wiring_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
-    private RacketManager $app;
-
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
@@ -24,11 +21,6 @@ final class Competition_Tournament_Ports_Wiring_Test extends TestCase {
         $wpdb_mock->prefix = 'wp_';
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wpdb'] = $wpdb_mock;
-
-        $this->app = $this->createStub( RacketManager::class );
-        $this->app->method( 'get_options' )->willReturn( array() );
-        $this->app->site_url  = 'https://example.com';
-        $this->app->site_name = 'Test Site';
     }
 
     protected function tearDown(): void {
@@ -49,7 +41,7 @@ final class Competition_Tournament_Ports_Wiring_Test extends TestCase {
     }
 
     public function test_production_container_binds_all_ports_to_their_service_singleton(): void {
-        $container = Container_Bootstrap::boot( $this->app );
+        $container = Container_Bootstrap::boot();
         $ports     = self::ports();
 
         $this->assertCount( 23, $ports );

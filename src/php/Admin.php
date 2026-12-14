@@ -18,6 +18,7 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Application\Player\Rating_Schedule_Outcome;
 use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
@@ -106,11 +107,11 @@ class Admin {
     public ?Admin_Page_Router $admin_router = null;
 
     /**
-     * Main RacketManager plugin instance.
+     * Option service.
      *
-     * @var RacketManager|null
+     * @var Option_Service|null
      */
-    public ?RacketManager $racketmanager = null;
+    private ?Option_Service $option_service = null;
 
     /**
      * Asset manager instance.
@@ -143,7 +144,7 @@ class Admin {
     /**
      * Constructor
      *
-     * @param RacketManager|null                     $racketmanager Plugin runtime instance.
+     * @param Option_Service|null                    $option_service Option service.
      * @param Admin_Page_Router|null                 $admin_router Admin router coordinator.
      * @param Asset_Manager|null                     $asset_manager Asset manager instance.
      * @param Admin_Ajax_Controller|null             $ajax_admin Admin ajax controller instance.
@@ -154,7 +155,7 @@ class Admin {
      * @throws Throwable If controller resolution, request processing, or view rendering fails.
      */
     public function __construct(
-        ?RacketManager $racketmanager = null,
+        ?Option_Service $option_service = null,
         ?Admin_Page_Router $admin_router = null,
         ?Asset_Manager $asset_manager = null,
         ?Admin_Ajax_Controller $ajax_admin = null,
@@ -164,7 +165,7 @@ class Admin {
     ) {
         self::$instance = $this;
 
-        $this->racketmanager  = $racketmanager;
+        $this->option_service = $option_service;
         $this->asset_manager  = $asset_manager;
         $this->admin_router   = $admin_router;
         $this->ajax_admin     = $ajax_admin;
@@ -226,19 +227,17 @@ class Admin {
      * must be resolved via constructor injection through the DI container.
      *
      * @param Simple_Container|null $container     Service container instance.
-     * @param RacketManager|null    $racketmanager Main RacketManager plugin instance.
      *
      * @return Admin
      * @throws LogicException When the Admin instance has not been initialized.
      * @since     1.0.0
      */
-    public static function get_instance( ?Simple_Container $container = null, ?RacketManager $racketmanager = null ): self {
+    public static function get_instance( ?Simple_Container $container = null ): self {
         if ( null !== self::$instance ) {
             return self::$instance;
         }
 
-        $instance = self::resolve_from_container( $container ?? Plugin_Bootstrap::container() )
-            ?? self::resolve_from_container( isset( $racketmanager?->container ) ? $racketmanager->container : null );
+        $instance = self::resolve_from_container( $container ?? Plugin_Bootstrap::container() );
         if ( null !== $instance ) {
             self::$instance = $instance;
             return $instance;
@@ -278,7 +277,7 @@ class Admin {
      * @return mixed Array of options or option value.
      */
     public function get_options( false|string $index = false ): mixed {
-        return $this->racketmanager?->get_options( $index ) ?? [];
+        return $this->option_service?->get_options( $index ) ?? [];
     }
 
     /**
@@ -290,7 +289,7 @@ class Admin {
      * @return void
      */
     public function set_options( string $type, array $options ): void {
-        $this->racketmanager?->set_options( $type, $options );
+        $this->option_service?->set_options( $type, $options );
     }
 
     /**
@@ -313,7 +312,7 @@ class Admin {
      */
     public function __get( string $name ): ?array {
         if ( 'options' === $name ) {
-            return $this->racketmanager?->options ?? [];
+            return $this->option_service?->get_options() ?? [];
         }
         return null;
     }
@@ -327,7 +326,7 @@ class Admin {
      */
     public function __isset( string $name ): bool {
         if ( 'options' === $name ) {
-            return isset( $this->racketmanager?->options );
+            return null !== $this->option_service;
         }
         return false;
     }

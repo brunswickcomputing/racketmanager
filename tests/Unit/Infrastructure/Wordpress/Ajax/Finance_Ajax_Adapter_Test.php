@@ -23,7 +23,6 @@ use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Finance_Service;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -89,7 +88,7 @@ class Finance_Ajax_Adapter_Test extends TestCase {
     }
 
     public function test_register_hooks_uses_single_priv_and_nopriv_ownership(): void {
-        $controller = new Finance_Ajax_Controller( $this->createStub( RacketManager::class ), new Wp_Http_Request() );
+        $controller = new Finance_Ajax_Controller( $this->createStub( \Racketmanager\Infrastructure\Wordpress\Ajax\Finance_Ajax_Adapter::class ), new Wp_Http_Request() );
         $guard      = $this->createStub( Ajax_Request_Guard::class );
         $registry   = new Ajax_Registry( $guard );
         $GLOBALS['wp_action_hooks'] = array();

@@ -105,8 +105,6 @@ class League_Query_Service_Test extends TestCase {
 	}
 
 	public function test_get_league_teams_passes_repositories_without_globals(): void {
-		unset( $GLOBALS['racketmanager'] );
-
 		$league_row         = new stdClass();
 		$league_row->id     = 42;
 		$league_row->title  = 'Premier Division';
@@ -280,8 +278,6 @@ class League_Query_Service_Test extends TestCase {
 	}
 
 	public function test_get_team_dtls_enriches_club_and_players_via_repositories_without_globals(): void {
-		unset( $GLOBALS['racketmanager'] );
-
 		$league_row         = new stdClass();
 		$league_row->id     = 42;
 		$league_row->title  = 'Premier Division';
@@ -489,8 +485,6 @@ class League_Query_Service_Test extends TestCase {
 	}
 
 	public function test_get_players_enriches_players_via_player_repository_without_globals(): void {
-		unset( $GLOBALS['racketmanager'] );
-
 		$league_row          = new stdClass();
 		$league_row->id      = 42;
 		$league_row->title   = 'Premier Division';
@@ -761,12 +755,14 @@ class League_Query_Service_Test extends TestCase {
 	}
 
 	private function league_for_query_service(): League {
-		$league = League_Test_Factory::from_object( (object) array(
-			'id'      => 42,
-			'title'   => 'Premier Division',
-			'sport'   => 'tennis',
-			'seasons' => array( '2026' => array( 'name' => '2026' ) ),
-		) );
+		$league = League_Test_Factory::from_object(
+            (object) array(
+                'id'      => 42,
+                'title'   => 'Premier Division',
+                'sport'   => 'tennis',
+                'seasons' => array( '2026' => array( 'name' => '2026' ) ),
+            )
+        );
 		$league->set_current_season( array( 'name' => '2026' ) );
 		return $league;
 	}
@@ -880,19 +876,25 @@ class League_Query_Service_Test extends TestCase {
 
 		$this->league_repository->expects( $this->once() )
 			->method( 'query_matches' )
-			->with( 42, $this->callback( static function ( array $args ): bool {
-				$expected = array(
-					'count'            => true,
-					'season'           => null,
-					'limit'            => 0,
-					'match_day'        => 0,
-					'reset_query_args' => true,
-					'current_season'   => '2026',
-					'offset'           => 0,
-					'is_championship'  => false,
-				);
-				return self::has_expected_query_args( $args, $expected );
-			}), true )
+			->with(
+                42,
+                $this->callback(
+                    static function ( array $args ): bool {
+                        $expected = array(
+                            'count'            => true,
+                            'season'           => null,
+                            'limit'            => 0,
+                            'match_day'        => 0,
+                            'reset_query_args' => true,
+                            'current_season'   => '2026',
+                            'offset'           => 0,
+                            'is_championship'  => false,
+                        );
+                        return self::has_expected_query_args( $args, $expected );
+                    }
+                ),
+                true
+            )
 			->willReturn( 12 );
 
 		$view_state = $this->service->set_num_matches( $league, false );
@@ -906,19 +908,25 @@ class League_Query_Service_Test extends TestCase {
 
 		$this->league_repository->expects( $this->once() )
 			->method( 'query_matches' )
-			->with( 42, $this->callback( static function ( array $args ): bool {
-				$expected = array(
-					'count'            => true,
-					'season'           => null,
-					'limit'            => 30,
-					'match_day'        => 0,
-					'reset_query_args' => true,
-					'current_season'   => '2026',
-					'offset'           => 0,
-					'is_championship'  => false,
-				);
-				return self::has_expected_query_args( $args, $expected );
-			}), true )
+			->with(
+                42,
+                $this->callback(
+                    static function ( array $args ): bool {
+                        $expected = array(
+                            'count'            => true,
+                            'season'           => null,
+                            'limit'            => 30,
+                            'match_day'        => 0,
+                            'reset_query_args' => true,
+                            'current_season'   => '2026',
+                            'offset'           => 0,
+                            'is_championship'  => false,
+                        );
+                        return self::has_expected_query_args( $args, $expected );
+                    }
+                ),
+                true
+            )
 			->willReturn( 30 );
 
 		$this->service->set_num_matches( $league, true );
@@ -931,18 +939,23 @@ class League_Query_Service_Test extends TestCase {
 
 		$this->league_repository->expects( $this->exactly( 2 ) )
 			->method( 'query_matches' )
-			->with( 42, $this->callback( static function ( array $args ): bool {
-				$expected = array(
-					array( 'home_team' => 1, 'away_team' => 2, 'match_day' => -1, 'limit' => 0, 'reset_query_args' => true ),
-					array( 'home_team' => 2, 'away_team' => 1, 'match_day' => -1, 'limit' => 0, 'reset_query_args' => true ),
-				);
-				foreach ( $expected as $query_args ) {
-					if ( self::has_expected_query_args( $args, $query_args ) ) {
-						return true;
-					}
-				}
-				return false;
-			}) )
+			->with(
+                42,
+                $this->callback(
+                    static function ( array $args ): bool {
+                        $expected = array(
+                            array( 'home_team' => 1, 'away_team' => 2, 'match_day' => -1, 'limit' => 0, 'reset_query_args' => true ),
+                            array( 'home_team' => 2, 'away_team' => 1, 'match_day' => -1, 'limit' => 0, 'reset_query_args' => true ),
+                        );
+                        foreach ( $expected as $query_args ) {
+                            if ( self::has_expected_query_args( $args, $query_args ) ) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
+                )
+            )
 			->willReturn( array() );
 
 		$result = $this->service->get_crosstable_field( $league, 1, 2 );
@@ -967,16 +980,21 @@ class League_Query_Service_Test extends TestCase {
 
 		$this->league_repository->expects( $this->once() )
 			->method( 'query_matches' )
-			->with( 42, $this->callback( static function ( array $args ): bool {
-				$expected = array(
-					'home_team'        => 1,
-					'away_team'        => 2,
-					'match_day'        => -1,
-					'limit'            => 0,
-					'reset_query_args' => true,
-				);
-				return self::has_expected_query_args( $args, $expected );
-			}) )
+			->with(
+                42,
+                $this->callback(
+                    static function ( array $args ): bool {
+                        $expected = array(
+                            'home_team'        => 1,
+                            'away_team'        => 2,
+                            'match_day'        => -1,
+                            'limit'            => 0,
+                            'reset_query_args' => true,
+                        );
+                        return self::has_expected_query_args( $args, $expected );
+                    }
+                )
+            )
 			->willReturn( array( $match_one, $match_two ) );
 
 		$this->assertSame(
@@ -992,16 +1010,21 @@ class League_Query_Service_Test extends TestCase {
 
 		$this->league_repository->expects( $this->once() )
 			->method( 'query_matches' )
-			->with( 42, $this->callback( static function ( array $args ): bool {
-				$expected = array(
-					'home_team'        => 1,
-					'away_team'        => 2,
-					'match_day'        => -1,
-					'limit'            => 0,
-					'reset_query_args' => true,
-				);
-				return self::has_expected_query_args( $args, $expected );
-			}) )
+			->with(
+                42,
+                $this->callback(
+                    static function ( array $args ): bool {
+                        $expected = array(
+                            'home_team'        => 1,
+                            'away_team'        => 2,
+                            'match_day'        => -1,
+                            'limit'            => 0,
+                            'reset_query_args' => true,
+                        );
+                        return self::has_expected_query_args( $args, $expected );
+                    }
+                )
+            )
 			->willReturn( array( $match ) );
 
 		$this->assertSame( "[score team='1' opponent='2' home_away='' id='20']", $service->get_crosstable_field( $league, 1, 2 ) );
@@ -1015,18 +1038,20 @@ class League_Query_Service_Test extends TestCase {
 
 		$this->league_repository->expects( $this->exactly( 2 ) )
 			->method( 'query_matches' )
-			->willReturnCallback( static function ( int $league_id, array $args ) use ( &$calls, $match ): array {
-				++$calls;
-				$expected_home = 1 === $calls ? 1 : 2;
-				$expected_away = 1 === $calls ? 2 : 1;
-				self::assertSame( 42, $league_id );
-				self::assertSame( $expected_home, $args['home_team'] );
-				self::assertSame( $expected_away, $args['away_team'] );
-				self::assertSame( -1, $args['match_day'] );
-				self::assertSame( 0, $args['limit'] );
-				self::assertTrue( $args['reset_query_args'] );
-				return 1 === $calls ? array() : array( $match );
-			} );
+			->willReturnCallback(
+                static function ( int $league_id, array $args ) use ( &$calls, $match ): array {
+                    ++$calls;
+                    $expected_home = 1 === $calls ? 1 : 2;
+                    $expected_away = 1 === $calls ? 2 : 1;
+                    self::assertSame( 42, $league_id );
+                    self::assertSame( $expected_home, $args['home_team'] );
+                    self::assertSame( $expected_away, $args['away_team'] );
+                    self::assertSame( -1, $args['match_day'] );
+                    self::assertSame( 0, $args['limit'] );
+                    self::assertTrue( $args['reset_query_args'] );
+                    return 1 === $calls ? array() : array( $match );
+                }
+            );
 
 		$this->assertSame( "[score team='1' opponent='2' home_away='' id='21']", $service->get_crosstable_field( $league, 1, 2 ) );
 	}
@@ -1152,7 +1177,7 @@ class League_Query_Service_Test extends TestCase {
 					'points_plus'   => 0,
 					'points_minus'  => 0,
 					'points_2_plus' => 0,
-					'points_2_minus'=> 0,
+					'points_2_minus' => 0,
 					'team_type'     => 'T',
 					'league_status' => '',
 					'match_day'     => 'Wednesday',
@@ -1204,8 +1229,8 @@ class League_Query_Service_Test extends TestCase {
 		$this->assertFalse( isset( $teams[0]->contactemail ) );
 	}
 
-  public function test_duck_typed_non_league_object_only_delegates_supported_reads(): void {
-		$duck = new class {
+    public function test_duck_typed_non_league_object_only_delegates_supported_reads(): void {
+		$duck = new class() {
 			public bool $called_teams = false;
 			public bool $called_matches = false;
 			public bool $called_team_dtls = false;
@@ -1224,13 +1249,13 @@ class League_Query_Service_Test extends TestCase {
 				$this->called_team_dtls = true;
 				return (object) array( 'id' => $team_id );
 			}
-		};
+        };
 
-    $this->league_repository->expects( $this->never() )->method( 'query_league_teams' );
-    $teams = $this->service->get_league_teams( $duck );
-    $this->assertSame( array(), $teams );
-    $this->assertFalse( $duck->called_teams );
-    $this->assertSame( 0, $this->service->get_league_teams( $duck, array( 'count' => true ) ) );
+        $this->league_repository->expects( $this->never() )->method( 'query_league_teams' );
+        $teams = $this->service->get_league_teams( $duck );
+        $this->assertSame( array(), $teams );
+        $this->assertFalse( $duck->called_teams );
+        $this->assertSame( 0, $this->service->get_league_teams( $duck, array( 'count' => true ) ) );
 
 		$matches = $this->service->get_matches( $duck );
 		$this->assertTrue( $duck->called_matches );
@@ -1238,16 +1263,16 @@ class League_Query_Service_Test extends TestCase {
 
 		$dtls = $this->service->get_team_dtls( $duck, 7 );
 		$this->assertTrue( $duck->called_team_dtls );
-    $this->assertSame( 7, $dtls->id );
-  }
+        $this->assertSame( 7, $dtls->id );
+    }
 
-  public function test_get_league_teams_returns_empty_results_when_league_has_no_id(): void {
-    $this->league_repository->expects( $this->never() )->method( 'query_league_teams' );
-    $league = League_Test_Factory::from_object( new stdClass() );
+    public function test_get_league_teams_returns_empty_results_when_league_has_no_id(): void {
+        $this->league_repository->expects( $this->never() )->method( 'query_league_teams' );
+        $league = League_Test_Factory::from_object( new stdClass() );
 
-    $this->assertSame( array(), $this->service->get_league_teams( $league ) );
-    $this->assertSame( 0, $this->service->get_league_teams( $league, array( 'count' => true ) ) );
-  }
+        $this->assertSame( array(), $this->service->get_league_teams( $league ) );
+        $this->assertSame( 0, $this->service->get_league_teams( $league, array( 'count' => true ) ) );
+    }
 
 	/**
 	 * Test get_league_teams alternates row classes across multiple teams.
@@ -1326,10 +1351,12 @@ class League_Query_Service_Test extends TestCase {
 		$league = League_Test_Factory::from_object( (object) array( 'id' => 42, 'title' => 'Division 1' ) );
 		$league->set_current_season( array( 'name' => '2026' ) );
 		$league_repo = $this->createMock( League_Repository_Interface::class );
-		$league_repo->method( 'get_team_details' )->willReturn( (object) array(
-			'id'    => 10,
-			'title' => '1_semi_145',
-		) );
+		$league_repo->method( 'get_team_details' )->willReturn(
+            (object) array(
+                'id'    => 10,
+                'title' => '1_semi_145',
+            )
+        );
 
 		$service = new League_Query_Service(
 			$league_repo,

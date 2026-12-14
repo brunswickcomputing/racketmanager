@@ -10,7 +10,7 @@ use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Tournament\DTO\Tournament_Request_DTO;
-use Racketmanager\RacketManager;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Repositories\Charge_Repository;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
@@ -38,7 +38,7 @@ final class Tournament_Service_Fees_Test extends TestCase {
             ->willReturn( null );
 
         $service = new Tournament_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $this->createMock( Tournament_Repository_Interface::class ),
             $charge_repository,
             $this->createMock( Event_Repository_Interface::class ),

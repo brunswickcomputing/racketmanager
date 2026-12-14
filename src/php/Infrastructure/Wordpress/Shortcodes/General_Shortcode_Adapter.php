@@ -380,25 +380,6 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
     }
 
     /**
-     * Loads and renders a template with the provided variables and optional template type.
-     *
-     * Returns an empty string when no template renderer is available.
-     *
-     * @param string       $template Template name or path to render.
-     * @param array        $vars Variables to pass to the template.
-     * @param false|string $template_type Optional template type or false to use the default handling.
-     *
-     * @return string Rendered template output, or an empty string if no renderer is available.
-     */
-    public function load_template( string $template, array $vars = [], false|string $template_type = false ): string {
-        if ( $this->template_renderer ) {
-            return $this->template_renderer->render( $template, $vars, $template_type );
-        }
-
-        return '';
-    }
-
-    /**
      * Renders the players list template if search criteria or players are present and a renderer is configured.
      *
      * @param array       $players List of players to render.

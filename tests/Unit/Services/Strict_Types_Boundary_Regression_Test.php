@@ -12,7 +12,6 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -103,12 +102,10 @@ final class Strict_Types_Boundary_Regression_Test extends TestCase {
     }
 
     private function make_finance_service( Charge_Repository_Interface $charge_repository ): Finance_Service {
-        $app                = $this->createStub( RacketManager::class );
-        $app->currency_code = 'GBP';
-        $app->method( 'get_options' )->willReturn( [ 'stripe_is_live' => false, 'api_secret_key_test' => 'sk_test' ] );
+        $options            = $this->createStub( Option_Service::class );
+        $options->method( 'get_options' )->willReturn( [ 'stripe_is_live' => false, 'api_secret_key_test' => 'sk_test' ] );
 
         return new Finance_Service(
-            $app,
             $charge_repository,
             $this->createStub( Invoice_Repository_Interface::class ),
             $this->createStub( Club_Repository_Interface::class ),
@@ -117,13 +114,16 @@ final class Strict_Types_Boundary_Regression_Test extends TestCase {
             $this->createStub( Player_Service::class ),
             $this->createStub( Payment_Gateway_Interface::class ),
             $this->createStub( Mailer_Interface::class ),
-            $this->createStub( Option_Service::class )
+            $options,
+            $this->createStub( \Racketmanager\Application\Ports\Locale_Currency_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class )
         );
     }
 
     private function make_player_service( Player_Repository $player_repository ): Player_Service {
         return new Player_Service(
-            $this->createMock( RacketManager::class ),
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $player_repository,
             $this->createMock( Player_Error_Repository_Interface::class ),
             $this->createMock( Club_Role_Repository_Interface::class ),

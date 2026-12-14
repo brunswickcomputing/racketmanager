@@ -10,7 +10,6 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -86,7 +85,8 @@ class League_Season_Matches_Deletion_Test extends TestCase {
 		?Standings_Service $standings_service = null
 	): League_Service {
 		return new League_Service(
-			$this->createStub( RacketManager::class ),
+			$this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+			$this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
 			$league_repo,
 			$this->createStub( Event_Repository_Interface::class ),
 			$this->createStub( League_Team_Repository_Interface::class ),

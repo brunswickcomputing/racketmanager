@@ -132,8 +132,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_login_form_renders_with_real_handler_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $option_gateway = $this->createStub( Option_Gateway_Interface::class );
         $option_gateway->method( 'get_option' )->willReturnCallback(
             fn( string $key, mixed $default = null ) => match ( $key ) { //phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
@@ -165,8 +163,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_login_form_renders_without_registration_tab_when_disabled(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $option_gateway = $this->createStub( Option_Gateway_Interface::class );
         $option_gateway->method( 'get_option' )->willReturnCallback(
             fn( string $key, mixed $default = null ) => match ( $key ) { //phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound
@@ -195,8 +191,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_tournament_payment_renders_with_presenter_url_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $tournament_service = $this->createStub( Tournament_Service::class );
         $finance_service    = $this->createStub( Finance_Service::class );
         $player_service     = $this->createStub( Player_Service::class );
@@ -323,8 +317,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_tournament_events_and_single_event_render_with_presenter_urls_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $tournament_service = $this->createStub( Tournament_Service::class );
         $presenter          = new Tournament_Presenter();
 
@@ -428,8 +420,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_tournament_draws_renders_with_presenter_urls_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $tournament_service = $this->createStub( Tournament_Service::class );
         $presenter          = new Tournament_Presenter();
 
@@ -475,8 +465,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_tournament_players_and_single_player_render_with_presenter_urls_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $tournament_service = $this->createStub( Tournament_Service::class );
         $presenter          = new Tournament_Presenter();
         $player_presenter   = new Player_Presenter();
@@ -571,8 +559,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_cup_and_league_entry_templates_render_with_presenter_urls_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $club_entry_selection = $this->createStub( Club_Entry_Selection_Service::class );
         $comp_service       = $this->createStub( Competition_Service::class );
         $tourn_service      = $this->createStub( Tournament_Service::class );
@@ -697,8 +683,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_tournament_payment_complete_renders_with_presenter_url_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $tournament_service = $this->createStub( Tournament_Service::class );
         $finance_service    = $this->createStub( Finance_Service::class );
         $player_service     = $this->createStub( Player_Service::class );
@@ -840,7 +824,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_tournament_entry_renders_with_presenter_back_url_and_zero_warnings(): void {
-        unset( $GLOBALS['racketmanager'] );
         $GLOBALS['wp_stubs_current_user_id']  = 42;
         $GLOBALS['wp_stubs_current_user_can'] = false;
 
@@ -1043,8 +1026,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_competition_events_list_renders_presenter_links_keyed_by_event_id(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $service     = $this->createStub( Competition_Service::class );
         $service->method( 'get_by_id' )->willReturn( $competition );
@@ -1074,8 +1055,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_competition_teams_list_renders_presenter_links_keyed_by_team_id(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $service     = $this->createStub( Competition_Service::class );
         $service->method( 'get_by_id' )->willReturn( $competition );
@@ -1105,8 +1084,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_competition_clubs_list_and_detail_render_presenter_links(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $club        = Club_Test_Factory::create( 3, 'Westcliff Tennis Club', 'Westcliff TC' );
         $player      = Player_Test_Factory::create( 51, 'Roger Federer', null, 'Roger', 'Federer' );
@@ -1160,8 +1137,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_competition_players_list_renders_player_links_keyed_by_player_id(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $service     = $this->createStub( Competition_Service::class );
         $service->method( 'get_by_id' )->willReturn( $competition );
@@ -1196,8 +1171,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_event_standings_renders_league_links_keyed_by_league_id(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $event       = $this->make_event_stub( $competition );
         $league_one  = (object) [ 'id' => 201, 'title' => 'Division One' ];
@@ -1234,8 +1207,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_event_clubs_list_and_detail_render_presenter_links(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $event       = $this->make_event_stub( $competition );
 
@@ -1352,8 +1323,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_event_teams_list_renders_presenter_links_keyed_by_team_id(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $event       = $this->make_event_stub( $competition );
         $club_a      = Club_Test_Factory::create( 3, 'Westcliff Tennis Club', 'Westcliff TC' );
@@ -1431,8 +1400,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_event_players_list_renders_player_links_keyed_by_player_id(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $event       = $this->make_event_stub( $competition );
         $roger  = Player_Test_Factory::create( 51, 'Roger Federer', null, 'Roger', 'Federer' );
@@ -1480,8 +1447,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_competition_and_event_single_player_render_match_group_links_keyed_by_group(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $event       = $this->make_event_stub( $competition );
         $player      = Player_Test_Factory::create( 51, 'Roger Federer', null, 'Roger', 'Federer' );
@@ -1549,8 +1514,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_cup_championship_competition_club_detail_renders_exact_championship_draw_and_team_urls(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = Competition_Test_Factory::create(
             id: 9,
             name: 'Summer Cup',
@@ -1611,8 +1574,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_box_round_event_teams_and_standings_render_exact_round_season_urls(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $event       = $this->make_event_stub( $competition );
         $event->set_is_box( true );
@@ -1700,8 +1661,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_competition_players_list_and_detail_handle_integer_season_without_type_error(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $competition->set_seasons( [ '2024' => [ 'name' => '2024', 'config' => [] ] ] );
         $competition->apply_current_season( [ 'name' => 2024 ] );
@@ -1780,8 +1739,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_event_single_player_handles_integer_season_without_type_error(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $competition->set_seasons( [ '2024' => [ 'name' => '2024', 'config' => [] ] ] );
         $competition->apply_current_season( [ 'name' => 2024 ] );
@@ -1851,8 +1808,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_get_event_handler_header_handles_integer_season_without_type_error(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $competition->set_seasons( [ '2024' => [ 'name' => '2024', 'config' => [] ] ] );
         $competition->apply_current_season( [ 'name' => 2024 ] );
@@ -1879,8 +1834,6 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     }
 
     public function test_get_competition_clubs_detail_with_players_handles_integer_season_without_type_error(): void {
-        unset( $GLOBALS['racketmanager'] );
-
         $competition = $this->make_competition_stub();
         $competition->set_seasons( [ '2024' => [ 'name' => '2024', 'config' => [] ] ] );
         $competition->apply_current_season( [ 'name' => 2024 ] );

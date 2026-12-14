@@ -180,7 +180,9 @@ PHP
     }
 
     public function test_enums_and_methods_after_anonymous_classes_are_indexed(): void {
-        file_put_contents( $this->temp_dir . '/src/php/Types.php', <<<'PHP'
+        file_put_contents(
+            $this->temp_dir . '/src/php/Types.php',
+            <<<'PHP'
 <?php
 namespace Example;
 enum Mode { case Idle; public function action(): void {} }
@@ -199,13 +201,15 @@ PHP
     }
 
     public function test_targeted_callbacks_do_not_hide_same_named_methods_or_generic_arrays(): void {
-        file_put_contents( $this->temp_dir . '/src/php/Callbacks.php', <<<'PHP'
+        file_put_contents(
+            $this->temp_dir . '/src/php/Callbacks.php',
+            <<<'PHP'
 <?php
 namespace Example;
 class Target { public function run_hook(): void {} public function by_string(): void {} }
 class Other { public function run_hook(): void {} public function by_string(): void {} }
 class Registration {
-    private const APP_HOOKS = [ ['action', 'hook', 'run_hook', 10, 0] ];
+    private const APP_HOOKS = [ ['action', 'hook', Target::class, 'run_hook', 10, 0] ];
     public function register(): void {
         $callable = [Target::class, 'by_string'];
         $data = ['id', 'by_string'];
@@ -221,7 +225,9 @@ PHP
     }
 
     public function test_app_hooks_and_static_callable_strings_resolve_registered_targets(): void {
-        file_put_contents( $this->temp_dir . '/src/php/Hooks.php', <<<'PHP'
+        file_put_contents(
+            $this->temp_dir . '/src/php/Hooks.php',
+            <<<'PHP'
 <?php
 namespace Racketmanager;
 class RacketManager {
@@ -230,9 +236,11 @@ class RacketManager {
 }
 class Alternative {
     public function on_event(): void {}
+    public function task_method(): void {}
 }
 class Plugin_Bootstrap {
-    private const APP_HOOKS = [ ['action', 'widgets_init', 'register_widget', 10, 0] ];
+    private const APP_HOOKS = [ ['action', 'widgets_init', RacketManager::class, 'register_widget', 10, 0] ];
+    private const APP_TASK_HOOKS = [ ['cron_hook', Alternative::class, 'task_method', 10, 0] ];
 }
 $callback = 'Racketmanager\\RacketManager::on_event';
 PHP
@@ -241,12 +249,15 @@ PHP
         $auditor->scan();
         $results = $auditor->classify();
         $this->assertArrayHasKey( 'racketmanager\racketmanager::register_widget', $auditor->dynamic_callables );
+        $this->assertArrayHasKey( 'racketmanager\alternative::task_method', $auditor->dynamic_callables );
         $this->assertArrayNotHasKey( 'Racketmanager\RacketManager::on_event', $results['dead_methods'] );
         $this->assertArrayHasKey( 'Racketmanager\Alternative::on_event', $results['dead_methods'] );
     }
 
     public function test_private_members_are_not_kept_alive_by_calls_on_other_objects(): void {
-        file_put_contents( $this->temp_dir . '/src/php/Privacy.php', <<<'PHP'
+        file_put_contents(
+            $this->temp_dir . '/src/php/Privacy.php',
+            <<<'PHP'
 <?php
 namespace Example;
 class Worker {
@@ -277,13 +288,20 @@ PHP
         $result = Dead_Code_Decisions::validate( $candidates, $declared, $decisions );
         $this->assertSame( [ 'Example\Item::new_method' ], $result['unhandled'] );
         $this->assertCount( 2, $result['stale'] );
-        $this->assertSame( [ 'unhandled' => [], 'stale' => [] ], Dead_Code_Decisions::validate(
-            [ 'Example\Item::kept' => [] ], [ 'Example\Item::kept' => [] ], [ 'Example\Item::kept' => $decisions['Example\Item::kept'] ]
-        ) );
+        $this->assertSame(
+            [ 'unhandled' => [], 'stale' => [] ],
+            Dead_Code_Decisions::validate(
+                [ 'Example\Item::kept' => [] ],
+                [ 'Example\Item::kept' => [] ],
+                [ 'Example\Item::kept' => $decisions['Example\Item::kept'] ]
+            )
+        );
     }
 
     public function test_private_trait_methods_called_on_using_class_are_alive(): void {
-        file_put_contents( $this->temp_dir . '/src/php/TraitSample.php', <<<'PHP'
+        file_put_contents(
+            $this->temp_dir . '/src/php/TraitSample.php',
+            <<<'PHP'
 <?php
 namespace Example;
 trait Worker_Trait {
@@ -304,7 +322,9 @@ PHP
     }
 
     public function test_two_element_string_class_array_callables_are_recognized(): void {
-        file_put_contents( $this->temp_dir . '/src/php/StringCallable.php', <<<'PHP'
+        file_put_contents(
+            $this->temp_dir . '/src/php/StringCallable.php',
+            <<<'PHP'
 <?php
 namespace Example;
 class Handler {
@@ -324,7 +344,9 @@ PHP
     }
 
     public function test_external_parent_overrides_are_exempt(): void {
-        file_put_contents( $this->temp_dir . '/src/php/WidgetSample.php', <<<'PHP'
+        file_put_contents(
+            $this->temp_dir . '/src/php/WidgetSample.php',
+            <<<'PHP'
 <?php
 namespace Example;
 class My_Widget extends \WP_Widget {
@@ -341,7 +363,9 @@ PHP
     }
 
     public function test_constructor_promoted_properties_are_collected_and_audited(): void {
-        file_put_contents( $this->temp_dir . '/src/php/PromotedSample.php', <<<'PHP'
+        file_put_contents(
+            $this->temp_dir . '/src/php/PromotedSample.php',
+            <<<'PHP'
 <?php
 namespace Example;
 class Service {

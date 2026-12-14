@@ -13,7 +13,7 @@ namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\View_Models\Upgrade_Page_View_Model;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface;
 use Throwable;
@@ -27,13 +27,13 @@ use wpdb;
 final readonly class Upgrade_Admin_Controller {
 
     /**
-     * @param RacketManager                     $racketmanager Main plugin instance.
+     * @param Option_Service                    $option_service Option service.
      * @param Action_Guard_Interface            $action_guard  Action guard service.
      * @param wpdb                              $wpdb          Database connection.
      * @param Database_Upgrade_Runner_Interface $upgrade_runner Upgrade runner.
      */
     public function __construct(
-        private RacketManager $racketmanager,
+        private Option_Service $option_service,
         private Action_Guard_Interface $action_guard,
         private wpdb $wpdb,
         private Database_Upgrade_Runner_Interface $upgrade_runner,
@@ -65,7 +65,7 @@ final readonly class Upgrade_Admin_Controller {
 
         $this->action_guard->assert_capability( 'manage_racketmanager' );
 
-        $options   = $this->racketmanager->options;
+        $options   = $this->option_service->get_options();
         $installed = $options['dbversion'] ?? null;
 
         return array(

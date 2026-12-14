@@ -64,7 +64,6 @@ jobs:
           set -euo pipefail
           php -l racketmanager.php
           php -l uninstall.php
-          php -l functions.php
           php tests/smoke/plugin-bootstrap-smoke.php
 
 

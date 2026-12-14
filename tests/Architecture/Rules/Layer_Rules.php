@@ -32,7 +32,6 @@ final class Layer_Rules {
     public const string PRESENTATION   = 'src/php/Presentation/';
     public const string ADMIN          = 'src/php/Admin/';
     public const string REST           = 'src/php/Rest/';
-    public const string PUBLIC         = 'src/php/Public/';
     public const string SRC            = 'src/php/';
     public const string TEMPLATES      = 'templates/';
 
@@ -482,7 +481,7 @@ final class Layer_Rules {
                 'domain.no_lenient_from_object',
                 'Production code must hydrate Domain entities via validating factories, not Entity::from_object() or from_array()',
                 'Call the validating factory (e.g. Club_Factory::from_object() / Club_Factory::from_array()) instead of the legacy entity forwarders (audit L1, P2-8/8a done).',
-                [ self::SRC, 'functions.php' ],
+                [ self::SRC ],
                 Rule_Kind::FORBIDDEN_STATIC_CALL,
                 [
                     'classes' => self::DOMAIN_ENTITIES,
@@ -663,11 +662,10 @@ final class Layer_Rules {
                 'services.no_global_racketmanager',
                 'Services, Infrastructure, Presentation, Admin, Rest, Public code, Public_Api and Admin.php must not use the global $racketmanager service locator',
                 'Inject the collaborator through the container provider instead of global $racketmanager / $GLOBALS[\'racketmanager\'] (audit L5, P3-12 done).',
-                [ self::SERVICES, self::INFRASTRUCTURE, self::PRESENTATION, self::ADMIN, self::REST, self::PUBLIC, self::SRC . 'Public_Api.php', self::SRC . 'Admin.php' ],
+                [ self::SERVICES, self::INFRASTRUCTURE, self::PRESENTATION, self::ADMIN, self::REST, self::SRC . 'Public_Api.php', self::SRC . 'Admin.php' ],
                 Rule_Kind::FORBIDDEN_GLOBAL,
                 [ 'racketmanager' ],
-                Rule_Mode::STRICT,
-                [ self::INFRASTRUCTURE . 'Wordpress/Bootstrap/Plugin_Bootstrap.php' ]
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'services.no_presentation_imports',
@@ -830,22 +828,31 @@ final class Layer_Rules {
             ),
             new Layer_Rule(
                 'all.no_get_instance_outside_bootstrap',
-                'Only the composition root may call RacketManager::get_instance() / Admin::get_instance()',
+                'Only the composition root may call Admin::get_instance()',
                 'Resolve the dependency from the container in the entry point (Plugin_Bootstrap) and pass it in (audit L5).',
                 [ self::SRC ],
                 Rule_Kind::FORBIDDEN_STATIC_CALL,
                 [
-                    'classes' => [ 'Racketmanager\RacketManager', 'Racketmanager\Admin' ],
+                    'classes' => [ 'Racketmanager\Admin' ],
                     'methods' => [ 'get_instance' ],
                 ],
                 Rule_Mode::STRICT,
-                [ self::INFRASTRUCTURE . 'Wordpress/Bootstrap/', self::SRC . 'RacketManager.php', self::SRC . 'Admin.php' ]
+                [ self::INFRASTRUCTURE . 'Wordpress/Bootstrap/', self::SRC . 'Admin.php' ]
+            ),
+            new Layer_Rule(
+                'all.no_racketmanager_singleton',
+                'The retired Racketmanager\\RacketManager singleton/service locator must not be referenced again',
+                'Inject the specific port or Option_Service via the constructor and bind it in a *_Service_Provider; use Public_Api for the external surface (audit DEL-1, DEL-6, P2-4).',
+                [ self::SRC, self::TEMPLATES ],
+                Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
+                [ 'Racketmanager\\RacketManager' ],
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'all.no_alias_class_references',
                 'No code may reference a retired or transitional class alias outside its compatibility shim',
                 'Reference the canonical PSR-4 target class listed in Alias_Map; compatibility aliases are only retained in their documented shims (audit §6.1).',
-                [ self::SRC, self::TEMPLATES, 'functions.php' ],
+                [ self::SRC, self::TEMPLATES ],
                 Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
                 Alias_Map::alias_names(),
                 Rule_Mode::STRICT
@@ -930,7 +937,7 @@ final class Layer_Rules {
                 'all.no_globals_write',
                 'Code across all layers must not write to $GLOBALS outside the composition root',
                 'Inject dependencies or state through constructor injection or return values instead of writing to $GLOBALS (audit 2026-12 P1-5, DEL-2).',
-                [ self::SRC, 'functions.php' ],
+                [ self::SRC ],
                 Rule_Kind::FORBIDDEN_GLOBALS_WRITE,
                 [],
                 Rule_Mode::RATCHET,

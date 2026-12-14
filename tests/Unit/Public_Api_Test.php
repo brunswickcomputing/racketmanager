@@ -22,11 +22,8 @@ use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 
 final class Public_Api_Test extends TestCase {
 
-    private ?object $original_racketmanager = null;
-
     protected function setUp(): void {
         parent::setUp();
-        $this->original_racketmanager = $GLOBALS['racketmanager'] ?? null;
         Test_Lifecycle_Resetter::reset_public_api();
         Plugin_Bootstrap::reset();
     }
@@ -34,7 +31,7 @@ final class Public_Api_Test extends TestCase {
     protected function tearDown(): void {
         Test_Lifecycle_Resetter::reset_public_api();
         Plugin_Bootstrap::reset();
-        $GLOBALS['racketmanager'] = $this->original_racketmanager;
+
         unset(
             $GLOBALS['wp_stubs_is_user_logged_in'],
             $GLOBALS['wp_stubs_get_current_user_id'],
@@ -60,7 +57,7 @@ final class Public_Api_Test extends TestCase {
 
     public function test_get_user_returns_null_when_no_container_or_repository(): void {
         Test_Lifecycle_Resetter::reset_public_api();
-        $GLOBALS['racketmanager'] = null;
+
         $this->assertNull( Public_Api::get_user( 10 ) );
         $this->assertNull( Public_Api::get_user( 0 ) );
         $this->assertNull( Public_Api::get_user( -1 ) );
@@ -119,7 +116,7 @@ final class Public_Api_Test extends TestCase {
 
     public function test_get_unread_message_count_when_repository_missing_or_invalid_id(): void {
         Test_Lifecycle_Resetter::reset_public_api();
-        $GLOBALS['racketmanager'] = null;
+
         $this->assertSame( 0, Public_Api::get_unread_message_count( 1 ) );
         $this->assertSame( 0, Public_Api::get_unread_message_count( 0 ) );
         $this->assertSame( 0, Public_Api::get_unread_message_count( -5 ) );
@@ -145,7 +142,7 @@ final class Public_Api_Test extends TestCase {
 
     public function test_get_messages_delegation_and_fallbacks(): void {
         Test_Lifecycle_Resetter::reset_public_api();
-        $GLOBALS['racketmanager'] = null;
+
         $this->assertSame( [], Public_Api::get_messages( 15 ) );
         $this->assertSame( 0, Public_Api::get_messages( 15, [ 'count' => true ] ) );
         $this->assertSame( [], Public_Api::get_messages( 0 ) );

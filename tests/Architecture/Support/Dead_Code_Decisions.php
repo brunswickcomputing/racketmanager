@@ -1989,17 +1989,11 @@ final class Dead_Code_Decisions {
                 'evidence'    => self::EVIDENCE_REMOVED,
                 'reason'      => 'Unreferenced alias method removed; callers invoke show_tournament_withdrawal_modal.',
             ],
-            'Racketmanager\\Public\\Shortcodes::check_template' => [
+            'Racketmanager\\Public\\Shortcodes' => [
                 'disposition' => 'REMOVED',
                 'category'    => 'DEAD_CODE_PURGED',
                 'evidence'    => self::EVIDENCE_REMOVED,
-                'reason'      => 'Unused legacy shortcode helper method.',
-            ],
-            'Racketmanager\\Public\\Shortcodes::return_error' => [
-                'disposition' => 'REMOVED',
-                'category'    => 'DEAD_CODE_PURGED',
-                'evidence'    => self::EVIDENCE_REMOVED,
-                'reason'      => 'Unused legacy shortcode helper method.',
+                'reason'      => 'Purged class; functionality migrated to Shortcode_Adapters.',
             ],
             'Racketmanager\\Repositories\\Competition_Repository::is_club_participating' => [
                 'disposition' => 'REMOVED',

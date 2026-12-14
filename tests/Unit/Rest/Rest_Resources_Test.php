@@ -24,7 +24,7 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
-use Racketmanager\RacketManager;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -48,7 +48,7 @@ use WP_REST_Response;
 require_once __DIR__ . '/../../wp-stubs.php';
 
 class Rest_Resources_Test extends TestCase {
-    private $plugin;
+    private Simple_Container $container;
     private $competition_service;
     private $club_service;
     private $season_service;
@@ -59,8 +59,7 @@ class Rest_Resources_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
 
-        $this->plugin              = $this->createStub( RacketManager::class );
-        $this->competition_service = $this->createStub( Competition_Service::class );
+                $this->competition_service = $this->createStub( Competition_Service::class );
         $this->club_service        = $this->createStub( Club_Service::class );
         $this->season_service      = $this->createStub( Season_Service::class );
         $this->finance_service     = $this->createStub( Finance_Service::class );
@@ -83,12 +82,9 @@ class Rest_Resources_Test extends TestCase {
         );
         $container->set( League_Repository_Interface::class, fn() => $this->create_lookup_league_repository() );
         $container->set( Event_Repository_Interface::class, fn() => $this->create_lookup_event_repository() );
+        $container->set( Option_Service::class, $this->createStub( Option_Service::class ) );
 
-        $this->plugin->container = $container;
-
-        global $racketmanager;
-        $racketmanager = $this->plugin;
-
+        $this->container = $container;
         $this->rest_resources = $this->create_rest_resources();
     }
 
@@ -126,7 +122,7 @@ class Rest_Resources_Test extends TestCase {
      * `league_query_service` must rebuild the resource afterwards.
      */
     private function create_rest_resources(): Rest_Resources {
-        $container     = $this->plugin->container;
+        $container     = $this->container;
         $this->adapter = new Rest_Controller_Adapter(
             new Wp_Http_Request(),
             team_repository: $container->has_definition( Team_Repository_Interface::class ) ? $container->get( Team_Repository_Interface::class ) : null,
@@ -134,7 +130,7 @@ class Rest_Resources_Test extends TestCase {
         );
 
         return new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $this->competition_service,
             $this->club_service,
@@ -143,7 +139,7 @@ class Rest_Resources_Test extends TestCase {
     }
 
     private function bind_league_query_service( League_Repository_Interface $league_repository, Fixture_Repository_Interface $fixture_repository ): void {
-        $this->plugin->container->set(
+        $this->container->set(
             League_Query_Service::class,
             new League_Query_Service(
                 $league_repository,
@@ -188,10 +184,7 @@ class Rest_Resources_Test extends TestCase {
         $container->set( League_Repository_Interface::class, fn() => $league_repository );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->createStub( Rest_Controller_Adapter::class ) );
 
-        $plugin            = $this->createStub( RacketManager::class );
-        $plugin->container = $container;
-
-        $resources = new Rest_Resources( $plugin, $adapter );
+        $resources = new Rest_Resources( $container, $adapter );
 
         $resolved_adapter = ( new \ReflectionProperty( Rest_Resources::class, 'adapter' ) )->getValue( $resources );
         self::assertSame( $adapter, $resolved_adapter );
@@ -200,7 +193,6 @@ class Rest_Resources_Test extends TestCase {
             ( new \ReflectionProperty( Rest_Controller_Adapter::class, 'league_repository' ) )->getValue( $resolved_adapter )
         );
     }
-
 
     public function test_register_routes_registers_all_expected_endpoints(): void {
         $GLOBALS['wp_stubs_registered_rest_routes'] = array();
@@ -247,11 +239,11 @@ class Rest_Resources_Test extends TestCase {
             )
             ->willReturn( array() );
 
-        $this->plugin->container->set( Competition_Service::class, fn() => $competition_service );
-        $this->plugin->container->set( Fixture_Repository_Interface::class, fn() => $fixture_repository );
+        $this->container->set( Competition_Service::class, fn() => $competition_service );
+        $this->container->set( Fixture_Repository_Interface::class, fn() => $fixture_repository );
 
         $rest_resources = new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $competition_service,
             $this->club_service,
@@ -345,7 +337,7 @@ class Rest_Resources_Test extends TestCase {
             ->willThrowException( new Club_Not_Found_Exception( 'Club not found' ) );
 
         $rest_resources = new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $this->competition_service,
             $club_service,
@@ -370,7 +362,7 @@ class Rest_Resources_Test extends TestCase {
             ->willThrowException( new Competition_Not_Found_Exception( 'Competition not found' ) );
 
         $rest_resources = new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $competition_service,
             $this->club_service,
@@ -396,7 +388,7 @@ class Rest_Resources_Test extends TestCase {
             ->willThrowException( new Competition_Not_Found_Exception( 'Competition not found' ) );
 
         $rest_resources = new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $competition_service,
             $this->club_service,
@@ -428,7 +420,7 @@ class Rest_Resources_Test extends TestCase {
         $league_repo->method( 'find_by_id' )->willReturn( $league );
         $this->competition_service->method( 'get_league_repository' )->willReturn( $league_repo );
 
-        $container = $this->plugin->container;
+        $container = $this->container;
         $container->set( Team_Repository_Interface::class, fn() => $team_repo );
 
         $fixture = new Fixture();
@@ -508,7 +500,7 @@ class Rest_Resources_Test extends TestCase {
         $league_repo->method( 'find_by_id' )->willReturn( $league );
         $this->competition_service->method( 'get_league_repository' )->willReturn( $league_repo );
 
-        $container = $this->plugin->container;
+        $container = $this->container;
         $container->set( Team_Repository_Interface::class, fn() => $team_repo );
 
         $fixture1 = new Fixture();
@@ -596,7 +588,7 @@ class Rest_Resources_Test extends TestCase {
         );
         $this->competition_service->method( 'get_league_repository' )->willReturn( $league_repo );
 
-        $container = $this->plugin->container;
+        $container = $this->container;
         $container->set( Team_Repository_Interface::class, fn() => $team_repo );
 
         $fixtures = array();
@@ -703,9 +695,9 @@ class Rest_Resources_Test extends TestCase {
         $league_repo->expects( self::once() )->method( 'find_by_id' )->with( 10 )->willReturn( $league );
         $league_team_repo = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface::class );
         $league_team_repo->expects( self::once() )->method( 'find_by_id' )->with( 1 )->willReturn( $league_team );
-        $this->plugin->container->set( League_Repository_Interface::class, fn() => $league_repo );
-        $this->plugin->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repo );
-        $this->plugin->container->set( League_Query_Service::class, fn() => new \Racketmanager\Services\Competition\League_Query_Service( $league_repo, league_team_repository: $league_team_repo ) );
+        $this->container->set( League_Repository_Interface::class, fn() => $league_repo );
+        $this->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repo );
+        $this->container->set( League_Query_Service::class, fn() => new \Racketmanager\Services\Competition\League_Query_Service( $league_repo, league_team_repository: $league_team_repo ) );
         $this->rest_resources = $this->create_rest_resources();
 
         $GLOBALS['wp_stubs_leagues']['premier league'] = $league;
@@ -741,9 +733,9 @@ class Rest_Resources_Test extends TestCase {
         $event_query_service = $this->createStub( \Racketmanager\Services\Competition\Event_Query_Service::class );
         $event_query_service->method( 'get_matches' )->willReturn( array() );
 
-        $this->plugin->container->set( League_Repository_Interface::class, fn() => $league_repository );
-        $this->plugin->container->set( Event_Repository_Interface::class, fn() => $event_repository );
-        $this->plugin->container->set( Event_Query_Service::class, fn() => $event_query_service );
+        $this->container->set( League_Repository_Interface::class, fn() => $league_repository );
+        $this->container->set( Event_Repository_Interface::class, fn() => $event_repository );
+        $this->container->set( Event_Query_Service::class, fn() => $event_query_service );
         $this->bind_league_query_service( $league_repository, $this->createStub( Fixture_Repository_Interface::class ) );
 
         $league_request = new WP_REST_Request( 'GET', '/racketmanager/v1/fixtures' );
@@ -765,14 +757,14 @@ class Rest_Resources_Test extends TestCase {
 
         $container_repository = $this->createMock( League_Repository_Interface::class );
         $container_repository->expects( self::never() )->method( 'find_by_name' );
-        $this->plugin->container->set( League_Repository_Interface::class, fn() => $container_repository );
+        $this->container->set( League_Repository_Interface::class, fn() => $container_repository );
 
         $injected_repository = $this->createMock( League_Repository_Interface::class );
         $injected_repository->expects( self::once() )->method( 'find_by_name' )->with( 'injected league' )->willReturn( $league );
         $injected_repository->method( 'query_matches' )->willReturn( array() );
 
         $rest_resources = new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $this->competition_service,
             $this->club_service,
@@ -801,7 +793,7 @@ class Rest_Resources_Test extends TestCase {
             ->willReturn( array() );
 
         $rest_resources = new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $competition_service,
             $this->club_service,
@@ -825,7 +817,7 @@ class Rest_Resources_Test extends TestCase {
             ->willThrowException( new Club_Not_Found_Exception( 'Club not found' ) );
 
         $rest_resources = new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $this->competition_service,
             $club_service,
@@ -898,15 +890,15 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Update_Payment_Handler::class, fn() => $payment_handler );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
 
-        $plugin = $this->createStub( RacketManager::class );
-        $plugin->container = $container;
-        $plugin->method( 'get_options' )->willReturn(
+        $options = $this->createStub( Option_Service::class );
+        $options->method( 'get_options' )->willReturn(
             array(
                 'stripe_is_live'      => false,
                 'api_secret_key_test' => 'sk_test_123',
             )
         );
-        $resources = new Rest_Resources( $plugin, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
+        $container->set( Option_Service::class, $options );
+        $resources = new Rest_Resources( $container, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
 
         $payment_handler->expects( self::once() )
             ->method( 'handle' )
@@ -935,15 +927,15 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Finance_Service_Interface::class, fn() => $finance_service );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
 
-        $plugin = $this->createStub( RacketManager::class );
-        $plugin->container = $container;
-        $plugin->method( 'get_options' )->willReturn(
+        $options = $this->createStub( Option_Service::class );
+        $options->method( 'get_options' )->willReturn(
             array(
                 'stripe_is_live'      => false,
                 'api_secret_key_test' => 'sk_test_123',
             )
         );
-        $resources = new Rest_Resources( $plugin, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
+        $container->set( Option_Service::class, $options );
+        $resources = new Rest_Resources( $container, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
 
         $finance_service->expects( self::once() )
             ->method( 'update_payment' )
@@ -967,15 +959,15 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Update_Payment_Handler::class, fn() => $payment_handler );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
 
-        $plugin = $this->createStub( RacketManager::class );
-        $plugin->container = $container;
-        $plugin->method( 'get_options' )->willReturn(
+        $options = $this->createStub( Option_Service::class );
+        $options->method( 'get_options' )->willReturn(
             array(
                 'stripe_is_live'      => false,
                 'api_secret_key_test' => 'sk_test_123',
             )
         );
-        $resources = new Rest_Resources( $plugin, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
+        $container->set( Option_Service::class, $options );
+        $resources = new Rest_Resources( $container, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
 
         $payment_handler->expects( self::once() )
             ->method( 'handle' )
@@ -1004,15 +996,15 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Update_Payment_Handler::class, fn() => $payment_handler );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
 
-        $plugin = $this->createStub( RacketManager::class );
-        $plugin->container = $container;
-        $plugin->method( 'get_options' )->willReturn(
+        $options = $this->createStub( Option_Service::class );
+        $options->method( 'get_options' )->willReturn(
             array(
                 'stripe_is_live'      => false,
                 'api_secret_key_test' => 'sk_test_123',
             )
         );
-        $resources = new Rest_Resources( $plugin, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
+        $container->set( Option_Service::class, $options );
+        $resources = new Rest_Resources( $container, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
 
         $payment_handler->expects( self::once() )
             ->method( 'handle' )
@@ -1043,16 +1035,16 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Update_Payment_Handler::class, fn() => $payment_handler );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
 
-        $plugin            = $this->createStub( RacketManager::class );
-        $plugin->container = $container;
-        $plugin->method( 'get_options' )->willReturn(
+        $options = $this->createStub( Option_Service::class );
+        $options->method( 'get_options' )->willReturn(
             array(
                 'stripe_is_live'        => false,
                 'api_secret_key_test'   => 'sk_test_123',
                 'api_endpoint_key_test' => 'whsec_test',
             )
         );
-        $resources = new Rest_Resources( $plugin, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
+        $container->set( Option_Service::class, $options );
+        $resources = new Rest_Resources( $container, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
 
         $payment_handler->expects( self::never() )->method( 'handle' );
         $finance_service->expects( self::never() )->method( 'update_payment' );
@@ -1077,15 +1069,15 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Season_Service::class, fn() => $this->season_service );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
 
-        $plugin            = $this->createStub( RacketManager::class );
-        $plugin->container = $container;
-        $plugin->method( 'get_options' )->willReturn(
+        $options = $this->createStub( Option_Service::class );
+        $options->method( 'get_options' )->willReturn(
             array(
                 'stripe_is_live'      => false,
                 'api_secret_key_test' => 'sk_test_123',
             )
         );
-        $resources = new Rest_Resources( $plugin, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
+        $container->set( Option_Service::class, $options );
+        $resources = new Rest_Resources( $container, $this->adapter, $this->competition_service, $this->club_service, $this->season_service );
 
         $request = new WP_REST_Request( 'POST', '/racketmanager/v1/stripe' );
         $request->set_body( $this->stripe_payload( 'payment_intent.succeeded' ) );
@@ -1128,7 +1120,7 @@ class Rest_Resources_Test extends TestCase {
         $league_repository->expects( self::once() )->method( 'find_all' )->willReturn( array( $league ) );
 
         $rest_resources = new Rest_Resources(
-            $this->plugin,
+            $this->container,
             $this->adapter,
             $this->competition_service,
             $this->club_service,

@@ -49,7 +49,6 @@ use Racketmanager\Presentation\View_Models\Club_Event_View_Model;
 use Racketmanager\Presentation\View_Models\Club_Roster_Player_View_Model;
 use Racketmanager\Presentation\View_Models\Event_Header_View_Model;
 use Racketmanager\Presentation\View_Models\Player_View_Model;
-use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
@@ -86,10 +85,10 @@ class Club_Shortcode_Adapter_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        global $wp, $racketmanager;
+        global $wp;
         // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $wp                    = (object) [ 'query_vars' => [] ];
-        $racketmanager         = $this->createStub( RacketManager::class );
+
         $GLOBALS['query_vars'] = [ 'club_name' => 'leigh-ltc' ];
         $this->rendered        = [];
         unset( $GLOBALS['wp_stubs_is_user_logged_in'], $GLOBALS['wp_stubs_current_user_can'] );

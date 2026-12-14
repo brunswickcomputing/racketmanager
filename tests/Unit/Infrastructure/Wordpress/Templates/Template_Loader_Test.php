@@ -5,8 +5,8 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Templates;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Infrastructure\Wordpress\Templates\Template_Hook_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Loader;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
@@ -48,7 +48,7 @@ final class Template_Loader_Test extends TestCase {
     public function test_default_and_custom_templates_configuration(): void {
         $loader = new Template_Loader( $this->temp_dir );
 
-        self::assertSame( Template_Loader::DEFAULT_TEMPLATES, $loader->get_templates() );
+        self::assertSame( Template_Loader::DEFAULT_TEMPLATES, $loader->racketmanager_templates_as_option( [] ) );
         self::assertSame( 'templates/page_template/template_notitle.php', $loader->resolve_template_slug( 'templates/page_template/template_notitle.php' ) );
         self::assertSame( 'templates/page_template/template_notitle.php', $loader->resolve_template_slug( 'templates/template_notitle.php' ) );
         self::assertSame( 'templates/page_template/template_notitle.php', $loader->resolve_template_slug( 'templates/page_template/template_no_title.php' ) );
@@ -65,7 +65,7 @@ final class Template_Loader_Test extends TestCase {
             'old/legacy.php' => 'custom/template.php',
         ];
         $custom_loader = new Template_Loader( $this->temp_dir, $custom_templates, $custom_aliases );
-        self::assertSame( $custom_templates, $custom_loader->get_templates() );
+        self::assertSame( $custom_templates, $custom_loader->racketmanager_templates_as_option( [] ) );
         self::assertSame( 'custom/template.php', $custom_loader->resolve_template_slug( 'custom/template.php' ) );
         self::assertSame( 'custom/template.php', $custom_loader->resolve_template_slug( 'old/legacy.php' ) );
     }
@@ -238,7 +238,7 @@ final class Template_Loader_Test extends TestCase {
         // $post set but no matching template
         $post     = new stdClass();
         $post->ID = 42;
-        $GLOBALS['post'] = $post;
+        $GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         $GLOBALS['wp_stubs_post_meta'][42]['_wp_page_template'] = 'default';
 
         self::assertSame( '/fallback/page.php', $loader->racketmanager_load_template( '/fallback/page.php' ) );
@@ -250,7 +250,7 @@ final class Template_Loader_Test extends TestCase {
 
         $post     = new stdClass();
         $post->ID = 101;
-        $GLOBALS['post'] = $post;
+        $GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         $GLOBALS['wp_stubs_post_meta'][101]['_wp_page_template'] = 'templates/page_template/template_notitle.php';
 
         $loader = new Template_Loader( $this->temp_dir );
@@ -272,7 +272,7 @@ final class Template_Loader_Test extends TestCase {
 
         $post     = new stdClass();
         $post->ID = 102;
-        $GLOBALS['post'] = $post;
+        $GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         $GLOBALS['wp_stubs_post_meta'][102]['_wp_page_template'] = 'templates/page_template/template_notitle.php';
 
         $loader = new Template_Loader( $this->temp_dir );
@@ -294,7 +294,7 @@ final class Template_Loader_Test extends TestCase {
 
         $post     = new stdClass();
         $post->ID = 103;
-        $GLOBALS['post'] = $post;
+        $GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         $GLOBALS['wp_stubs_post_meta'][103]['_wp_page_template'] = 'templates/page_template/template_notitle.php';
 
         $loader = new Template_Loader( $this->temp_dir );
@@ -325,7 +325,7 @@ final class Template_Loader_Test extends TestCase {
         foreach ( $test_cases as $saved_meta_slug => $expected_file ) {
             $post     = new stdClass();
             $post->ID = ++$post_id;
-            $GLOBALS['post'] = $post;
+            $GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
             $GLOBALS['wp_stubs_post_meta'][ $post->ID ]['_wp_page_template'] = $saved_meta_slug;
 
             ob_start();
@@ -340,7 +340,7 @@ final class Template_Loader_Test extends TestCase {
     public function test_load_template_returns_fallback_without_output_when_file_not_found(): void {
         $post     = new stdClass();
         $post->ID = 104;
-        $GLOBALS['post'] = $post;
+        $GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         $GLOBALS['wp_stubs_post_meta'][104]['_wp_page_template'] = 'templates/page_template/template-member-account.php';
 
         // Note: template-member-account.php has not been written to $this->temp_dir
@@ -401,24 +401,19 @@ final class Template_Loader_Test extends TestCase {
         self::assertSame( $loader1, $loader2 );
     }
 
-    public function test_racketmanager_delegation_to_template_loader(): void {
+    public function test_template_loader_delegations_and_hook_adapter(): void {
         $custom_templates = [
             'custom/page.php' => 'Custom Page',
         ];
         $loader = new Template_Loader( $this->temp_dir, $custom_templates );
 
-        $reflection = new \ReflectionClass( RacketManager::class );
-        /** @var RacketManager $app */
-        $app = $reflection->newInstanceWithoutConstructor();
-        $app->template_loader = $loader;
-
         // add_racketmanager_templates delegation
         $GLOBALS['wp_stubs_added_filters'] = [];
-        $app->add_racketmanager_templates();
+        ( new Template_Hook_Adapter( $loader ) )->add_racketmanager_templates();
         self::assertArrayHasKey( 'theme_page_templates', $GLOBALS['wp_stubs_added_filters'] );
 
         // racketmanager_templates_as_option delegation
-        $opts = $app->racketmanager_templates_as_option( [ 'orig.php' => 'Original' ] );
+        $opts = $loader->racketmanager_templates_as_option( [ 'orig.php' => 'Original' ] );
         self::assertSame(
             [
                 'orig.php'        => 'Original',
@@ -432,7 +427,7 @@ final class Template_Loader_Test extends TestCase {
         $GLOBALS['wp_stubs_stylesheet']            = 'child';
         $GLOBALS['wp_stubs_theme_page_templates'] = [];
         $GLOBALS['wp_stubs_cache_added']           = [];
-        $app->register_racketmanager_templates( [ 'attr' => 'val' ] );
+        $loader->register_racketmanager_templates( [ 'attr' => 'val' ] );
         $cache_key = 'page_templates-' . md5( '/theme/root/child' );
         self::assertContains( [ $cache_key, $custom_templates, 'themes', 1800 ], $GLOBALS['wp_stubs_cache_added'] );
 
@@ -443,16 +438,16 @@ final class Template_Loader_Test extends TestCase {
 
         $post     = new stdClass();
         $post->ID = 200;
-        $GLOBALS['post'] = $post;
+        $GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         $GLOBALS['wp_stubs_post_meta'][200]['_wp_page_template'] = 'custom/page.php';
 
-        self::assertSame( $custom_file, $app->racketmanager_load_template( '/fallback.php' ) );
+        self::assertSame( $custom_file, $loader->racketmanager_load_template( '/fallback.php' ) );
 
         // racketmanager_archive_template delegation
         $GLOBALS['wp_stubs_is_category'] = 'rules';
         self::assertSame(
             $this->temp_dir . '/templates/pages/category-rules.php',
-            $app->racketmanager_archive_template( '/fallback.php' )
+            $loader->racketmanager_archive_template( '/fallback.php' )
         );
     }
 
@@ -489,31 +484,23 @@ final class Template_Loader_Test extends TestCase {
             fn( string $query, ...$args ) => vsprintf( str_replace( '%s', "'%s'", $query ), $args )
         );
         $mock_wpdb->method( 'query' )->willReturnCallback(
-            function( string $sql ) use ( &$executed_queries ) {
+            function ( string $sql ) use ( &$executed_queries ) {
                 $executed_queries[] = $sql;
                 return 1;
             }
         );
 
         $saved_wpdb = $wpdb;
-        $wpdb       = $mock_wpdb;
-
+        $wpdb       = $mock_wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         try {
-            $container = Container_Bootstrap::boot();
-            $reflection = new \ReflectionClass( RacketManager::class );
-            /** @var RacketManager $app */
-            $app = $reflection->newInstanceWithoutConstructor();
-            $app->options   = [ 'dbversion' => $installed_version ];
-            $app->container = $container;
+            $options = $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
+            $options->method( 'get_options' )->willReturn( [ 'dbversion' => $installed_version ] );
 
-            $GLOBALS['racketmanager'] = $app;
-
-            $upgrade = new \Racketmanager\Services\Upgrade( $app, $mock_wpdb );
+            $upgrade = new \Racketmanager\Services\Upgrade( $options, $this->createStub( \Racketmanager\Services\Club_Service::class ), $mock_wpdb );
             $method  = new \ReflectionMethod( $upgrade, 'v10_0_18' );
             $method->invoke( $upgrade );
         } finally {
-            $wpdb = $saved_wpdb;
-            unset( $GLOBALS['racketmanager'] );
+            $wpdb = $saved_wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         }
 
         return $executed_queries;

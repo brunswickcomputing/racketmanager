@@ -19,7 +19,6 @@ use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
-use Racketmanager\RacketManager;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
@@ -87,10 +86,6 @@ final class Admin_Competition_Delivery_Test extends TestCase {
             renderer: $this->renderer,
             flash_store: $this->flash_store,
         );
-
-        $racketmanager            = $this->createStub( RacketManager::class );
-        $racketmanager->container = $this->container;
-        $GLOBALS['racketmanager'] = $racketmanager;
 
         $this->screen = $this->container->get( Admin_Competition::class );
     }

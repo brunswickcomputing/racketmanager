@@ -8,7 +8,6 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
-use Racketmanager\RacketManager;
 use Racketmanager\Services\Container\Container_Bootstrap;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -442,15 +441,11 @@ final class Asset_Manager_Test extends TestCase {
         self::assertSame( $asset_mgr1, $asset_mgr2 );
     }
 
-    public function test_container_reuses_app_asset_manager_when_provided(): void {
+    public function test_container_returns_overridden_asset_manager(): void {
         $custom_manager = new Asset_Manager( new Wp_Http_Request(), 'https://custom.test/assets/', '/tmp/custom', '2.5.0' );
 
-        $reflection = new ReflectionClass( RacketManager::class );
-        /** @var RacketManager $app */
-        $app = $reflection->newInstanceWithoutConstructor();
-        $app->asset_manager = $custom_manager;
-
-        $container = Container_Bootstrap::boot( $app );
+        $container = Container_Bootstrap::boot();
+        $container->set( Asset_Manager::class, fn(): Asset_Manager => $custom_manager );
 
         self::assertSame( $custom_manager, $container->get( Asset_Manager::class ) );
     }
@@ -458,16 +453,7 @@ final class Asset_Manager_Test extends TestCase {
     public function test_racketmanager_delegation_to_asset_manager(): void {
         $custom_manager = new Asset_Manager( new Wp_Http_Request(), 'https://custom.test/plugin/', '/tmp/custom', '3.0.0' );
 
-        $reflection = new ReflectionClass( RacketManager::class );
-        /** @var RacketManager $app */
-        $app = $reflection->newInstanceWithoutConstructor();
-        $app->asset_manager  = $custom_manager;
-        $app->currency_code  = 'USD';
-
-        $method = $reflection->getMethod( 'get_asset_url' );
-        $url = $method->invoke( $app, 'dist/js/app.js', false );
-
-        self::assertSame( 'https://custom.test/plugin/dist/js/app.js', $url );
+        $app = new \Racketmanager\Infrastructure\Wordpress\Assets\Asset_Hook_Adapter( $custom_manager, new \Racketmanager\Infrastructure\Wordpress\Locale\Locale_Adapter() );
 
         $app->load_styles();
         self::assertArrayHasKey( 'racketmanager', $GLOBALS['wp_stubs_enqueued_styles'] );
@@ -480,7 +466,7 @@ final class Asset_Manager_Test extends TestCase {
 
         self::assertNotEmpty( $output );
         self::assertArrayHasKey( 'racketmanager-module', $GLOBALS['wp_stubs_enqueued_script_modules'] );
-        self::assertStringContainsString( '"currency":"USD"', $GLOBALS['wp_stubs_inline_scripts']['racketmanager-config'][1]['data'] );
+        self::assertStringContainsString( '"currency":"GBP"', $GLOBALS['wp_stubs_inline_scripts']['racketmanager-config'][1]['data'] );
     }
 
     public function test_admin_delegates_load_scripts_and_styles_to_asset_manager(): void {

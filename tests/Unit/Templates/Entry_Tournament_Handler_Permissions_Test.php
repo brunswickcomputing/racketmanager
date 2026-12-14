@@ -59,7 +59,6 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
-        unset( $GLOBALS['racketmanager'] );
         // Deliberately contradict the query: the template must not consult WordPress for permissions.
         $GLOBALS['wp_stubs_current_user_id']  = 12345;
         $GLOBALS['wp_stubs_current_user_can'] = true;

@@ -9,12 +9,16 @@ if ( 'cli' !== PHP_SAPI ) {
 $started = microtime( true );
 require dirname( __DIR__, 5 ) . '/wp-load.php';
 
-add_filter( 'query', static function ( string $sql ): string {
-    if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP|CREATE|TRUNCATE)\b/i', $sql ) ) {
-        throw new RuntimeException( 'Read-only smoke check blocked a database write.' );
-    }
-    return $sql;
-}, PHP_INT_MAX );
+add_filter(
+    'query',
+    static function ( string $sql ): string {
+        if ( preg_match( '/^\s*(INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP|CREATE|TRUNCATE)\b/i', $sql ) ) {
+            throw new RuntimeException( 'Read-only smoke check blocked a database write.' );
+        }
+        return $sql;
+    },
+    PHP_INT_MAX
+);
 
 function request_boundary_check( bool $condition, string $label ): void {
     if ( ! $condition ) {
@@ -99,8 +103,9 @@ foreach ( [ 1, 2, 3 ] as $day ) {
 }
 request_boundary_check( 3 === count( array_unique( $hashes ) ), 'match-day selector changes rendered fixtures' );
 
-$query_service = $GLOBALS['racketmanager']->container->get( 'league_query_service' );
-$league_repo   = $GLOBALS['racketmanager']->container->get( 'league_repository' );
+$container     = \Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap::container();
+$query_service = $container->get( 'league_query_service' );
+$league_repo   = $container->get( 'league_repository' );
 $rendered_all = request_boundary_render( '[matches league_id=1 template="" limit=false matches=-1]' );
 preg_match_all( '/class="team-match__wrapper" href="([^"]+)"/', $rendered_all, $all_links );
 request_boundary_check( 30 === count( $all_links[1] ), 'unpaginated shortcode contains all 30 fixture links' );
@@ -133,11 +138,14 @@ request_boundary_check( 'semi' === $league->championship->get_current_final_key(
 
 // The generic league editor renders cup leagues; tournaments use a separate screen.
 request_boundary_reset( [ 'league_id' => '64', 'final' => 'semi', 'mode' => 'edit' ] );
-add_filter( 'user_has_cap', static function ( array $caps ): array {
-    $caps['edit_matches'] = true;
-    return $caps;
-} );
-$screen = $GLOBALS['racketmanager']->container->get( 'admin_league_screen' );
+add_filter(
+    'user_has_cap',
+    static function ( array $caps ): array {
+        $caps['edit_matches'] = true;
+        return $caps;
+    }
+);
+$screen = $container->get( 'admin_league_screen' );
 ob_start();
 try {
     $screen->handle_display( 'match' );

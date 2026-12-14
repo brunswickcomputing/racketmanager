@@ -104,10 +104,15 @@ final class Ajax_Registry_Test extends TestCase {
 
         $calls    = 0;
         $registry = new Ajax_Registry( $guard );
-        $registry->register( 'test_public', function () use ( &$calls ) {
-            $calls++;
-            return 'public_result';
-        }, $policy, public: true );
+        $registry->register(
+            'test_public',
+            function () use ( &$calls ) {
+                $calls++;
+                return 'public_result';
+            },
+            $policy,
+            public: true
+        );
 
         $priv_hook   = $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_test_public'][0];
         $nopriv_hook = $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_test_public'][0];
@@ -127,9 +132,14 @@ final class Ajax_Registry_Test extends TestCase {
 
         $calls    = 0;
         $registry = new Ajax_Registry( $guard );
-        $registry->register( 'test_public', function () use ( &$calls ) {
-            $calls++;
-        }, $policy, public: true );
+        $registry->register(
+            'test_public',
+            function () use ( &$calls ) {
+                $calls++;
+            },
+            $policy,
+            public: true
+        );
 
         $this->assertNull( $GLOBALS['wp_action_hooks']['wp_ajax_racketmanager_test_public'][0]() );
         $this->assertNull( $GLOBALS['wp_action_hooks']['wp_ajax_nopriv_racketmanager_test_public'][0]() );

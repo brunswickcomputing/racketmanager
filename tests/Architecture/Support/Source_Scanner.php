@@ -22,7 +22,6 @@ final class Source_Scanner {
     public const array PLUGIN_SCAN_PATHS = [
         'src/php',
         'templates',
-        'functions.php',
     ];
 
     /** @var array<string, array<string, Source_File>> Memoised results keyed by absolute root path. */
@@ -38,8 +37,8 @@ final class Source_Scanner {
     }
 
     /**
-     * Scan every PHP file in the plugin that architecture rules may target: `src/php/**`,
-     * `templates/**` and the root helper file `functions.php`.
+     * Scan every PHP file in the plugin that architecture rules may target: `src/php/**` and
+     * `templates/**`.
      *
      * @return array<string, Source_File> Keyed by plugin-root-relative path, sorted.
      */
@@ -92,6 +91,7 @@ final class Source_Scanner {
      * Scan one file from disk.
      */
     public static function scan_file( string $absolute, ?string $relative = null ): Source_File {
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads local PHP source.
         $code = file_get_contents( $absolute );
         if ( false === $code ) {
             return new Source_File( $relative ?? $absolute, parse_error: 'unreadable file' );

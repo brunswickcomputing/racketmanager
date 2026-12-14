@@ -5,7 +5,7 @@ namespace Racketmanager\Presentation\Presenters;
 
 use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 use Racketmanager\Application\Matches\DTOs\Match_List_Result;
-use Racketmanager\Exceptions\Template_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\View\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\View_Models\Matches_List_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
@@ -52,14 +52,13 @@ readonly class Matches_List_Presenter {
     }
 
     /**
-     * @param Match_List_Result $result output of the match list query.
      * @param array             $rows fixture rows resolved for the result fixtures.
      * @param string            $template template name.
      * @param int               $header_level header level.
      *
      * @return Matches_List_View_Model
      */
-    public function present_latest_results( Match_List_Result $result, array $rows, string $template, int $header_level ): Matches_List_View_Model {
+    public function present_latest_results( array $rows, string $template, int $header_level ): Matches_List_View_Model {
         return new Matches_List_View_Model(
             template: '' !== $template ? 'matches-' . $template : 'matches-results',
             matches_list: $this->group_by_league( $rows ),
@@ -143,10 +142,9 @@ readonly class Matches_List_Presenter {
      * @return string
      */
     private function league_key( Fixture_Presentation_Adapter $match ): string {
-        $title = (string) ( ( isset( $match->league ) && method_exists( $match->league, 'get_name' ) )
+        return (string) ( ( isset( $match->league ) && method_exists( $match->league, 'get_name' ) )
         ? $match->league->get_name()
         : ( $match->league->name ?? $match->league->title ?? '' ) );
-        return $title;
     }
 
     /**

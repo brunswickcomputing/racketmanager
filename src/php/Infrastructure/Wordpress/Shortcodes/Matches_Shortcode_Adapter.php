@@ -183,7 +183,7 @@ readonly class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         );
         $result = $this->latest_results_handler->handle( $query );
 
-        return $this->presenter->render( $this->presenter->present_latest_results( $result, $this->rows( $result ), $query->template, $query->header_level ) );
+        return $this->presenter->render( $this->presenter->present_latest_results( $this->rows( $result ), $query->template, $query->header_level ) );
     }
 
 

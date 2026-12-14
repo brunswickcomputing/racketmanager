@@ -14,7 +14,7 @@ require_once __DIR__ . '/../../wp-stubs.php';
     use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
     use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
     use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
-    use Racketmanager\Rest\Export_Controller;
+    use Racketmanager\Infrastructure\Wordpress\Rest\Export_Controller;
     use Racketmanager\Services\Export\Export_Service;
     use Racketmanager\Services\Container\Simple_Container;
     use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;

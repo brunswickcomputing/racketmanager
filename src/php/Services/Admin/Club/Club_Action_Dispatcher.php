@@ -18,7 +18,7 @@ use Racketmanager\Application\Admin\Commands\Delete_Clubs_Command;
 use Racketmanager\Application\Admin\Commands\Edit_Club_Admin_Command;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Admin_Command_Input as Input;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 

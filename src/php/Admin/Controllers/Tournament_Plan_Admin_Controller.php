@@ -14,8 +14,8 @@ use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request
 use Racketmanager\Admin\Presenters\Admin_Error_Bag_Mapper;
 use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
 use Racketmanager\Admin\View_Models\Tournament_Plan_Page_View_Model;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Plan_Interface;
 use Racketmanager\Admin\View_Models\Error_Bag;

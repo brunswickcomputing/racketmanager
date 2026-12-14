@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Event\Queries;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 
 /**
  * Event Allowlist Guard.

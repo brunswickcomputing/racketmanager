@@ -9,8 +9,8 @@ use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Exceptions\League_Not_Found_Exception;
-use Racketmanager\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
+use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
 use RuntimeException;
 use Throwable;
 

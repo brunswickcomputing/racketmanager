@@ -12,7 +12,7 @@ use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\General\DTOs\Purchase_Order_Result;
 use Racketmanager\Application\General\Queries\Get_Purchase_Order_Handler;
 use Racketmanager\Application\General\Queries\Get_Purchase_Order_Query;
-use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;

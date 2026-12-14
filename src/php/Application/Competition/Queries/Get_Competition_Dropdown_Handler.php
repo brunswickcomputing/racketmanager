@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Competition\Queries;
 use Racketmanager\Application\Competition\DTOs\Competition_Dropdown_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 
 /**
  * Handles competition dropdown queries by retrieving competition events and resolving the dropdown template.

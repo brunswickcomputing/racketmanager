@@ -135,6 +135,6 @@ add_action(
 // WP-CLI Support
 // -----------------------------------------------------------------------------
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
-    WP_CLI::add_command( 'racketmanager export', 'Racketmanager\Cli\Export_Command' );
-    WP_CLI::add_command( 'racketmanager migrate-serialized-data', 'Racketmanager\Cli\Migrate_Serialized_Data_Command' );
+    WP_CLI::add_command( 'racketmanager export', 'Racketmanager\Infrastructure\Wordpress\Cli\Export_Command' );
+    WP_CLI::add_command( 'racketmanager migrate-serialized-data', 'Racketmanager\Infrastructure\Wordpress\Cli\Migrate_Serialized_Data_Command' );
 }

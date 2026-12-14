@@ -13,8 +13,8 @@ namespace Racketmanager\Services\Admin\Season;
 use Racketmanager\Application\Admin\Ports\Season_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Invalid_Argument_Exception;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Season_Service;
 

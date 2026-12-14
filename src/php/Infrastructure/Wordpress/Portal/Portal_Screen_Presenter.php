@@ -12,7 +12,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Portal;
 use Closure;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 
 /**

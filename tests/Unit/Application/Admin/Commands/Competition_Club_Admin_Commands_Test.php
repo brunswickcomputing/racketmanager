@@ -996,7 +996,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
 
         $validator = new Competition_Config_Input_Validator( $comp_service );
-        $comp_service->method( 'get_by_id' )->willThrowException( new \Racketmanager\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
+        $comp_service->method( 'get_by_id' )->willThrowException( new \Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
 
         $validator_factory->expects( self::once() )
             ->method( 'create' )

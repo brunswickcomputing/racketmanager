@@ -17,7 +17,7 @@ use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Scoring\Scoring_Context;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;

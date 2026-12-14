@@ -22,7 +22,7 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Result_Service;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use stdClass;
 

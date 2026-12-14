@@ -24,7 +24,7 @@ use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Creates_Test_Container;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -145,7 +145,7 @@ class Email_Shortcode_Adapter_Test extends TestCase {
     public function test_match_notification_renders_alert_when_tournament_not_found(): void {
         $this->fixture_repository->method( 'find_by_id' )->willReturn( Fixture_Factory::from_object( (object) [ 'id' => 101, 'league_id' => 1 ] ) );
         $lookup = $this->createStub( \Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface::class );
-        $lookup->method( 'get_tournament' )->willThrowException( new \Racketmanager\Exceptions\Tournament_Not_Found_Exception( 'Tournament missing' ) );
+        $lookup->method( 'get_tournament' )->willThrowException( new \Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception( 'Tournament missing' ) );
         $presenter = $this->createMock( Email_Shortcode_Presenter::class );
         $presenter->expects( $this->never() )->method( 'present_match_notification' );
         $this->template_renderer->expects( $this->once() )->method( 'render_alert' )->with( 'Tournament missing' )->willReturn( '<alert>' );

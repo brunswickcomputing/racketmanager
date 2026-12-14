@@ -172,7 +172,7 @@ final class Admin_Options_Delivery_Test extends TestCase {
 		$guard->expects( self::once() )
 			->method( 'assert_capability' )
 			->with( 'manage_racketmanager' )
-			->willThrowException( new \Racketmanager\Exceptions\Invalid_Status_Exception( 'Permission denied' ) );
+			->willThrowException( new \Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception( 'Permission denied' ) );
 
 		$container = $this->create_admin_delivery_container(
 			services: array(

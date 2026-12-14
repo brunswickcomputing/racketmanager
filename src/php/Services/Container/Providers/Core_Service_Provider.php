@@ -45,7 +45,7 @@ use Racketmanager\Domain\Events\Domain_Event_Serializer_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
-use Racketmanager\Exceptions\Plugin_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Racketmanager\Application\Ports\Current_Post_Interface;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Infrastructure\Wordpress\Wp_Current_Post;

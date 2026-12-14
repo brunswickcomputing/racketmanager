@@ -15,7 +15,7 @@ use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Championship_Settings;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;

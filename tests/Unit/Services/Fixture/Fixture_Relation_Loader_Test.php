@@ -11,9 +11,9 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Team_Resolver_Interface;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
-use Racketmanager\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Role_Assignment_Not_Found_Exception;
+use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Relation_Loader;
 

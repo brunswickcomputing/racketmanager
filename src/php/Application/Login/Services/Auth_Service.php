@@ -10,11 +10,11 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Login\Services;
 
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
-use Racketmanager\Exceptions\Template_Renderer_Missing_Exception;
+use Racketmanager\Application\Login\Exceptions\Template_Renderer_Missing_Exception;
 use WP_User;
 
 /**

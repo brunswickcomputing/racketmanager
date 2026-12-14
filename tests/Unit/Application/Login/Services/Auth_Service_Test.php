@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Login\Services\Auth_Service;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
-use Racketmanager\Exceptions\Template_Renderer_Missing_Exception;
+use Racketmanager\Application\Login\Exceptions\Template_Renderer_Missing_Exception;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
 use WP_Error;
@@ -81,7 +81,7 @@ final class Auth_Service_Test extends TestCase {
     public function test_register_user_throws_database_exception_on_insert_failure(): void {
         $GLOBALS['wp_stubs_insert_user_error'] = new WP_Error( 'db_insert_error', 'Failed to insert' );
 
-        $this->expectException( \Racketmanager\Exceptions\Database_Operation_Exception::class );
+        $this->expectException( \Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception::class );
         $this->expectExceptionMessage( 'Failed to insert' );
         $this->service->register_user( 'error@example.com', 'Fail', 'User' );
     }

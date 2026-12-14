@@ -523,7 +523,7 @@ final class Login_Action_Adapter_Test extends TestCase {
 		$this->option_service->method( 'get_options' )->willReturn( array( 'recaptchaSecretKey' => 'secret_123' ) );
 		$this->auth_service->expects( $this->once() )
 			->method( 'register_user' )
-			->willThrowException( new \Racketmanager\Exceptions\Database_Operation_Exception( 'db' ) );
+			->willThrowException( new \Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception( 'db' ) );
 
 		$request = new User_Registration_Request( 'POST', 'good_nonce', 'tok_123', 'test@example.com', 'John', 'Doe' );
 		$adapter = $this->create_adapter();

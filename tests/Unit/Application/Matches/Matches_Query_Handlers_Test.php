@@ -24,7 +24,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Player\Player;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Services\Player_Service;

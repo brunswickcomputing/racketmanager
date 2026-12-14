@@ -8,8 +8,8 @@ use Racketmanager\Application\Competition\Ports\Event_Season_Selector_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Partner_Result;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 
 /**
  * Handles retrieval and preparation of partner details for an event entry request.

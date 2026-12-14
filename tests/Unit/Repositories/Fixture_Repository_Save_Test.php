@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
-use Racketmanager\Exceptions\Repository_Missing_Exception;
+use Racketmanager\Application\Shared\Exceptions\Repository_Missing_Exception;
 use Racketmanager\Repositories\Fixture_Repository;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;

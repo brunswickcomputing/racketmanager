@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\View;
 
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
-use Racketmanager\Exceptions\Template_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\View\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Favourite_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;

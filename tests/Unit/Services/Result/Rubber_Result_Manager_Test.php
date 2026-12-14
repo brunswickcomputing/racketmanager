@@ -18,7 +18,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\DTO\Rubber\Rubber_Update_Request;
-use Racketmanager\Exceptions\Fixture_Validation_Exception;
+use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Services\Result\Rubber_Result_Manager;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 use Racketmanager\Services\League_Service;

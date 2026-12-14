@@ -8,8 +8,8 @@ use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Inter
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Participant_Query_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Exceptions\Season_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Season\Exceptions\Season_Not_Found_Exception;
 use function is_numeric;
 use function __;
 

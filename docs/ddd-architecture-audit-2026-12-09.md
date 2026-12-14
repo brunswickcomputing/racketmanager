@@ -120,9 +120,9 @@ Clean: no `wp_mail` or `wp_remote_*` in either layer, and only 3 `new` of collab
 | INF-4 | Medium | Repository return types are loose. | `Club_Repository::find_all(): array\|int` (`:233`), `Team_Repository::find_all(): array\|int` (`:758`), `Charge_Repository::save( object $entity ): int\|bool` (`:47`) |
 | INF-5 | Medium | Upgrades are a monolith with fragile failure detection. | `Services/Upgrade.php` is 802 lines with about 28 version steps; `Admin/Controllers/Upgrade_Admin_Controller.php:94-144` detects failure by reading `$GLOBALS['EZSQL_ERROR']` and the output buffer |
 | INF-6 | Medium | Shortcode adapters are uneven. | `League_Shortcode_Adapter` goes request parser → handler → presenter throughout; `Tournament_Shortcode_Adapter.php:408,429,431` calls `competition_service` directly and duck-types with `method_exists` |
-| INF-7 | Low | Misplaced folders. | `src/php/Rest/` (3 files) beside `Infrastructure/Wordpress/Rest/` (1); `Cli/` (2); `Public/` (1); `Sports/` (1); 48 classes in a context-less `Exceptions/`; `sql/` is empty |
+| INF-7 | Low | Misplaced folders. **Done (2026-12-14):** `Rest/`, `Cli/` and `Sports/` are folded into `Infrastructure/`, the 48 exceptions live in their contexts and `sql/` is removed. Originally: | `src/php/Rest/` (3 files) beside `Infrastructure/Wordpress/Rest/` (1); `Cli/` (2); `Public/` (1); `Sports/` (1); 48 classes in a context-less `Exceptions/`; `sql/` is empty |
 | INF-8 | Low | `global` reads of WordPress state. | `global $wp` in `Wp_Query_Vars.php` (4) and `Competition_Request.php:159`; `global $wp_query` in `Portal_Page_Router.php:111`; `global $wpdb` in `Plugin_Bootstrap.php:220` and `Activator.php:163` |
-| INF-9 | Low | The Stripe webhook route accepts GET and POST. | `Rest/Rest_Resources.php:303`; the handler verifies the signature (`:891-893`), so this is hardening only |
+| INF-9 | Low | The Stripe webhook route accepts GET and POST. | `Infrastructure/Wordpress/Rest/Rest_Resources.php:314`; the handler verifies the signature (`:903`), so this is hardening only |
 
 Clean: gateways sit behind ports (`Stripe_Payment_Gateway` → `Payment_Gateway_Interface`, `Lta_Wtn_Gateway_Adapter` → `Rating_Gateway_Interface`); no `unserialize` outside `Serialized_Data_Migration_Service`; no `permission_callback => '__return_true'`; every repository class implements an interface (the nine files without `implements` are query objects and helpers).
 
@@ -220,7 +220,7 @@ P2 total: mostly L/XL, High complexity.
 | P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects.  | L | High | APP-8 | **Done 2026-12-14 for `WP_Error` behind Application ports** (typed `Validation_Failed_Exception` / `Not_Permitted_Exception` / `Database_Operation_Exception`); `Application/` has zero `WP_Error` returns and the ratchet baseline holds no `WP_Error` entries. Remaining debt: `Tournament_Service::add_tournament`/`update_tournament`/`set_tournament_information` and `Season_Service::create_season` still return `WP_Error` (no Application port), the `Services/` `return false` sites, and `Auth_Service` (`WP_User`, `is_wp_error()` on `wp_insert_user`, APP-4). |
 | P2-4 | Retire the `RacketManager` singleton and `functions.php`; move the rewrite tags to `Infrastructure/Wordpress/`. | L | High | DEL-1, DEL-6 | **Done (2026-12-14):**  |
 | P2-5 | Presenters become pure mappers over read models returned by query handlers. | M | Medium | DEL-3 | **Done (2026-12-14).** |
-| P2-6 | Fold `Rest/`, `Cli/`, `Public/` and `Sports/` into `Infrastructure/`; move exceptions into their contexts. | M | Low | INF-7 |
+| P2-6 | Fold `Rest/`, `Cli/`, `Public/` and `Sports/` into `Infrastructure/`; move exceptions into their contexts. | M | Low | INF-7 | **Done (2026-12-14).** `Public/` was already gone. |
 | P2-7 | One migration class per version, with a runner and typed failure reporting. | M | Medium | INF-5 |
 | P2-8 | Send notifications through domain events and the async queue. | M | Medium | APP-10 |
 

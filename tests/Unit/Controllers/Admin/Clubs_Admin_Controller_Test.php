@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Clubs_Admin_Controller;
 use Racketmanager\Admin\View_Models\Clubs_Page_View_Model;
 use Racketmanager\Application\Admin\Commands\Club_Handler;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;

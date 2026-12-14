@@ -8,7 +8,7 @@ use Racketmanager\Application\Competition\DTOs\Competition_Page_Result;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
-use Racketmanager\Exceptions\Template_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\View\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;

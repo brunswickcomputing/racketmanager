@@ -15,7 +15,7 @@ use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Event\Age_Check_Result;
 use Racketmanager\Domain\Event\Age_Validator;
-use Racketmanager\Exceptions\Registration_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Services\Registration_Service;
 use DateTime;
 use DateMalformedStringException;

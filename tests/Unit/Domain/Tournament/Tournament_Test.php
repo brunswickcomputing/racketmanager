@@ -18,7 +18,7 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Domain\Value_Objects\Date_Range;
 use Racketmanager\Application\Tournament\DTO\Tournament_Request_DTO;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;

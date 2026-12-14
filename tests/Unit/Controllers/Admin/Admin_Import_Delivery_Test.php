@@ -175,7 +175,7 @@ final class Admin_Import_Delivery_Test extends TestCase {
 		$guard->expects( self::once() )
 			->method( 'assert_capability' )
 			->with( 'import_leagues' )
-			->willThrowException( new \Racketmanager\Exceptions\Invalid_Status_Exception( 'You do not have permission to import leagues' ) );
+			->willThrowException( new \Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception( 'You do not have permission to import leagues' ) );
 
 		$club_service = $this->createMock( Club_Service::class );
 		$club_service->expects( self::never() )->method( 'get_clubs' );

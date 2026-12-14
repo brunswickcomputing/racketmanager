@@ -31,7 +31,7 @@ final class Layer_Rules {
     public const string INFRASTRUCTURE = 'src/php/Infrastructure/';
     public const string PRESENTATION   = 'src/php/Presentation/';
     public const string ADMIN          = 'src/php/Admin/';
-    public const string REST           = 'src/php/Rest/';
+    public const string REST           = 'src/php/Infrastructure/Wordpress/Rest/';
     public const string SRC            = 'src/php/';
     public const string TEMPLATES      = 'templates/';
 

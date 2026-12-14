@@ -7,9 +7,9 @@ use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
-use Racketmanager\Exceptions\Invalid_Argument_Exception;
-use Racketmanager\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
+use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
 
 final readonly class Club_Team_Handler {
     public function __construct(

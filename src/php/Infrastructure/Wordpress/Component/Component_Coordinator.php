@@ -28,7 +28,7 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\Login_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Matches_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Shortcodes\Tournament_Shortcode_Adapter;
-use Racketmanager\Rest\Rest_Routes;
+use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Routes;
 use Racketmanager\Services\Container\Simple_Container;
 use Throwable;
 

@@ -11,7 +11,7 @@ use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
 use Racketmanager\Application\Admin\DTO\Championship\Draw_Action_Response_DTO;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Throwable;
 

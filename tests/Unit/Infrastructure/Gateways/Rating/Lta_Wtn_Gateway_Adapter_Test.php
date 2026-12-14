@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Gateways\Rating;
 
 use Closure;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Exceptions\LTA_System_Not_Available_Exception;
+use Racketmanager\Domain\Player\Exceptions\LTA_System_Not_Available_Exception;
 use Racketmanager\Infrastructure\Gateways\Rating\Lta_Wtn_Gateway_Adapter;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use stdClass;

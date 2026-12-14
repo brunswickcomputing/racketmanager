@@ -11,7 +11,7 @@ namespace Racketmanager\Services\Admin\Security;
 
 use Closure;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 
 final class Wp_Action_Guard implements Action_Guard_Interface {
 

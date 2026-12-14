@@ -5,9 +5,9 @@ namespace Racketmanager\Application\Player\Ports;
 
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
-use Racketmanager\Exceptions\Duplicate_BTM_Exception;
-use Racketmanager\Exceptions\Duplicate_Email_Exception;
-use Racketmanager\Exceptions\Player_Exists_Exception;
+use Racketmanager\Domain\Player\Exceptions\Duplicate_BTM_Exception;
+use Racketmanager\Domain\Player\Exceptions\Duplicate_Email_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Exists_Exception;
 
 /**
  * Creates and amends players from request data.

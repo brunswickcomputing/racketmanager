@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Event\Queries;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_League_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Standings_Result;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 
 /**
  * Get Event Standings Handler.

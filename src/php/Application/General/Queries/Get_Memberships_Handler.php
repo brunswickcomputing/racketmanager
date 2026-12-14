@@ -6,7 +6,7 @@ namespace Racketmanager\Application\General\Queries;
 use Racketmanager\Application\General\DTOs\Memberships_Result;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 
 /**
  * Handles retrieval of membership data for a logged-in player.

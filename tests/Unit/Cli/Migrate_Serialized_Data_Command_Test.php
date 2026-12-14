@@ -7,7 +7,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Cli\Migrate_Serialized_Data_Command;
+use Racketmanager\Infrastructure\Wordpress\Cli\Migrate_Serialized_Data_Command;
 use Racketmanager\Infrastructure\Migration\Migration_Summary;
 use Racketmanager\Infrastructure\Migration\Migration_Table_Result;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;

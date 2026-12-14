@@ -8,9 +8,9 @@ use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Already_Registered_Exception;
-use Racketmanager\Exceptions\Registration_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Already_Registered_Exception;
+use Racketmanager\Domain\Player\Exceptions\Registration_Not_Found_Exception;
 
 /**
  * Handles club player administration commands.

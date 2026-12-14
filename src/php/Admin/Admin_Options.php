@@ -5,7 +5,7 @@ namespace Racketmanager\Admin;
 
 use Racketmanager\Admin\Controllers\Options_Admin_Controller;
 use Racketmanager\Admin\View_Models\Options_Page_View_Model;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Application\Admin\Ports\Admin_Message_Service_Interface;

@@ -21,7 +21,7 @@ namespace Racketmanager\Tests\Unit\Services\Fixture {
     use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
     use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
     use Racketmanager\Services\Registration_Service;
-    use Racketmanager\Exceptions\Player_Not_Found_Exception;
+    use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 
     #[AllowMockObjectsWithoutExpectations]
     class Fixture_Permission_Can_Player_Enter_Result_Test extends TestCase {

@@ -97,7 +97,7 @@ use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
-use Racketmanager\Exceptions\Interface_Exception;
+use Racketmanager\Services\Container\Exceptions\Interface_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector;

@@ -14,8 +14,8 @@ use Racketmanager\Application\Admin\Ports\Event_Setup_Action_Dispatcher_Interfac
 use Racketmanager\Application\Admin\Validation\Match_Date_Round_Validator;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;

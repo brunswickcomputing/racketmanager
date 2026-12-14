@@ -6,8 +6,8 @@ namespace Racketmanager\Application\Tournament\Queries;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Events_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
-use Racketmanager\Exceptions\Event_Not_Found_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Event\Exceptions\Event_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use function __;
 
 /**

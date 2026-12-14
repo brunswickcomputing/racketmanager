@@ -541,7 +541,7 @@ parameters:
 			path: src/php/Application/Competition/Commands/Submit_Club_Entry_Authorizer.php
 
 		-
-			message: '#^Method Racketmanager\\Application\\Competition\\Commands\\Submit_Club_Entry_Authorizer\:\:fetch_available_clubs\(\) has Racketmanager\\Exceptions\\Player_Not_Found_Exception in PHPDoc @throws tag but it''s not thrown\.$#'
+			message: '#^Method Racketmanager\\Application\\Competition\\Commands\\Submit_Club_Entry_Authorizer\:\:fetch_available_clubs\(\) has Racketmanager\\Domain\\Player\\Exceptions\\Player_Not_Found_Exception in PHPDoc @throws tag but it''s not thrown\.$#'
 			identifier: throws.unusedType
 			count: 1
 			path: src/php/Application/Competition/Commands/Submit_Club_Entry_Authorizer.php
@@ -886,55 +886,55 @@ parameters:
 			message: '#^Call to static method error\(\) on an unknown class WP_CLI\.$#'
 			identifier: class.notFound
 			count: 2
-			path: src/php/Cli/Export_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Export_Command.php
 
 		-
 			message: '#^Call to static method log\(\) on an unknown class WP_CLI\.$#'
 			identifier: class.notFound
 			count: 1
-			path: src/php/Cli/Export_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Export_Command.php
 
 		-
 			message: '#^Call to static method success\(\) on an unknown class WP_CLI\.$#'
 			identifier: class.notFound
 			count: 1
-			path: src/php/Cli/Export_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Export_Command.php
 
 		-
 			message: '#^PHPDoc tag @throws with type WP_CLI\\ExitException is not subtype of Throwable$#'
 			identifier: throws.notThrowable
 			count: 1
-			path: src/php/Cli/Export_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Export_Command.php
 
 		-
 			message: '#^Call to function method_exists\(\) with ''WP_CLI'' and ''warning'' will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
-			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Migrate_Serialized_Data_Command.php
 
 		-
 			message: '#^Call to static method error\(\) on an unknown class WP_CLI\.$#'
 			identifier: class.notFound
 			count: 2
-			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Migrate_Serialized_Data_Command.php
 
 		-
 			message: '#^Call to static method log\(\) on an unknown class WP_CLI\.$#'
 			identifier: class.notFound
 			count: 5
-			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Migrate_Serialized_Data_Command.php
 
 		-
 			message: '#^Call to static method success\(\) on an unknown class WP_CLI\.$#'
 			identifier: class.notFound
 			count: 1
-			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Migrate_Serialized_Data_Command.php
 
 		-
 			message: '#^Class WP_CLI not found\.$#'
 			identifier: class.notFound
 			count: 1
-			path: src/php/Cli/Migrate_Serialized_Data_Command.php
+			path: src/php/Infrastructure/Wordpress/Cli/Migrate_Serialized_Data_Command.php
 
 		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
@@ -1411,13 +1411,13 @@ parameters:
 			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
 
 		-
-			message: '#^Call to an undefined method Racketmanager\\Exceptions\\Fixture_Not_Found_Exception\:\:get_error_flds\(\)\.$#'
+			message: '#^Call to an undefined method Racketmanager\\Domain\\Fixture\\Exceptions\\Fixture_Not_Found_Exception\:\:get_error_flds\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
 
 		-
-			message: '#^Call to an undefined method Racketmanager\\Exceptions\\Fixture_Not_Found_Exception\:\:get_error_msgs\(\)\.$#'
+			message: '#^Call to an undefined method Racketmanager\\Domain\\Fixture\\Exceptions\\Fixture_Not_Found_Exception\:\:get_error_msgs\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: src/php/Infrastructure/Wordpress/Ajax/Fixture_Ajax_Adapter.php
@@ -2399,32 +2399,32 @@ parameters:
 			message: '#^Access to an undefined property Stripe\\StripeObject\:\:\$object\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/php/Rest/Rest_Resources.php
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Resources.php
 
 		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 4
-			path: src/php/Rest/Rest_Resources.php
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Resources.php
 
 
 		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Services\\Container\\Simple_Container and ''has_definition'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 10
-			path: src/php/Rest/Rest_Resources.php
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Resources.php
 
 		-
 			message: '#^PHPDoc tag @extends has invalid value \(WP_REST_Controller\)\: Unexpected token "\\n ", expected ''\<'' at offset 393 on line 6$#'
 			identifier: phpDoc.parseError
 			count: 1
-			path: src/php/Rest/Rest_Resources.php
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Resources.php
 
 		-
 			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$title \(string\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
-			path: src/php/Rest/Rest_Resources.php
+			path: src/php/Infrastructure/Wordpress/Rest/Rest_Resources.php
 
 
 		-
@@ -3275,7 +3275,7 @@ parameters:
 			path: src/php/Services/Tournament_Service.php
 
 		-
-			message: '#^Dead catch \- Racketmanager\\Exceptions\\Competition_Not_Found_Exception is never thrown in the try block\.$#'
+			message: '#^Dead catch \- Racketmanager\\Domain\\Competition\\Exceptions\\Competition_Not_Found_Exception is never thrown in the try block\.$#'
 			identifier: catch.neverThrown
 			count: 1
 			path: src/php/Services/Tournament_Service.php

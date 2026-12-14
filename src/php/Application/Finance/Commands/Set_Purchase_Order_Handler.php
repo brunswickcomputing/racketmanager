@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Finance\Commands;
 
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Exceptions\Invalid_Argument_Exception;
-use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 
 /**
  * Handler for setting a purchase order on an invoice.

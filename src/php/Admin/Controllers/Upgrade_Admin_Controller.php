@@ -12,7 +12,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\View_Models\Upgrade_Page_View_Model;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface;

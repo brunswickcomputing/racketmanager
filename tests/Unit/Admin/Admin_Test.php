@@ -1437,7 +1437,7 @@ final class Admin_Test extends TestCase {
     public function test_schedule_player_ratings_translates_failure_to_wp_error(): void {
         $player_service = $this->createMock( Player_Rating_Scheduler_Interface::class );
         $player_service->method( 'schedule_global_player_ratings' )
-            ->willThrowException( new \Racketmanager\Exceptions\Rating_Schedule_Failed_Exception( 'Cannot schedule' ) );
+            ->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception( 'Cannot schedule' ) );
 
         $admin  = new Admin( null, null, null, null, null, $player_service );
         $result = $admin->schedule_player_ratings();

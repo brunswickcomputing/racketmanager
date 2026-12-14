@@ -12,7 +12,7 @@ namespace Racketmanager\Admin\Presenters;
 
 use Racketmanager\Admin\View_Models\Admin_Championship_Final_Fixture_View_Model;
 use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interface;
-use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
+use Racketmanager\Domain\Fixture\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 

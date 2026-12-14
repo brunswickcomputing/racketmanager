@@ -17,7 +17,7 @@ use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Email_Shortcode_Presenter;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Tests\Helpers\Club_Test_Factory;

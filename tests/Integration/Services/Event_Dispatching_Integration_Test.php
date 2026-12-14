@@ -51,7 +51,7 @@ use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Result_Service;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;

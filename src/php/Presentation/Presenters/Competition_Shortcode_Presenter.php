@@ -10,7 +10,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Domain\Value_Objects\Date_Range;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
-use Racketmanager\Exceptions\Template_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\View\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Application\Competition\DTOs\Competition_Page_Result;
 use Racketmanager\Presentation\View_Models\Competition_Header_View_Model;
 use Racketmanager\Presentation\View_Models\Competition_List_Item_View_Model;

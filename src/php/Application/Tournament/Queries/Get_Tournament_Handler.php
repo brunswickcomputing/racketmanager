@@ -8,7 +8,7 @@ use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use function __;
 

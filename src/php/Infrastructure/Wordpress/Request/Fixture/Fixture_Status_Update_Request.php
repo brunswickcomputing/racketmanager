@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Request\Fixture;
 
-use Racketmanager\Exceptions\Fixture_Validation_Exception;
+use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 
 /**
  * Data Transfer Object for fixture status update requests.

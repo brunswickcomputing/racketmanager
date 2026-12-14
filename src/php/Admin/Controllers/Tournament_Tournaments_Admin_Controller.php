@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\View_Models\Tournament_Tournaments_Page_View_Model;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Common\Age_Group_Lookup;

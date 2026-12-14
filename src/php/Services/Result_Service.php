@@ -17,7 +17,7 @@ use Racketmanager\Infrastructure\Wordpress\User_Favourite_Lookup;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 
 /**
  * Coordinates fixture result processing and result-related notifications.

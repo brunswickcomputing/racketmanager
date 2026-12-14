@@ -7,7 +7,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Cup_Competitions_Admin_Controller;
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Tests\Helpers\Resolves_Cup_Admin_Controllers;
 

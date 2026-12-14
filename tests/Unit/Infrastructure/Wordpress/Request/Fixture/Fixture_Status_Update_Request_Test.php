@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Request\Fixture;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Status_Update_Request;
-use Racketmanager\Exceptions\Fixture_Validation_Exception;
+use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 
 class Fixture_Status_Update_Request_Test extends TestCase {
     public function test_validate_throws_exception_on_missing_fixture_id(): void {

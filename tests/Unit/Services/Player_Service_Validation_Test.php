@@ -6,7 +6,7 @@ namespace Racketmanager\Tests\Unit\Services;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
-use Racketmanager\Exceptions\Player_Not_Updated_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;

@@ -5,7 +5,7 @@ Generated 2026-12-14, corrected after review. Regenerate: `grep -rnE "WP_Error|i
 
 ## Shared types (`Domain/Shared/`)
 - `Validation_Failed_Exception( array<string,string> $errors, ?string $message, int $status = 400 )` extends `InvalidArgumentException`. `getCode()` is the HTTP status (`Tournament_Ajax_Adapter` reads `get_error_data()['status']`, default 400, at 143-146 and 191).
-  Existing `Racketmanager\Exceptions\Fixture_Validation_Exception` / `Schedule_Validation_Exception` and `Domain\Tournament\Exceptions\*_Violation` are single-purpose (one field + domain data), so they were not reused.
+  Existing `Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception` / `Domain\Competition\Exceptions\Schedule_Validation_Exception` and `Domain\Tournament\Exceptions\*_Violation` are single-purpose (one field + domain data), so they were not reused.
 - `Not_Permitted_Exception( string $message, string $field = '' )` extends `RuntimeException`.
 - No result object added yet. The only three-outcome operation is `schedule_global_player_ratings`; step 2 adds a readonly result enum/object with its first caller.
 

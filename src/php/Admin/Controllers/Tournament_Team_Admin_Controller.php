@@ -11,7 +11,7 @@ namespace Racketmanager\Admin\Controllers;
 
 use Exception;
 use Racketmanager\Admin\View_Models\Tournament_Team_Page_View_Model;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;

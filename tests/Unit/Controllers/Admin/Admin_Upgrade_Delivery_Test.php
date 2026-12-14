@@ -9,7 +9,7 @@ use Racketmanager\Admin\Admin_Upgrade;
 use Racketmanager\Admin\Controllers\Upgrade_Admin_Controller;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Admin\View_Models\Upgrade_Page_View_Model;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;

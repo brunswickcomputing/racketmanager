@@ -34,10 +34,10 @@ use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Mode
 use Racketmanager\Admin\View_Models\Tournament_Team_Page_View_Model;
 use Racketmanager\Admin\View_Models\Teams_List_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Tournaments_Page_View_Model;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\League_Not_Found_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Throwable;

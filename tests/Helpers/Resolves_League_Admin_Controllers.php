@@ -27,6 +27,6 @@ trait Resolves_League_Admin_Controllers {
         $this->guard->expects( self::once() )
             ->method( 'assert_capability' )
             ->with( $capability )
-            ->willThrowException( new \Racketmanager\Exceptions\Invalid_Status_Exception( 'Permission denied' ) );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception( 'Permission denied' ) );
     }
 }

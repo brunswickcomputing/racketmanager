@@ -17,7 +17,7 @@ use Racketmanager\Application\Club\Queries\Get_Club_Roles_Query;
 use Racketmanager\Application\Event\Queries\Event_Allowlist_Guard;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\Presenters\Club_Presenter;

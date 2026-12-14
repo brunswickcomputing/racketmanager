@@ -5,8 +5,8 @@ namespace Racketmanager\Infrastructure\Gateways\Rating;
 
 use Racketmanager\Application\Common\Match_Type_Lookup;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
-use Racketmanager\Exceptions\LTA_System_Not_Available_Exception;
-use Racketmanager\Exceptions\WTN_Error_Exception;
+use Racketmanager\Domain\Player\Exceptions\LTA_System_Not_Available_Exception;
+use Racketmanager\Domain\Player\Exceptions\WTN_Error_Exception;
 
 /**
  * Concrete secondary adapter for the LTA World Tennis Number (WTN) external rating gateway.

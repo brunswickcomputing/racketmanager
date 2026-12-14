@@ -9,7 +9,7 @@ use Racketmanager\Admin\Controllers\Finances_Charges_Admin_Controller;
 use Racketmanager\Admin\View_Models\Finances_Charges_Page_View_Model;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Handler;
 use Racketmanager\Domain\Tournament\Currency;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Services\Admin\Finance\Finance_Charge_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;

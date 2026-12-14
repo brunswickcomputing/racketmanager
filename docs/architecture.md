@@ -286,7 +286,7 @@ Example enqueue (frontend)
 
 - Use dedicated controllers (src/php/Ajax/*) for admin-ajax actions. Validate nonces and capabilities.
 - Return structured JSON: { message/msg, data, status, err_flds/err_msgs } so the centralized JS error handler can display field errors.
-- If the plugin adds a REST API, mirror the structure under src/php/Rest/*.
+- If the plugin adds a REST API, mirror the structure under src/php/Infrastructure/Wordpress/Rest/*.
 
 ---
 
@@ -784,10 +784,10 @@ There is no automatic PHP-side build. The JavaScript bundle is produced on deman
 
 ### Exceptions
 
-- Location: src/php/Exceptions/
-- Namespace: Racketmanager\\Exceptions\\ (PSR-4 is already configured in composer.json).
-- Base class: Create a minimal base exception, e.g., Racketmanager\\Exceptions\\Plugin_Exception extends \\RuntimeException. Use this as the parent for plugin-specific errors.
-- Sub-namespaces: For clarity you may organize exceptions by area, e.g., Exceptions\\Domain, Exceptions\\Services, Exceptions\\Repositories.
+- Location: each owning context has its own `Exceptions/` folder (e.g. `src/php/Domain/<Context>/Exceptions/`, `Application/<Context>/Exceptions/`); there is no top-level `Exceptions/` folder.
+- Namespace: mirrors the path, e.g. Racketmanager\\Domain\\<Context>\\Exceptions\\ (PSR-4 is already configured in composer.json).
+- Base class: Create a minimal base exception, e.g., Racketmanager\\Domain\\Shared\\Exceptions\\Plugin_Exception extends \\RuntimeException. Use this as the parent for plugin-specific errors.
+- Placement: exceptions that Domain code throws live in `Domain/<Context>/Exceptions/`; wiring and vendor-specific ones live in `Application/<Context>/Exceptions/` or beside the container.
 - Usage guidance:
   - Throw domain-/service-specific exceptions rather than generic Exception.
   - Catch and translate exceptions at boundaries (AJAX/REST controllers) into appropriate wp_send_json_* responses.

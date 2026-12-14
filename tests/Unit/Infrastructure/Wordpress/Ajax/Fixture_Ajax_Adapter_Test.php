@@ -1436,7 +1436,7 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $result_manager = $this->createMock( Fixture_Result_Manager_Interface::class );
         $result_manager->method( 'handle_fixture_result_update' )
-            ->willThrowException( new \Racketmanager\Exceptions\Database_Operation_Exception( 'Save failed' ) );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception( 'Save failed' ) );
 
         $this->adapter = $this->make_adapter(
             [
@@ -1465,7 +1465,7 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
 
         $result_manager = $this->createMock( Fixture_Result_Manager_Interface::class );
         $result_manager->method( 'reset_result' )
-            ->willThrowException( new \Racketmanager\Exceptions\Database_Operation_Exception( 'Reset failed' ) );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception( 'Reset failed' ) );
 
         $this->adapter = $this->make_adapter(
             [

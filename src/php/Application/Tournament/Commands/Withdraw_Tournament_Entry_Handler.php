@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Tournament\Commands;
 
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 
 /**
  * Handler for confirming tournament withdrawals.

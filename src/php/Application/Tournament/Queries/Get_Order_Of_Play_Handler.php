@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Tournament\Queries;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\Tournament\DTOs\Order_Of_Play_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use function __;

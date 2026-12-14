@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Player\Ports;
 
 use Racketmanager\Application\Player\Rating_Schedule_Outcome;
-use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
+use Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception;
 
 /**
  * Schedules player rating updates.

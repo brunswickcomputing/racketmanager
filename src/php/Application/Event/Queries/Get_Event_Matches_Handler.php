@@ -8,7 +8,7 @@ use Racketmanager\Application\Competition\Ports\Event_Season_Fixture_Query_Inter
 use Racketmanager\Application\Event\DTOs\Event_Matches_Result;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 

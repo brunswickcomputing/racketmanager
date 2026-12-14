@@ -19,7 +19,7 @@ use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';

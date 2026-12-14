@@ -10,7 +10,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Tournament\Championship;
-use Racketmanager\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Admin\League_Team_Admin_Service;
 use Racketmanager\Services\League_Service;

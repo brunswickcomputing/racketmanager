@@ -9,7 +9,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interfac
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Team_Reader_Interface;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use function __;
 use function is_array;

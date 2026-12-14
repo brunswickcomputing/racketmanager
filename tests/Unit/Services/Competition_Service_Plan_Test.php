@@ -15,8 +15,8 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Exceptions\Season_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Season\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Services\Competition_Service;
 
 #[AllowMockObjectsWithoutExpectations]

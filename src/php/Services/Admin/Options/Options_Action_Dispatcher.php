@@ -17,7 +17,7 @@ use Racketmanager\Application\Common\Competition_Type_Lookup;
 use Racketmanager\Application\Common\Event_Grade_Lookup;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 

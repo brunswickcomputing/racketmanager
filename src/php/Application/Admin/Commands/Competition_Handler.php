@@ -9,8 +9,8 @@ use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Exceptions\Competition_Not_Updated_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Updated_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use RuntimeException;
 

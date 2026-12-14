@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Matches\Queries;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Matches\DTOs\Match_Detail_Result;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use function __;
 
 /**

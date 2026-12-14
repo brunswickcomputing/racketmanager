@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Migration;
 
 use InvalidArgumentException;
-use Racketmanager\Exceptions\Plugin_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Random\RandomException;
 use RuntimeException;
 use SplObjectStorage;

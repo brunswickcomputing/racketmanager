@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Auth;
 
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use JetBrains\PhpStorm\NoReturn;
 use Racketmanager\Application\Login\Services\Auth_Service;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;

@@ -7,9 +7,9 @@ use Exception;
 use Racketmanager\Application\Player\Ports\Player_Registration_Interface;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
-use Racketmanager\Exceptions\Duplicate_BTM_Exception;
-use Racketmanager\Exceptions\Duplicate_Email_Exception;
-use Racketmanager\Exceptions\Player_Exists_Exception;
+use Racketmanager\Domain\Player\Exceptions\Duplicate_BTM_Exception;
+use Racketmanager\Domain\Player\Exceptions\Duplicate_Email_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Exists_Exception;
 
 /**
  * Handler for creating a new player.

@@ -10,7 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories\Concerns;
 
-use Racketmanager\Exceptions\Plugin_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 
 /**
  * Shared transaction helpers for repositories holding a `$this->wpdb` connection.

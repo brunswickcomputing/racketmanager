@@ -9,8 +9,8 @@ use Racketmanager\Application\Competition\Ports\Event_Season_Team_Order_Query_In
 use Racketmanager\Application\Event\DTOs\Team_Order_Players_Result;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 
 /**
  * Handler for getting team order players.

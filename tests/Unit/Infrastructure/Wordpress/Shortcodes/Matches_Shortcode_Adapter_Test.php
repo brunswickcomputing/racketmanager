@@ -16,7 +16,7 @@ use Racketmanager\Application\Matches\Queries\Get_Match_Header_Handler;
 use Racketmanager\Application\Matches\Queries\Get_Match_Score_Handler;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Player\Player;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Match_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;

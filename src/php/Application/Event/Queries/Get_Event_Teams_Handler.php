@@ -9,7 +9,7 @@ use Racketmanager\Application\Competition\Ports\Event_Season_Team_Roster_Query_I
 use Racketmanager\Application\Event\DTOs\Event_Teams_Result;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Team\Team;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Throwable;
 
 /**

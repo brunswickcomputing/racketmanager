@@ -10,7 +10,7 @@ use Racketmanager\Domain\Competition\Scheduling\Schedule_Request_DTO;
 use Racketmanager\Domain\Competition\Scheduling\Schedule_Result_DTO;
 use Racketmanager\Domain\Competition\Scheduling\Schedule_Team_DTO;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
-use Racketmanager\Exceptions\Schedule_Validation_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Schedule_Validation_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Fixture_Service;

@@ -13,9 +13,9 @@ namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\View_Models\League_Matches_Page_View_Model;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Exceptions\Event_Not_Found_Exception;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\Season_Not_Found_Exception;
+use Racketmanager\Domain\Event\Exceptions\Event_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Season\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Match_Reader_Interface;

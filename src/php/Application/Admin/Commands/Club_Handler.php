@@ -11,9 +11,9 @@ use Racketmanager\Domain\Club\Club;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Player\Rating_Schedule_Outcome;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
-use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
-use Racketmanager\Exceptions\Invalid_Factory_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception;
+use Racketmanager\Application\Admin\Exceptions\Invalid_Factory_Exception;
 use stdClass;
 
 /**

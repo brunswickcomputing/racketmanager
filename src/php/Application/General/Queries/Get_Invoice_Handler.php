@@ -8,7 +8,7 @@ use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
-use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 
 /**
  * Handles invoice queries.

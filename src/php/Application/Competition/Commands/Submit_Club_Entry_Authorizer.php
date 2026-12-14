@@ -7,7 +7,7 @@ use Exception;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Shared\Not_Permitted_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Throwable;
 
 /**

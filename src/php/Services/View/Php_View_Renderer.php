@@ -11,7 +11,7 @@ namespace Racketmanager\Services\View;
 
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Application\View\Template_Scope;
-use Racketmanager\Exceptions\Template_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\View\Exceptions\Template_Not_Found_Exception;
 
 /**
  * Class Php_View_Renderer

@@ -10,12 +10,12 @@ use Racketmanager\Application\Player\Commands\Create_Player_Handler;
 use Racketmanager\Application\Player\Commands\Update_Player_Command;
 use Racketmanager\Application\Player\Commands\Update_Player_Handler;
 use Racketmanager\Domain\Player\Player;
-use Racketmanager\Exceptions\Duplicate_BTM_Exception;
+use Racketmanager\Domain\Player\Exceptions\Duplicate_BTM_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
-use Racketmanager\Exceptions\Duplicate_Email_Exception;
-use Racketmanager\Exceptions\Player_Exists_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Not_Updated_Exception;
+use Racketmanager\Domain\Player\Exceptions\Duplicate_Email_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Exists_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 

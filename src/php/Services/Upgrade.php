@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
-use Racketmanager\Exceptions\Plugin_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
 use Racketmanager\Infrastructure\Wordpress\Page_Installer;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;

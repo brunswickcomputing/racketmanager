@@ -10,7 +10,7 @@ use Racketmanager\Application\Admin\Commands\Competition_Season_Handler;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Admin\Competition\Competition_Season_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -615,7 +615,7 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $competition_service->expects( self::once() )
             ->method( 'get_competition' )
             ->with( 999 )
-            ->willThrowException( new \Racketmanager\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
+            ->willThrowException( new \Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
 
         $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
         $result     = $dispatcher->handle(
@@ -638,7 +638,7 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
         $competition_service->expects( self::once() )
             ->method( 'get_competition' )
             ->with( 999 )
-            ->willThrowException( new \Racketmanager\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
+            ->willThrowException( new \Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception( 'Competition not found' ) );
 
         $dispatcher = $this->create_dispatcher( $competition_service, $finance_service, $guard );
         $result     = $dispatcher->handle(

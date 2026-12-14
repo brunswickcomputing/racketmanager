@@ -14,7 +14,7 @@ use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\DTO\Cup_Entry_Request_DTO;
 use Racketmanager\Application\Competition\DTO\League_Entry_Request_DTO;

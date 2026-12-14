@@ -6,7 +6,7 @@ namespace Racketmanager\Presentation\Presenters;
 use LogicException;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
-use Racketmanager\Exceptions\Template_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\View\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Date_Update_Read_Model;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Detail_Read_Model;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Details_DTO as Application_Fixture_Details_DTO;

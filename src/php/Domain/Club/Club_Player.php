@@ -12,7 +12,7 @@ namespace Racketmanager\Domain\Club;
 use DateTimeImmutable;
 use Racketmanager\Domain\DTO\Club\Club_Player_Hydration_DTO;
 use Racketmanager\Domain\Shared\Typed_Property_Hydrator;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 
 /**
  * Class to implement the Club_Player object

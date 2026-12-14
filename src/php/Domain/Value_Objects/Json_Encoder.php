@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Value_Objects;
 
-use Racketmanager\Exceptions\Plugin_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use stdClass;
 
 /** Native JSON encoding with the same UTF-8 recovery as WordPress's default encoder. */

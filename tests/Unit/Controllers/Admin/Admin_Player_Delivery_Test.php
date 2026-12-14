@@ -12,7 +12,7 @@ use Racketmanager\Admin\View_Models\Player_Page_View_Model;
 use Racketmanager\Admin\View_Models\Player_Requests_Page_View_Model;
 use Racketmanager\Admin\View_Models\Players_Page_View_Model;
 use Racketmanager\Domain\Player\Player;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
@@ -493,7 +493,7 @@ final class Admin_Player_Delivery_Test extends TestCase {
         $this->guard->expects( self::once() )
             ->method( 'assert_capability' )
             ->with( 'view_leagues' )
-            ->willThrowException( new \Racketmanager\Exceptions\Invalid_Status_Exception( 'Capability missing' ) );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception( 'Capability missing' ) );
 
         $this->renderer->expects( self::never() )->method( 'render' );
 

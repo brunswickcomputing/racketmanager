@@ -11,10 +11,10 @@ use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Command;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Handler;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Command;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
-use Racketmanager\Exceptions\Charge_Not_Found_Exception;
-use Racketmanager\Exceptions\Invalid_Argument_Exception;
-use Racketmanager\Exceptions\Invoice_Not_Created_Exception;
-use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Charge_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Created_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Services\Finance_Service;
 

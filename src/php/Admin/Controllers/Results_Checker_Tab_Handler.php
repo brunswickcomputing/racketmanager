@@ -12,7 +12,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Application\Result\Queries\Get_Results_Checker_Rows_Handler;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;

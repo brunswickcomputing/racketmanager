@@ -9,7 +9,7 @@ use Racketmanager\Application\Admin\Commands\League_Match_Handler;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Admin\League\League_Match_Action_Dispatcher;

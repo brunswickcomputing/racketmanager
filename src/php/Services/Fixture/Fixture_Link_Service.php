@@ -6,7 +6,7 @@ namespace Racketmanager\Services\Fixture;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Services\Tournament_Service;
 
 /**

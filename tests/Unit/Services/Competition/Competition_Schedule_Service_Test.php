@@ -14,7 +14,7 @@ use Racketmanager\Domain\Competition\Scheduling\Schedule_Result_DTO;
 use Racketmanager\Domain\Competition\Scheduling\Schedule_Team_DTO;
 use Racketmanager\Domain\Competition\Scheduling\Scheduled_Match_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Exceptions\Schedule_Validation_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Schedule_Validation_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\Competition_Schedule_Service;

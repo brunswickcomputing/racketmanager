@@ -9,9 +9,9 @@ use Racketmanager\Application\Finance\DTOs\Stripe_Settings;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
-use Racketmanager\Exceptions\Charge_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Charge_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use function __;
 
 /**

@@ -9,7 +9,7 @@ use Racketmanager\Application\Admin\Ports\Tournament_Draw_Admin_Controller_Inter
 use Racketmanager\Application\Admin\DTO\Tournament_Draw_Page_View_Model;
 use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
 use Racketmanager\Application\Admin\DTO\Championship\Draw_Action_Response_DTO;
-use Racketmanager\Exceptions\League_Not_Found_Exception;
+use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;

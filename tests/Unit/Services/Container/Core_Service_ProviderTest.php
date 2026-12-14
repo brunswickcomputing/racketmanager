@@ -535,7 +535,7 @@ class Core_Service_ProviderTest extends TestCase {
 
     public function test_wpdb_binding_throws_when_no_connection(): void {
         unset( $GLOBALS['wpdb'] );
-        $this->expectException( \Racketmanager\Exceptions\Plugin_Exception::class );
+        $this->expectException( \Racketmanager\Domain\Shared\Exceptions\Plugin_Exception::class );
         $this->container->get( wpdb::class );
     }
 

@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation\Presenters;
 
-use Racketmanager\Exceptions\Template_Not_Found_Exception;
+use Racketmanager\Infrastructure\Wordpress\View\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\View_Models\Club_View_Model;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Throwable;

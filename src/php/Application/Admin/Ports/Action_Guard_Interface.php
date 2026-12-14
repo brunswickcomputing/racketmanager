@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Ports;
 
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 
 interface Action_Guard_Interface {
     /**

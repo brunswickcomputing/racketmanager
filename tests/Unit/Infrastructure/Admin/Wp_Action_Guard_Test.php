@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Racketmanager\Tests\Unit\Infrastructure\Admin;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Security\Wp_Action_Guard;
 
 final class Wp_Action_Guard_Test extends TestCase {

@@ -18,7 +18,7 @@ use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Team\Team_Factory;
 use Racketmanager\Domain\Team\Team_Naming;
 use Racketmanager\Domain\Team\Team_Placeholder_Ref;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;

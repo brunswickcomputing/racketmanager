@@ -10,7 +10,7 @@ use InvalidArgumentException;
  *
  * The HTTP status (exception code, default 400) preserves the `array( 'status' => n )` error data that
  * Competition_Entry_Service and Player_Details_Validator attach and that Tournament_Ajax_Adapter returns to the client.
- * Existing Racketmanager\Exceptions\*_Validation_Exception classes are single-purpose (fixture/schedule) and
+ * Existing *_Validation_Exception classes are single-purpose (fixture/schedule) and
  * carry one field plus domain-specific data, so they cannot hold a multi-field map and are not reused.
  */
 class Validation_Failed_Exception extends InvalidArgumentException {

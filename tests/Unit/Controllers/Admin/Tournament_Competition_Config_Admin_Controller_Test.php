@@ -14,7 +14,7 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use stdClass;
 

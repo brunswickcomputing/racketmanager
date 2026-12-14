@@ -5,7 +5,7 @@ namespace Racketmanager\Application\Admin\Commands;
 
 use InvalidArgumentException;
 use Racketmanager\Domain\Competition\League;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use stdClass;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;

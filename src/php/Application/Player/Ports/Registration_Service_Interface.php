@@ -5,10 +5,10 @@ namespace Racketmanager\Application\Player\Ports;
 
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Already_Registered_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Exceptions\Registration_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Already_Registered_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Registration_Not_Found_Exception;
 
 /**
  * Port interface for Registration operations.

@@ -10,8 +10,8 @@ use Racketmanager\Application\Event\DTOs\Event_Clubs_Result;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
-use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 
 /**
  * Handles queries for clubs associated with an event.

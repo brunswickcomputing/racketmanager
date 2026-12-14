@@ -4,10 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Tournament\Commands;
 
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Exceptions\Stripe_API_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Application\Finance\Exceptions\Stripe_API_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 
 /**
  * Handler for creating tournament payment requests.

@@ -10,7 +10,7 @@ use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Ha
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Championship\Draw_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;

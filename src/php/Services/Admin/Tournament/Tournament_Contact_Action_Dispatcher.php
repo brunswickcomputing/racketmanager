@@ -12,7 +12,7 @@ namespace Racketmanager\Services\Admin\Tournament;
 use Racketmanager\Application\Admin\Ports\Tournament_Contact_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Admin\DTO\Tournament_Contact_Action_Result_DTO;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;
 

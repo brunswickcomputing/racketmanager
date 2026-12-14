@@ -11,7 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Admin;
 
 use Closure;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 

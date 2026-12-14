@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Club\Queries;
 use Racketmanager\Application\Club\Club_Role_Lookup;
 use Racketmanager\Application\Club\DTOs\Club_Role_Modal_Result;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Role_Assignment_Not_Found_Exception;
 
 /**
  * Handles the [club-role-modal] query. Errors are rendered as modal alerts.

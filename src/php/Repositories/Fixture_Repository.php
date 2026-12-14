@@ -17,7 +17,7 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Domain\Fixture\Rubber;
-use Racketmanager\Exceptions\Repository_Missing_Exception;
+use Racketmanager\Application\Shared\Exceptions\Repository_Missing_Exception;
 use Racketmanager\Repositories\Concerns\Dispatches_Recorded_Events;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;

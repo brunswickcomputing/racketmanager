@@ -16,8 +16,8 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Player\Player;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
-use Racketmanager\Exceptions\Player_Exists_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Exists_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Services\Admin\Import\Import_Action_Dispatcher;
@@ -267,7 +267,7 @@ final class Import_Action_Dispatcher_Test extends TestCase {
             ->method( 'register_player_to_club' )
             ->willReturnOnConsecutiveCalls(
                 self::throwException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'email' => 'Bad email' ), null, 400, array( 'Bad email', 'Email taken' ) ) ),
-                self::throwException( new \Racketmanager\Exceptions\Registration_Not_Found_Exception( 'Registration not found to approve' ) ),
+                self::throwException( new \Racketmanager\Domain\Player\Exceptions\Registration_Not_Found_Exception( 'Registration not found to approve' ) ),
                 'Player added to club'
             );
 

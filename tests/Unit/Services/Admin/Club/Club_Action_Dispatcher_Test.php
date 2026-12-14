@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\Commands\Club_Handler;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
@@ -205,7 +205,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
 
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
-            ->willThrowException( new \Racketmanager\Exceptions\Rating_Schedule_Failed_Exception( 'Failed' ) );
+            ->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception( 'Failed' ) );
 
         $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(

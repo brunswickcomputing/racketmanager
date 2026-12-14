@@ -27,7 +27,7 @@ use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition_Request;
 use Racketmanager\Domain\Ports\Fixture_Lookup_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;

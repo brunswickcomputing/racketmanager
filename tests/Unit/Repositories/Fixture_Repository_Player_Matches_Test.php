@@ -6,7 +6,7 @@ namespace Racketmanager\Tests\Unit\Repositories;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Exceptions\Repository_Missing_Exception;
+use Racketmanager\Application\Shared\Exceptions\Repository_Missing_Exception;
 use Racketmanager\Repositories\Fixture_Repository;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;

@@ -16,8 +16,8 @@ use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
-use Racketmanager\Exceptions\Duplicate_Competition_Exception;
-use Racketmanager\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Competition\Exceptions\Duplicate_Competition_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Competition_Service;
 
 /**

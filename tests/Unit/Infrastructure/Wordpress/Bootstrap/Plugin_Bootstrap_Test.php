@@ -252,19 +252,19 @@ final class Plugin_Bootstrap_Test extends TestCase {
         $plugin_dir = $this->create_temp_dir();
         $theme_dir  = $plugin_dir . '/theme';
         // phpcs:ignore WordPress.WP.AlternativeFunctions
-        mkdir( $plugin_dir . '/src/php/sports', 0777, true );
+        mkdir( $plugin_dir . '/src/php/Infrastructure/Sports', 0777, true );
         // phpcs:ignore WordPress.WP.AlternativeFunctions
         mkdir( $theme_dir . '/Sports', 0777, true );
         // phpcs:ignore WordPress.WP.AlternativeFunctions
-        file_put_contents( $plugin_dir . '/src/php/sports/tennis.php', '<?php' );
+        file_put_contents( $plugin_dir . '/src/php/Infrastructure/Sports/tennis.php', '<?php' );
         // phpcs:ignore WordPress.WP.AlternativeFunctions
-        file_put_contents( $plugin_dir . '/src/php/sports/League_Tennis.php', '<?php' );
+        file_put_contents( $plugin_dir . '/src/php/Infrastructure/Sports/League_Tennis.php', '<?php' );
         // phpcs:ignore WordPress.WP.AlternativeFunctions
-        file_put_contents( $plugin_dir . '/src/php/sports/.hidden.php', '<?php' );
+        file_put_contents( $plugin_dir . '/src/php/Infrastructure/Sports/.hidden.php', '<?php' );
         // phpcs:ignore WordPress.WP.AlternativeFunctions
-        file_put_contents( $plugin_dir . '/src/php/sports/readme.txt', 'x' );
+        file_put_contents( $plugin_dir . '/src/php/Infrastructure/Sports/readme.txt', 'x' );
         // phpcs:ignore WordPress.WP.AlternativeFunctions
-        mkdir( $plugin_dir . '/src/php/sports/nested.php' );
+        mkdir( $plugin_dir . '/src/php/Infrastructure/Sports/nested.php' );
         // phpcs:ignore WordPress.WP.AlternativeFunctions
         file_put_contents( $theme_dir . '/Sports/padel.php', '<?php' );
         // phpcs:ignore WordPress.WP.AlternativeFunctions
@@ -274,7 +274,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         $bootstrap = new Plugin_Bootstrap( new Simple_Container(), $plugin_dir . '/' );
 
         self::assertSame(
-            [ $plugin_dir . '/src/php/sports/tennis.php', $theme_dir . '/Sports/padel.php' ],
+            [ $plugin_dir . '/src/php/Infrastructure/Sports/tennis.php', $theme_dir . '/Sports/padel.php' ],
             $bootstrap->discover_sport_registrars()
         );
     }
@@ -282,10 +282,10 @@ final class Plugin_Bootstrap_Test extends TestCase {
     public function test_load_libraries_requires_registrars_once(): void {
         $plugin_dir = $this->create_temp_dir();
         // phpcs:ignore WordPress.WP.AlternativeFunctions
-        mkdir( $plugin_dir . '/src/php/sports', 0777, true );
+        mkdir( $plugin_dir . '/src/php/Infrastructure/Sports', 0777, true );
         $counter = '$GLOBALS["plugin_bootstrap_test_loaded"][] = basename( __FILE__ );';
         // phpcs:ignore WordPress.WP.AlternativeFunctions
-        file_put_contents( $plugin_dir . '/src/php/sports/squash.php', '<?php ' . $counter );
+        file_put_contents( $plugin_dir . '/src/php/Infrastructure/Sports/squash.php', '<?php ' . $counter );
         $GLOBALS['wp_stubs_stylesheet_directory'] = $plugin_dir . '/missing-theme';
         $GLOBALS['plugin_bootstrap_test_loaded']  = [];
 
@@ -406,7 +406,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         try {
             $plugin_dir = $this->create_temp_dir();
             // phpcs:ignore WordPress.WP.AlternativeFunctions
-            mkdir( $plugin_dir . '/src/php/sports', 0777, true );
+            mkdir( $plugin_dir . '/src/php/Infrastructure/Sports', 0777, true );
             // phpcs:ignore WordPress.WP.AlternativeFunctions
             file_put_contents( $plugin_dir . '/template-tags.php', '<?php' );
             $GLOBALS['wp_stubs_stylesheet_directory'] = $plugin_dir . '/missing-theme';

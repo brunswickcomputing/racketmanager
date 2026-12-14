@@ -17,7 +17,7 @@ use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use Racketmanager\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Domain\Result\Result_Factory;

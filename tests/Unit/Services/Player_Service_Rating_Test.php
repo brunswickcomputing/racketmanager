@@ -7,8 +7,8 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
-use Racketmanager\Exceptions\LTA_Tennis_Number_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\LTA_Tennis_Number_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
@@ -145,7 +145,7 @@ final class Player_Service_Rating_Test extends TestCase {
         $this->player_repository->expects( self::never() )
             ->method( 'update' );
 
-        $this->expectException( \Racketmanager\Exceptions\WTN_Error_Exception::class );
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\WTN_Error_Exception::class );
 
         $this->service->get_latest_wtn( 99 );
     }
@@ -242,7 +242,7 @@ final class Player_Service_Rating_Test extends TestCase {
         $GLOBALS['wp_stubs_next_scheduled_callback'] = static fn() => false;
         $GLOBALS['wp_stubs_schedule_event_callback'] = static fn() => new \WP_Error( 'cron', 'Cannot schedule' );
 
-        $this->expectException( \Racketmanager\Exceptions\Rating_Schedule_Failed_Exception::class );
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception::class );
         $this->expectExceptionMessage( 'Cannot schedule' );
         $this->service->schedule_global_player_ratings();
     }

@@ -5,7 +5,7 @@ namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Roles_Result;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 
 /**
  * Handles the [club-roles] query.

@@ -50,19 +50,19 @@ final class League_Purity_Test extends TestCase {
 
 			$type = $property->getType();
 			if ( $type instanceof \ReflectionNamedType ) {
-				$typeName = $type->getName();
+				$type_name = $type->getName();
 				$this->assertDoesNotMatchRegularExpression(
 					'/(Repository|Service|Container)/i',
-					$typeName,
-					"Property \$$name type $typeName must not reference repository, service, or container."
+					$type_name,
+					"Property \$$name type $type_name must not reference repository, service, or container."
 				);
 			} elseif ( $type instanceof \ReflectionUnionType || $type instanceof \ReflectionIntersectionType ) {
-				foreach ( $type->getTypes() as $subType ) {
-					$typeName = $subType->getName();
+				foreach ( $type->getTypes() as $sub_type ) {
+					$type_name = $sub_type->getName();
 					$this->assertDoesNotMatchRegularExpression(
 						'/(Repository|Service|Container)/i',
-						$typeName,
-						"Property \$$name type $typeName must not reference repository, service, or container."
+						$type_name,
+						"Property \$$name type $type_name must not reference repository, service, or container."
 					);
 				}
 			}
@@ -179,7 +179,7 @@ final class League_Purity_Test extends TestCase {
 				'seasons'  => array(),
 			)
 		);
-		$GLOBALS['wpdb'] = $wpdb;
+		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$repository = new League_Repository( db: $wpdb, event_repository: $event_repository );
 		$league     = $repository->find_by_id( 12 );
@@ -387,7 +387,7 @@ final class League_Purity_Test extends TestCase {
 	}
 
 	public function test_sport_tennis_registers_import_filter_hooks(): void {
-		require_once dirname( __DIR__, 4 ) . '/src/php/Sports/tennis.php';
+		require_once dirname( __DIR__, 4 ) . '/src/php/Infrastructure/Sports/tennis.php';
 
 		$matches_res = apply_filters( 'racketmanager_import_matches_tennis', array( 'custom_data' ), array(), 1, 0 );
 		$this->assertSame( array( 'custom_data' ), $matches_res );

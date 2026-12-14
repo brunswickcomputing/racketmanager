@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Request\Fixture;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Date_Update_Request;
-use Racketmanager\Exceptions\Fixture_Validation_Exception;
+use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 
 require_once dirname( __DIR__, 5 ) . '/wp-stubs.php';
 

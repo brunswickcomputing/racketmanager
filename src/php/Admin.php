@@ -21,7 +21,7 @@ use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Application\Player\Rating_Schedule_Outcome;
-use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
+use Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception;
 use Racketmanager\Services\Container\Simple_Container;
 use Throwable;
 use WP_Error;

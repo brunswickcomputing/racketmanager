@@ -7,7 +7,7 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
-use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Application\Admin\Ports\Finance_Invoice_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;

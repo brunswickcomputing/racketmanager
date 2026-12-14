@@ -13,7 +13,7 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interfac
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Query;
-use Racketmanager\Exceptions\Fixture_Update_Exception;
+use Racketmanager\Domain\Fixture\Exceptions\Fixture_Update_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Date_Update_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Reset_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Result_Request_Factory;
@@ -23,10 +23,10 @@ use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Option_Reques
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Rubber_Status_Options_Request;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Status_Update_Request;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
-use Racketmanager\Exceptions\Event_Not_Found_Exception;
-use Racketmanager\Exceptions\Database_Operation_Exception;
-use Racketmanager\Exceptions\Fixture_Not_Found_Exception;
-use Racketmanager\Exceptions\Fixture_Validation_Exception;
+use Racketmanager\Domain\Event\Exceptions\Event_Not_Found_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Fixture\Exceptions\Fixture_Not_Found_Exception;
+use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;

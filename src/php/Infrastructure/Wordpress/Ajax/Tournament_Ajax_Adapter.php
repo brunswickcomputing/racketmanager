@@ -14,10 +14,10 @@ use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Comm
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
-use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Exceptions\Stripe_API_Exception;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Application\Finance\Exceptions\Stripe_API_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;

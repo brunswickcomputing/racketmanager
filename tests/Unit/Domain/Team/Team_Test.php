@@ -13,7 +13,7 @@ use Racketmanager\Domain\Enums\Team_Profile;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use Racketmanager\Domain\Team\Team_Factory;
-use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Repositories\Event_Repository;
 use Racketmanager\Repositories\Fixture_Repository;

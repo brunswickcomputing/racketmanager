@@ -396,7 +396,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $this->guard->expects( self::once() )
             ->method( 'assert_capability' )
             ->with( 'edit_leagues' )
-            ->willThrowException( new \Racketmanager\Exceptions\Invalid_Status_Exception( 'Permission denied' ) );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception( 'Permission denied' ) );
         $this->redirector->expects( self::never() )->method( 'redirect' );
 
         ob_start();

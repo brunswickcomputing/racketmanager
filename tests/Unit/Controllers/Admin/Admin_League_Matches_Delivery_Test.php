@@ -129,7 +129,7 @@ final class Admin_League_Matches_Delivery_Test extends TestCase {
         $raw->set_id( 78 );
 
         $detail_service = $this->createStub( Fixture_Detail_Service::class );
-        $detail_service->method( 'get_fixture_with_details' )->willThrowException( new \Racketmanager\Exceptions\Fixture_Not_Found_Exception( 'missing' ) );
+        $detail_service->method( 'get_fixture_with_details' )->willThrowException( new \Racketmanager\Domain\Fixture\Exceptions\Fixture_Not_Found_Exception( 'missing' ) );
 
         $query_service = $this->createStub( League_Query_Service::class );
         $query_service->method( 'get_matches' )->willReturn( array( $raw ) );

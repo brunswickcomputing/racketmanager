@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Finance\Commands;
 
 use Racketmanager\Application\Ports\Finance_Service_Interface;
-use Racketmanager\Exceptions\Charge_Not_Found_Exception;
-use Racketmanager\Exceptions\Invoice_Not_Created_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Charge_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Created_Exception;
 
 /**
  * Handler for generating and sending invoices for a charge.

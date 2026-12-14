@@ -6,8 +6,9 @@ namespace Racketmanager\Presentation\Presenters;
 use BackedEnum;
 use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface;
 use Racketmanager\Presentation\Formatters\Email_Date_Formatter;
 use stdClass;
@@ -97,8 +98,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
      * @return array
      */
     public function present_result_notification( Fixture_Presentation_Row $row, array $args ): array {
-        $fixture = $row->fixture;
-        $match   = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
+        $match = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
 
         $league    = $args['league'] ?? false;
         $match_day = $args['match_day'] ?? '';
@@ -134,8 +134,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
      * @return array
      */
     public function present_captain_result_notification( Fixture_Presentation_Row $row, array $args ): array {
-        $fixture = $row->fixture;
-        $match   = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
+        $match = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
 
         $action_url  = $this->site_url;
         $season_name = $match->league->current_season['name'] ?? '';
@@ -175,8 +174,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
      * @throws Tournament_Not_Found_Exception Tournament not found.
      */
     public function present_result_outstanding_notification( Fixture_Presentation_Row $row, array $args, ?object $resolved_tournament = null ): array {
-        $fixture = $row->fixture;
-        $match   = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
+        $match = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
 
         $action_url  = $this->site_url;
         $template    = $args['template'] ?? '';
@@ -186,9 +184,8 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
         if ( isset( $match->league->event->competition->is_cup ) && $match->league->event->competition->is_cup ) {
             $action_url .= '/' . __( 'match', 'racketmanager' ) . '/' . sanitize_title( $league_name ) . '/' . $season_name . '/' . ( $match->final_round ?? '' ) . '/' . sanitize_title( $match->teams['home']->title ?? '' ) . '-vs-' . sanitize_title( $match->teams['away']->title ?? '' );
         } elseif ( isset( $match->league->event->competition->is_tournament ) && $match->league->event->competition->is_tournament ) {
-            $tournament_code = ( $match->league->event->competition->id ?? '' ) . ',' . ( $match->season ?? '' );
-            $tournament      = $this->require_tournament( $resolved_tournament );
-            $action_url     .= '/' . __( 'tournament', 'racketmanager' ) . '/' . sanitize_title( $tournament->name ) . '/' . __( 'match', 'racketmanager' ) . '/' . $match->id . '/';
+            $tournament  = $this->require_tournament( $resolved_tournament );
+            $action_url .= '/' . __( 'tournament', 'racketmanager' ) . '/' . sanitize_title( $tournament->name ) . '/' . __( 'match', 'racketmanager' ) . '/' . $match->id . '/';
         } else {
             $action_url .= '/' . __( 'match', 'racketmanager' ) . '/' . sanitize_title( $league_name ) . '/' . $season_name . '/day' . ( $match->match_day ?? '' ) . '/' . sanitize_title( $match->teams['home']->title ?? '' ) . '-vs-' . sanitize_title( $match->teams['away']->title ?? '' );
         }
@@ -541,7 +538,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
      */
     private function league_name( mixed $league ): string {
         if ( is_object( $league ) ) {
-            return method_exists( $league, 'get_name' ) ? (string) $league->get_name() : (string) ( $league->name ?? $league->title ?? '' );
+            return method_exists( $league, 'get_name' ) ? (string) $league->get_name() : $league->name ?? $league->title ?? '';
         }
         if ( is_array( $league ) ) {
             return (string) ( $league['name'] ?? $league['title'] ?? '' );
@@ -556,11 +553,11 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
      * @param object|null $resolved_tournament Tournament resolved by the caller.
      *
      * @return object Tournament.
-     * @throws \InvalidArgumentException When the tournament was not supplied.
+     * @throws Invalid_Argument_Exception When the tournament was not supplied.
      */
     private function require_tournament( ?object $resolved_tournament ): object {
         if ( null === $resolved_tournament ) {
-            throw new \InvalidArgumentException( 'A resolved tournament is required for tournament notifications.' );
+            throw new Invalid_Argument_Exception( 'A resolved tournament is required for tournament notifications.' );
         }
 
         return $resolved_tournament;

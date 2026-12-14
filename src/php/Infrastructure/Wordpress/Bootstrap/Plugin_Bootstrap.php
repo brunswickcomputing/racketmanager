@@ -283,7 +283,7 @@ final class Plugin_Bootstrap {
     public function discover_sport_registrars(): array {
         $is_registrar = static fn( string $file ): bool => (bool) preg_match( '/^[a-z0-9\-]+\.php$/', basename( $file ) );
 
-        $plugin_sports = array_filter( $this->read_directory( rtrim( $this->plugin_path, '/' ) . '/src/php/sports' ), $is_registrar );
+        $plugin_sports = array_filter( $this->read_directory( rtrim( $this->plugin_path, '/' ) . '/src/php/Infrastructure/Sports' ), $is_registrar );
         $theme_sports  = [];
         if ( function_exists( 'get_stylesheet_directory' ) ) {
             $theme_sports = array_filter( $this->read_directory( get_stylesheet_directory() . '/Sports' ), $is_registrar );

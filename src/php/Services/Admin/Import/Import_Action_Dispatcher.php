@@ -371,7 +371,7 @@ final readonly class Import_Action_Dispatcher implements Import_Action_Dispatche
             if ( $i > 0 && count( $line ) > 1 ) {
                 $player_data = $this->parse_player_row( $line );
                 try {
-                    $player = $this->player_service->add_new_player( $player_data );
+                    $this->player_service->add_new_player( $player_data );
                     ++$x;
                 } catch ( Validation_Failed_Exception $e ) {
                     /* translators: %d: player line with error */

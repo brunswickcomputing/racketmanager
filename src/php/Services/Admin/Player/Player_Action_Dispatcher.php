@@ -113,7 +113,7 @@ final readonly class Player_Action_Dispatcher implements Player_Action_Dispatche
         $sanitized_form_data = $this->sanitize_form_data( $post );
 
         try {
-            $player = $this->update_player_handler->handle( $command );
+            $this->update_player_handler->handle( $command );
             return new Action_Result_DTO(
                 message: __( 'Player updated', 'racketmanager' ),
                 message_type: Admin_Message_Type::SUCCESS,
@@ -210,7 +210,7 @@ final readonly class Player_Action_Dispatcher implements Player_Action_Dispatche
         $sanitized_form_data = $this->sanitize_form_data( $post );
 
         try {
-            $player = $this->create_player_handler->handle( $command );
+            $this->create_player_handler->handle( $command );
             return new Action_Result_DTO(
                 message: __( 'Player added', 'racketmanager' ),
                 message_type: Admin_Message_Type::SUCCESS,

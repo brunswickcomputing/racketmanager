@@ -33,8 +33,7 @@ class Player_Details_Validator {
         [ $player, $validator ] = $this->build_player_and_validator( $request );
 
         if ( ! empty( $validator->error ) ) {
-            $exception = $this->create_exception_from_validator( $validator );
-            throw $exception; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Messages are validator text, not output.
+            throw $this->create_exception_from_validator( $validator ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Messages are validator text, not output.
         }
 
         return $player;

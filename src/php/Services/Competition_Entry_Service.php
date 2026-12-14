@@ -836,8 +836,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return $this->league_entry_valid( $request->club_id, $club_entry );
         }
 
-        $exception = $this->create_validation_exception_from_validator( $validator, __( 'Invalid league entry', 'racketmanager' ) );
-        throw $exception;
+        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid league entry', 'racketmanager' ) );
     }
 
     /**
@@ -1181,8 +1180,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return true;
         }
 
-        $exception = $this->create_validation_exception_from_validator( $validator, __( 'Invalid cup entry', 'racketmanager' ) );
-        throw $exception;
+        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid cup entry', 'racketmanager' ) );
     }
 
     /**
@@ -1618,8 +1616,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
 
-        $exception = $this->create_validation_exception_from_validator( $validator, __( 'Invalid tournament entry', 'racketmanager' ) );
-        throw $exception;
+        throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid tournament entry', 'racketmanager' ) );
     }
 
     /**
@@ -2149,8 +2146,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
         if ( ! empty( $validator->error ) ) {
-            $exception = $this->create_validation_exception_from_validator( $validator, __( 'Invalid partner selection', 'racketmanager' ) );
-            throw $exception;
+            throw $this->create_validation_exception_from_validator( $validator, __( 'Invalid partner selection', 'racketmanager' ) );
         }
 
         // Perform age check (Since we didn't return above, we know they are in the same team or no team)

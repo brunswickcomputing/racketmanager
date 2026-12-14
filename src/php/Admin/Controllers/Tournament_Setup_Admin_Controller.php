@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Controllers;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Admin\Presenters\Admin_Error_Bag_Mapper;
 use Racketmanager\Admin\View_Models\Tournament_Setup_Page_View_Model;
@@ -180,9 +181,10 @@ final readonly class Tournament_Setup_Admin_Controller {
         $request = Tournament_Request_Factory::championship_rounds( $post );
 
         try {
-            $response = $this->tournament_service->set_round_dates_for_tournament( $tournament_id, $request );
-            if ( is_wp_error( $response ) ) {
-                $errors = Admin_Error_Bag_Mapper::from_arrays( $response->get_error_codes(), $response->get_error_messages() );
+            try {
+                $response = $this->tournament_service->set_round_dates_for_tournament( $tournament_id, $request );
+            } catch ( Validation_Failed_Exception $e ) {
+                $errors = Admin_Error_Bag_Mapper::from_arrays( array_keys( $e->errors ), $e->messages );
 
                 $vm = $this->build_view_model( $tournament_id, $errors, $rounds );
 

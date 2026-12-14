@@ -36,6 +36,7 @@ use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Competition_Not_Updated_Exception;
 use Racketmanager\Exceptions\Database_Operation_Exception;
@@ -55,7 +56,6 @@ use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Application\Common\Standings_Display_Option_Lookup;
 use Racketmanager\Application\Competition\Validators\Plan_Input_Validator;
 use stdClass;
-use WP_Error;
 
 /**
  * Class to implement the Competition Management Service
@@ -542,23 +542,23 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         return $competition;
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
     /**
      * Amend details.
      *
      * @param int      $competition_id Parameter value.
      * @param stdClass $config Parameter value.
+     * @return int Number of updates.
      * @throws Competition_Not_Found_Exception When an error occurs.
      * @throws Database_Operation_Exception When an error occurs.
+     * @throws Validation_Failed_Exception When the configuration is invalid.
      */
-    public function amend_details( int $competition_id, stdClass $config ): int|WP_Error {
+    public function amend_details( int $competition_id, stdClass $config ): int {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
             throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
-        $competition_valid = $this->validate_config( $config, $competition->is_team_entry );
-        if ( is_wp_error( $competition_valid ) ) {
-            return $competition_valid;
-        }
+        $this->validate_config( $config, $competition->is_team_entry );
         $competition->set_name( $config->name );
         $competition->set_age_group( $config->age_group );
         $settings = $this->set_config( $config, $competition->is_team_entry );
@@ -569,6 +569,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         }
         return (int) $result; // Returns 1 if updated, 0 if no change.
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Is season valid for competition.
@@ -585,6 +586,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         return $current_season;
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
     /**
      * Set plan configuration
      *
@@ -594,11 +596,12 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
      * @param int|null    $num_courts parameter value.
      * @param string|null $time_increment parameter value.
      *
-     * @return int|WP_Error
+     * @return int
      * @throws Competition_Not_Found_Exception When an error occurs.
      * @throws Database_Operation_Exception When an error occurs.
+     * @throws Validation_Failed_Exception When the plan configuration is invalid.
      */
-    public function set_plan_config( ?int $competition_id, ?int $season, ?string $start_time, ?int $num_courts, ?string $time_increment ): int|WP_Error {
+    public function set_plan_config( ?int $competition_id, ?int $season, ?string $start_time, ?int $num_courts, ?string $time_increment ): int {
         $competition = $this->competition_repository->find_by_id( $competition_id );
         if ( ! $competition ) {
             throw new Competition_Not_Found_Exception( Competition_Message_Lookup::competition_not_found( $competition_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
@@ -610,12 +613,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         $validator->num_courts_available( $num_courts );
         $validator->time_increment( $time_increment );
         if ( $validator->has_errors() ) {
-            $error = new WP_Error();
-            foreach ( $validator->get_error_fields() as $i => $field ) {
-                $error->add( $field, $validator->get_error_messages()[ $i ] ?? '' );
-            }
-
-            return $error;
+            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $current_season['starttime']      = $start_time;
         $current_season['num_courts']     = $num_courts;
@@ -628,6 +626,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         }
         return (int) $result;
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Save plan
@@ -801,9 +800,10 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
      * @param stdClass $config parameter value.
      * @param bool     $is_team_entry parameter value.
      *
-     * @return true|WP_Error
+     * @return void
+     * @throws Validation_Failed_Exception When the configuration is invalid.
      */
-    private function validate_config( stdClass $config, bool $is_team_entry = false ): true|WP_Error {
+    private function validate_config( stdClass $config, bool $is_team_entry = false ): void {
         $validator = new Competition_Config_Input_Validator();
         $validator = $validator->name( $config->name );
         $validator = $validator->sport( $config->sport );
@@ -837,16 +837,30 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         $validator = $validator->point_2_format( $config->point_2_format );
         $validator = $validator->num_matches_per_page( $config->num_matches_per_page );
         if ( $validator->has_errors() ) {
-            $error    = new WP_Error();
-            $err_flds = $validator->get_error_fields();
-            $err_msgs = $validator->get_error_messages();
-            foreach ( $err_flds as $i => $field ) {
-                $error->add( $field, $err_msgs[ $i ] ?? '' );
+            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+    }
+
+    /**
+     * Builds a validation exception from parallel field and message lists (first message per field wins).
+     *
+     * @param array $fields Error fields.
+     * @param array $messages Error messages, parallel to the fields.
+     *
+     * @return Validation_Failed_Exception
+     */
+    private function validation_exception( array $fields, array $messages ): Validation_Failed_Exception {
+        $errors = array();
+        $all    = array();
+        foreach ( $fields as $i => $field ) {
+            $message = $messages[ $i ] ?? '';
+            $all[]   = $message;
+            if ( ! array_key_exists( $field, $errors ) ) {
+                $errors[ $field ] = $message;
             }
-            return $error;
         }
 
-        return true;
+        return new Validation_Failed_Exception( $errors, null, 400, $all );
     }
 
     /**
@@ -1159,16 +1173,19 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         $this->competition_repository->save( $competition );
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
     /**
      * Set championship round dates for competition season.
      *
      * @param ?int                            $competition_id Parameter value.
      * @param ?string                         $season Parameter value.
      * @param Championship_Rounds_Request_DTO $request Parameter value.
+     * @return bool|int
      * @throws Competition_Not_Found_Exception When an error occurs.
      * @throws Season_Not_Found_Exception When an error occurs.
+     * @throws Validation_Failed_Exception When a round date is missing or out of order.
      */
-    public function set_championship_round_dates_for_competition_season( ?int $competition_id, ?string $season, Championship_Rounds_Request_DTO $request ): bool|WP_Error {
+    public function set_championship_round_dates_for_competition_season( ?int $competition_id, ?string $season, Championship_Rounds_Request_DTO $request ): bool|int {
         try {
             $competition = $this->get_competition_by_season( $competition_id, '' === (string) $season ? null : (int) $season );
         } catch ( Competition_Not_Found_Exception $e ) {
@@ -1176,24 +1193,24 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         } catch ( Season_Not_Found_Exception $e ) {
             throw new Season_Not_Found_Exception( $e->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
-        $rounds    = array();
-        $errors    = new WP_Error();
-        $has_error = false;
+        $rounds   = array();
+        $errors   = array();
+        $messages = array();
         foreach ( $request->rounds as $r => $round ) {
             $err_field = 'rounds-' . $r . '-match_date';
             if ( empty( $round->date ) ) {
-                $errors->add( $err_field, Competition_Message_Lookup::date_missing() );
-                $has_error = true;
+                $errors[]   = $err_field;
+                $messages[] = Competition_Message_Lookup::date_missing();
             } elseif ( ! empty( $next_round_date ) && $round->date >= $next_round_date ) {
-                $errors->add( $err_field, __( 'Match date after next round date', 'racketmanager' ) );
-                $has_error = true;
+                $errors[]   = $err_field;
+                $messages[] = __( 'Match date after next round date', 'racketmanager' );
             } else {
                 $next_round_date = $round->date;
                 $rounds[]        = $round->date;
             }
         }
-        if ( $has_error ) {
-            return $errors;
+        if ( ! empty( $errors ) ) {
+            throw $this->validation_exception( $errors, $messages ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $season                           = (string) $request->season;
         $tournament_season                = $competition->get_season_by_name( $season );
@@ -1208,6 +1225,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         $competition->set_seasons( $seasons );
         return $this->competition_repository->save( $competition );
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Save a competition entity.

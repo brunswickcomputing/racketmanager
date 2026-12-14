@@ -14,6 +14,7 @@ use Racketmanager\Application\Admin\Ports\Player_Action_Dispatcher_Interface;
 use Exception;
 use Racketmanager\Application\Player\Commands\Create_Player_Handler;
 use Racketmanager\Application\Player\Commands\Update_Player_Handler;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
@@ -113,22 +114,6 @@ final readonly class Player_Action_Dispatcher implements Player_Action_Dispatche
 
         try {
             $player = $this->update_player_handler->handle( $command );
-            if ( is_wp_error( $player ) ) {
-                $errors = array();
-                foreach ( $player->get_error_codes() as $code ) {
-                    $errors[ (string) $code ] = $player->get_error_message( $code );
-                }
-
-                return new Action_Result_DTO(
-                    message: __( 'Error with player details', 'racketmanager' ),
-                    message_type: Admin_Message_Type::ERROR,
-                    flash_data: array(
-                        'errors'    => $errors,
-                        'form_data' => $sanitized_form_data,
-                    ),
-                );
-            }
-
             return new Action_Result_DTO(
                 message: __( 'Player updated', 'racketmanager' ),
                 message_type: Admin_Message_Type::SUCCESS,
@@ -138,6 +123,15 @@ final readonly class Player_Action_Dispatcher implements Player_Action_Dispatche
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::WARNING,
                 flash_data: array(
+                    'form_data' => $sanitized_form_data,
+                ),
+            );
+        } catch ( Validation_Failed_Exception $e ) {
+            return new Action_Result_DTO(
+                message: __( 'Error with player details', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => $e->errors,
                     'form_data' => $sanitized_form_data,
                 ),
             );
@@ -217,25 +211,18 @@ final readonly class Player_Action_Dispatcher implements Player_Action_Dispatche
 
         try {
             $player = $this->create_player_handler->handle( $command );
-            if ( is_wp_error( $player ) ) {
-                $errors = array();
-                foreach ( $player->get_error_codes() as $code ) {
-                    $errors[ (string) $code ] = $player->get_error_message( $code );
-                }
-
-                return new Action_Result_DTO(
-                    message: __( 'Error with player details', 'racketmanager' ),
-                    message_type: Admin_Message_Type::ERROR,
-                    flash_data: array(
-                        'errors'    => $errors,
-                        'form_data' => $sanitized_form_data,
-                    ),
-                );
-            }
-
             return new Action_Result_DTO(
                 message: __( 'Player added', 'racketmanager' ),
                 message_type: Admin_Message_Type::SUCCESS,
+            );
+        } catch ( Validation_Failed_Exception $e ) {
+            return new Action_Result_DTO(
+                message: __( 'Error with player details', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => $e->errors,
+                    'form_data' => $sanitized_form_data,
+                ),
             );
         } catch ( Exception $e ) {
             return new Action_Result_DTO(

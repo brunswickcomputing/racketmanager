@@ -12,6 +12,7 @@ namespace Racketmanager\Services;
 
 use Exception;
 use Racketmanager\Application\Player\Player_Message_Lookup;
+use Racketmanager\Application\Player\Rating_Schedule_Outcome;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Player_Lookup_Interface;
 use Racketmanager\Application\Player\Ports\Player_Directory_Interface;
@@ -26,6 +27,7 @@ use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Domain\Player\Player_Error_Factory;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Duplicate_BTM_Exception;
 use Racketmanager\Exceptions\Duplicate_Email_Exception;
@@ -34,6 +36,7 @@ use Racketmanager\Exceptions\LTA_Tennis_Number_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Exists_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Updated_Exception;
+use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
 use Racketmanager\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Exceptions\WTN_Error_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
@@ -46,7 +49,6 @@ use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Services\Validator\Player_Details_Validator;
 use stdClass;
-use WP_Error;
 
 /**
  * Class to implement the Player Management Service
@@ -133,6 +135,7 @@ class Player_Service implements
         return $this->player_details_validator;
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber -- Exceptions are thrown by collaborators.
     /**
      * Add a new player from the supplied request data.
      *
@@ -142,20 +145,21 @@ class Player_Service implements
      *
      * @param array|null $request Player request data, or null when no request data is supplied.
      *
-     * @return Player|WP_Error Created player on success, or a WordPress error on validation failure.
+     * @return Player Created player.
      *
+     * @throws Validation_Failed_Exception When the request fails validation.
      * @throws Player_Exists_Exception When the validated player already exists.
+     * @throws Duplicate_Email_Exception When a player with the email already exists.
+     * @throws Duplicate_BTM_Exception When a player with the LTA Tennis number already exists.
      */
-    public function add_new_player( ?array $request = null ): Player|WP_Error {
+    public function add_new_player( ?array $request = null ): Player {
         $player = $this->validate_player( $request );
-        if ( is_wp_error( $player ) ) {
-            return $player;
-        }
         if ( empty( $player->id ) ) {
             return $this->add_player( $player );
         }
         throw new Player_Exists_Exception( esc_html__( 'Player already exists', 'racketmanager' ) );
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Validate player details from the supplied request data.
@@ -166,9 +170,11 @@ class Player_Service implements
      *
      * @param array|null $request Player request data to validate. Null when no request data is supplied.
      *
-     * @return stdClass|WP_Error Validated player details, or an error if validation fails.
+     * @return stdClass Validated player details.
+     *
+     * @throws Validation_Failed_Exception When validation fails.
      */
-    public function validate_player( ?array $request = null ): stdClass|WP_Error {
+    public function validate_player( ?array $request = null ): stdClass {
         return $this->get_player_details_validator()->validate_player( $request );
     }
 
@@ -311,25 +317,24 @@ class Player_Service implements
         return $this->player_repository->save_opt_in( $player_id, $opt_in );
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber -- Exceptions are thrown by collaborators.
     /**
      * Amend player details
      *
      * @param int|null   $player_id Player id.
      * @param array|null $request Request.
      *
-     * @return Player|WP_Error
+     * @return Player
+     * @throws Validation_Failed_Exception When the request fails validation.
      * @throws Player_Not_Found_Exception When the player is not found.
      * @throws Player_Not_Updated_Exception When the player details cannot be updated.
      */
-    public function amend_player_details( ?int $player_id, ?array $request = null ): Player|WP_Error {
+    public function amend_player_details( ?int $player_id, ?array $request = null ): Player {
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
             throw new Player_Not_Found_Exception( esc_html( Player_Message_Lookup::player_not_found( $player_id ) ) );
         }
         $player = $this->validate_player( $request );
-        if ( is_wp_error( $player ) ) {
-            return $player;
-        }
         try {
             return $this->update_player( $player->id, $player );
         } catch ( Player_Not_Found_Exception $e ) {
@@ -338,6 +343,7 @@ class Player_Service implements
             throw new Player_Not_Updated_Exception( esc_html( $e->getMessage() ) );
         }
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Update an existing player with the supplied player details.
@@ -520,9 +526,10 @@ class Player_Service implements
     /**
      * Schedule weekly recurring player ratings calculation for all clubs.
      *
-     * @return bool|\WP_Error
+     * @return Rating_Schedule_Outcome Scheduled, or already scheduled when an event exists.
+     * @throws Rating_Schedule_Failed_Exception When WordPress cannot schedule the event.
      */
-    public function schedule_global_player_ratings(): bool|\WP_Error {
+    public function schedule_global_player_ratings(): Rating_Schedule_Outcome {
         $day            = intval( gmdate( 'd' ) );
         $month          = intval( gmdate( 'm' ) );
         $year           = intval( gmdate( 'Y' ) );
@@ -531,12 +538,14 @@ class Player_Service implements
         $schedule_name  = 'rm_calculate_player_ratings';
         $schedule_args  = array();
         $next_schedule  = wp_next_scheduled( $schedule_name, $schedule_args );
-        if ( ! $next_schedule ) {
-            $success = wp_schedule_event( $schedule_start, $interval, $schedule_name, $schedule_args, true );
-        } else {
-            $success = false;
+        if ( $next_schedule ) {
+            return Rating_Schedule_Outcome::Already_Scheduled;
         }
-        return $success;
+        $success = wp_schedule_event( $schedule_start, $interval, $schedule_name, $schedule_args, true );
+        if ( is_wp_error( $success ) ) {
+            throw new Rating_Schedule_Failed_Exception( esc_html( $success->get_error_message() ) );
+        }
+        return Rating_Schedule_Outcome::Scheduled;
     }
 
     /**

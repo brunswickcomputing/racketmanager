@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Commands;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use InvalidArgumentException;
 use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
@@ -53,23 +54,6 @@ final readonly class Competition_Handler {
 
         try {
             $updates = $this->competition_config->amend_details( $competition_id, $config );
-            if ( is_wp_error( $updates ) ) {
-                $err_flds = $updates->get_error_codes();
-                $err_msgs = $updates->get_error_messages();
-                $errors   = array();
-                foreach ( $err_flds as $i => $field ) {
-                    $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
-                }
-
-                return new Action_Result_DTO(
-                    message: __( 'Error with competition details', 'racketmanager' ),
-                    message_type: Admin_Message_Type::ERROR,
-                    flash_data: array(
-                        'errors'    => $errors,
-                        'form_data' => $command->form_data,
-                    ),
-                );
-            }
 
             if ( $updates ) {
                 return new Action_Result_DTO(
@@ -81,6 +65,15 @@ final readonly class Competition_Handler {
             return new Action_Result_DTO(
                 message: __( 'No updates', 'racketmanager' ),
                 message_type: Admin_Message_Type::WARNING,
+            );
+        } catch ( Validation_Failed_Exception $e ) {
+            return new Action_Result_DTO(
+                message: __( 'Error with competition details', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'errors'    => $e->errors,
+                    'form_data' => $command->form_data,
+                ),
             );
         } catch ( Competition_Not_Updated_Exception $e ) {
             return new Action_Result_DTO(

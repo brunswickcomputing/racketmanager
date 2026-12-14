@@ -21,8 +21,7 @@ use stdClass;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Tournament_Competition_Config_Admin_Controller_Test extends TestCase {
+final class Tournament_Competition_Config_Admin_Controller_Test extends TestCase {
 
     private $tournament_service;
     private $competition_service;
@@ -107,12 +106,17 @@ class Tournament_Competition_Config_Admin_Controller_Test extends TestCase {
             id: 123,
         );
         $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
-        
+
         $this->competition_service->expects( self::once() )
             ->method( 'amend_details' )
-            ->with( 123, self::callback( function( $config ) {
-                return $config->name === 'New Title';
-            } ) )
+            ->with(
+                123,
+                self::callback(
+                    function ( $config ) {
+                        return $config->name === 'New Title'; // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda
+                    }
+                )
+            )
             ->willReturn( 1 );
 
         $result = $this->controller->handle();
@@ -120,5 +124,25 @@ class Tournament_Competition_Config_Admin_Controller_Test extends TestCase {
         self::assertEquals( 'Competition updated', $result['message'] );
         self::assertEquals( 'success', $result['message_type'] );
         self::assertArrayHasKey( 'redirect', $result );
+    }
+
+    public function test_handle_update_validation_failure_returns_exception_message(): void {
+        $_GET['competition_id']           = '123';
+        $_POST['updateCompetitionConfig'] = '1';
+        $_POST['competition_id']          = '123';
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( Competition_Test_Factory::create( id: 123 ) );
+        $this->competition_service->method( 'get_rules_options' )->willReturn( [] );
+        $this->club_service->method( 'get_clubs' )->willReturn( [] );
+        $this->competition_service->method( 'amend_details' )
+            ->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( [ 'name' => 'Name required' ] ) );
+
+        $result = $this->controller->handle();
+
+        self::assertSame( 'Name required', $result['message'] );
+        self::assertTrue( $result['message_type'] );
+        self::assertArrayNotHasKey( 'redirect', $result );
+        self::assertArrayHasKey( 'view_model', $result );
+        self::assertInstanceOf( Tournament_Competition_Config_Page_View_Model::class, $result['view_model'] );
     }
 }

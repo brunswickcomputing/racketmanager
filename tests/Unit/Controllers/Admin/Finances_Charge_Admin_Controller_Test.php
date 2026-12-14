@@ -19,7 +19,7 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Season_Service;
 use stdClass;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../wp-stubs.php';
 
@@ -251,7 +251,7 @@ final class Finances_Charge_Admin_Controller_Test extends TestCase {
 
         $this->finance_service->expects( self::once() )
             ->method( 'add_charge' )
-            ->willReturn( new WP_Error( 'competition', 'Competition is required' ) );
+            ->willThrowException( new Validation_Failed_Exception( array( 'competition' => 'Competition is required' ) ) );
 
         $result = $this->controller->charge_page(
             array( 'view' => 'charge' ),
@@ -282,7 +282,7 @@ final class Finances_Charge_Admin_Controller_Test extends TestCase {
 
         $this->finance_service->expects( self::once() )
             ->method( 'amend_charge' )
-            ->willReturn( new WP_Error( 'date', 'Invalid date format' ) );
+            ->willThrowException( new Validation_Failed_Exception( array( 'date' => 'Invalid date format' ) ) );
 
         $result = $this->controller->charge_page(
             array( 'view' => 'charge', 'charges' => 12 ),

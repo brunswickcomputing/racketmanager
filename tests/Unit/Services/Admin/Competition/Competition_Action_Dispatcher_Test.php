@@ -16,7 +16,7 @@ use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Services\Admin\Competition\Competition_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
@@ -142,10 +142,10 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
         $competition_service = $this->createMock( Competition_Service::class );
         $guard               = $this->createMock( Action_Guard_Interface::class );
 
-        $wp_error = new WP_Error( 'name', 'Name is required' );
+        $wp_error = new Validation_Failed_Exception( array( 'name' => 'Name is required' ) );
         $competition_service->expects( self::once() )
             ->method( 'amend_details' )
-            ->willReturn( $wp_error );
+            ->willThrowException( $wp_error );
 
         $dispatcher = $this->create_dispatcher( $competition_service, $guard );
         $result     = $dispatcher->handle(
@@ -171,10 +171,10 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
         $competition_service = $this->createMock( Competition_Service::class );
         $guard               = $this->createStub( Action_Guard_Interface::class );
 
-        $wp_error = new WP_Error( 'name', 'Invalid name' );
+        $wp_error = new Validation_Failed_Exception( array( 'name' => 'Invalid name' ) );
         $competition_service->expects( self::once() )
             ->method( 'amend_details' )
-            ->willReturn( $wp_error );
+            ->willThrowException( $wp_error );
 
         $dispatcher = $this->create_dispatcher( $competition_service, $guard );
         $result     = $dispatcher->handle(

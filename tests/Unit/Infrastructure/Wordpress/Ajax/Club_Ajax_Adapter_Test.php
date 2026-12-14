@@ -206,7 +206,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $request = array( 'racketmanager_nonce' => 'valid', 'club' => 9 );
         $this->registration_service = $this->createStub( Registration_Service::class );
         $this->registration_service->method( 'register_player_to_club' )
-            ->willReturn( new WP_Error( 'already', 'Already registered' ) );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'already' => 'Already registered' ) ) );
         $this->adapter = $this->make_adapter();
 
         $response = $this->adapter->club_player_request( $request );

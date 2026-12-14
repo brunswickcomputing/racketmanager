@@ -16,6 +16,8 @@ use Racketmanager\Application\Player\Commands\Update_Player_Handler;
 use Racketmanager\Application\Player\Queries\Get_Player_Details_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
+use Racketmanager\Domain\Shared\Not_Permitted_Exception;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
@@ -268,20 +270,18 @@ class Frontend_Ajax_Adapter {
         $validator = $this->create_player_input_validator();
         $command   = Player_Request_Parser::update_player( $request );
         try {
-            $player = $this->update_player_handler->handle( $command );
-            if ( is_wp_error( $player ) ) {
-                $validator->import_errors( $player->get_error_codes(), $player->get_error_messages() );
-                $validator->mark_error( __( 'Error with player details', 'racketmanager' ) );
-            } else {
-                $return->msg = __( 'Player updated', 'racketmanager' );
+            $this->update_player_handler->handle( $command );
+            $return->msg = __( 'Player updated', 'racketmanager' );
 
-                return $this->response_factory->create_success_response( $return );
-            }
+            return $this->response_factory->create_success_response( $return );
         } catch ( Player_Not_Updated_Exception $e ) {
             $return->state = 'warning';
             $return->msg   = $e->getMessage();
 
             return $this->response_factory->create_success_response( $return );
+        } catch ( Validation_Failed_Exception $e ) {
+            $validator->import_errors( array_keys( $e->errors ), array_values( $e->errors ) );
+            $validator->mark_error( __( 'Error with player details', 'racketmanager' ) );
         } catch ( Exception $e ) {
             $validator->mark_error( $e->getMessage() );
         }
@@ -357,15 +357,16 @@ class Frontend_Ajax_Adapter {
                 $this->security_service->current_user_can( 'manage_racketmanager' )
             );
             try {
-                $response = $this->submit_cup_entry_handler->handle( $command );
-                if ( is_wp_error( $response ) ) {
-                    $validator->import_errors( $response->get_error_codes(), $response->get_error_messages() );
-                    $validator->mark_error( __( 'Errors in cup entry form', 'racketmanager' ) );
-                } else {
-                    $msg = __( 'Cup entry complete', 'racketmanager' );
+                $this->submit_cup_entry_handler->handle( $command );
+                $msg = __( 'Cup entry complete', 'racketmanager' );
 
-                    return $this->response_factory->create_success_response( $msg );
-                }
+                return $this->response_factory->create_success_response( $msg );
+            } catch ( Validation_Failed_Exception $e ) {
+                $validator->import_errors( array_keys( $e->errors ), $e->messages );
+                $validator->mark_error( __( 'Errors in cup entry form', 'racketmanager' ) );
+            } catch ( Not_Permitted_Exception $e ) {
+                $validator->import_errors( array( $e->field ), array( $e->getMessage() ) );
+                $validator->mark_error( __( 'Errors in cup entry form', 'racketmanager' ) );
             } catch ( Competition_Not_Found_Exception ) {
                 $validator->mark_error();
             }
@@ -412,15 +413,16 @@ class Frontend_Ajax_Adapter {
                 $this->security_service->current_user_can( 'manage_racketmanager' )
             );
             try {
-                $response = $this->submit_league_entry_handler->handle( $command );
-                if ( is_wp_error( $response ) ) {
-                    $validator->import_errors( $response->get_error_codes(), $response->get_error_messages() );
-                    $validator->mark_error( __( 'Errors in league entry form', 'racketmanager' ) );
-                } else {
-                    $msg = __( 'League entry complete', 'racketmanager' );
+                $this->submit_league_entry_handler->handle( $command );
+                $msg = __( 'League entry complete', 'racketmanager' );
 
-                    return $this->response_factory->create_success_response( $msg );
-                }
+                return $this->response_factory->create_success_response( $msg );
+            } catch ( Validation_Failed_Exception $e ) {
+                $validator->import_errors( array_keys( $e->errors ), $e->messages );
+                $validator->mark_error( __( 'Errors in league entry form', 'racketmanager' ) );
+            } catch ( Not_Permitted_Exception $e ) {
+                $validator->import_errors( array( $e->field ), array( $e->getMessage() ) );
+                $validator->mark_error( __( 'Errors in league entry form', 'racketmanager' ) );
             } catch ( Competition_Not_Found_Exception $e ) {
                 $validator->mark_error( $e->getMessage() );
             }

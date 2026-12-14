@@ -27,8 +27,8 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use stdClass;
-use WP_Error;
 
 /**
  * Class to implement the Club Player Management Service
@@ -68,15 +68,15 @@ class Registration_Service implements Registration_Service_Interface {
         Clock_Interface $clock,
         ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
     ) {
-        $this->racketmanager            = $plugin_instance;
-        $this->club_player_repository   = $club_player_repository;
-        $this->player_repository        = $player_repository;
-        $this->club_repository          = $club_repository;
+        $this->racketmanager             = $plugin_instance;
+        $this->club_player_repository    = $club_player_repository;
+        $this->player_repository         = $player_repository;
+        $this->club_repository           = $club_repository;
         $this->club_player_dto_assembler = new Club_Player_DTO_Assembler( $player_repository, $club_repository );
-        $this->player_service           = $player_service;
-        $this->mailer                   = $mailer;
-        $this->clock                    = $clock;
-        $this->event_dispatcher         = $event_dispatcher;
+        $this->player_service            = $player_service;
+        $this->mailer                    = $mailer;
+        $this->clock                     = $clock;
+        $this->event_dispatcher          = $event_dispatcher;
     }
 
     /**
@@ -95,6 +95,7 @@ class Registration_Service implements Registration_Service_Interface {
         return $this->create_club_player_dto( $registration_id );
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber -- Exceptions are thrown by collaborators.
     /**
      * Register a player to a club.
      *
@@ -102,19 +103,18 @@ class Registration_Service implements Registration_Service_Interface {
      * @param int|null   $registered_by_user_id registered by user id.
      * @param array|null $request request.
      *
+     * @throws Validation_Failed_Exception Player details fail validation.
      * @throws Club_Not_Found_Exception Club not found exception.
      * @throws Player_Not_Found_Exception Player not found exception.
      * @throws Player_Already_Registered_Exception Player already registered exception.
+     * @throws Registration_Not_Found_Exception Registration not found exception.
      */
-    public function register_player_to_club( ?int $club_id, ?int $registered_by_user_id = null, ?array $request = null ): string|WP_Error {
+    public function register_player_to_club( ?int $club_id, ?int $registered_by_user_id = null, ?array $request = null ): string {
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
             throw new Club_Not_Found_Exception( esc_html__( 'Club not found', 'racketmanager' ) );
         }
         $player = $this->player_service->validate_player( $request );
-        if ( is_wp_error( $player ) ) {
-            return $player;
-        }
         if ( empty( $player->id ) ) {
             $player = $this->player_service->add_player( $player );
         }
@@ -178,6 +178,7 @@ class Registration_Service implements Registration_Service_Interface {
 
         return $msg;
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Approve registration for the club
@@ -257,6 +258,8 @@ class Registration_Service implements Registration_Service_Interface {
      * Creates a club player data transfer object for the specified registration, including related player, club, and user display names.
      *
      * @param int $registration_id Registration id.
+     *
+     * @throws Registration_Not_Found_Exception When the registration is not found.
      */
     private function create_club_player_dto( int $registration_id ): Club_Player_DTO {
         $registration = $this->club_player_repository->find( $registration_id );

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use ArrayAccess;
 use DateMalformedStringException;
 use LogicException;
@@ -1444,15 +1445,39 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
     }
 
     /**
+     * Builds a validation exception from parallel field and message lists (first message per field wins).
+     *
+     * @param array $fields Error fields.
+     * @param array $messages Error messages, parallel to the fields.
+     *
+     * @return Validation_Failed_Exception
+     */
+    private function validation_exception( array $fields, array $messages ): Validation_Failed_Exception {
+        $errors = array();
+        $all    = array();
+        foreach ( $fields as $i => $field ) {
+            $message = $messages[ $i ] ?? '';
+            $all[]   = $message;
+            if ( ! array_key_exists( $field, $errors ) ) {
+                $errors[ $field ] = $message;
+            }
+        }
+
+        return new Validation_Failed_Exception( $errors, null, 400, $all );
+    }
+
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
+    /**
      * Sets the finals scheduling configuration for the specified tournament.
      *
      * @param int|null                             $tournament_id Tournament ID to configure.
      * @param Tournament_Finals_Config_Request_DTO $config Finals configuration data to apply.
      *
-     * @return bool|WP_Error True on successful save, or WP_Error if validation or persistence fails.
+     * @return bool True on successful save.
      * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
+     * @throws Validation_Failed_Exception If the configuration is invalid.
      */
-    public function set_finals_config_for_tournament( ?int $tournament_id, Tournament_Finals_Config_Request_DTO $config ): bool|WP_Error {
+    public function set_finals_config_for_tournament( ?int $tournament_id, Tournament_Finals_Config_Request_DTO $config ): bool {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
@@ -1463,12 +1488,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         $validator->num_courts_available( $config->num_courts );
         $validator->time_increment( $config->time_increment );
         if ( $validator->has_errors() ) {
-            $error = new WP_Error();
-            foreach ( $validator->get_error_fields() as $i => $field ) {
-                $error->add( $field, $validator->get_error_messages()[ $i ] ?? '' );
-            }
-
-            return $error;
+            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $tournament->set_num_courts( $config->num_courts );
         $tournament->set_start_time( $config->start_time );
@@ -1476,6 +1496,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
 
         return $this->tournament_repository->save( $tournament );
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Resets the plan for the specified tournament.
@@ -1530,10 +1551,10 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      * @param int|null                      $tournament_id Tournament identifier.
      * @param Tournament_Finals_Request_DTO $request Finals scheduling data containing court schedules, slots, fixture IDs, and start times.
      *
-     * @return bool|WP_Error True when tournament or fixture data is updated, false when no updates are made, or WP_Error on failure.
+     * @return bool True when tournament or fixture data is updated, false when no updates are made.
      * @throws Tournament_Not_Found_Exception If no tournament matching the given identifier is found.
      */
-    public function save_finals_plan_for_tournament( ?int $tournament_id, Tournament_Finals_Request_DTO $request ): bool|WP_Error {
+    public function save_finals_plan_for_tournament( ?int $tournament_id, Tournament_Finals_Request_DTO $request ): bool {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
@@ -1565,17 +1586,19 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         return false;
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
     /**
      * Sets championship round dates for the tournament identified by the given ID.
      *
      * @param int|null                        $tournament_id Tournament ID used to locate the tournament.
      * @param Championship_Rounds_Request_DTO $request Round date data to apply to the tournament season.
      *
-     * @return bool|WP_Error True on success, or a WP_Error if the round dates could not be set.
+     * @return bool|int True on success.
+     * @throws Validation_Failed_Exception If a round date is missing or out of order.
      * @throws Tournament_Not_Found_Exception If the tournament cannot be found.
      * @throws Competition_Not_Found_Exception If the related competition cannot be found.
      */
-    public function set_round_dates_for_tournament( ?int $tournament_id, Championship_Rounds_Request_DTO $request ): bool|WP_Error {
+    public function set_round_dates_for_tournament( ?int $tournament_id, Championship_Rounds_Request_DTO $request ): bool|int {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception | Competition_Not_Found_Exception $e ) {
@@ -1587,6 +1610,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
             throw new Competition_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Calculates the default match dates for a tournament using the competition round length setting.

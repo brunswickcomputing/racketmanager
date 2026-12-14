@@ -12,7 +12,7 @@ use Racketmanager\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Cup\Cup_Plan_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
@@ -89,12 +89,12 @@ final class Cup_Plan_Action_Dispatcher_Test extends TestCase {
             ->method( 'assert_allowed' )
             ->with( 'racketmanager_cup-nonce', 'racketmanager_cup', 'edit_teams' );
 
-        $wp_error = new WP_Error( 'startTime', 'Invalid start time' );
+        $wp_error = new Validation_Failed_Exception( array( 'startTime' => 'Invalid start time' ) );
 
         $this->competition_service->expects( self::once() )
             ->method( 'set_plan_config' )
             ->with( 5, 2024, '10:00', 4, '01:00:00' )
-            ->willReturn( $wp_error );
+            ->willThrowException( $wp_error );
 
         $result = $this->dispatcher->handle(
             array( 'competition_id' => 5, 'season' => 2024 ),

@@ -111,12 +111,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
             $config  = $this->get_config_input( $post );
             $updates = $this->competition_service->amend_details( $competition->id, $config );
 
-            if ( is_wp_error( $updates ) ) {
-                $result = array(
-                    'message'      => $updates->get_error_message(),
-                    'message_type' => true,
-                );
-            } elseif ( $updates ) {
+            if ( $updates ) {
                 $result = array(
                     'message'      => __( 'Competition updated', 'racketmanager' ),
                     'message_type' => 'success',

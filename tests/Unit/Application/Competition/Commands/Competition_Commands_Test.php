@@ -18,7 +18,8 @@ use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\DTO\Cup_Entry_Request_DTO;
 use Racketmanager\Application\Competition\DTO\League_Entry_Request_DTO;
-use WP_Error;
+use Racketmanager\Domain\Shared\Not_Permitted_Exception;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
 
@@ -49,9 +50,13 @@ final class Competition_Commands_Test extends TestCase {
             [ new Submit_League_Entry_Handler( $service, $authorizer ), new Submit_League_Entry_Command( 1, '2026', 45, null, true, missed_event_ids: [ 10 ], user_id: 7 ) ],
             [ new Submit_Cup_Entry_Handler( $service, $authorizer ), new Submit_Cup_Entry_Command( 1, '2026', 45, true, null, user_id: 7 ) ],
         ] as [ $handler, $command ] ) {
-            $result = $handler->handle( $command );
-            $this->assertInstanceOf( WP_Error::class, $result );
-            $this->assertSame( 'User not authorised for club entry for this competition', $result->get_error_message() );
+            try {
+                $handler->handle( $command );
+                $this->fail( 'Expected Not_Permitted_Exception' );
+            } catch ( Not_Permitted_Exception $e ) {
+                $this->assertSame( 'User not authorised for club entry for this competition', $e->getMessage() );
+                $this->assertSame( 'club', $e->field );
+            }
         }
     }
 
@@ -69,9 +74,13 @@ final class Competition_Commands_Test extends TestCase {
             [ new Submit_League_Entry_Handler( $service, $authorizer ), new Submit_League_Entry_Command( 1, '2026', 99, null, true, user_id: 1, is_admin: true ) ],
             [ new Submit_Cup_Entry_Handler( $service, $authorizer ), new Submit_Cup_Entry_Command( 1, '2026', 99, true, null, user_id: 1, is_admin: true ) ],
         ] as [ $handler, $command ] ) {
-            $result = $handler->handle( $command );
-            $this->assertInstanceOf( WP_Error::class, $result );
-            $this->assertSame( 'User not authorised for club entry for this competition', $result->get_error_message() );
+            try {
+                $handler->handle( $command );
+                $this->fail( 'Expected Not_Permitted_Exception' );
+            } catch ( Not_Permitted_Exception $e ) {
+                $this->assertSame( 'User not authorised for club entry for this competition', $e->getMessage() );
+                $this->assertSame( 'club', $e->field );
+            }
         }
     }
 
@@ -87,9 +96,13 @@ final class Competition_Commands_Test extends TestCase {
             [ new Submit_League_Entry_Handler( $service, $authorizer ), new Submit_League_Entry_Command( 1, '2026', 45, null, true, user_id: 88, is_admin: false ) ],
             [ new Submit_Cup_Entry_Handler( $service, $authorizer ), new Submit_Cup_Entry_Command( 1, '2026', 45, true, null, user_id: 88, is_admin: false ) ],
         ] as [ $handler, $command ] ) {
-            $result = $handler->handle( $command );
-            $this->assertInstanceOf( WP_Error::class, $result );
-            $this->assertSame( 'User not authorised for club entry for this competition', $result->get_error_message() );
+            try {
+                $handler->handle( $command );
+                $this->fail( 'Expected Not_Permitted_Exception' );
+            } catch ( Not_Permitted_Exception $e ) {
+                $this->assertSame( 'User not authorised for club entry for this competition', $e->getMessage() );
+                $this->assertSame( 'club', $e->field );
+            }
         }
     }
 
@@ -240,12 +253,12 @@ final class Competition_Commands_Test extends TestCase {
         $this->assertTrue( $result );
     }
 
-    public function test_submit_cup_entry_handler_returns_wp_error(): void {
-        $error   = new WP_Error( 'invalid_entry', 'Cup entry closed' );
+    public function test_submit_cup_entry_handler_propagates_validation_failure(): void {
+        $error   = new Validation_Failed_Exception( array( 'invalid_entry' => 'Cup entry closed' ) );
         $service = $this->createMock( Competition_Entry_Service_Interface::class );
         $service->expects( $this->once() )
             ->method( 'request_cup_entry' )
-            ->willReturn( $error );
+            ->willThrowException( $error );
 
         $players = $this->createStub( Player_Club_Association_Interface::class );
         $players->method( 'find_all_associated_clubs' )->willReturn( [ (object) [ 'id' => 2 ] ] );
@@ -259,8 +272,12 @@ final class Competition_Commands_Test extends TestCase {
             user_id: 7
         );
 
-        $result = $handler->handle( $command );
-        $this->assertSame( $error, $result );
+        try {
+            $handler->handle( $command );
+            $this->fail( 'Expected Validation_Failed_Exception' );
+        } catch ( Validation_Failed_Exception $e ) {
+            $this->assertSame( $error, $e );
+        }
     }
 
     public function test_submit_league_entry_command_from_post_and_to_request_dto(): void {

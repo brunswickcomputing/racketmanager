@@ -17,13 +17,12 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Club\Club;
 use ReflectionClass;
 use stdClass;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Tournament_Setup_Admin_Controller_Test extends TestCase {
+final class Tournament_Setup_Admin_Controller_Test extends TestCase {
 
     private $tournament_service;
     private $action_guard;
@@ -115,9 +114,9 @@ class Tournament_Setup_Admin_Controller_Test extends TestCase {
             'action' => 'save',
             'season' => '2023',
             'rounds' => [
-                0 => [ 'key' => 'final', 'num_matches' => 1, 'round' => 1, 'match_date' => '2023-12-31' ]
+                0 => [ 'key' => 'final', 'num_matches' => 1, 'round' => 1, 'match_date' => '2023-12-31' ],
             ],
-            'racketmanager_nonce' => 'valid_nonce'
+            'racketmanager_nonce' => 'valid_nonce',
         ];
 
         $this->tournament_service->expects( self::once() )
@@ -140,7 +139,7 @@ class Tournament_Setup_Admin_Controller_Test extends TestCase {
         $post = [
             'tournament_id' => (string) $tournament_id,
             'rank' => 'calculate',
-            'racketmanager_nonce' => 'valid_nonce'
+            'racketmanager_nonce' => 'valid_nonce',
         ];
 
         $this->tournament_service->expects( self::once() )
@@ -196,15 +195,15 @@ class Tournament_Setup_Admin_Controller_Test extends TestCase {
             'action' => 'save',
             'season' => '2023',
             'rounds' => [
-                0 => [ 'key' => 'final', 'num_matches' => 1, 'round' => 1, 'match_date' => '2023-12-31' ]
+                0 => [ 'key' => 'final', 'num_matches' => 1, 'round' => 1, 'match_date' => '2023-12-31' ],
             ],
-            'racketmanager_nonce' => 'valid_nonce'
+            'racketmanager_nonce' => 'valid_nonce',
         ];
 
-        $wp_error = new WP_Error( 'invalid_date', 'Invalid date' );
+        $wp_error = new Validation_Failed_Exception( array( 'invalid_date' => 'Invalid date' ) );
         $this->tournament_service->expects( self::once() )
             ->method( 'set_round_dates_for_tournament' )
-            ->willReturn( $wp_error );
+            ->willThrowException( $wp_error );
 
         $this->tournament_service->method( 'get_tournament_with_details' )
             ->willReturn( $this->create_tournament_details( $tournament_id ) );

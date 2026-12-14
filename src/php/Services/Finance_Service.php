@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use DateInterval;
 use DateMalformedIntervalStringException;
 use DateMalformedStringException;
@@ -57,7 +58,6 @@ use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use stdClass;
-use WP_Error;
 
 /**
  * Class to implement the Finance Management Service
@@ -188,13 +188,11 @@ class Finance_Service implements Finance_Service_Interface {
      * Add a charge.
      *
      * @param stdClass $new_charge New charge details.
-     * @return Charge|int|WP_Error
+     * @return Charge|int
+     * @throws Validation_Failed_Exception When the charge is invalid.
      */
-    public function add_charge( stdClass $new_charge ): Charge|int|WP_Error {
-        $validator = $this->validate_charge( $new_charge );
-        if ( is_wp_error( $validator ) ) {
-            return $validator;
-        }
+    public function add_charge( stdClass $new_charge ): Charge|int {
+        $this->validate_charge( $new_charge );
         $charge  = Charge_Factory::from_object( $new_charge );
         $updates = $this->charge_repository->save( $charge );
         if ( $updates ) {
@@ -209,9 +207,10 @@ class Finance_Service implements Finance_Service_Interface {
      *
      * @param stdClass $charge    Charge data.
      * @param int|null $charge_id Optional charge ID for comparison.
-     * @return bool|WP_Error
+     * @return void
+     * @throws Validation_Failed_Exception When the charge is invalid.
      */
-    private function validate_charge( stdClass $charge, ?int $charge_id = null ): bool|WP_Error {
+    private function validate_charge( stdClass $charge, ?int $charge_id = null ): void {
         $validator = new Finance_Input_Validator( competition_service: $this->competition_service );
         if ( $charge_id ) {
             $validator->compare( $charge->id, $charge_id, 'competition' );
@@ -221,41 +220,43 @@ class Finance_Service implements Finance_Service_Interface {
         $validator->status( $charge->status );
         $validator->date( $charge->date );
         if ( $validator->has_errors() ) {
-            $wp_error = new WP_Error();
+            $errors = array();
+            $all    = array();
             foreach ( $validator->get_error_fields() as $i => $field ) {
-                $wp_error->add( $field, $validator->get_error_messages()[ $i ] ?? '' );
+                $message = $validator->get_error_messages()[ $i ] ?? '';
+                $all[]   = $message;
+                if ( ! array_key_exists( $field, $errors ) ) {
+                    $errors[ $field ] = $message;
+                }
             }
-            return $wp_error;
+            throw new Validation_Failed_Exception( $errors, null, 400, $all ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $key             = $charge->competition_id . '_' . $charge->season;
         $existing_charge = $this->charge_repository->find_by_id( $key );
         if ( $existing_charge && ( empty( $charge->id ) || $charge->id !== $existing_charge->id ) ) {
-            return new WP_Error( 'competition', __( 'Charge already exists', 'racketmanager' ) );
+            throw new Validation_Failed_Exception( array( 'competition' => __( 'Charge already exists', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
-
-        return true;
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
     /**
      * Amend an existing charge.
      *
      * @param stdClass $updated_charge Updated charge details.
      * @param int      $charge_id      Charge ID.
-     * @return Charge|int|WP_Error
+     * @return Charge|int
      * @throws Charge_Not_Found_Exception If charge is not found.
      * @throws Charge_Not_Updated_Exception If charge cannot be updated.
+     * @throws Validation_Failed_Exception When the charge is invalid.
      */
-    public function amend_charge( stdClass $updated_charge, int $charge_id ): Charge|int|WP_Error {
+    public function amend_charge( stdClass $updated_charge, int $charge_id ): Charge|int {
         $charge = $this->charge_repository->find_by_id( $updated_charge->id );
         if ( ! $charge ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             throw new Charge_Not_Found_Exception( Finance_Message_Lookup::charge_not_found( $updated_charge->id ) );
         }
-        $validator = $this->validate_charge( $updated_charge, $charge_id );
-        if ( is_wp_error( $validator ) ) {
-            return $validator;
-        }
+        $this->validate_charge( $updated_charge, $charge_id );
         $charge->set_competition_id( $updated_charge->competition_id );
         $charge->set_season( $updated_charge->season );
         $charge->set_date( $updated_charge->date );
@@ -269,6 +270,7 @@ class Finance_Service implements Finance_Service_Interface {
             throw new Charge_Not_Updated_Exception( esc_html( Finance_Message_Lookup::no_updates() ) );
         }
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Send invoices for a charge.
@@ -675,23 +677,21 @@ class Finance_Service implements Finance_Service_Interface {
      * @param int|null    $invoice_id     Invoice ID.
      * @param string|null $status         Invoice status.
      * @param string|null $purchase_order Purchase order reference.
-     * @return Invoice|WP_Error
+     * @return Invoice
      * @throws Invoice_Not_Found_Exception If invoice is not found.
      * @throws Invoice_Not_Updated_Exception If invoice cannot be updated.
+     * @throws Validation_Failed_Exception When the status is invalid or the invoice cannot be resent.
      */
-    public function amend_invoice( ?int $invoice_id, ?string $status, ?string $purchase_order ): Invoice|WP_Error {
+    public function amend_invoice( ?int $invoice_id, ?string $status, ?string $purchase_order ): Invoice {
         $invoice = $this->invoice_repository->find_by_id( $invoice_id );
         if ( ! $invoice ) {
             throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
         }
-        $validator = $this->validate_invoice( $invoice_id, $status );
-        if ( is_wp_error( $validator ) ) {
-            return $validator;
-        }
+        $this->validate_invoice( $invoice_id, $status );
         $status_enum = Invoice_Status::try_from_value( $status );
         if ( ! $status_enum ) {
             $message = Finance_Message_Lookup::invalid_parameter( (string) $status );
-            return new WP_Error( 'status', $message );
+            throw new Validation_Failed_Exception( array( 'status' => $message ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $invoice->set_status_enum( $status_enum );
         $invoice->set_purchase_order( (string) $purchase_order );
@@ -708,17 +708,16 @@ class Finance_Service implements Finance_Service_Interface {
      *
      * @param int         $invoice_id Invoice ID.
      * @param string|null $status     Target status.
-     * @return bool|WP_Error
+     * @return void
+     * @throws Validation_Failed_Exception When the invoice cannot be resent.
      */
-    private function validate_invoice( int $invoice_id, ?string $status ): bool|WP_Error {
+    private function validate_invoice( int $invoice_id, ?string $status ): void {
         if ( 'resend' === $status ) {
             $sent = $this->send_invoice( $invoice_id );
             if ( ! $sent ) {
-                return new WP_Error( 'status', __( 'Error on invoice resend', 'racketmanager' ) );
+                throw new Validation_Failed_Exception( array( 'status' => __( 'Error on invoice resend', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
         }
-
-        return true;
     }
 
     /**

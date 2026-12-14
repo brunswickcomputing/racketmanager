@@ -6,7 +6,6 @@ namespace Racketmanager\Application\Club\Ports;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
 use Racketmanager\Domain\DTO\Team\Team_Fixture_Settings_DTO;
 use Racketmanager\Domain\Team\Team;
-use WP_Error;
 
 /**
  * Port interface for Team operations.
@@ -66,9 +65,9 @@ interface Team_Service_Interface {
      * @param int|null    $club_id The club ID.
      * @param string|null $type The team type.
      *
-     * @return bool|WP_Error True if the team was amended, WP_Error otherwise.
+     * @return bool True if the team was amended, false if nothing changed.
      */
-    public function amend_team_for_club( ?string $team_id, ?int $club_id, ?string $type ): bool|WP_Error;
+    public function amend_team_for_club( ?string $team_id, ?int $club_id, ?string $type ): bool;
 
     /**
      * Retrieve a team by its ID.

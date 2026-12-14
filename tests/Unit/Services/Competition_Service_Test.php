@@ -38,13 +38,13 @@ class Competition_Service_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        
+
         $this->app = $this->createMock( RacketManager::class );
         $this->competition_repository = $this->createMock( Competition_Repository_Interface::class );
         $this->event_repository = $this->createMock( Event_Repository_Interface::class );
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
         $this->league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
-        
+
         $this->service = new Competition_Service(
             $this->app,
             $this->competition_repository,
@@ -85,11 +85,11 @@ class Competition_Service_Test extends TestCase {
         $data->id = 123;
         $data->name = 'Test Comp';
         $data->type = 'league';
-        $data->seasons = json_encode([]);
-        $data->settings = json_encode([]);
+        $data->seasons = json_encode( [] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
+        $data->settings = json_encode( [] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
 
         $result = $this->service->get_competition( $data );
-        
+
         $this->assertInstanceOf( Competition::class, $result );
         $this->assertEquals( 123, $result->id );
         $this->assertEquals( 'Test Comp', $result->name );
@@ -189,13 +189,14 @@ class Competition_Service_Test extends TestCase {
                 $this->service->get_competition( $input );
                 $this->fail( 'Empty input must not resolve from the global competition.' );
             } catch ( Competition_Not_Found_Exception $e ) {
+                $this->addToAssertionCount( 1 );
             }
         }
     }
 
     public function test_get_competition_throws_exception_if_not_found() {
         $this->competition_repository->method( 'find_by_id' )->willReturn( null );
-        
+
         $this->expectException( Competition_Not_Found_Exception::class );
         $this->service->get_competition( 999 );
     }
@@ -324,6 +325,14 @@ class Competition_Service_Test extends TestCase {
         $this->assertSame( [ 301, 302 ], $result );
     }
 
+    private function call_service( object $target, string $method, mixed ...$args ): mixed {
+        try {
+            return $target->$method( ...$args );
+        } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
+            return $e;
+        }
+    }
+
     public function test_set_plan_config_returns_field_coded_validation_errors(): void {
         $competition = Competition_Test_Factory::create(
             id: 10,
@@ -334,17 +343,17 @@ class Competition_Service_Test extends TestCase {
             ->with( 10 )
             ->willReturn( $competition );
 
-        $result = $this->service->set_plan_config( 10, 2026, null, 0, null );
+        $result = $this->call_service( $this->service, 'set_plan_config', 10, 2026, null, 0, null );
 
-        self::assertInstanceOf( \WP_Error::class, $result );
-        self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], $result->get_error_codes() );
+        self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
+        self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], array_keys( $result->errors ) );
         self::assertSame(
             [
                 'Start time must be specified',
                 'You must specify the number of courts available',
                 'Time increment must be specified',
             ],
-            $result->get_error_messages()
+            $result->messages
         );
     }
 

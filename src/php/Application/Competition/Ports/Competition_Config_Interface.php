@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Racketmanager\Application\Competition\Ports;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Competition\Competition;
 use stdClass;
 
@@ -46,7 +47,8 @@ interface Competition_Config_Interface {
      *
      * @param int      $competition_id Competition ID.
      * @param stdClass $config         Configuration object.
-     * @return int|\WP_Error
+     * @return int
+     * @throws Validation_Failed_Exception When the configuration is invalid.
      */
-    public function amend_details( int $competition_id, stdClass $config ): int|\WP_Error;
+    public function amend_details( int $competition_id, stdClass $config ): int;
 }

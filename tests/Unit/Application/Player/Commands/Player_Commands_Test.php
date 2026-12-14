@@ -17,7 +17,7 @@ use Racketmanager\Exceptions\Player_Exists_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Updated_Exception;
 use Racketmanager\Services\Player_Service;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
 
@@ -39,7 +39,7 @@ final class Player_Commands_Test extends TestCase {
 			'page_referrer' => 'player-edit-page',
 		];
 
-  $command = Player_Request_Parser::update_player( $post );
+        $command = Player_Request_Parser::update_player( $post );
 
 		$this->assertSame( 42, $command->player_id );
 		$this->assertSame( 'Jane', $command->first_name );
@@ -78,7 +78,7 @@ final class Player_Commands_Test extends TestCase {
 			'club_id'    => '3',
 		];
 
-  $command = Player_Request_Parser::update_player( $post );
+        $command = Player_Request_Parser::update_player( $post );
 
 		$this->assertSame( 10, $command->player_id );
 		$this->assertSame( 'John', $command->first_name );
@@ -102,11 +102,13 @@ final class Player_Commands_Test extends TestCase {
 			->method( 'amend_player_details' )
 			->with(
 				$this->identicalTo( 42 ),
-				$this->callback( function ( array $data ): bool {
-					return isset( $data['playerId'] ) && 42 === $data['playerId']
-						&& 'Jane' === $data['firstname']
-						&& 'Smith' === $data['surname'];
-				} )
+				$this->callback(
+                    function ( array $data ): bool {
+                        return isset( $data['playerId'] ) && 42 === $data['playerId']
+                        && 'Jane' === $data['firstname']
+                        && 'Smith' === $data['surname'];
+                    }
+                )
 			)
 			->willReturn( $player );
 
@@ -121,19 +123,23 @@ final class Player_Commands_Test extends TestCase {
 		$this->assertSame( $player, $result );
 	}
 
-	public function test_update_player_handler_returns_wp_error(): void {
-		$wp_error = new WP_Error( 'invalid_email', 'Invalid email address' );
+	public function test_update_player_handler_throws_validation_failed(): void {
 		$service  = $this->createMock( Player_Service::class );
 		$service->expects( $this->once() )
 			->method( 'amend_player_details' )
-			->willReturn( $wp_error );
+			->willThrowException( new Validation_Failed_Exception( [ 'invalid_email' => 'Invalid email address' ], null, 422 ) );
 
 		$handler = new Update_Player_Handler( $service );
 		$command = new Update_Player_Command( player_id: 42, email: 'bad-email' );
 
-		$result = $handler->handle( $command );
-		$this->assertInstanceOf( WP_Error::class, $result );
-		$this->assertSame( 'invalid_email', $result->get_error_code() );
+		try {
+			$handler->handle( $command );
+			$this->fail( 'Expected Validation_Failed_Exception' );
+		} catch ( Validation_Failed_Exception $e ) {
+			$this->assertSame( [ 'invalid_email' => 'Invalid email address' ], $e->errors );
+			$this->assertSame( 'Invalid email address', $e->getMessage() );
+			$this->assertSame( 422, $e->getCode() );
+		}
 	}
 
 	public function test_update_player_handler_propagates_exceptions(): void {
@@ -164,7 +170,7 @@ final class Player_Commands_Test extends TestCase {
 			'page_referrer' => 'add-player-page',
 		];
 
-  $command = Player_Request_Parser::create_player( $post );
+        $command = Player_Request_Parser::create_player( $post );
 
 		$this->assertSame( 'Alice', $command->first_name );
 		$this->assertSame( 'Wonder', $command->last_name );
@@ -195,12 +201,16 @@ final class Player_Commands_Test extends TestCase {
 		$service = $this->createMock( Player_Service::class );
 		$service->expects( $this->once() )
 			->method( 'add_new_player' )
-			->with( $this->callback( function ( array $data ): bool {
-				return 'Alice' === $data['firstname']
-					&& 'Wonder' === $data['surname']
-					&& 'alice@example.com' === $data['email']
-					&& 8 === $data['club_Id'];
-			} ) )
+			->with(
+                $this->callback(
+                    function ( array $data ): bool {
+                        return 'Alice' === $data['firstname']
+                        && 'Wonder' === $data['surname']
+                        && 'alice@example.com' === $data['email']
+                        && 8 === $data['club_Id'];
+                    }
+                )
+            )
 			->willReturn( $player );
 
 		$handler = new Create_Player_Handler( $service );
@@ -216,19 +226,22 @@ final class Player_Commands_Test extends TestCase {
 		$this->assertSame( $player, $result );
 	}
 
-	public function test_create_player_handler_returns_wp_error(): void {
-		$wp_error = new WP_Error( 'duplicate_btm', 'BTM already registered' );
+	public function test_create_player_handler_throws_validation_failed(): void {
 		$service  = $this->createMock( Player_Service::class );
 		$service->expects( $this->once() )
 			->method( 'add_new_player' )
-			->willReturn( $wp_error );
+			->willThrowException( new Validation_Failed_Exception( [ 'btm' => 'BTM already registered' ] ) );
 
 		$handler = new Create_Player_Handler( $service );
 		$command = new Create_Player_Command( first_name: 'Bob', last_name: 'Builder' );
 
-		$result = $handler->handle( $command );
-		$this->assertInstanceOf( WP_Error::class, $result );
-		$this->assertSame( 'duplicate_btm', $result->get_error_code() );
+		try {
+			$handler->handle( $command );
+			$this->fail( 'Expected Validation_Failed_Exception' );
+		} catch ( Validation_Failed_Exception $e ) {
+			$this->assertSame( [ 'btm' => 'BTM already registered' ], $e->errors );
+			$this->assertSame( 400, $e->getCode() );
+		}
 	}
 
 	public function test_create_player_handler_propagates_exceptions(): void {
@@ -254,7 +267,7 @@ final class Player_Commands_Test extends TestCase {
 			'club'       => '8',
 		];
 
-  $command = Player_Request_Parser::create_player( $post );
+        $command = Player_Request_Parser::create_player( $post );
 
 		$this->assertSame( 'Alice', $command->first_name );
 		$this->assertSame( 'Wonder', $command->last_name );
@@ -278,7 +291,7 @@ final class Player_Commands_Test extends TestCase {
 			'locked'        => '0',
 		];
 
-  $command = Player_Request_Parser::create_player( $post );
+        $command = Player_Request_Parser::create_player( $post );
 
 		$this->assertNull( $command->first_name );
 		$this->assertNull( $command->last_name );

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Racketmanager\Application\Tournament\Ports;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Application\Tournament\DTO\Championship_Rounds_Request_DTO;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Details_DTO;
@@ -48,7 +49,8 @@ interface Tournament_Setup_Interface {
      *
      * @param int|null                        $tournament_id Tournament ID.
      * @param Championship_Rounds_Request_DTO $request       Championship rounds request DTO.
-     * @return bool|\WP_Error
+     * @return bool|int
+     * @throws Validation_Failed_Exception When a round date is missing or out of order.
      */
-    public function set_round_dates_for_tournament( ?int $tournament_id, Championship_Rounds_Request_DTO $request ): bool|\WP_Error;
+    public function set_round_dates_for_tournament( ?int $tournament_id, Championship_Rounds_Request_DTO $request ): bool|int;
 }

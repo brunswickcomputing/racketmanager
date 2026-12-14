@@ -96,7 +96,7 @@ final class Clubs_Admin_Controller_Test extends TestCase {
 
         $this->player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
-            ->willReturn( true );
+            ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Scheduled );
 
         $result = $this->controller->clubs_page(
             array(),

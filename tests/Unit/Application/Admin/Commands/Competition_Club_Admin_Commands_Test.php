@@ -40,6 +40,7 @@ use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\DTO\Club\Club_Hydration_DTO;
 use Racketmanager\Domain\DTO\Player\Player_Hydration_DTO;
 use Racketmanager\Domain\Player\Player;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\RacketManager;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -845,6 +846,34 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $del_res = $handler->handle_delete_club_players( $del_cmd );
         self::assertSame( '55 - Player has been removed from club', $del_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $del_res->message_type );
+    }
+
+    public function test_club_player_handler_translates_registration_validation_failure(): void {
+        $registration_service = $this->createMock( Registration_Service::class );
+        $registration_service->expects( self::once() )
+            ->method( 'register_player_to_club' )
+            ->with( 2, 101 )
+            ->willThrowException( new Validation_Failed_Exception( [ 'firstname' => 'First name required' ] ) );
+
+        $handler = new Club_Player_Handler( $registration_service, $this->createStub( Player_Service::class ) );
+        $result  = $handler->handle_add_player( new Add_Club_Player_Command( club_id: 2, user_id: 101 ) );
+
+        self::assertSame( 'Error with player details', $result->message );
+        self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
+    }
+
+    public function test_club_player_handler_uses_fallback_for_empty_registration_message(): void {
+        $registration_service = $this->createMock( Registration_Service::class );
+        $registration_service->expects( self::once() )
+            ->method( 'register_player_to_club' )
+            ->with( 2, 101 )
+            ->willReturn( '' );
+
+        $handler = new Club_Player_Handler( $registration_service, $this->createStub( Player_Service::class ) );
+        $result  = $handler->handle_add_player( new Add_Club_Player_Command( club_id: 2, user_id: 101 ) );
+
+        self::assertSame( 'Player registered to club', $result->message );
+        self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
     public function test_club_role_handler_add_and_delete(): void {

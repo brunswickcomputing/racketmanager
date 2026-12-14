@@ -18,7 +18,7 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Finance_Service;
 use ReflectionMethod;
 use stdClass;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
@@ -402,11 +402,11 @@ final class Finance_Charge_Action_Dispatcher_Test extends TestCase {
     public function test_add_charge_wp_error_flashes_errors_and_sanitized_form_data(): void {
         $this->guard->expects( self::once() )->method( 'assert_allowed' );
 
-        $wp_error = new WP_Error( 'competition', 'Competition is required' );
+        $wp_error = new Validation_Failed_Exception( array( 'competition' => 'Competition is required' ) );
 
         $this->finance_service->expects( self::once() )
             ->method( 'add_charge' )
-            ->willReturn( $wp_error );
+            ->willThrowException( $wp_error );
 
         $result = $this->dispatcher->handle(
             array(),
@@ -457,11 +457,11 @@ final class Finance_Charge_Action_Dispatcher_Test extends TestCase {
     public function test_edit_charge_wp_error_flashes_errors(): void {
         $this->guard->expects( self::once() )->method( 'assert_allowed' );
 
-        $wp_error = new WP_Error( 'date', 'Invalid date format' );
+        $wp_error = new Validation_Failed_Exception( array( 'date' => 'Invalid date format' ) );
 
         $this->finance_service->expects( self::once() )
             ->method( 'amend_charge' )
-            ->willReturn( $wp_error );
+            ->willThrowException( $wp_error );
 
         $result = $this->dispatcher->handle(
             array( 'charges' => '12' ),

@@ -86,13 +86,17 @@ final class Player_Action_Dispatcher_Test extends TestCase {
     public function test_update_player_validation_error_returns_errors_and_form_data(): void {
         $this->guard->expects( self::once() )->method( 'assert_allowed' );
 
-        $wp_error = new WP_Error( 'firstname', 'First name required' );
         $this->player_service->expects( self::once() )
             ->method( 'amend_player_details' )
-            ->with( 10, self::callback( function( array $data ): bool {
-                return 'John' === $data['firstname'] && ! isset( $data['locked'] );
-            } ) )
-            ->willReturn( $wp_error );
+            ->with(
+                10,
+                self::callback(
+                    function ( array $data ): bool {
+                        return 'John' === $data['firstname'] && ! isset( $data['locked'] );
+                    }
+                )
+            )
+            ->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'firstname' => 'First name required' ) ) );
 
         $result = $this->dispatcher->handle(
             array(),
@@ -119,9 +123,14 @@ final class Player_Action_Dispatcher_Test extends TestCase {
         $player = $this->createMock( Player::class );
         $this->player_service->expects( self::once() )
             ->method( 'amend_player_details' )
-            ->with( 10, self::callback( function( array $data ): bool {
-                return 'Locked' === ( $data['locked'] ?? null );
-            } ) )
+            ->with(
+                10,
+                self::callback(
+                    function ( array $data ): bool {
+                        return 'Locked' === ( $data['locked'] ?? null );
+                    }
+                )
+            )
             ->willReturn( $player );
 
         $result = $this->dispatcher->handle(
@@ -272,10 +281,9 @@ final class Player_Action_Dispatcher_Test extends TestCase {
     public function test_add_player_validation_error(): void {
         $this->guard->expects( self::once() )->method( 'assert_allowed' );
 
-        $wp_error = new WP_Error( 'surname', 'Surname required' );
         $this->player_service->expects( self::once() )
             ->method( 'add_new_player' )
-            ->willReturn( $wp_error );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'surname' => 'Surname required' ) ) );
 
         $result = $this->dispatcher->handle(
             array(),
@@ -295,9 +303,13 @@ final class Player_Action_Dispatcher_Test extends TestCase {
         $this->guard->expects( self::once() )->method( 'assert_allowed' );
         $this->player_service->expects( self::once() )
             ->method( 'add_new_player' )
-            ->with( self::callback( static function( array $data ): bool {
-                return 'Alice' === $data['firstname'] && ! isset( $data['locked'] );
-            } ) )
+            ->with(
+                self::callback(
+                    static function ( array $data ): bool {
+                        return 'Alice' === $data['firstname'] && ! isset( $data['locked'] );
+                    }
+                )
+            )
             ->willReturn( $this->createMock( Player::class ) );
 
         $result = $this->dispatcher->handle(
@@ -406,10 +418,12 @@ final class Player_Action_Dispatcher_Test extends TestCase {
 
         $this->player_service->expects( self::exactly( 2 ) )
             ->method( 'delete_player' )
-            ->willReturnMap( array(
-                array( 1, true ),
-                array( 2, true ),
-            ) );
+            ->willReturnMap(
+                array(
+                    array( 1, true ),
+                    array( 2, true ),
+                )
+            );
 
         $result = $this->dispatcher->handle(
             array(),
@@ -429,12 +443,14 @@ final class Player_Action_Dispatcher_Test extends TestCase {
 
         $this->player_service->expects( self::exactly( 2 ) )
             ->method( 'delete_player' )
-            ->willReturnCallback( function( int $id ): bool {
-                if ( 1 === $id ) {
-                    return true;
+            ->willReturnCallback(
+                function ( int $id ): bool {
+                    if ( 1 === $id ) {
+                          return true;
+                    }
+                    throw new Player_Not_Found_Exception( 'Player 2 not found' );
                 }
-                throw new Player_Not_Found_Exception( 'Player 2 not found' );
-            } );
+            );
 
         $result = $this->dispatcher->handle(
             array(),

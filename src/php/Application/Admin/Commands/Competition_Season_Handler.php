@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Commands;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Exception;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
@@ -478,7 +479,11 @@ final readonly class Competition_Season_Handler {
         $charge->fee_competition = $current_season->fee_competition;
         $charge->fee_event       = $current_season->fee_event;
 
-        $result = $this->finance_service->add_charge( $charge );
+        try {
+            $result = $this->finance_service->add_charge( $charge );
+        } catch ( Validation_Failed_Exception ) {
+            return true;
+        }
         if ( is_object( $result ) && isset( $result->id ) ) {
             $this->schedule_invoice_send( (int) $result->id );
         }

@@ -31,7 +31,6 @@ use Racketmanager\Services\Team_Service;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
-use WP_Error;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
@@ -150,13 +149,13 @@ final class Import_Action_Dispatcher_Test extends TestCase {
 
     public function test_filesystem_copy_fails(): void {
         $this->action_guard->expects( self::once() )->method( 'assert_allowed' );
-        
-        $wp_filesystem_mock = new class {
+
+        $wp_filesystem_mock = new class() {
             public function copy( string $source, string $destination, bool $overwrite = true ): bool {
                 return false;
             }
         };
-        $GLOBALS['wp_filesystem'] = $wp_filesystem_mock;
+        $GLOBALS['wp_filesystem'] = $wp_filesystem_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
         $files = array(
             'racketmanager_import' => array(
@@ -182,22 +181,24 @@ final class Import_Action_Dispatcher_Test extends TestCase {
             'Rafael,Nadal,M,67890,rafa@tennis.test,07987654321,1986',
         );
 
-        $player_mock = (new \ReflectionClass( Player::class ))->newInstanceWithoutConstructor();
+        $player_mock = ( new \ReflectionClass( Player::class ) )->newInstanceWithoutConstructor();
 
         $this->player_service->expects( self::exactly( 2 ) )
             ->method( 'add_new_player' )
-            ->willReturnCallback( function ( array $data ) use ( $player_mock ) {
-                $this->assertNotEmpty( $data['firstname'] );
-                $this->assertNotEmpty( $data['surname'] );
-                $this->assertNotEmpty( $data['email'] );
-                return $player_mock;
-            } );
+            ->willReturnCallback(
+                function ( array $data ) use ( $player_mock ) {
+                    $this->assertNotEmpty( $data['firstname'] );
+                    $this->assertNotEmpty( $data['surname'] );
+                    $this->assertNotEmpty( $data['email'] );
+                    return $player_mock;
+                }
+            );
 
         $result = $this->dispatcher->import_players( $contents, ',' );
 
         $this->assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         $this->assertStringContainsString( '2 Players imported', $result->message );
-        $this->assertSame( $original_post, $_POST, 'Global $_POST must not be mutated by player import' );
+        $this->assertSame( $original_post, $_POST, 'Global $_POST must not be mutated by player import' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
     }
 
     public function test_import_players_captures_validation_errors_and_exceptions(): void {
@@ -207,12 +208,10 @@ final class Import_Action_Dispatcher_Test extends TestCase {
             'Duplicate,Player,M,222,dup@test,07001,1990',
         );
 
-        $wp_error = new WP_Error( 'invalid_email', 'Invalid email address' );
-
         $this->player_service->expects( self::exactly( 2 ) )
             ->method( 'add_new_player' )
             ->willReturnOnConsecutiveCalls(
-                $wp_error,
+                self::throwException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'invalid_email' => 'Invalid email address' ) ) ),
                 self::throwException( new Player_Exists_Exception( 'Player already exists' ) )
             );
 
@@ -239,11 +238,13 @@ final class Import_Action_Dispatcher_Test extends TestCase {
             ->with(
                 5,
                 self::anything(),
-                self::callback( function ( array $data ) {
-                    return 'Novak' === $data['firstname']
+                self::callback(
+                    function ( array $data ) {
+                        return 'Novak' === $data['firstname']
                         && 'Djokovic' === $data['surname']
                         && 'novak@tennis.test' === $data['email'];
-                } )
+                    }
+                )
             )
             ->willReturn( 'Player added to club' );
 
@@ -251,7 +252,32 @@ final class Import_Action_Dispatcher_Test extends TestCase {
 
         $this->assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         $this->assertStringContainsString( '1 Club Players imported', $result->message );
-        $this->assertSame( $original_post, $_POST, 'Global $_POST must not be mutated by club player import' );
+        $this->assertSame( $original_post, $_POST, 'Global $_POST must not be mutated by club player import' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+    }
+
+    public function test_import_club_players_reports_row_failures_without_aborting(): void {
+        $contents = array(
+            'First,Surname,Gender,BTM,Email,Contact,YOB',
+            'Bad,Player,M,111,bad@test,07000,1990',
+            'Gone,Player,M,222,gone@test,07001,1990',
+            'Good,Player,M,333,good@test,07002,1990',
+        );
+
+        $this->registration_service->expects( self::exactly( 3 ) )
+            ->method( 'register_player_to_club' )
+            ->willReturnOnConsecutiveCalls(
+                self::throwException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'email' => 'Bad email' ), null, 400, array( 'Bad email', 'Email taken' ) ) ),
+                self::throwException( new \Racketmanager\Exceptions\Registration_Not_Found_Exception( 'Registration not found to approve' ) ),
+                'Player added to club'
+            );
+
+        $result = $this->dispatcher->import_club_players( $contents, ',', 5 );
+
+        $this->assertStringContainsString( '1 Club Players imported', $result->message );
+        $this->assertStringContainsString( 'Error with player 1 details', $result->message );
+        $this->assertStringContainsString( 'Bad email', $result->message );
+        $this->assertStringContainsString( 'Email taken', $result->message );
+        $this->assertStringContainsString( 'Registration not found to approve', $result->message );
     }
 
     public function test_import_table_updates_league_team_records(): void {
@@ -307,7 +333,7 @@ final class Import_Action_Dispatcher_Test extends TestCase {
     public function test_full_filesystem_pipeline_with_mocked_wp_filesystem(): void {
         $this->action_guard->expects( self::once() )->method( 'assert_allowed' );
 
-        $wp_filesystem_mock = new class {
+        $wp_filesystem_mock = new class() {
             public array $copied = array();
             public array $deleted = array();
 
@@ -329,9 +355,9 @@ final class Import_Action_Dispatcher_Test extends TestCase {
             }
         };
 
-        $GLOBALS['wp_filesystem'] = $wp_filesystem_mock;
+        $GLOBALS['wp_filesystem'] = $wp_filesystem_mock; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-        $player_mock = (new \ReflectionClass( Player::class ))->newInstanceWithoutConstructor();
+        $player_mock = ( new \ReflectionClass( Player::class ) )->newInstanceWithoutConstructor();
         $this->player_service->expects( self::once() )
             ->method( 'add_new_player' )
             ->willReturn( $player_mock );

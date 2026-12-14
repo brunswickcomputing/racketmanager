@@ -28,7 +28,7 @@ use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 class Tournament_Ajax_Adapter_Test extends TestCase {
     use Manages_Wordpress_Globals;
@@ -215,15 +215,15 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->assertStringContainsString( 'problem with your request', $response->get_content()->msg );
     }
 
-    public function test_tournament_entry_wp_error(): void {
+    public function test_tournament_entry_validation_failure(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $tournament = $this->createStub( Tournament::class );
         $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
         $post    = array( 'racketmanager_nonce' => 'valid', 'tournament_id' => 8 );
-        $error = new WP_Error( 'event', 'Pick an event' );
+        $error = new Validation_Failed_Exception( array( 'event' => 'Pick an event' ) );
         $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
-        $this->competition_entry_service->method( 'request_tournament_entry' )->willReturn( $error );
+        $this->competition_entry_service->method( 'request_tournament_entry' )->willThrowException( $error );
         $this->adapter = $this->make_adapter( $tournament_service );
 
         $response = $this->adapter->tournament_entry_request( $post ?? [] );
@@ -408,7 +408,7 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->assertStringContainsString( 'alert', $response->get_content() );
     }
 
-    public function test_validate_partner_preserves_wp_error_status(): void {
+    public function test_validate_partner_preserves_validation_status(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $post = [
             'racketmanager_nonce' => 'valid',
@@ -417,11 +417,11 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
             'eventId'             => 4,
         ];
 
-        $wp_error = new WP_Error( 'partner', 'Partner is not eligible', [ 'status' => 422 ] );
+        $wp_error = new Validation_Failed_Exception( array( 'partner' => 'Partner is not eligible' ), null, 422 );
         $this->competition_entry_service = $this->createMock( Competition_Entry_Service::class );
         $this->competition_entry_service->expects( $this->once() )
             ->method( 'validate_tournament_partner' )
-            ->willReturn( $wp_error );
+            ->willThrowException( $wp_error );
         $this->adapter = $this->make_adapter();
 
         $response = $this->adapter->validate_partner( $post );

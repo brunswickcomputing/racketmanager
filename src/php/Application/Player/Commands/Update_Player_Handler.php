@@ -5,7 +5,7 @@ namespace Racketmanager\Application\Player\Commands;
 
 use Racketmanager\Application\Player\Ports\Player_Registration_Interface;
 use Racketmanager\Domain\Player\Player;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 /**
  * Handler for executing player profile updates.
@@ -28,9 +28,10 @@ readonly class Update_Player_Handler {
      *
      * @param Update_Player_Command $command Command containing the player update data.
      *
-     * @return Player|WP_Error Updated player instance on success, or error on failure.
+     * @return Player Updated player.
+     * @throws Validation_Failed_Exception When the command data fails validation.
      */
-    public function handle( Update_Player_Command $command ): Player|WP_Error {
+    public function handle( Update_Player_Command $command ): Player {
         return $this->player_service->amend_player_details(
             $command->player_id,
             $command->to_array()

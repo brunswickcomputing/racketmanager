@@ -343,12 +343,6 @@ parameters:
 			path: src/php/Admin/View_Models/Season_Modify_Page_View_Model.php
 
 		-
-			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Application/Admin/Commands/Club_Player_Handler.php
-
-		-
 			message: '#^Property Racketmanager\\Application\\Admin\\Commands\\Add_Constitution_Teams_Command\:\:\$league_id \(int\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1

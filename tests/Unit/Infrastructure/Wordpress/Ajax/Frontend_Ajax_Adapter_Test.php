@@ -33,6 +33,7 @@ use Racketmanager\Domain\DTO\Team\Team_Fixture_Settings_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Rubber;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
@@ -130,7 +131,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         ?Get_Player_Details_Handler $get_player_details_handler = null,
         ?Shortcode_View_Presenter $view_presenter = null,
         ?Search_Players_Handler $search_players_handler = null,
-        bool $include_view_presenter = true
+        bool $include_view_presenter = true,
+        ?Update_Player_Handler $update_player_handler = null
     ): Frontend_Ajax_Adapter {
         $get_player_details_handler ??= new Get_Player_Details_Handler(
             $this->createStub( Player_Repository_Interface::class )
@@ -187,7 +189,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             get_player_details_handler: $get_player_details_handler,
             submit_cup_entry_handler: new Submit_Cup_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
             submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
-            update_player_handler: new Update_Player_Handler( $this->player_service ),
+            update_player_handler: $update_player_handler ?? new Update_Player_Handler( $this->player_service ),
             team_repository: $this->team_repository,
             player_repository: $this->player_repository,
             event_repository: $this->event_repository,
@@ -195,7 +197,12 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         );
     }
 
+    private ?Submit_Club_Entry_Authorizer $authorizer_override = null;
+
     private function entry_authorizer(): Submit_Club_Entry_Authorizer {
+        if ( null !== $this->authorizer_override ) {
+            return $this->authorizer_override;
+        }
         $players = $this->createStub( \Racketmanager\Application\Player\Ports\Player_Club_Association_Interface::class );
         $players->method( 'find_all_associated_clubs' )->willReturnCallback( static fn( int $user_id, string $type, ?int $club_id ): array => [ (object) [ 'id' => $club_id ] ] );
         $settings = $this->createStub( Settings_Service_Interface::class );
@@ -1251,6 +1258,32 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 'Player updated', $response->get_content()->msg );
     }
 
+    public function test_update_player_translates_validation_failure_to_field_errors(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $update_handler = $this->createMock( Update_Player_Handler::class );
+        $update_handler->expects( $this->once() )
+            ->method( 'handle' )
+            ->with( $this->isInstanceOf( Update_Player_Command::class ) )
+            ->willThrowException( new Validation_Failed_Exception( [ 'firstname' => 'First name required', 'surname' => 'Surname required' ] ) );
+
+        $response = $this->make_adapter( update_player_handler: $update_handler )->update_player(
+            [
+                'racketmanager_nonce' => 'valid',
+                'playerId'            => 42,
+                'firstname'           => '',
+                'surname'             => '',
+            ]
+        );
+
+        $this->assertSame( 400, $response->get_status_code() );
+        $details = $response->get_content();
+        $this->assertTrue( $details->error );
+        $this->assertSame( 400, $details->status );
+        $this->assertSame( 'Error with player details', $details->msg );
+        $this->assertSame( [ 'firstname', 'surname' ], $details->err_flds );
+        $this->assertSame( [ 'First name required', 'Surname required' ], $details->err_msgs );
+    }
+
     public function test_search_players_uses_injected_handler(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
 
@@ -1604,6 +1637,92 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->cup_entry( $request );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'Cup entry complete', $response->get_content() );
+    }
+
+    public function test_cup_entry_validation_failure_returns_field_errors(): void {
+        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $entry_service = $this->createMock( Competition_Entry_Service::class );
+        $entry_service->expects( $this->once() )
+            ->method( 'request_cup_entry' )
+            ->willThrowException( new Validation_Failed_Exception( [ 'event' => 'Pick an event', 'captain' => 'Captain needed' ] ) );
+        $this->competition_entry_service = $entry_service;
+        $this->adapter                   = $this->make_adapter();
+
+        $response = $this->adapter->cup_entry( [ 'racketmanager_nonce' => 'valid', 'competitionId' => 5, 'season' => '2026', 'clubId' => 12 ] );
+
+        $this->assertSame( 400, $response->get_status_code() );
+        $details = $response->get_content();
+        $this->assertSame( 'Errors in cup entry form', $details->msg );
+        $this->assertSame( [ 'event', 'captain' ], $details->err_flds );
+        $this->assertSame( [ 'Pick an event', 'Captain needed' ], $details->err_msgs );
+    }
+
+    public function test_league_entry_validation_failure_returns_field_errors(): void {
+        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $entry_service = $this->createMock( Competition_Entry_Service::class );
+        $entry_service->expects( $this->once() )
+            ->method( 'request_league_entry' )
+            ->willThrowException( new Validation_Failed_Exception( [ 'event' => 'Pick an event', 'captain' => 'Captain needed' ] ) );
+        $this->competition_entry_service = $entry_service;
+        $this->adapter                   = $this->make_adapter();
+
+        $response = $this->adapter->league_entry( [ 'racketmanager_nonce' => 'valid', 'competitionId' => 5, 'season' => '2026', 'clubId' => 12 ] );
+
+        $this->assertSame( 400, $response->get_status_code() );
+        $details = $response->get_content();
+        $this->assertSame( 'Errors in league entry form', $details->msg );
+        $this->assertSame( [ 'event', 'captain' ], $details->err_flds );
+        $this->assertSame( [ 'Pick an event', 'Captain needed' ], $details->err_msgs );
+    }
+
+    public function test_cup_entry_unauthorised_club_returns_club_field_error(): void {
+        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $players = $this->createStub( \Racketmanager\Application\Player\Ports\Player_Club_Association_Interface::class );
+        $players->method( 'find_all_associated_clubs' )->willReturn( [] );
+        $settings = $this->createStub( Settings_Service_Interface::class );
+        $settings->method( 'get_field' )->willReturn( 'secretary' );
+        $this->authorizer_override = new Submit_Club_Entry_Authorizer(
+            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Service_Interface::class ), $players ),
+            $settings
+        );
+        $entry_service = $this->createMock( Competition_Entry_Service::class );
+        $entry_service->expects( $this->never() )->method( 'request_cup_entry' );
+        $this->competition_entry_service = $entry_service;
+        $this->adapter                   = $this->make_adapter();
+
+        $response = $this->adapter->cup_entry( [ 'racketmanager_nonce' => 'valid', 'competitionId' => 5, 'season' => '2026', 'clubId' => 12 ] );
+
+        $this->assertSame( 400, $response->get_status_code() );
+        $details = $response->get_content();
+        $this->assertSame( [ 'club' ], $details->err_flds );
+        $this->assertCount( 1, $details->err_msgs );
+    }
+
+    public function test_league_entry_unauthorised_club_returns_club_field_error(): void {
+        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $players = $this->createStub( \Racketmanager\Application\Player\Ports\Player_Club_Association_Interface::class );
+        $players->method( 'find_all_associated_clubs' )->willReturn( [] );
+        $settings = $this->createStub( Settings_Service_Interface::class );
+        $settings->method( 'get_field' )->willReturn( 'secretary' );
+        $this->authorizer_override = new Submit_Club_Entry_Authorizer(
+            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Service_Interface::class ), $players ),
+            $settings
+        );
+        $entry_service = $this->createMock( Competition_Entry_Service::class );
+        $entry_service->expects( $this->never() )->method( 'request_league_entry' );
+        $this->competition_entry_service = $entry_service;
+        $this->adapter                   = $this->make_adapter();
+
+        $response = $this->adapter->league_entry( [ 'racketmanager_nonce' => 'valid', 'competitionId' => 5, 'season' => '2026', 'clubId' => 12 ] );
+
+        $this->assertSame( 400, $response->get_status_code() );
+        $details = $response->get_content();
+        $this->assertSame( [ 'club' ], $details->err_flds );
+        $this->assertCount( 1, $details->err_msgs );
     }
 
     public function test_cup_entry_fails_when_not_logged_in(): void {

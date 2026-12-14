@@ -26,7 +26,7 @@ use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Handler_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
 use Racketmanager\Services\Finance_Service;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
 
@@ -113,13 +113,13 @@ final class Tournament_Commands_Test extends TestCase {
         $this->assertSame( $response_dto, $result );
     }
 
-    public function test_submit_tournament_entry_handler_returns_wp_error(): void {
+    public function test_submit_tournament_entry_handler_propagates_validation_failure(): void {
         $service = $this->createMock( Competition_Entry_Service_Interface::class );
-        $error   = new WP_Error( 'entry_closed', 'Tournament is closed' );
+        $error   = new Validation_Failed_Exception( array( 'entry_closed' => 'Tournament is closed' ) );
 
         $service->expects( $this->once() )
             ->method( 'request_tournament_entry' )
-            ->willReturn( $error );
+            ->willThrowException( $error );
 
         $handler = new Submit_Tournament_Entry_Handler( $service );
         $command = new Submit_Tournament_Entry_Command(
@@ -127,8 +127,12 @@ final class Tournament_Commands_Test extends TestCase {
             player_id: 15
         );
 
-        $result = $handler->handle( $command );
-        $this->assertSame( $error, $result );
+        try {
+            $handler->handle( $command );
+            $this->fail( 'Expected Validation_Failed_Exception' );
+        } catch ( Validation_Failed_Exception $e ) {
+            $this->assertSame( $error, $e );
+        }
     }
 
     public function test_withdraw_tournament_entry_command_from_post(): void {

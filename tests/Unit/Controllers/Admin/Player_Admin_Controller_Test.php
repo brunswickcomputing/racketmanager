@@ -82,16 +82,18 @@ final class Player_Admin_Controller_Test extends TestCase {
             ->method( 'assert_capability' )
             ->with( 'view_leagues' );
 
-        $player = Player_Test_Factory::create_sparse( array(
-            'id'           => 10,
-            'display_name' => 'John Doe',
-            'btm'          => '123456',
-            'firstname'    => 'John',
-            'surname'      => 'Doe',
-            'email'        => 'john@example.com',
-            'gender'       => 'M',
-            'contactno'    => '0123456789',
-        ) );
+        $player = Player_Test_Factory::create_sparse(
+            array(
+                'id'           => 10,
+                'display_name' => 'John Doe',
+                'btm'          => '123456',
+                'firstname'    => 'John',
+                'surname'      => 'Doe',
+                'email'        => 'john@example.com',
+                'gender'       => 'M',
+                'contactno'    => '0123456789',
+            )
+        );
 
         $club = Club_Test_Factory::create( id: 2, name: 'Test Club' );
 
@@ -127,12 +129,14 @@ final class Player_Admin_Controller_Test extends TestCase {
             ->method( 'assert_capability' )
             ->with( 'view_leagues' );
 
-        $player = Player_Test_Factory::create_sparse( array(
-            'id'           => 10,
-            'display_name' => 'John Doe',
-            'firstname'    => 'John',
-            'surname'      => 'Doe',
-        ) );
+        $player = Player_Test_Factory::create_sparse(
+            array(
+                'id'           => 10,
+                'display_name' => 'John Doe',
+                'firstname'    => 'John',
+                'surname'      => 'Doe',
+            )
+        );
 
         $this->player_service->expects( self::once() )
             ->method( 'get_player' )
@@ -207,10 +211,9 @@ final class Player_Admin_Controller_Test extends TestCase {
             ->with( 'racketmanager_nonce', 'racketmanager_manage-player', 'edit_teams' );
 
         $error_handler = $this->createMock( Update_Player_Handler::class );
-        $wp_error      = new WP_Error( 'firstname', 'First name required' );
         $error_handler->expects( self::once() )
             ->method( 'handle' )
-            ->willReturn( $wp_error );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'firstname' => 'First name required' ) ) );
 
         $dispatcher = new Player_Action_Dispatcher(
             $this->player_service,

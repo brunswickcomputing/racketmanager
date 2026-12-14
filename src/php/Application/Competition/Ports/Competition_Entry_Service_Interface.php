@@ -7,7 +7,7 @@ use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Response_DTO;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
 use Racketmanager\Application\Tournament\DTO\Tournament_Partner_Request_DTO;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 /**
  * Port interface for competition entry query and submission operations.
@@ -17,9 +17,10 @@ interface Competition_Entry_Service_Interface {
      * Request a tournament entry.
      *
      * @param Tournament_Entry_Request_DTO $request Request DTO.
-     * @return Tournament_Entry_Response_DTO|WP_Error
+     * @return Tournament_Entry_Response_DTO
+     * @throws Validation_Failed_Exception When validation or processing fails.
      */
-    public function request_tournament_entry( Tournament_Entry_Request_DTO $request ): Tournament_Entry_Response_DTO|WP_Error;
+    public function request_tournament_entry( Tournament_Entry_Request_DTO $request ): Tournament_Entry_Response_DTO;
 
     /**
      * Get tournament entry by tournament and player.
@@ -35,9 +36,10 @@ interface Competition_Entry_Service_Interface {
      *
      * @param Tournament_Partner_Request_DTO $partner_request Request DTO.
      * @param bool                           $is_modal        Whether this is a modal submission.
-     * @return bool|WP_Error
+     * @return bool
+     * @throws Validation_Failed_Exception When validation fails.
      */
-    public function validate_tournament_partner( Tournament_Partner_Request_DTO $partner_request, bool $is_modal = true ): bool|WP_Error;
+    public function validate_tournament_partner( Tournament_Partner_Request_DTO $partner_request, bool $is_modal = true ): bool;
 
     /**
      * Confirm tournament entry withdrawal.
@@ -52,17 +54,19 @@ interface Competition_Entry_Service_Interface {
      * Request league entry.
      *
      * @param mixed $request League entry request DTO or stdClass.
-     * @return bool|WP_Error
+     * @return bool
+     * @throws Validation_Failed_Exception When validation fails.
      */
-    public function request_league_entry( mixed $request ): bool|WP_Error;
+    public function request_league_entry( mixed $request ): bool;
 
     /**
      * Request cup entry.
      *
      * @param mixed $request Cup entry request DTO or stdClass.
-     * @return bool|WP_Error
+     * @return bool
+     * @throws Validation_Failed_Exception When validation fails.
      */
-    public function request_cup_entry( mixed $request ): bool|WP_Error;
+    public function request_cup_entry( mixed $request ): bool;
 
     /**
      * Notify team entry open.

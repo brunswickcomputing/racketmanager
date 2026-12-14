@@ -10,7 +10,9 @@ use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Player\Rating_Schedule_Outcome;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
 use Racketmanager\Exceptions\Invalid_Factory_Exception;
 use stdClass;
 
@@ -278,14 +280,7 @@ final readonly class Club_Handler {
     public function handle_schedule_player_ratings(): Action_Result_DTO {
         try {
             $result = $this->player_service->schedule_global_player_ratings();
-            if ( is_wp_error( $result ) ) {
-                return new Action_Result_DTO(
-                    message: __( 'Error scheduling player ratings calculation', 'racketmanager' ),
-                    message_type: Admin_Message_Type::ERROR,
-                );
-            }
-
-            if ( $result ) {
+            if ( Rating_Schedule_Outcome::Scheduled === $result ) {
                 $dto = new Action_Result_DTO(
                     message: __( 'Player ratings calculation scheduled', 'racketmanager' ),
                     message_type: Admin_Message_Type::SUCCESS,
@@ -296,6 +291,11 @@ final readonly class Club_Handler {
                     message_type: Admin_Message_Type::INFO,
                 );
             }
+        } catch ( Rating_Schedule_Failed_Exception ) {
+            $dto = new Action_Result_DTO(
+                message: __( 'Error scheduling player ratings calculation', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+            );
         } catch ( Exception $e ) {
             $dto = new Action_Result_DTO(
                 message: $e->getMessage(),

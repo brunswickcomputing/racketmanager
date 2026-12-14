@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Cup;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Application\Admin\Ports\Cup_Plan_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
@@ -20,8 +21,17 @@ use Racketmanager\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
 
+/**
+ * Handles cup configuration, plan and reset admin actions.
+ */
 class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface {
 
+    /**
+     * Creates the dispatcher.
+     *
+     * @param Competition_Service    $competition_service Competition service.
+     * @param Action_Guard_Interface $action_guard Guard checking nonce and capability.
+     */
     public function __construct(
         private readonly Competition_Service $competition_service,
         private readonly Action_Guard_Interface $action_guard,
@@ -29,8 +39,8 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $post  Typically $_POST.
      */
     public function handle( array $query, array $post ): Action_Result_DTO {
         if ( isset( $post['saveCup'] ) ) {
@@ -48,6 +58,14 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
         return new Action_Result_DTO();
     }
 
+    /**
+     * Saves the cup configuration.
+     *
+     * @param array $query Query parameters.
+     * @param array $post Posted values.
+     *
+     * @return Action_Result_DTO Result of the action.
+     */
     private function handle_save_cup_config( array $query, array $post ): Action_Result_DTO {
         try {
             $this->action_guard->assert_allowed( 'racketmanager_cup-nonce', 'racketmanager_cup', 'edit_teams' );
@@ -66,16 +84,16 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
         $time_increment = isset( $post['timeIncrement'] ) ? sanitize_text_field( wp_unslash( strval( $post['timeIncrement'] ) ) ) : null;
 
         try {
-            $updates = $this->competition_service->set_plan_config( $competition_id, $season, $start_time, $num_courts, $time_increment );
-
-            if ( is_wp_error( $updates ) ) {
+            try {
+                $updates = $this->competition_service->set_plan_config( $competition_id, $season, $start_time, $num_courts, $time_increment );
+            } catch ( Validation_Failed_Exception $e ) {
                 return new Action_Result_DTO(
                     message: __( 'Error with plan details', 'racketmanager' ),
                     message_type: Admin_Message_Type::ERROR,
                     tab_override: 'config',
                     flash_data: array(
-                        'err_flds'  => $updates->get_error_codes(),
-                        'err_msgs'  => $updates->get_error_messages(),
+                        'err_flds'  => array_keys( $e->errors ),
+                        'err_msgs'  => $e->messages,
                         'form_data' => $this->sanitize_form_data( $post ),
                     )
                 );
@@ -101,7 +119,7 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
                 message_type: Admin_Message_Type::WARNING,
                 tab_override: 'config'
             );
-        } catch ( Competition_Not_Found_Exception|Season_Not_Found_Exception $e ) {
+        } catch ( Competition_Not_Found_Exception | Season_Not_Found_Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
@@ -110,6 +128,14 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
         }
     }
 
+    /**
+     * Saves the cup plan configuration.
+     *
+     * @param array $query Query parameters.
+     * @param array $post Posted values.
+     *
+     * @return Action_Result_DTO Result of the action.
+     */
     private function handle_save_plan( array $query, array $post ): Action_Result_DTO {
         try {
             $this->action_guard->assert_allowed( 'racketmanager_cup-planner-nonce', 'racketmanager_cup-planner', 'edit_teams' );
@@ -150,7 +176,7 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
                 message_type: Admin_Message_Type::WARNING,
                 tab_override: 'matches'
             );
-        } catch ( Competition_Not_Found_Exception|Season_Not_Found_Exception $e ) {
+        } catch ( Competition_Not_Found_Exception | Season_Not_Found_Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
@@ -159,6 +185,14 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
         }
     }
 
+    /**
+     * Resets the cup plan.
+     *
+     * @param array $query Query parameters.
+     * @param array $post Posted values.
+     *
+     * @return Action_Result_DTO Result of the action.
+     */
     private function handle_reset_plan( array $query, array $post ): Action_Result_DTO {
         try {
             $this->action_guard->assert_allowed( 'racketmanager_cup-planner-nonce', 'racketmanager_cup-planner', 'edit_teams' );
@@ -196,7 +230,7 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
                 message_type: Admin_Message_Type::WARNING,
                 tab_override: 'matches'
             );
-        } catch ( Competition_Not_Found_Exception|Season_Not_Found_Exception $e ) {
+        } catch ( Competition_Not_Found_Exception | Season_Not_Found_Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
                 message_type: Admin_Message_Type::ERROR,
@@ -205,6 +239,13 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
         }
     }
 
+    /**
+     * Restricts posted values to the allowed plan fields.
+     *
+     * @param array $post Posted values.
+     *
+     * @return array Sanitised form data.
+     */
     private function sanitize_form_data( array $post ): array {
         $sanitized      = array();
         $allowed_fields = array( 'startTime', 'timeIncrement', 'numCourtsAvailable', 'competition_id', 'season' );

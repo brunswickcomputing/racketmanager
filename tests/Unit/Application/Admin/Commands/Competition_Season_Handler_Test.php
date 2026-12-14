@@ -107,6 +107,21 @@ final class Competition_Season_Handler_Test extends TestCase {
         );
     }
 
+    public function test_create_finance_charge_ignores_validation_failure_and_schedules_nothing(): void {
+        $this->finance_service->expects( self::once() )
+            ->method( 'add_charge' )
+            ->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( [ 'competition' => 'Charge already exists' ] ) );
+        $scheduler = $this->createMock( Scheduler_Interface::class );
+        $scheduler->expects( self::never() )->method( 'schedule_single_event' );
+        $scheduler->expects( self::never() )->method( 'clear_event' );
+
+        $competition = \Racketmanager\Tests\Helpers\Competition_Test_Factory::create( id: 3 );
+        $season      = (object) array( 'name' => '2030', 'fee_competition' => 10, 'fee_event' => 5 );
+        $method      = new \ReflectionMethod( Competition_Season_Handler::class, 'create_finance_charge' );
+
+        self::assertTrue( $method->invoke( $this->create_handler_with_scheduler( $scheduler ), $season, $competition, '2030-01-01' ) );
+    }
+
     public function test_schedule_invoice_send_uses_charge_id_args(): void {
         $charge = new \Racketmanager\Domain\Finance\Charge();
         $charge->set_date( '2999-01-01' );

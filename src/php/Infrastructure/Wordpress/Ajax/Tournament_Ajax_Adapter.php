@@ -13,6 +13,7 @@ use Racketmanager\Application\Tournament\Commands\Submit_Tournament_Partner_Hand
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Command;
 use Racketmanager\Application\Tournament\Commands\Withdraw_Tournament_Entry_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Parser;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Exceptions\Stripe_API_Exception;
@@ -134,18 +135,16 @@ class Tournament_Ajax_Adapter {
                 if ( ! $validator->has_errors() ) {
                     try {
                         $response = $this->submit_tournament_entry_handler->handle( $command );
-                        if ( ! is_wp_error( $response ) ) {
-                            $return = array();
-                            array_push( $return, $response->message, $response->message_type, $response->payment_required, $response->return_link );
+                        $return   = array();
+                        array_push( $return, $response->message, $response->message_type, $response->payment_required, $response->return_link );
 
-                            return $this->response_factory->create_success_response( $return );
+                        return $this->response_factory->create_success_response( $return );
+                    } catch ( Validation_Failed_Exception $e ) {
+                        $status = $e->getCode() ?: 400;
+                        foreach ( $e->errors as $code => $message ) {
+                            $validator->add_error( $code, $message, $status );
                         }
-                        $error_data = $response->get_error_data();
-                        $status     = ( is_array( $error_data ) && isset( $error_data['status'] ) ) ? (int) $error_data['status'] : 400;
-                        foreach ( $response->get_error_codes() as $code ) {
-                            $validator->add_error( $code, $response->get_error_message( $code ), $status );
-                        }
-                        $err_msg = $response->get_error_message( 'tournament' );
+                        $err_msg = $e->errors['tournament'] ?? '';
                         if ( empty( $err_msg ) ) {
                             $validator->set_message( __( 'Errors in tournament entry form', 'racketmanager' ) );
                         } else {
@@ -177,19 +176,20 @@ class Tournament_Ajax_Adapter {
             return $this->response_factory->create_error_response( $nonce_error, $nonce_error->status );
         }
 
-        $command  = Tournament_Request_Parser::submit_tournament_partner( $request );
-        $response = $this->submit_tournament_partner_handler->handle( $command );
-        if ( ! is_wp_error( $response ) ) {
+        $command = Tournament_Request_Parser::submit_tournament_partner( $request );
+        try {
+            $this->submit_tournament_partner_handler->handle( $command );
             $return = array();
             array_push( $return, $command->modal, $command->partner_id, $command->partner_name, $command->event_id );
 
             return $this->response_factory->create_success_response( $return );
+        } catch ( Validation_Failed_Exception $e ) {
+            $validator = Tournament_Input_Validator::from_errors(
+                array_keys( $e->errors ),
+                $e->messages,
+                $e->getCode() ?: 400
+            );
         }
-        $validator = Tournament_Input_Validator::from_errors(
-            $response->get_error_codes(),
-            $response->get_error_messages(),
-            (int) ( $response->get_error_data()['status'] ?? 400 )
-        );
 
         if ( empty( $validator->get_status() ) ) {
             $status = 400;

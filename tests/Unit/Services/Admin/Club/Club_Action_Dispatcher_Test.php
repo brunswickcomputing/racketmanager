@@ -15,7 +15,6 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Validator\Club_Validator_Factory;
-use WP_Error;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
@@ -164,7 +163,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
 
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
-            ->willReturn( true );
+            ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Scheduled );
 
         $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
@@ -185,7 +184,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
 
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
-            ->willReturn( false );
+            ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Already_Scheduled );
 
         $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
@@ -206,7 +205,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
 
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
-            ->willReturn( new WP_Error( 'error', 'Failed' ) );
+            ->willThrowException( new \Racketmanager\Exceptions\Rating_Schedule_Failed_Exception( 'Failed' ) );
 
         $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(

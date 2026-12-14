@@ -50,7 +50,7 @@ The remaining debt sits where the rules do not look:
 | Suite | Rules | Strict | Ratchet | Baseline | Result |
 |---|---|---|---|---|---|
 | PHP `Architecture` (`tests/Architecture/`) | 61 | 53 | 8 | 8 ratchet rules only (see baseline.json, ~1,118 occurrences); strict rules 0 | 467 tests green **[A]** |
-| PHP `Architecture`, current after P1-7 (live count, not a snapshot) | 61 | 56 | 5 | 5 ratchet rules; 3 carry baseline debt (215 entries: `application.no_wordpress_functions` 166, `application.no_wordpress_classes` 33, `presentation.no_repository_ports` 16); `admin.no_concrete_services` and `presentation.no_concrete_services` strict at zero | 471 tests green |
+| PHP `Architecture`, live count after P1-7, superseded by the P2-3 counts in Appendix B | 61 | 56 | 5 | 5 ratchet rules; 3 carry baseline debt (215 entries: `application.no_wordpress_functions` 166, `application.no_wordpress_classes` 33, `presentation.no_repository_ports` 16); `admin.no_concrete_services` and `presentation.no_concrete_services` strict at zero | 471 tests green |
 | Jest ratchet (`tests/js/architecture/`) | 3 | 3 | 0 | `{}` | 41 tests green **[J]** |
 
 Five rules were added since the post-merge report (41 → 46): `domain.no_presentation_dtos`, `domain.no_stdclass`, `repositories.no_php_serialize`, `all.no_test_seams`, `templates.no_do_shortcode`. The full catalogue is in Appendix A.
@@ -102,7 +102,7 @@ Clean: no `__()` or HTML in `Domain/`, no `#[AllowDynamicProperties]`, no real `
 | APP-5 | High | Admin and Presentation bypass the ports and import the concrete services. | `Competition_Service` is imported by Admin controllers 26 times, `Tournament_Service` 15, `League_Service` 10, `Finance_Service` 4 **[M]**. Resolved in P1-6: Admin and Presentation depend on Application ports; `admin.no_concrete_services` and `presentation.no_concrete_services` are strict at zero, with provider files exempt by exact path. | |
 | APP-6 | High | No transaction port. | Transactions exist only in `Repositories/Concerns/Wpdb_Transactions.php` (used by the Fixture, Tournament, Team and Invoice repositories), so multi-write handlers such as `Competition_Season_Handler` rely on per-repository atomicity**Status (P2-2, 2026-12-13): done.** `Transaction_Manager_Interface` is implemented by `Wpdb_Transaction_Manager`; repositories use savepoints inside an open outer transaction, with state kept per `wpdb` connection; `Competition_Season_Handler` wraps its add and edit writes in `run()`. |
 | APP-7 | High | Business rules live outside the Domain. | `Services/Competition_Service.php:805` `calculate_team_ratings`; `Services/Championship_Factory.php:322` `calculate_num_seeds`, `:342` `determine_current_final`; `Services/Fixture/Fixture_Permission_Service.php:321` `determine_player_cap_update_mode`; `Application/Competition/Queries/Get_Competition_Entry_Handler.php:674` `calculate_player_age`; `Standings_Service::calculate_points`; `Fixture_Result_Manager::apply_penalty`. **Status (P2-1, 2026-12-12): done for the seven listed rules.** Moved to Domain with unit tests in `tests/Unit/Domain/` (seeding policy, player age, player cap update policy, penalty via `Fixture::apply_penalty`, points calculator, team rating); old call sites delegate. Other rules in `Services/` may still exist and are not covered by this finding. |
-| APP-8 | Medium | Mixed error contract. | `return false` / `return null`: 36 in Application, 136 in Services; catch-all `catch ( Throwable\|Exception )`: 13 and 25; `error_log`: 2 and 10 **[M]** |
+| APP-8 | Medium | Mixed error contract. | `return false` / `return null`: 36 in Application, 136 in Services; catch-all `catch ( Throwable\|Exception )`: 13 and 25; `error_log`: 2 and 10 **[M]** **Status (P2-3, 2026-12-14): partly done.** `WP_Error` is removed from the Application ports, handlers and adapters converted in P2-3, and `application.no_wordpress_classes` holds no `WP_Error` entries. Still open: `return false` / `return null` in Application and Services outside the converted ports, the catch-all `Throwable` blocks, `error_log`, the `WP_Error` returns of `Tournament_Service` and `Season_Service` (legacy, no Application port), and `Auth_Service` (`WP_User` and `is_wp_error()` on `wp_insert_user`, APP-4). |
 | APP-9 | Medium | Loose shapes. | `array $args` / `array $data` parameters: 41 in Application, 85 in Services; `Application/Common/` holds 19 static lookup classes; `Application/Login/Services/Auth_Service.php` is a WordPress-heavy `*_Service` inside Application |
 | APP-10 | Medium | Notifications are sent synchronously from legacy services. | `Services/Notification/Notification_Service.php`, `Notify_Service.php`; `Infrastructure/Gateways/Mail/Wp_Mailer.php:20` is the single `wp_mail` call site, behind `Mailer_Interface` |
 
@@ -217,7 +217,7 @@ P2 total: mostly L/XL, High complexity.
 |---|---|---|---|---|
 | P2-1 | Split the mirror ports per use case; move the rules in APP-7 into Domain services or entity methods. | XL | High | APP-1, APP-2, APP-7 (**P2-1 done (2026-12-12)**; APP-2 and APP-7 are done, while APP-1 remains open because concrete god services remain in `Services/`; the wider P2 goal is not yet complete.) |
 | P2-2 | Add translator, current-user, scheduler, logger and transaction-manager ports; route the remaining direct calls through the existing clock, option and settings ports. **Done 2026-12-13** (translation call sites remain in the ratchet baseline). | L | High | APP-4, APP-6 |
-| P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects. | L | High | APP-8 |
+| P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects. **Done 2026-12-14 for `WP_Error` behind Application ports** (typed `Validation_Failed_Exception` / `Not_Permitted_Exception` / `Database_Operation_Exception`); `Application/` has zero `WP_Error` returns and the ratchet baseline holds no `WP_Error` entries. Remaining debt: `Tournament_Service::add_tournament`/`update_tournament`/`set_tournament_information` and `Season_Service::create_season` still return `WP_Error` (no Application port), the `Services/` `return false` sites, and `Auth_Service` (`WP_User`, `is_wp_error()` on `wp_insert_user`, APP-4). | L | High | APP-8 |
 | P2-4 | Retire the `RacketManager` singleton and `functions.php`; move the rewrite tags to `Infrastructure/Wordpress/`. | L | High | DEL-1, DEL-6 |
 | P2-5 | Presenters become pure mappers over read models returned by query handlers. | M | Medium | DEL-3 |
 | P2-6 | Fold `Rest/`, `Cli/`, `Public/` and `Sports/` into `Infrastructure/`; move exceptions into their contexts. | M | Low | INF-7 |
@@ -299,22 +299,14 @@ Ids are suggestions. All start as ratchets except the first.
 - `templates.no_vars_fallback`: 842 occurrences across 806 distinct keys
 Total historical PHP ratchet debt: 2,231 occurrences across 1,472 keys.
 
-*Current PHP baseline after P1-2 (`tests/Architecture/baseline.json`):*
-- `admin.no_concrete_services`: 234 occurrences across 234 keys
-- `admin.no_superglobals`: 0 occurrences (strict)
-- `all.no_globals_write`: 0 occurrences (baseline empty, closed in DEL-2)
-- `application.no_outer_layer_imports`: 60 occurrences across 60 keys
-- `application.no_wordpress_classes`: 50 occurrences across 32 keys
-- `application.no_wordpress_functions`: 719 occurrences across 171 keys
-- `infrastructure.superglobals_only_in_request`: 0 occurrences (strict)
-- `presentation.no_concrete_services`: 39 occurrences across 39 keys
+*Live PHP baseline after P2-3 (2026-12-14, `tests/Architecture/baseline.json`):*
+This baseline tracks 5 ratchet rules. The rules `repositories.no_global_wpdb` and `all.no_globals_write` are ratchets with zero entries.
+- `application.no_wordpress_functions`: 694 occurrences across 152 keys
+- `application.no_wordpress_classes`: 3 occurrences across 2 keys (`Auth_Service` `WP_User` only; `WP_Error` is zero)
 - `presentation.no_repository_ports`: 16 occurrences across 16 keys
-- `repositories.no_global_wpdb`: 0 occurrences (baseline empty, closed in P1-5)
-- `repositories.require_wpdb_injection`: 0 occurrences (strict, P1-5)
-- `repositories.no_wpdb_connection_fallback`: 0 occurrences (strict, P1-5)
-- `all.no_globals_rendering_state`: 0 occurrences (strict, P1-5)
-- `templates.no_vars_fallback`: 0 occurrences (strict, closed in P1-4)
-Total current PHP baseline: 1,118 occurrences across 552 keys (842 occurrences and 806 keys fewer after P1-4; a further 33 occurrences and 28 keys fewer after DEL-2 and P1-5).
+- `repositories.no_global_wpdb`: 0 occurrences across 0 keys
+- `all.no_globals_write`: 0 occurrences across 0 keys
+Total live PHP baseline: 713 occurrences across 170 keys (was 1,118 across 552 after P1-4 and DEL-2/P1-5; the 'after P1-2' figures of 50/32 and 719/171 are superseded).
 Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_script`: 0 occurrences (strict, baseline is `{}`).
 
 | Proposed id | What it forbids | Roadmap | Closes | Baseline (historical snapshot, 2026-12-09) |
@@ -322,7 +314,7 @@ Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_
 | `templates.no_unresolved_function_calls` (strict) | A bare function call in a template that is not a PHP, WordPress or declared plugin function | P0-7 | DEF-1, DEF-2 | strict (0) |
 | `application.no_outer_layer_imports` | `Infrastructure\*`, `Admin\*`, `Rest\*`, `Public\*` and the root `RacketManager` class in `Application/` | P1 | APP-3 | 0 (was 60; strict, P1-7 done) |
 | `application.no_wordpress_functions` | WordPress runtime calls in `Application/` (translation, options, hooks, scheduling, URLs) | P1 | APP-4 | 725 |
-| `application.no_wordpress_classes` | `WP_Error`, `WP_User`, `WP_Post`, `WP_Query` core classes in `Application/` | P1 | APP-8 | 50 |
+| `application.no_wordpress_classes` | `WP_Error`, `WP_User`, `WP_Post`, `WP_Query` core classes in `Application/` | P1 | APP-8 | 3 (was 50; only `WP_User` in `Auth_Service`, `WP_Error` is zero) |
 | `infrastructure.superglobals_only_in_request` (strict) | Superglobals in `Infrastructure/` outside `Wordpress/Request/` | P1 | INF-2 | 43 |
 | `admin.no_superglobals` (strict) | Superglobals in `Admin/` | P1 | INF-2 | 188 |
 | `admin.no_concrete_services` | Imports of `Services\*` classes in `Admin/` other than through Application ports | P1 | APP-5 | 235 (historical; now 0, strict after P1-6) |

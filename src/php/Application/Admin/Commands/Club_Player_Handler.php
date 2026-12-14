@@ -7,6 +7,7 @@ use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
@@ -47,17 +48,15 @@ final readonly class Club_Player_Handler {
 
         try {
             $response = $this->registration_service->register_player_to_club( $club_id, $user_id );
-            if ( is_wp_error( $response ) ) {
-                return new Action_Result_DTO(
-                    message: __( 'Error with player details', 'racketmanager' ),
-                    message_type: Admin_Message_Type::ERROR,
-                );
-            }
-
-            $message = is_string( $response ) ? $response : __( 'Player registered to club', 'racketmanager' );
+            $message  = '' !== $response ? $response : __( 'Player registered to club', 'racketmanager' );
             return new Action_Result_DTO(
                 message: $message,
                 message_type: Admin_Message_Type::SUCCESS,
+            );
+        } catch ( Validation_Failed_Exception ) {
+            return new Action_Result_DTO(
+                message: __( 'Error with player details', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
             );
         } catch ( Club_Not_Found_Exception | Player_Already_Registered_Exception | Registration_Not_Found_Exception $e ) {
             return new Action_Result_DTO(

@@ -4,7 +4,9 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Services\Validator;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Player\Validators\Player_Input_Validator;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Services\Validator\Player_Details_Validator;
 use ReflectionMethod;
 use stdClass;
@@ -17,7 +19,7 @@ final class Player_Details_Validator_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->post_backup = $_POST;
+        $this->post_backup = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $_POST             = [];
         $this->validator   = new Player_Details_Validator( $this->createStub( Player_Repository_Interface::class ) );
     }
@@ -79,7 +81,46 @@ final class Player_Details_Validator_Test extends TestCase {
         $this->assertInstanceOf( stdClass::class, $from_post );
         $this->assertSame( 'Jane', $from_post->firstname );
 
-        $explicit = $this->validator->validate_player( [] );
-        $this->assertTrue( is_wp_error( $explicit ) );
+        $this->expectException( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class );
+        $this->validator->validate_player( [] );
+    }
+
+    public function test_validation_failure_throws_field_keyed_errors_with_status(): void {
+        try {
+            $this->validator->validate_player( [] );
+            $this->fail( 'Expected Validation_Failed_Exception' );
+        } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
+            $this->assertArrayHasKey( 'firstname', $e->errors );
+            $this->assertArrayHasKey( 'surname', $e->errors );
+            $this->assertSame( $e->errors['firstname'], $e->getMessage() );
+            $this->assertSame( 400, $e->getCode() );
+        }
+    }
+
+    public function test_failure_keeps_first_message_per_field_but_lists_all_messages(): void {
+        try {
+            $this->validator->validate_player( [] );
+            $this->fail( 'Expected Validation_Failed_Exception' );
+        } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
+            $this->assertCount( count( $e->errors ), array_unique( array_keys( $e->errors ) ) );
+            $this->assertGreaterThanOrEqual( count( $e->errors ), count( $e->messages ) );
+            $this->assertContains( array_values( $e->errors )[0], $e->messages );
+        }
+    }
+
+    public function test_mixed_status_uses_first_error_and_preserves_every_message_for_a_field(): void {
+        $input = new Player_Input_Validator();
+        $input->first_name( null )
+            ->add_error( 'firstname', 'First name is invalid' )
+            ->add_error( 'btm', 'LTA Tennis Number is required', 404 );
+
+        $exception = ( new ReflectionMethod( Player_Details_Validator::class, 'create_exception_from_validator' ) )
+            ->invoke( $this->validator, $input );
+
+        $this->assertInstanceOf( Validation_Failed_Exception::class, $exception );
+        $this->assertSame( 400, $exception->getCode() );
+        $this->assertSame( 'First name is required', $exception->getMessage() );
+        $this->assertSame( [ 'firstname' => 'First name is required', 'btm' => 'LTA Tennis Number is required' ], $exception->errors );
+        $this->assertSame( [ 'First name is required', 'First name is invalid', 'LTA Tennis Number is required' ], $exception->messages );
     }
 }

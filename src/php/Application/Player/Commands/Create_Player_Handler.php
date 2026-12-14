@@ -6,10 +6,10 @@ namespace Racketmanager\Application\Player\Commands;
 use Exception;
 use Racketmanager\Application\Player\Ports\Player_Registration_Interface;
 use Racketmanager\Domain\Player\Player;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Duplicate_BTM_Exception;
 use Racketmanager\Exceptions\Duplicate_Email_Exception;
 use Racketmanager\Exceptions\Player_Exists_Exception;
-use WP_Error;
 
 /**
  * Handler for creating a new player.
@@ -32,13 +32,14 @@ readonly class Create_Player_Handler {
      *
      * @param Create_Player_Command $command Command containing the player creation data.
      *
-     * @return Player|WP_Error Created player instance on success, or error on failure.
+     * @return Player Created player.
+     * @throws Validation_Failed_Exception When the command data fails validation.
      * @throws Player_Exists_Exception Player already exists exception.
      * @throws Duplicate_Email_Exception Duplicate email exception.
      * @throws Duplicate_BTM_Exception Duplicate BTM exception.
      * @throws Exception Exception.
      */
-    public function handle( Create_Player_Command $command ): Player|WP_Error {
+    public function handle( Create_Player_Command $command ): Player {
         return $this->player_service->add_new_player(
             $command->to_array()
         );

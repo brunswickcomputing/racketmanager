@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Finance;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Application\Admin\Ports\Finance_Charge_Action_Dispatcher_Interface;
 use Exception;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Command;
@@ -27,7 +28,6 @@ use Racketmanager\Exceptions\Invoice_Not_Created_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Finance_Service;
 use stdClass;
-use WP_Error;
 
 /**
  * Dispatches finance charge administration actions and converts their outcomes into action result DTOs.
@@ -248,24 +248,22 @@ final readonly class Finance_Charge_Action_Dispatcher implements Finance_Charge_
         );
 
         try {
-            $result = $this->finance_service->amend_charge( $charge_input, $charge_id );
-            if ( is_wp_error( $result ) ) {
-                $response = new Action_Result_DTO(
-                    message: __( 'Error updating charge', 'racketmanager' ),
-                    message_type: Admin_Message_Type::ERROR,
-                    query_params: $redirect_params,
-                    flash_data: array(
-                        'errors'    => $this->extract_wp_errors( $result ),
-                        'form_data' => $form_data,
-                    ),
-                );
-            } else {
-                $response = new Action_Result_DTO(
-                    message: __( 'Charge updated', 'racketmanager' ),
-                    message_type: Admin_Message_Type::SUCCESS,
-                    query_params: $redirect_params,
-                );
-            }
+            $this->finance_service->amend_charge( $charge_input, $charge_id );
+            $response = new Action_Result_DTO(
+                message: __( 'Charge updated', 'racketmanager' ),
+                message_type: Admin_Message_Type::SUCCESS,
+                query_params: $redirect_params,
+            );
+        } catch ( Validation_Failed_Exception $e ) {
+            $response = new Action_Result_DTO(
+                message: __( 'Error updating charge', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+                query_params: $redirect_params,
+                flash_data: array(
+                    'errors'    => $e->errors,
+                    'form_data' => $form_data,
+                ),
+            );
         } catch ( Charge_Not_Updated_Exception $e ) {
             $response = new Action_Result_DTO(
                 message: $e->getMessage(),
@@ -294,17 +292,6 @@ final readonly class Finance_Charge_Action_Dispatcher implements Finance_Charge_
     private function add_charge( stdClass $charge_input, array $form_data ): Action_Result_DTO {
         try {
             $result = $this->finance_service->add_charge( $charge_input );
-            if ( is_wp_error( $result ) ) {
-                return new Action_Result_DTO(
-                    message: __( 'Error adding charge', 'racketmanager' ),
-                    message_type: Admin_Message_Type::ERROR,
-                    query_params: array( 'view' => 'charge' ),
-                    flash_data: array(
-                        'errors'    => $this->extract_wp_errors( $result ),
-                        'form_data' => $form_data,
-                    ),
-                );
-            }
 
             if ( $result instanceof Charge ) {
                 $new_id = $result->get_id();
@@ -320,6 +307,16 @@ final readonly class Finance_Charge_Action_Dispatcher implements Finance_Charge_
                     'charges' => $new_id,
                 ) : array( 'view' => 'charges' ),
             );
+        } catch ( Validation_Failed_Exception $e ) {
+            return new Action_Result_DTO(
+                message: __( 'Error adding charge', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+                query_params: array( 'view' => 'charge' ),
+                flash_data: array(
+                    'errors'    => $e->errors,
+                    'form_data' => $form_data,
+                ),
+            );
         } catch ( Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),
@@ -329,21 +326,6 @@ final readonly class Finance_Charge_Action_Dispatcher implements Finance_Charge_
         }
     }
 
-    /**
-     * Extracts an associative code-to-message mapping from a WordPress error instance.
-     *
-     * @param WP_Error $error WordPress error instance.
-     *
-     * @return array<string, string> Associative array of error codes and corresponding messages.
-     */
-    private function extract_wp_errors( WP_Error $error ): array {
-        $errors = array();
-        foreach ( $error->get_error_codes() as $code ) {
-            $errors[ $code ] = $error->get_error_message( $code );
-        }
-
-        return $errors;
-    }
     /**
      * Builds a sanitised charge input object from submitted post data.
      *

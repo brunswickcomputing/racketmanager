@@ -13,6 +13,7 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Exceptions\Registration_Not_Found_Exception;
@@ -184,24 +185,22 @@ class Club_Ajax_Adapter {
         $command = Club_Request_Parser::club_player_request( $request, wp_get_current_user()->ID );
         try {
             $response = $this->registration_service->register_player_to_club( $command->club_id, $command->user_id, $request );
-            if ( is_wp_error( $response ) ) {
-                $return = (object) array(
-                    'error'    => true,
-                    'status'   => 401,
-                    'err_flds' => $response->get_error_codes(),
-                    'err_msgs' => $response->get_error_messages(),
-                    'msg'      => __( 'Error in player registration', 'racketmanager' ),
-                );
-
-                return $this->response_factory->create_error_response( $return, 401 );
-            }
-
-            $return = (object) array(
+            $return   = (object) array(
                 'msg'    => $response,
                 'status' => 'success',
             );
 
             return $this->response_factory->create_success_response( $return );
+        } catch ( Validation_Failed_Exception $e ) {
+            $return = (object) array(
+                'error'    => true,
+                'status'   => 401,
+                'err_flds' => array_keys( $e->errors ),
+                'err_msgs' => array_values( $e->errors ),
+                'msg'      => __( 'Error in player registration', 'racketmanager' ),
+            );
+
+            return $this->response_factory->create_error_response( $return, 401 );
         } catch ( Club_Not_Found_Exception | Player_Already_Registered_Exception | Registration_Not_Found_Exception $e ) {
             $return = (object) array(
                 'error'    => true,

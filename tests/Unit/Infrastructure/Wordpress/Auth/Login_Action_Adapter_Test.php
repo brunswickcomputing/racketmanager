@@ -494,4 +494,44 @@ final class Login_Action_Adapter_Test extends TestCase {
 		);
 		$this->assertContains( array( 99, 'show_admin_bar_front', false ), $GLOBALS['wp_stubs_update_user_meta'] );
 	}
+
+	public function test_do_register_user_validation_failure_keeps_default_redirect(): void {
+		$GLOBALS['wp_stubs_options']['users_can_register'] = 1;
+		$GLOBALS['wp_stubs_wp_verify_nonce_return']  = true;
+		$GLOBALS['wp_stubs_wp_remote_post_return']   = array( 'body' => '{"success":true}' );
+		$GLOBALS['wp_stubs_update_user_meta']        = array();
+		$this->option_service->method( 'get_options' )->willReturn( array( 'recaptchaSecretKey' => 'secret_123' ) );
+		$this->auth_service->expects( $this->once() )
+			->method( 'register_user' )
+			->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'email_exists' => 'Exists' ) ) );
+
+		$request = new User_Registration_Request( 'POST', 'good_nonce', 'tok_123', 'test@example.com', 'John', 'Doe' );
+		$adapter = $this->create_adapter();
+		$this->run_until_exit( static fn() => $adapter->handle_register_user( $request ) );
+
+		$location = $GLOBALS['wp_stubs_last_safe_redirect']['location'] ?? '';
+		$this->assertStringContainsString( 'action=register', $location );
+		$this->assertStringNotContainsString( 'registered', $location );
+		$this->assertSame( array(), $GLOBALS['wp_stubs_update_user_meta'] );
+	}
+
+	public function test_do_register_user_database_failure_keeps_default_redirect(): void {
+		$GLOBALS['wp_stubs_options']['users_can_register'] = 1;
+		$GLOBALS['wp_stubs_wp_verify_nonce_return']  = true;
+		$GLOBALS['wp_stubs_wp_remote_post_return']   = array( 'body' => '{"success":true}' );
+		$GLOBALS['wp_stubs_update_user_meta']        = array();
+		$this->option_service->method( 'get_options' )->willReturn( array( 'recaptchaSecretKey' => 'secret_123' ) );
+		$this->auth_service->expects( $this->once() )
+			->method( 'register_user' )
+			->willThrowException( new \Racketmanager\Exceptions\Database_Operation_Exception( 'db' ) );
+
+		$request = new User_Registration_Request( 'POST', 'good_nonce', 'tok_123', 'test@example.com', 'John', 'Doe' );
+		$adapter = $this->create_adapter();
+		$this->run_until_exit( static fn() => $adapter->handle_register_user( $request ) );
+
+		$location = $GLOBALS['wp_stubs_last_safe_redirect']['location'] ?? '';
+		$this->assertStringContainsString( 'action=register', $location );
+		$this->assertStringNotContainsString( 'registered', $location );
+		$this->assertSame( array(), $GLOBALS['wp_stubs_update_user_meta'] );
+	}
 }

@@ -3,7 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Player\Ports;
 
-use WP_Error;
+use Racketmanager\Application\Player\Rating_Schedule_Outcome;
+use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
 
 /**
  * Schedules player rating updates.
@@ -20,7 +21,8 @@ interface Player_Rating_Scheduler_Interface {
     /**
      * Schedule weekly recurring player ratings calculation for all clubs.
      *
-     * @return bool|WP_Error
+     * @return Rating_Schedule_Outcome Scheduled, or already scheduled.
+     * @throws Rating_Schedule_Failed_Exception When the event cannot be scheduled.
      */
-    public function schedule_global_player_ratings(): bool|WP_Error;
+    public function schedule_global_player_ratings(): Rating_Schedule_Outcome;
 }

@@ -136,11 +136,14 @@ final class Player_Service_Validation_Test extends TestCase {
         ];
 
         // Passing empty array explicitly: should NOT read $_POST
-        $result = $this->service->validate_player( [] );
-
-        // Should return WP_Error because firstname, surname, gender are missing
-        $this->assertTrue( is_wp_error( $result ) );
-        $this->assertContains( 'firstname', $result->get_error_codes() );
+        try {
+            $this->service->validate_player( [] );
+            $this->fail( 'Expected Validation_Failed_Exception' );
+        } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
+            // firstname, surname, gender are missing.
+            $this->assertArrayHasKey( 'firstname', $e->errors );
+            $this->assertSame( 'First name is required', $e->errors['firstname'] );
+        }
     }
 
     public function test_amend_player_details_with_request_updates_player(): void {
@@ -148,33 +151,41 @@ final class Player_Service_Validation_Test extends TestCase {
             'firstname' => 'ShouldBeIgnored',
         ];
 
-        $player = Player_Test_Factory::create_sparse( [
-            'id'           => 15,
-            'display_name' => 'Charlie Brown',
-            'btm'          => '55555555',
-            'firstname'    => 'Charlie',
-            'surname'      => 'Brown',
-            'email'        => 'charlie@example.com',
-            'gender'       => 'M',
-        ] );
+        $player = Player_Test_Factory::create_sparse(
+            [
+                'id'           => 15,
+                'display_name' => 'Charlie Brown',
+                'btm'          => '55555555',
+                'firstname'    => 'Charlie',
+                'surname'      => 'Brown',
+                'email'        => 'charlie@example.com',
+                'gender'       => 'M',
+            ]
+        );
 
         $player_repo = $this->createMock( Player_Repository::class );
         // Two id lookups by the service plus the Validator's btm and email uniqueness checks.
         $player_repo->expects( $this->exactly( 4 ) )
             ->method( 'find' )
-            ->willReturnCallback( function ( $value, string $search_term = 'id' ) use ( $player ): ?Player {
-                $this->assertContains( [ $value, $search_term ], [ [ 15, 'id' ], [ 55555555, 'btm' ], [ 'charlie@example.com', 'email' ] ] );
-                return $player;
-            } );
+            ->willReturnCallback(
+                function ( $value, string $search_term = 'id' ) use ( $player ): ?Player {
+                    $this->assertContains( [ $value, $search_term ], [ [ 15, 'id' ], [ 55555555, 'btm' ], [ 'charlie@example.com', 'email' ] ] );
+                    return $player;
+                }
+            );
         $player_repo->expects( $this->once() )
             ->method( 'update' )
             ->with(
-                $this->callback( function ( Player $p ) {
-                    return $p->firstname === 'Charles';
-                } ),
-                $this->callback( function ( array $updates ) {
-                    return isset( $updates['core'] ) && $updates['core'] === true;
-                } )
+                $this->callback(
+                    function ( Player $p ) {
+                        return 'Charles' === $p->firstname;
+                    }
+                ),
+                $this->callback(
+                    function ( array $updates ) {
+                        return isset( $updates['core'] ) && true === $updates['core'];
+                    }
+                )
             );
 
         $service = new Player_Service(
@@ -222,18 +233,20 @@ final class Player_Service_Validation_Test extends TestCase {
     }
 
     public function test_amend_player_details_without_changes_and_null_contactno_raises_no_changes(): void {
-        $player = Player_Test_Factory::create_sparse( [
-            'id'            => 15,
-            'display_name'  => 'Charlie Brown',
-            'btm'           => '55555555',
-            'firstname'     => 'Charlie',
-            'surname'       => 'Brown',
-            'email'         => 'charlie@example.com',
-            'gender'        => 'M',
-            'contactno'     => null,
-            'year_of_birth' => null,
-            'locked'        => false,
-        ] );
+        $player = Player_Test_Factory::create_sparse(
+            [
+                'id'            => 15,
+                'display_name'  => 'Charlie Brown',
+                'btm'           => '55555555',
+                'firstname'     => 'Charlie',
+                'surname'       => 'Brown',
+                'email'         => 'charlie@example.com',
+                'gender'        => 'M',
+                'contactno'     => null,
+                'year_of_birth' => null,
+                'locked'        => false,
+            ]
+        );
 
         $player_repo = $this->createMock( Player_Repository::class );
         $player_repo->method( 'find' )->willReturn( $player );

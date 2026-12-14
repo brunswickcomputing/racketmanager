@@ -16,7 +16,7 @@ use Racketmanager\Exceptions\Invoice_Not_Updated_Exception;
 use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Finance_Service;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
@@ -149,9 +149,13 @@ final class Finance_Invoice_Action_Dispatcher_Test extends TestCase {
         $handler = $this->createMock( Action_Invoice_Handler::class );
         $handler->expects( self::once() )
             ->method( 'handle' )
-            ->with( self::callback( function ( Action_Invoice_Command $cmd ): bool {
-                return 42 === $cmd->invoice_id && 'paid' === $cmd->action;
-            } ) )
+            ->with(
+                self::callback(
+                    function ( Action_Invoice_Command $cmd ): bool {
+                        return 42 === $cmd->invoice_id && 'paid' === $cmd->action;
+                    }
+                )
+            )
             ->willReturn( 'Invoice #42 marked as paid' );
 
         $dispatcher = new Finance_Invoice_Action_Dispatcher(
@@ -179,12 +183,14 @@ final class Finance_Invoice_Action_Dispatcher_Test extends TestCase {
         $handler = $this->createMock( Action_Invoice_Handler::class );
         $handler->expects( self::exactly( 2 ) )
             ->method( 'handle' )
-            ->willReturnCallback( function ( Action_Invoice_Command $cmd ): string {
-                if ( 10 === $cmd->invoice_id ) {
-                    return 'Invoice 10 updated';
+            ->willReturnCallback(
+                function ( Action_Invoice_Command $cmd ): string {
+                    if ( 10 === $cmd->invoice_id ) {
+                          return 'Invoice 10 updated';
+                    }
+                    throw new Invoice_Not_Found_Exception( 'Invoice 20 missing' );
                 }
-                throw new Invoice_Not_Found_Exception( 'Invoice 20 missing' );
-            } );
+            );
 
         $dispatcher = new Finance_Invoice_Action_Dispatcher(
             $this->finance_service,
@@ -287,11 +293,11 @@ final class Finance_Invoice_Action_Dispatcher_Test extends TestCase {
     public function test_save_invoice_wp_error_flashes_errors_and_form_data(): void {
         $this->guard->expects( self::once() )->method( 'assert_allowed' );
 
-        $wp_error = new WP_Error( 'status', 'Error on invoice resend' );
+        $wp_error = new Validation_Failed_Exception( array( 'status' => 'Error on invoice resend' ) );
 
         $this->finance_service->expects( self::once() )
             ->method( 'amend_invoice' )
-            ->willReturn( $wp_error );
+            ->willThrowException( $wp_error );
 
         $result = $this->dispatcher->handle(
             array(),

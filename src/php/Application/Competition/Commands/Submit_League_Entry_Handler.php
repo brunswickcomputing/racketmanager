@@ -5,7 +5,8 @@ namespace Racketmanager\Application\Competition\Commands;
 
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Throwable;
-use WP_Error;
+use Racketmanager\Domain\Shared\Not_Permitted_Exception;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 /**
  * Handler for executing league competition entries.
@@ -32,15 +33,14 @@ readonly class Submit_League_Entry_Handler {
      *
      * @param Submit_League_Entry_Command $command Command containing the club, user, admin status, and entry request data.
      *
-     * @return bool|WP_Error Authorization error result or the competition entry service response.
+     * @return bool True on successful submission.
+     * @throws Not_Permitted_Exception When the user is not authorised for the club.
+     * @throws Validation_Failed_Exception When the entry fails validation.
      *
      * @throws Throwable If authorization checking, request DTO creation, or league entry processing fails.
      */
-    public function handle( Submit_League_Entry_Command $command ): bool|WP_Error {
-        $error = $this->club_entry_authorizer->check( $command->club_id, $command->user_id, $command->is_admin, 'league' );
-        if ( $error ) {
-            return $error;
-        }
+    public function handle( Submit_League_Entry_Command $command ): bool {
+        $this->club_entry_authorizer->check( $command->club_id, $command->user_id, $command->is_admin, 'league' );
         return $this->competition_entry_service->request_league_entry( $command->to_request_dto() );
     }
 }

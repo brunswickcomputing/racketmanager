@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Auth;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use JetBrains\PhpStorm\NoReturn;
 use Racketmanager\Application\Login\Services\Auth_Service;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
@@ -222,12 +224,14 @@ class Login_Action_Adapter {
             $errors[] = 'last_name';
         }
         if ( ! $errors ) {
-            $result = $this->auth_service->register_user( $email, $firstname, $last_name );
-            if ( ! is_wp_error( $result ) ) {
+            try {
+                $result = $this->auth_service->register_user( $email, $firstname, $last_name );
                 update_user_meta( $result, 'show_admin_bar_front', false );
                 // Success, redirect to login page.
                 $redirect_url = home_url( 'member-login' );
                 $redirect_url = add_query_arg( 'registered', $email, $redirect_url );
+            } catch ( Validation_Failed_Exception | Database_Operation_Exception ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+                // Registration failed (invalid or existing email): keep the default redirect, as before.
             }
         }
         if ( $errors ) {

@@ -6,8 +6,8 @@ namespace Racketmanager\Services\Validator;
 use Racketmanager\Application\Player\Validators\Player_Input_Validator;
 use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use stdClass;
-use WP_Error;
 
 /**
  * Validator for player details and creation input.
@@ -16,25 +16,25 @@ class Player_Details_Validator {
     private Player_Repository_Interface $player_repository;
 
     /**
-     * @param Player_Repository_Interface $player_repository
+     * @param Player_Repository_Interface $player_repository Player repository.
      */
     public function __construct( Player_Repository_Interface $player_repository ) {
         $this->player_repository = $player_repository;
     }
 
     /**
-     * Validate player details and return a WP_Error or stdClass player object.
+     * Validate player details and return the validated player object.
      *
-     * @param array|null $request
-     * @return stdClass|WP_Error
+     * @param array|null $request Request data.
+     * @return stdClass
+     * @throws Validation_Failed_Exception When validation fails; errors are keyed by field, the code is the HTTP status.
      */
-    public function validate_player( ?array $request = null ): stdClass|WP_Error {
+    public function validate_player( ?array $request = null ): stdClass {
         [ $player, $validator ] = $this->build_player_and_validator( $request );
 
         if ( ! empty( $validator->error ) ) {
-            $err = $this->create_wp_error_from_validator( $validator );
-            $err->add_data( $player, 'player' );
-            return $err;
+            $exception = $this->create_exception_from_validator( $validator );
+            throw $exception; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Messages are validator text, not output.
         }
 
         return $player;
@@ -64,7 +64,7 @@ class Player_Details_Validator {
      *
      * An absent or empty contact number is left as null.
      *
-     * @param array|null $input
+     * @param array|null $input Input data.
      * @return array{0: stdClass, 1: Player_Input_Validator}
      */
     public function build_player_and_validator( ?array $input = null ): array {
@@ -79,10 +79,10 @@ class Player_Details_Validator {
         $locked        = isset( $source['locked'] );
         $year_of_birth = empty( $source['year_of_birth'] ) ? null : intval( $source['year_of_birth'] );
 
-        $validator     = new Player_Input_Validator( player_repository: $this->player_repository );
-        $validator     = $validator->first_name( $firstname );
-        $validator     = $validator->surname( $surname );
-        $validator     = $validator->gender( $gender );
+        $validator = new Player_Input_Validator( player_repository: $this->player_repository );
+        $validator = $validator->first_name( $firstname );
+        $validator = $validator->surname( $surname );
+        $validator = $validator->gender( $gender );
 
         if ( empty( $validator->error ) && empty( $player_id ) ) {
             $name            = $firstname . ' ' . $surname;
@@ -92,8 +92,8 @@ class Player_Details_Validator {
             }
         }
 
-        $validator     = $validator->btm( intval( $btm ), $player_id );
-        $validator     = $validator->email( $email, $player_id, false );
+        $validator = $validator->btm( intval( $btm ), $player_id );
+        $validator = $validator->email( $email, $player_id, false );
         // phpcs:enable WordPress.Security.NonceVerification.Missing
 
         $player                = new stdClass();
@@ -112,19 +112,31 @@ class Player_Details_Validator {
         return [ $player, $validator ];
     }
 
-    private function create_wp_error_from_validator( Player_Input_Validator $validator ): WP_Error {
-        $wp_error = new WP_Error();
-        $fields   = $validator->get_error_fields();
-        $messages = $validator->get_error_messages();
-        $statuses = $validator->get_error_statuses();
-        foreach ( $fields as $index => $field ) {
-            $wp_error->add(
-                $field,
-                $messages[ $index ] ?? '',
-                [ 'status' => $statuses[ $index ] ?? $validator->get_status() ]
-            );
+    /**
+     * Build the validation exception from a failed validator.
+     *
+     * @param Player_Input_Validator $validator Failed validator.
+     * @return Validation_Failed_Exception
+     */
+    private function create_exception_from_validator( Player_Input_Validator $validator ): Validation_Failed_Exception {
+        $errors     = array();
+        $messages   = $validator->get_error_messages();
+        $statuses   = $validator->get_error_statuses();
+        $status     = $validator->get_status();
+        $first_seen = false;
+        $all        = array();
+        foreach ( $validator->get_error_fields() as $index => $field ) {
+            $key   = (string) $field;
+            $all[] = (string) ( $messages[ $index ] ?? '' );
+            if ( ! isset( $errors[ $key ] ) ) {
+                $errors[ $key ] = (string) ( $messages[ $index ] ?? '' );
+            }
+            if ( ! $first_seen ) {
+                $status     = (int) ( $statuses[ $index ] ?? 400 );
+                $first_seen = true;
+            }
         }
 
-        return $wp_error;
+        return new Validation_Failed_Exception( $errors, null, $status, $all );
     }
 }

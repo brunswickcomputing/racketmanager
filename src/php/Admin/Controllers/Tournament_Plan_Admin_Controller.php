@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Controllers;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Admin\Presenters\Admin_Error_Bag_Mapper;
 use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
@@ -123,18 +124,6 @@ final readonly class Tournament_Plan_Admin_Controller {
 
         try {
             $response = $this->tournament_service->save_finals_plan_for_tournament( $tournament_id_posted, $request );
-            if ( is_wp_error( $response ) ) {
-                $errors = Admin_Error_Bag_Mapper::from_arrays( $response->get_error_codes(), $response->get_error_messages() );
-
-                return $this->render(
-                    tournament_id: $tournament_id_posted,
-                    tab: 'finals',
-                    errors: $errors,
-                    message: __( 'Error updating tournament finals', 'racketmanager' ),
-                    message_type: true,
-                    submitted: $post
-                );
-            }
 
             $redirect_url = Admin_Redirect_Url_Builder::tournament_plan_view(
                 $query,
@@ -221,9 +210,10 @@ final readonly class Tournament_Plan_Admin_Controller {
         $config = Tournament_Request_Factory::finals_config( $post );
 
         try {
-            $response = $this->tournament_service->set_finals_config_for_tournament( $tournament_id_posted, $config );
-            if ( is_wp_error( $response ) ) {
-                $errors = Admin_Error_Bag_Mapper::from_arrays( $response->get_error_codes(), $response->get_error_messages() );
+            try {
+                $response = $this->tournament_service->set_finals_config_for_tournament( $tournament_id_posted, $config );
+            } catch ( Validation_Failed_Exception $e ) {
+                $errors = Admin_Error_Bag_Mapper::from_arrays( array_keys( $e->errors ), $e->messages );
 
                 return $this->render(
                     tournament_id: $tournament_id_posted,

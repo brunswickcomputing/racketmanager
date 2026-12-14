@@ -3,13 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Ports;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Tournament\Currency;
 use stdClass;
-use WP_Error;
 
 /**
  * Port interface for finance operations.
@@ -70,9 +70,10 @@ interface Finance_Service_Interface {
      * Add a charge.
      *
      * @param stdClass $new_charge New charge details.
-     * @return Charge|int|WP_Error
+     * @return Charge|int
+     * @throws Validation_Failed_Exception When the charge is invalid.
      */
-    public function add_charge( stdClass $new_charge ): Charge|int|WP_Error;
+    public function add_charge( stdClass $new_charge ): Charge|int;
 
     /**
      * Perform an action on an invoice.

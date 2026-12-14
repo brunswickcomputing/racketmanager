@@ -28,7 +28,6 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Application\Common\Event_Type_Lookup;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
-use WP_Error;
 
 /**
  * Service responsible for team-related application operations.
@@ -186,12 +185,12 @@ class Team_Service implements Fixture_Team_Resolver_Interface, Team_Service_Inte
      * @param int|null    $club_id Club identifier.
      * @param string|null $type Team type.
      *
-     * @return bool|WP_Error
+     * @return bool
      * @throws Club_Not_Found_Exception If club is not found.
      * @throws Team_Not_Found_Exception If team is not found.
      * @throws Invalid_Argument_Exception If team id is invalid.
      */
-    public function amend_team_for_club( ?string $team_id, ?int $club_id, ?string $type ): bool|WP_Error {
+    public function amend_team_for_club( ?string $team_id, ?int $club_id, ?string $type ): bool {
         try {
             $club = $this->club_repository->find_by_id( $club_id );
             $team = $this->get_team_by_id( $team_id );

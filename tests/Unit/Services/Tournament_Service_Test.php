@@ -39,8 +39,7 @@ use Racketmanager\Services\Tournament_Service;
 require_once __DIR__ . '/../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Tournament_Service_Test extends TestCase {
+final class Tournament_Service_Test extends TestCase {
 
     public function test_add_tournament_accepts_integer_venue_and_reaches_persistence(): void {
         $repository = $this->createMock( Tournament_Repository_Interface::class );
@@ -237,10 +236,12 @@ class Tournament_Service_Test extends TestCase {
 
         $service->expects( self::exactly( 2 ) )
                 ->method( 'remove_tournament' )
-                ->willReturnMap( [
-                    [ 123, true ],
-                    [ 456, true ],
-                ] );
+                ->willReturnMap(
+                    [
+                        [ 123, true ],
+                        [ 456, true ],
+                    ]
+                );
 
         $result = $service->bulk_remove_tournaments( [ 123, 456 ] );
 
@@ -313,24 +314,26 @@ class Tournament_Service_Test extends TestCase {
         };
 
         $service = $this->getMockBuilder( Tournament_Service::class )
-            ->setConstructorArgs( [
-                $racketmanager,
-                $tournament_repository,
-                $this->createMock( Charge_Repository::class ),
-                $this->createMock( Event_Repository_Interface::class ),
-                $this->createMock( Fixture_Service::class ),
-                $this->createMock( League_Team_Repository_Interface::class ),
-                $this->createMock( Tournament_Entry_Repository_Interface::class ),
-                $this->createMock( Competition_Service::class ),
-                $this->createMock( Player_Service::class ),
-                $this->createMock( Player_Stats_Service::class ),
-                $this->createMock( Club_Service::class ),
-                $this->createMock( Finance_Service::class ),
-                $this->createMock( League_Service::class ),
-                $mailer,
-                $option_service,
-                null,
-            ] )
+            ->setConstructorArgs(
+                [
+                    $racketmanager,
+                    $tournament_repository,
+                    $this->createMock( Charge_Repository::class ),
+                    $this->createMock( Event_Repository_Interface::class ),
+                    $this->createMock( Fixture_Service::class ),
+                    $this->createMock( League_Team_Repository_Interface::class ),
+                    $this->createMock( Tournament_Entry_Repository_Interface::class ),
+                    $this->createMock( Competition_Service::class ),
+                    $this->createMock( Player_Service::class ),
+                    $this->createMock( Player_Stats_Service::class ),
+                    $this->createMock( Club_Service::class ),
+                    $this->createMock( Finance_Service::class ),
+                    $this->createMock( League_Service::class ),
+                    $mailer,
+                    $option_service,
+                    null,
+                ]
+            )
             ->onlyMethods( [ 'get_tournament' ] )
             ->getMock();
         $service->expects( self::once() )->method( 'get_tournament' )->willReturn( $tournament );
@@ -340,25 +343,35 @@ class Tournament_Service_Test extends TestCase {
 
     private function get_mocked_service( $tournament_repository ): MockObject|Tournament_Service {
         return $this->getMockBuilder( Tournament_Service::class )
-                    ->setConstructorArgs( [
-                        $this->createMock( RacketManager::class ),
-                        $tournament_repository,
-                        $this->createMock( Charge_Repository::class ),
-                        $this->createMock( Event_Repository_Interface::class ),
-                        $this->createMock( Fixture_Service::class ),
-                        $this->createMock( League_Team_Repository_Interface::class ),
-                        $this->createMock( Tournament_Entry_Repository_Interface::class ),
-                        $this->createMock( Competition_Service::class ),
-                        $this->createMock( Player_Service::class ),
-                        $this->createMock( Player_Stats_Service::class ),
-                        $this->createMock( Club_Service::class ),
-                        $this->createMock( Finance_Service::class ),
-                        $this->createMock( League_Service::class ),
-                        $this->createMock( Mailer_Interface::class ),
-                        $this->createMock( Option_Service::class ),
-                    ] )
+                    ->setConstructorArgs(
+                        [
+                            $this->createMock( RacketManager::class ),
+                            $tournament_repository,
+                            $this->createMock( Charge_Repository::class ),
+                            $this->createMock( Event_Repository_Interface::class ),
+                            $this->createMock( Fixture_Service::class ),
+                            $this->createMock( League_Team_Repository_Interface::class ),
+                            $this->createMock( Tournament_Entry_Repository_Interface::class ),
+                            $this->createMock( Competition_Service::class ),
+                            $this->createMock( Player_Service::class ),
+                            $this->createMock( Player_Stats_Service::class ),
+                            $this->createMock( Club_Service::class ),
+                            $this->createMock( Finance_Service::class ),
+                            $this->createMock( League_Service::class ),
+                            $this->createMock( Mailer_Interface::class ),
+                            $this->createMock( Option_Service::class ),
+                        ]
+                    )
                     ->onlyMethods( [ 'remove_tournament' ] )
                     ->getMock();
+    }
+
+    private function call_service( object $target, string $method, mixed ...$args ): mixed {
+        try {
+            return $target->$method( ...$args );
+        } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
+            return $e;
+        }
     }
 
     public function test_finals_plan_validation_returns_field_coded_errors(): void {
@@ -366,17 +379,17 @@ class Tournament_Service_Test extends TestCase {
         $tournament_repository->method( 'find_by_id' )->willReturn( $this->createStub( Tournament::class ) );
         $service = $this->get_mocked_service( $tournament_repository );
 
-        $result = $service->set_finals_config_for_tournament( 3, Tournament_Request_Factory::finals_config( [] ) );
+        $result = $this->call_service( $service, 'set_finals_config_for_tournament', 3, Tournament_Request_Factory::finals_config( [] ) );
 
-        self::assertInstanceOf( \WP_Error::class, $result );
-        self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], $result->get_error_codes() );
+        self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
+        self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], array_keys( $result->errors ) );
         self::assertSame(
             [
                 'Start time must be specified',
                 'You must specify the number of courts available',
                 'Time increment must be specified',
             ],
-            $result->get_error_messages()
+            $result->messages
         );
     }
 
@@ -386,12 +399,14 @@ class Tournament_Service_Test extends TestCase {
 
         $service->expects( self::exactly( 2 ) )
                 ->method( 'remove_tournament' )
-                ->willReturnCallback( function ( $id ) {
-                    if ( $id === 123 ) {
-                        return true;
+                ->willReturnCallback(
+                    function ( $id ) {
+                        if ( 123 === $id ) {
+                              return true;
+                        }
+                        throw new Tournament_Not_Found_Exception( "Not found $id" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
                     }
-                    throw new Tournament_Not_Found_Exception( "Not found $id" );
-                } );
+                );
 
         $result = $service->bulk_remove_tournaments( [ 123, 456 ] );
 
@@ -475,7 +490,7 @@ class Tournament_Service_Test extends TestCase {
         $data->competition_id = 10;
         $data->season         = '2026';
         if ( null !== $information ) {
-            $data->information = json_encode( $information );
+            $data->information = json_encode( $information ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
         }
         $tournament = \Racketmanager\Domain\Tournament\Tournament::from_object( $data );
         $tournament->set_competition( $competition );

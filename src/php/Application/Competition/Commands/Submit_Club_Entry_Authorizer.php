@@ -6,9 +6,9 @@ namespace Racketmanager\Application\Competition\Commands;
 use Exception;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
+use Racketmanager\Domain\Shared\Not_Permitted_Exception;
 use Racketmanager\Exceptions\Player_Not_Found_Exception;
 use Throwable;
-use WP_Error;
 
 /**
  * Checks whether a user is authorised to submit an entry for a club in the specified competition.
@@ -36,23 +36,13 @@ final readonly class Submit_Club_Entry_Authorizer {
      * @param bool   $is_admin Whether the user has administrator privileges.
      * @param string $competition_type The competition type used to determine entry settings.
      *
-     * @return ?WP_Error A WP_Error when the user is not authorised, or null when authorised.
+     * @return void
+     * @throws Not_Permitted_Exception When the user is not authorised for the club.
      * @throws Throwable When an underlying service throws an unhandled exception during the authorisation check.
      */
-    /**
-     * Checks whether a user is authorised to enter a club for a competition.
-     *
-     * @param ?int   $club_id The club identifier to check.
-     * @param ?int   $user_id The user identifier to check.
-     * @param bool   $is_admin Whether the user has administrator privileges.
-     * @param string $competition_type The competition type used to determine entry settings.
-     *
-     * @return ?WP_Error A WP_Error when the user is not authorised, or null when authorised.
-     * @throws Throwable When an underlying service throws an unhandled exception during the authorisation check.
-     */
-    public function check( ?int $club_id, ?int $user_id, bool $is_admin, string $competition_type ): ?WP_Error {
+    public function check( ?int $club_id, ?int $user_id, bool $is_admin, string $competition_type ): void {
         if ( ! $club_id || ! $user_id ) {
-            return $this->unauthorised_error();
+            throw $this->unauthorised_error();
         }
 
         $entry_level = $this->settings_service->get_field( $competition_type, 'entry_level' );
@@ -64,10 +54,8 @@ final readonly class Submit_Club_Entry_Authorizer {
         );
 
         if ( ! $this->is_club_allowed( $clubs, $is_admin, $club_id ) ) {
-            return $this->unauthorised_error();
+            throw $this->unauthorised_error();
         }
-
-        return null;
     }
 
     /**
@@ -114,7 +102,7 @@ final readonly class Submit_Club_Entry_Authorizer {
     /**
      * Creates the standard unauthorised error.
      */
-    private function unauthorised_error(): WP_Error {
-        return new WP_Error( 'club', __( 'User not authorised for club entry for this competition', 'racketmanager' ) );
+    private function unauthorised_error(): Not_Permitted_Exception {
+        return new Not_Permitted_Exception( __( 'User not authorised for club entry for this competition', 'racketmanager' ), 'club' );
     }
 }

@@ -18,13 +18,12 @@ use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Tournament_Service;
 use ReflectionClass;
 use stdClass;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 #[AllowMockObjectsWithoutExpectations]
-final
-class Tournament_Plan_Admin_Controller_Test extends TestCase {
+final class Tournament_Plan_Admin_Controller_Test extends TestCase {
 
     protected function tearDown(): void {
         unset( $_SERVER['REQUEST_METHOD'] );
@@ -84,7 +83,7 @@ class Tournament_Plan_Admin_Controller_Test extends TestCase {
         $post_data = [
             'saveTournamentPlan' => '1',
             'tournamentId' => (string) $tournament_id,
-            'racketmanager_nonce' => 'valid_nonce'
+            'racketmanager_nonce' => 'valid_nonce',
         ];
 
         $tournament_service->expects( self::once() )
@@ -101,7 +100,7 @@ class Tournament_Plan_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( 'plan_saved=1', $result['redirect'] );
     }
 
-    public function test_plan_page_save_plan_renders_errors_on_failure(): void {
+    public function test_plan_page_save_config_renders_errors_on_validation_failure(): void {
         $_SERVER['REQUEST_METHOD'] = 'POST';
 
         $tournament_service = $this->createMock( Tournament_Service::class );
@@ -109,19 +108,19 @@ class Tournament_Plan_Admin_Controller_Test extends TestCase {
 
         $tournament_id = 123;
         $post_data = [
-            'saveTournamentPlan' => '1',
+            'saveTournamentFinalsConfig' => '1',
             'tournamentId' => (string) $tournament_id,
             'startTime' => '14:30',
         ];
 
-        $wp_error = new WP_Error( 'error_code', 'Error message' );
+        $wp_error = new Validation_Failed_Exception( array( 'error_code' => 'Error message' ) );
         $tournament_service->expects( self::once() )
-            ->method( 'save_finals_plan_for_tournament' )
-            ->willReturn( $wp_error );
+            ->method( 'set_finals_config_for_tournament' )
+            ->willThrowException( $wp_error );
 
         // Mocking render dependencies
         $tournament_details = $this->createMock( Tournament_Details_DTO::class );
-        $tournament = (new ReflectionClass( Tournament::class ))->newInstanceWithoutConstructor();
+        $tournament = ( new ReflectionClass( Tournament::class ) )->newInstanceWithoutConstructor();
         $tournament_details->tournament = $tournament;
         $tournament_service->method( 'get_tournament_with_details' )->willReturn( $tournament_details );
         $tournament_service->method( 'get_finals_matches_for_tournament' )->willReturn( [] );

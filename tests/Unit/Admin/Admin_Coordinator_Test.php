@@ -202,7 +202,7 @@ final class Admin_Coordinator_Test extends TestCase {
         $player_service = $this->createMock( Player_Rating_Scheduler_Interface::class );
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
-            ->willReturn( true );
+            ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Scheduled );
 
         $admin = new Admin(
             ( new ReflectionClass( RacketManager::class ) )->newInstanceWithoutConstructor(),

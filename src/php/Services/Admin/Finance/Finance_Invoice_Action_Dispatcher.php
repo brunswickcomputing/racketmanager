@@ -4,6 +4,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Admin\Finance;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Application\Admin\Ports\Finance_Invoice_Action_Dispatcher_Interface;
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
@@ -176,25 +177,7 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
         }
 
         try {
-            $result = $this->finance_service->amend_invoice( $invoice_id, $status, $purchase_order );
-            if ( is_wp_error( $result ) ) {
-                $errors = array();
-                foreach ( $result->get_error_codes() as $code ) {
-                    $errors[ $code ] = $result->get_error_message( $code );
-                }
-                return new Action_Result_DTO(
-                    message: __( 'Error updating invoice', 'racketmanager' ),
-                    message_type: Admin_Message_Type::ERROR,
-                    query_params: array(
-                        'view'    => 'invoice',
-                        'invoice' => $invoice_id,
-                    ),
-                    flash_data: array(
-                        'errors'    => $errors,
-                        'form_data' => $form_data,
-                    ),
-                );
-            }
+            $this->finance_service->amend_invoice( $invoice_id, $status, $purchase_order );
 
             return new Action_Result_DTO(
                 message: __( 'Invoice updated', 'racketmanager' ),
@@ -202,6 +185,19 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
                 query_params: array(
                     'view'    => 'invoice',
                     'invoice' => $invoice_id,
+                ),
+            );
+        } catch ( Validation_Failed_Exception $e ) {
+            return new Action_Result_DTO(
+                message: __( 'Error updating invoice', 'racketmanager' ),
+                message_type: Admin_Message_Type::ERROR,
+                query_params: array(
+                    'view'    => 'invoice',
+                    'invoice' => $invoice_id,
+                ),
+                flash_data: array(
+                    'errors'    => $e->errors,
+                    'form_data' => $form_data,
                 ),
             );
         } catch ( Invoice_Not_Found_Exception $e ) {

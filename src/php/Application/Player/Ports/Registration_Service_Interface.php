@@ -4,7 +4,11 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Player\Ports;
 
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
+use Racketmanager\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Exceptions\Player_Already_Registered_Exception;
+use Racketmanager\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 
 /**
  * Port interface for Registration operations.
@@ -24,9 +28,14 @@ interface Registration_Service_Interface {
      * @param int|null   $club_id               Club ID.
      * @param int|null   $registered_by_user_id User ID performing registration.
      * @param array|null $request               Registration request data.
-     * @return string|WP_Error
+     * @return string
+     * @throws Validation_Failed_Exception When the player details fail validation.
+     * @throws Club_Not_Found_Exception When the club does not exist.
+     * @throws Player_Not_Found_Exception When the player does not exist.
+     * @throws Player_Already_Registered_Exception When the player is already registered.
+     * @throws Registration_Not_Found_Exception When the registration cannot be found.
      */
-    public function register_player_to_club( ?int $club_id, ?int $registered_by_user_id = null, ?array $request = null ): string|WP_Error;
+    public function register_player_to_club( ?int $club_id, ?int $registered_by_user_id = null, ?array $request = null ): string;
 
     /**
      * Approve a registration.

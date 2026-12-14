@@ -36,27 +36,35 @@ final class Auth_Service_Test extends TestCase {
         parent::tearDown();
     }
 
-    public function test_register_user_returns_error_when_email_invalid(): void {
-        $result = $this->service->register_user( 'invalid-email', 'John', 'Doe' );
+    private function call_service( object $target, string $method, mixed ...$args ): mixed {
+        try {
+            return $target->$method( ...$args );
+        } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
+            return $e;
+        }
+    }
 
-        $this->assertInstanceOf( WP_Error::class, $result );
-        $this->assertSame( 'email', $result->get_error_code() );
+    public function test_register_user_returns_error_when_email_invalid(): void {
+        $result = $this->call_service( $this->service, 'register_user', 'invalid-email', 'John', 'Doe' );
+
+        $this->assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
+        $this->assertSame( 'email', array_key_first( $result->errors ) );
     }
 
     public function test_register_user_returns_error_when_email_or_user_exists(): void {
         $GLOBALS['wp_stubs_email_exists_return']['taken@example.com'] = 12;
 
-        $result = $this->service->register_user( 'taken@example.com', 'John', 'Doe' );
+        $result = $this->call_service( $this->service, 'register_user', 'taken@example.com', 'John', 'Doe' );
 
-        $this->assertInstanceOf( WP_Error::class, $result );
-        $this->assertSame( 'email_exists', $result->get_error_code() );
+        $this->assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
+        $this->assertSame( 'email_exists', array_key_first( $result->errors ) );
     }
 
     public function test_register_user_creates_user_and_sends_notification(): void {
         $GLOBALS['wp_stubs_generate_password_return'] = 'custom_secret_pass';
         $GLOBALS['wp_stubs_insert_user_return']       = 99;
 
-        $result = $this->service->register_user( 'newuser@example.com', 'Jane', 'Smith' );
+        $result = $this->call_service( $this->service, 'register_user', 'newuser@example.com', 'Jane', 'Smith' );
 
         $this->assertSame( 99, $result );
         $this->assertNotEmpty( $GLOBALS['wp_stubs_last_inserted_user'] );
@@ -70,13 +78,21 @@ final class Auth_Service_Test extends TestCase {
         $this->assertSame( 'both', $GLOBALS['wp_stubs_new_user_notifications'][0]['notify'] );
     }
 
-    public function test_register_user_returns_wp_error_on_insert_failure(): void {
+    public function test_register_user_throws_database_exception_on_insert_failure(): void {
         $GLOBALS['wp_stubs_insert_user_error'] = new WP_Error( 'db_insert_error', 'Failed to insert' );
 
-        $result = $this->service->register_user( 'error@example.com', 'Fail', 'User' );
+        $this->expectException( \Racketmanager\Exceptions\Database_Operation_Exception::class );
+        $this->expectExceptionMessage( 'Failed to insert' );
+        $this->service->register_user( 'error@example.com', 'Fail', 'User' );
+    }
 
-        $this->assertInstanceOf( WP_Error::class, $result );
-        $this->assertSame( 'db_insert_error', $result->get_error_code() );
+    public function test_register_user_maps_other_insert_errors_to_validation(): void {
+        $GLOBALS['wp_stubs_insert_user_error'] = new WP_Error( 'existing_user_login', 'Taken' );
+
+        $result = $this->call_service( $this->service, 'register_user', 'error@example.com', 'Fail', 'User' );
+
+        $this->assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
+        $this->assertSame( array( 'existing_user_login' => 'Taken' ), $result->errors );
     }
 
     public function test_get_password_hint_returns_formatted_string(): void {

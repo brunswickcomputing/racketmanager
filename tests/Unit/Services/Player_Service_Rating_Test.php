@@ -63,11 +63,13 @@ final class Player_Service_Rating_Test extends TestCase {
     }
 
     public function test_get_latest_wtn_updates_player_on_successful_rating_fetch(): void {
-        $player = Player_Test_Factory::create_sparse( [
-            'id'           => 42,
-            'display_name' => 'Jane Doe',
-            'btm'          => '10203040',
-        ] );
+        $player = Player_Test_Factory::create_sparse(
+            [
+                'id'           => 42,
+                'display_name' => 'Jane Doe',
+                'btm'          => '10203040',
+            ]
+        );
 
         $this->player_repository->expects( self::once() )
             ->method( 'find' )
@@ -81,10 +83,12 @@ final class Player_Service_Rating_Test extends TestCase {
         $this->rating_gateway->expects( self::once() )
             ->method( 'fetch_player_wtn' )
             ->with( $player )
-            ->willReturn( array(
-                'status' => true,
-                'value'  => $wtn_data,
-            ) );
+            ->willReturn(
+                array(
+                    'status' => true,
+                    'value'  => $wtn_data,
+                )
+            );
 
         $this->player_error_repository->expects( self::once() )
             ->method( 'delete_for_player' )
@@ -100,11 +104,13 @@ final class Player_Service_Rating_Test extends TestCase {
     }
 
     public function test_get_latest_wtn_logs_error_on_failed_rating_fetch(): void {
-        $player = Player_Test_Factory::create_sparse( [
-            'id'           => 99,
-            'display_name' => 'John Doe',
-            'btm'          => '99999999',
-        ] );
+        $player = Player_Test_Factory::create_sparse(
+            [
+                'id'           => 99,
+                'display_name' => 'John Doe',
+                'btm'          => '99999999',
+            ]
+        );
 
         $this->player_repository->expects( self::once() )
             ->method( 'find' )
@@ -117,10 +123,12 @@ final class Player_Service_Rating_Test extends TestCase {
         $this->rating_gateway->expects( self::once() )
             ->method( 'fetch_player_wtn' )
             ->with( $player )
-            ->willReturn( array(
-                'status'  => false,
-                'message' => 'LTA Membership Number not found',
-            ) );
+            ->willReturn(
+                array(
+                    'status'  => false,
+                    'message' => 'LTA Membership Number not found',
+                )
+            );
 
         $this->player_error_repository->expects( self::once() )
             ->method( 'delete_for_player' )
@@ -128,9 +136,13 @@ final class Player_Service_Rating_Test extends TestCase {
 
         $this->player_error_repository->expects( self::once() )
             ->method( 'save' )
-            ->with( self::callback( function( $error ) {
-                return 99 === $error->player_id && 'LTA Membership Number not found' === $error->message;
-            } ) );
+            ->with(
+                self::callback(
+                    function ( $error ) {
+                        return 99 === $error->player_id && 'LTA Membership Number not found' === $error->message;
+                    }
+                )
+            );
 
         $this->player_repository->expects( self::never() )
             ->method( 'update' );
@@ -152,11 +164,13 @@ final class Player_Service_Rating_Test extends TestCase {
     }
 
     public function test_get_latest_wtn_throws_exception_when_btm_is_empty(): void {
-        $player = Player_Test_Factory::create_sparse( [
-            'id'           => 10,
-            'display_name' => 'No BTM Player',
-            'btm'          => null,
-        ] );
+        $player = Player_Test_Factory::create_sparse(
+            [
+                'id'           => 10,
+                'display_name' => 'No BTM Player',
+                'btm'          => null,
+            ]
+        );
 
         $this->player_repository->expects( self::once() )
             ->method( 'find' )
@@ -206,5 +220,32 @@ final class Player_Service_Rating_Test extends TestCase {
         } finally {
             unset( $GLOBALS['wp_stubs_get_users'] );
         }
+    }
+
+    protected function tearDown(): void {
+        unset( $GLOBALS['wp_stubs_next_scheduled_callback'], $GLOBALS['wp_stubs_schedule_event_callback'] );
+        parent::tearDown();
+    }
+
+    public function test_schedule_global_player_ratings_reports_already_scheduled(): void {
+        $GLOBALS['wp_stubs_next_scheduled_callback'] = static fn() => 12345;
+
+        self::assertSame( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Already_Scheduled, $this->service->schedule_global_player_ratings() );
+    }
+
+    public function test_schedule_global_player_ratings_reports_scheduled(): void {
+        $GLOBALS['wp_stubs_next_scheduled_callback'] = static fn() => false;
+        $GLOBALS['wp_stubs_schedule_event_callback'] = static fn() => true;
+
+        self::assertSame( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Scheduled, $this->service->schedule_global_player_ratings() );
+    }
+
+    public function test_schedule_global_player_ratings_throws_when_wordpress_fails(): void {
+        $GLOBALS['wp_stubs_next_scheduled_callback'] = static fn() => false;
+        $GLOBALS['wp_stubs_schedule_event_callback'] = static fn() => new \WP_Error( 'cron', 'Cannot schedule' );
+
+        $this->expectException( \Racketmanager\Exceptions\Rating_Schedule_Failed_Exception::class );
+        $this->expectExceptionMessage( 'Cannot schedule' );
+        $this->service->schedule_global_player_ratings();
     }
 }

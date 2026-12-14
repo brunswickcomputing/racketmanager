@@ -1421,11 +1421,34 @@ final class Admin_Test extends TestCase {
         $player_service = $this->createMock( Player_Rating_Scheduler_Interface::class );
         $player_service->expects( self::once() )
             ->method( 'schedule_global_player_ratings' )
-            ->willReturn( true );
+            ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Scheduled );
 
         $admin = new Admin( null, null, null, null, null, $player_service );
 
         self::assertTrue( $admin->schedule_player_ratings() );
+    }
+
+    public function test_schedule_player_ratings_returns_false_when_already_scheduled(): void {
+        $player_service = $this->createMock( Player_Rating_Scheduler_Interface::class );
+        $player_service->method( 'schedule_global_player_ratings' )
+            ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Already_Scheduled );
+
+        $admin = new Admin( null, null, null, null, null, $player_service );
+
+        self::assertFalse( $admin->schedule_player_ratings() );
+    }
+
+    public function test_schedule_player_ratings_translates_failure_to_wp_error(): void {
+        $player_service = $this->createMock( Player_Rating_Scheduler_Interface::class );
+        $player_service->method( 'schedule_global_player_ratings' )
+            ->willThrowException( new \Racketmanager\Exceptions\Rating_Schedule_Failed_Exception( 'Cannot schedule' ) );
+
+        $admin  = new Admin( null, null, null, null, null, $player_service );
+        $result = $admin->schedule_player_ratings();
+
+        self::assertInstanceOf( WP_Error::class, $result );
+        self::assertSame( 'schedule_failed', $result->get_error_code() );
+        self::assertSame( 'Cannot schedule', $result->get_error_message() );
     }
 
     // =========================================================================

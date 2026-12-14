@@ -9,11 +9,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Login\Services;
 
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
+use Racketmanager\Exceptions\Database_Operation_Exception;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Exceptions\Template_Renderer_Missing_Exception;
-use WP_Error;
 use WP_User;
 
 /**
@@ -42,13 +43,12 @@ readonly class Auth_Service {
      * @param string $firstname  The new user's first name.
      * @param string $last_name  The new user's last name.
      *
-     * @return int|WP_Error The id of the user that was created, or error if failed.
+     * @return int The id of the user that was created.
+     * @throws Validation_Failed_Exception When the email is invalid, already registered, or rejected by WordPress.
+     * @throws Database_Operation_Exception When the user record cannot be stored.
      */
-    public function register_user( string $email, string $firstname, string $last_name ): WP_Error|int {
-        $validation_error = $this->validate_registration_email( $email );
-        if ( null !== $validation_error ) {
-            return $validation_error;
-        }
+    public function register_user( string $email, string $firstname, string $last_name ): int {
+        $this->validate_registration_email( $email );
 
         // Generate the password so that the subscriber will have to check email...
         $password = wp_generate_password( 12, false );
@@ -63,9 +63,14 @@ readonly class Auth_Service {
         );
 
         $user_id = wp_insert_user( $user_data );
-        if ( ! is_wp_error( $user_id ) ) {
-            wp_new_user_notification( $user_id, null, 'both' );
+        if ( is_wp_error( $user_id ) ) {
+            $code = (string) $user_id->get_error_code();
+            if ( 'db_insert_error' === $code ) {
+                throw new Database_Operation_Exception( $user_id->get_error_message() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            }
+            throw new Validation_Failed_Exception( array( $code => $user_id->get_error_message() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
+        wp_new_user_notification( $user_id, null, 'both' );
 
         return $user_id;
     }
@@ -75,20 +80,19 @@ readonly class Auth_Service {
      *
      * @param string $email Email address to validate.
      *
-     * @return WP_Error|null Error if validation fails, null otherwise.
+     * @return void
+     * @throws Validation_Failed_Exception When the email is invalid or already registered.
      */
-    private function validate_registration_email( string $email ): ?WP_Error {
+    private function validate_registration_email( string $email ): void {
         // Email address is used as both username and email. It is also the only
         // parameter we need to validate.
         if ( ! is_email( $email ) ) {
-            return new WP_Error( 'email', __( 'The email address you entered is not valid.', 'racketmanager' ) );
+            throw new Validation_Failed_Exception( array( 'email' => __( 'The email address you entered is not valid.', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         if ( username_exists( $email ) || email_exists( $email ) ) {
-            return new WP_Error( 'email_exists', __( 'An account exists with this email address.', 'racketmanager' ) );
+            throw new Validation_Failed_Exception( array( 'email_exists' => __( 'An account exists with this email address.', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
-
-        return null;
     }
 
     /**
@@ -210,12 +214,12 @@ readonly class Auth_Service {
     /**
      * Evaluates the redirect destination URL after login.
      *
-     * @param string           $redirect_to Requested redirect URL.
-     * @param WP_Error|WP_User $user        Logged in user or WP_Error.
+     * @param string $redirect_to Requested redirect URL.
+     * @param object $user        Logged in WP_User, or a WordPress error object when login failed.
      *
      * @return string Target redirect URL.
      */
-    public function evaluate_redirect_after_login( string $redirect_to, WP_Error|WP_User $user ): string {
+    public function evaluate_redirect_after_login( string $redirect_to, object $user ): string {
         if ( str_contains( $redirect_to, 'password-reset' ) ) {
             $redirect_to = '';
         }

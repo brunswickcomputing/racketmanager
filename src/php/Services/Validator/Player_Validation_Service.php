@@ -19,8 +19,8 @@ use Racketmanager\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Services\Registration_Service;
 use DateTime;
 use DateMalformedStringException;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use stdClass;
-use WP_Error;
 
 /**
  * Service for validating player eligibility and handling dummy player assignments.
@@ -32,12 +32,12 @@ class Player_Validation_Service {
     private Player_Repository_Interface $player_repository;
     private Player_Details_Validator $player_details_validator;
 
-    private array $players_involved = [];
+    private array $players_involved         = [];
     private array $players_involved_singles = [];
     private array $players_involved_doubles = [];
-    private bool $error = false;
-    private array $err_flds = [];
-    private array $err_msgs = [];
+    private bool $error                     = false;
+    private array $err_flds                 = [];
+    private array $err_msgs                 = [];
 
     /**
      * Initialise the service with required registration, repository, and validation dependencies.
@@ -737,9 +737,11 @@ class Player_Validation_Service {
      *
      * @param array|null $request Optional request data containing player details to validate.
      *
-     * @return stdClass|WP_Error Validated player data on success, or a WP_Error instance when validation fails.
+     * @return stdClass Validated player data.
+     *
+     * @throws Validation_Failed_Exception When validation fails.
      */
-    public function validate_player( ?array $request = null ): stdClass|WP_Error {
+    public function validate_player( ?array $request = null ): stdClass {
         return $this->player_details_validator->validate_player( $request );
     }
 
@@ -818,13 +820,13 @@ class Player_Validation_Service {
     /**
      * Validates players involved in a rubber / match.
      *
-     * @param array       $players
-     * @param array       $player_numbers
-     * @param int|string  $rubber
-     * @param bool        $playoff
-     * @param bool        $reverse_rubber
-     * @param string|null $type
-     * @param string|null $event_type
+     * @param array       $players Value.
+     * @param array       $player_numbers Value.
+     * @param int|string  $rubber Value.
+     * @param bool        $playoff Value.
+     * @param bool        $reverse_rubber Value.
+     * @param string|null $type Value.
+     * @param string|null $event_type Value.
      *
      * @return self
      */
@@ -844,6 +846,19 @@ class Player_Validation_Service {
         return $this;
     }
 
+    /**
+     * Validate the players in a team slot.
+     *
+     * @param array       $team_players Team players.
+     * @param array       $player_numbers Player numbers.
+     * @param int|string  $rubber Rubber.
+     * @param string      $opponent Opponent.
+     * @param bool        $playoff Playoff.
+     * @param bool        $reverse_rubber Reverse rubber.
+     * @param string|null $type Type.
+     * @param bool        $is_singles_doubles_setup Singles/doubles setup.
+     * @return void
+     */
     private function validate_team_players( array $team_players, array $player_numbers, int|string $rubber, string $opponent, bool $playoff, bool $reverse_rubber, ?string $type = null, bool $is_singles_doubles_setup = false ): void {
         foreach ( $player_numbers as $player_number ) {
             $player_ref = $team_players[ $player_number ] ?? '';
@@ -863,6 +878,19 @@ class Player_Validation_Service {
         }
     }
 
+    /**
+     * Validate player eligibility.
+     *
+     * @param int|string  $player_ref Player ref.
+     * @param int|string  $rubber Rubber.
+     * @param string      $opponent Opponent.
+     * @param int         $player_number Player number.
+     * @param bool        $playoff Playoff.
+     * @param bool        $reverse_rubber Reverse rubber.
+     * @param string|null $type Type.
+     * @param bool        $is_singles_doubles_setup Singles/doubles setup.
+     * @return void
+     */
     private function validate_player_eligibility( int|string $player_ref, int|string $rubber, string $opponent, int $player_number, bool $playoff, bool $reverse_rubber, ?string $type = null, bool $is_singles_doubles_setup = false ): void {
         if ( $is_singles_doubles_setup && ! empty( $type ) ) {
             if ( str_ends_with( $type, 'S' ) ) {
@@ -894,9 +922,18 @@ class Player_Validation_Service {
         }
     }
 
+    /**
+     * Record a player error.
+     *
+     * @param string $message Message.
+     * @param int    $rubber Rubber.
+     * @param string $opponent Opponent.
+     * @param int    $player_number Player number.
+     * @return void
+     */
     private function add_player_error( string $message, int $rubber, string $opponent, int $player_number ): void {
         $this->error      = true;
         $this->err_flds[] = 'players_' . $rubber . '_' . $opponent . '_' . $player_number;
-        $this->err_msgs[] = __( $message, 'racketmanager' );
+        $this->err_msgs[] = __( $message, 'racketmanager' ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- Message is a translatable constant.
     }
 }

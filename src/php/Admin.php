@@ -19,6 +19,8 @@ use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Bootstrap\Plugin_Bootstrap;
 use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
+use Racketmanager\Application\Player\Rating_Schedule_Outcome;
+use Racketmanager\Exceptions\Rating_Schedule_Failed_Exception;
 use Racketmanager\Services\Container\Simple_Container;
 use Throwable;
 use WP_Error;
@@ -615,6 +617,10 @@ class Admin {
             return new WP_Error( 'service_unavailable', __( 'Player service is unavailable.', 'racketmanager' ) );
         }
 
-        return $this->player_service->schedule_global_player_ratings();
+        try {
+            return Rating_Schedule_Outcome::Scheduled === $this->player_service->schedule_global_player_ratings();
+        } catch ( Rating_Schedule_Failed_Exception $e ) {
+            return new WP_Error( 'schedule_failed', $e->getMessage() );
+        }
     }
 }

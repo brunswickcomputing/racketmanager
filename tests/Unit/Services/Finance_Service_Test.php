@@ -100,12 +100,14 @@ class Finance_Service_Test extends TestCase {
         $invoices = $this->createMock( Invoice_Repository_Interface::class );
         $invoices->expects( self::once() )->method( 'find_by' )
             ->with( [ 'billable' => 60, 'type' => 'player', 'status' => 'open', 'competition' => 1, 'season' => 2026 ] )
-            ->willReturn( [
-                (object) [ 'id' => 7, 'billable_id' => 60, 'billable_type' => 'player' ],
-                (object) [ 'id' => 900, 'billable_id' => 60, 'billable_type' => 'player' ],
-                (object) [ 'id' => 8, 'billable_id' => 61, 'billable_type' => 'player' ],
-                (object) [ 'id' => 9, 'billable_id' => 60, 'billable_type' => 'club' ],
-            ] );
+            ->willReturn(
+                [
+                    (object) [ 'id' => 7, 'billable_id' => 60, 'billable_type' => 'player' ],
+                    (object) [ 'id' => 900, 'billable_id' => 60, 'billable_type' => 'player' ],
+                    (object) [ 'id' => 8, 'billable_id' => 61, 'billable_type' => 'player' ],
+                    (object) [ 'id' => 9, 'billable_id' => 60, 'billable_type' => 'club' ],
+                ]
+            );
         $invoices->expects( self::once() )->method( 'delete' )->with( 7 )->willReturn( true );
 
         $this->create_service( invoice_repo: $invoices )->cancel_player_invoices_by_tournament( 60, $tournament, 900 );
@@ -291,7 +293,9 @@ class Finance_Service_Test extends TestCase {
         $app = $this->createStub( RacketManager::class );
         $app->currency_code = 'GBP';
         $app->method( 'get_options' )->willReturnCallback(
-            static fn( $key = null ) => 'billing' === $key ? [ 'billingCurrency' => 'EUR' ] : []
+            static function ( $key = null ) {
+                return 'billing' === $key ? [ 'billingCurrency' => 'EUR' ] : [];
+            }
         );
 
         $payment_gateway = $this->createMock( Payment_Gateway_Interface::class );
@@ -541,6 +545,14 @@ class Finance_Service_Test extends TestCase {
         self::assertSame( 'sent', $invoice->get_status() );
     }
 
+    private function call_service( object $target, string $method, mixed ...$args ): mixed {
+        try {
+            return $target->$method( ...$args );
+        } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
+            return $e;
+        }
+    }
+
     public function test_amend_invoice_rejects_invalid_status(): void {
         $invoice_repo = $this->createMock( Invoice_Repository_Interface::class );
         $invoice      = new Invoice();
@@ -553,11 +565,11 @@ class Finance_Service_Test extends TestCase {
             invoice_repo: $invoice_repo
         );
 
-        $result = $service->amend_invoice( 10, 'bogus', 'PO-1' );
+        $result = $this->call_service( $service, 'amend_invoice', 10, 'bogus', 'PO-1' );
 
-        self::assertInstanceOf( WP_Error::class, $result );
+        self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
         self::assertSame( 'draft', $invoice->get_status() );
-        self::assertStringContainsString( 'bogus', $result->get_error_message( 'status' ) );
+        self::assertStringContainsString( 'bogus', $result->errors['status'] );
     }
 
     public function test_action_invoice_rejects_new_and_sent_statuses(): void {
@@ -797,7 +809,9 @@ class Finance_Service_Test extends TestCase {
     public function test_add_charge_returns_field_coded_errors_for_invalid_input(): void {
         $service = $this->create_service();
 
-        $result = $service->add_charge(
+        $result = $this->call_service(
+            $service,
+            'add_charge',
             (object) [
                 'id'             => null,
                 'competition_id' => null,
@@ -807,8 +821,8 @@ class Finance_Service_Test extends TestCase {
             ]
         );
 
-        self::assertInstanceOf( WP_Error::class, $result );
-        self::assertSame( [ 'competition', 'season', 'status', 'date' ], $result->get_error_codes() );
+        self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
+        self::assertSame( [ 'competition', 'season', 'status', 'date' ], array_keys( $result->errors ) );
         self::assertSame(
             [
                 'Competition not specified',
@@ -816,7 +830,7 @@ class Finance_Service_Test extends TestCase {
                 'Status must be set',
                 'Date must be set',
             ],
-            $result->get_error_messages()
+            $result->messages
         );
     }
 
@@ -830,7 +844,9 @@ class Finance_Service_Test extends TestCase {
 
         $service = $this->create_service( charge_repo: $charge_repo, competition_service: $competition_service );
 
-        $result = $service->add_charge(
+        $result = $this->call_service(
+            $service,
+            'add_charge',
             (object) [
                 'id'             => null,
                 'competition_id' => 5,
@@ -840,9 +856,9 @@ class Finance_Service_Test extends TestCase {
             ]
         );
 
-        self::assertInstanceOf( WP_Error::class, $result );
-        self::assertSame( [ 'competition' ], $result->get_error_codes() );
-        self::assertSame( [ 'Charge already exists' ], $result->get_error_messages() );
+        self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
+        self::assertSame( [ 'competition' ], array_keys( $result->errors ) );
+        self::assertSame( [ 'Charge already exists' ], $result->messages );
     }
 
     public function test_amend_charge_returns_field_coded_error_when_charge_id_does_not_match(): void {
@@ -855,7 +871,9 @@ class Finance_Service_Test extends TestCase {
 
         $service = $this->create_service( charge_repo: $charge_repo, competition_service: $competition_service );
 
-        $result = $service->amend_charge(
+        $result = $this->call_service(
+            $service,
+            'amend_charge',
             (object) [
                 'id'             => 7,
                 'competition_id' => 5,
@@ -866,9 +884,9 @@ class Finance_Service_Test extends TestCase {
             9
         );
 
-        self::assertInstanceOf( WP_Error::class, $result );
-        self::assertSame( [ 'competition' ], $result->get_error_codes() );
-        self::assertSame( [ 'Passed values do not match' ], $result->get_error_messages() );
+        self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
+        self::assertSame( [ 'competition' ], array_keys( $result->errors ) );
+        self::assertSame( [ 'Passed values do not match' ], $result->messages );
     }
 
 

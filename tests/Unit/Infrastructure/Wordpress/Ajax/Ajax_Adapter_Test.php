@@ -41,7 +41,7 @@ use Racketmanager\Tests\Helpers\Club_Test_Factory;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 #[AllowMockObjectsWithoutExpectations]
 class Ajax_Adapter_Test extends TestCase {
@@ -453,9 +453,9 @@ class Ajax_Adapter_Test extends TestCase {
         );
 
         $entry_service = $this->createStub( Competition_Entry_Service::class );
-        $wp_error      = new WP_Error();
-        $wp_error->add( 'season', 'Season does not match this tournament' );
-        $entry_service->method( 'request_tournament_entry' )->willReturn( $wp_error );
+        $entry_service->method( 'request_tournament_entry' )->willThrowException(
+            new Validation_Failed_Exception( array( 'season' => 'Season does not match this tournament' ) )
+        );
         $tournament = $this->createStub( Tournament::class );
         $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament' )->willReturn( $tournament );

@@ -25,6 +25,7 @@ use Racketmanager\Domain\Competition\League_Team_Factory;
 use Racketmanager\Domain\Finance\Invoice;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Team\Team_Factory;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO;
@@ -65,7 +66,6 @@ use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Valid
 use stdClass;
 use Throwable;
 use TypeError;
-use WP_Error;
 
 /**
  * Class to implement the Competition Entry Management Service
@@ -163,46 +163,43 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
-     * Creates a WordPress error object from a validator-like object.
+     * Creates a validation exception from a validator-like object.
      *
-     * Reads validation errors from accessor methods when available, falls back to legacy public properties, de-duplicates field error codes, and adds a default validation error when no field errors exist.
+     * Reads validation errors from accessor methods when available, falls back to legacy public properties, keeps the first message per field, and adds a default validation error when no field errors exist. The exception status is that of the first error.
      *
      * @param object $validator Validator-like object exposing error accessors or compatible public error properties.
      * @param string $default_message Default translatable message to use when a validator message is unavailable.
      *
-     * @return WP_Error WordPress error populated with validation messages and HTTP status metadata.
+     * @return Validation_Failed_Exception Exception populated with field messages and HTTP status.
      *
      * @throws Throwable If a validator accessor method throws while reading validation errors.
      */
-    private function create_wp_error_from_validator( object $validator, string $default_message ): WP_Error {
-        $wp_error = new WP_Error();
+    private function create_validation_exception_from_validator( object $validator, string $default_message ): Validation_Failed_Exception {
+        $errors   = array();
+        $messages = array();
         $fields   = method_exists( $validator, 'get_error_fields' ) ? $validator->get_error_fields() : ( $validator->err_flds ?? [] );
-        $messages = method_exists( $validator, 'get_error_messages' ) ? $validator->get_error_messages() : ( $validator->err_msgs ?? [] );
+        $texts    = method_exists( $validator, 'get_error_messages' ) ? $validator->get_error_messages() : ( $validator->err_msgs ?? [] );
         $statuses = method_exists( $validator, 'get_error_statuses' ) ? $validator->get_error_statuses() : ( $validator->err_statuses ?? [] );
         $status   = method_exists( $validator, 'get_status' ) ? $validator->get_status() : ( $validator->status ?? 400 );
+        $first    = null;
 
         foreach ( $fields as $index => $field ) {
-            if ( in_array( $field, $wp_error->get_error_codes(), true ) ) {
+            if ( array_key_exists( $field, $errors ) ) {
                 continue;
             }
-            $field_status = $statuses[ $index ] ?? 400;
-            $wp_error->add(
-                $field,
-                $messages[ $index ] ?? $default_message,
-                [ 'status' => $field_status ]
-            );
+            $errors[ $field ] = $texts[ $index ] ?? $default_message;
+            $messages[]       = $errors[ $field ];
+            $first          ??= $statuses[ $index ] ?? 400;
         }
 
         if ( empty( $fields ) ) {
-            $message = method_exists( $validator, 'get_message' ) ? $validator->get_message() : ( $validator->msg ?? null );
-            $wp_error->add(
-                'validation_error',
-                $message ?: $default_message,
-                [ 'status' => $status ]
-            );
+            $message                    = method_exists( $validator, 'get_message' ) ? $validator->get_message() : ( $validator->msg ?? null );
+            $errors['validation_error'] = $message ?: $default_message;
+            $messages[]                 = $errors['validation_error'];
+            $first                      = $status;
         }
 
-        return $wp_error;
+        return new Validation_Failed_Exception( $errors, null, (int) $first, $messages );
     }
 
     /**
@@ -556,11 +553,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      *
      * @param object $request Entry request containing the competition, season, club, events entered, court availability, team details, and optional withdrawn team IDs.
      *
-     * @return bool|WP_Error True when the entry request is accepted; otherwise a WP_Error describing validation or submission failures.
+     * @return bool True when the entry request is accepted.
+     * @throws Validation_Failed_Exception When validation or submission fails.
      *
      * @throws Throwable If an unexpected service, repository, persistence, or validation dependency failure is not handled internally.
      */
-    public function request_league_entry( $request ): bool|WP_Error {
+    public function request_league_entry( $request ): bool {
         $validator   = $this->create_competition_entry_validator();
         $club_entry  = new stdClass();
         $competition = null;
@@ -838,7 +836,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return $this->league_entry_valid( $request->club_id, $club_entry );
         }
 
-        return $this->create_wp_error_from_validator( $validator, __( 'Invalid league entry', 'racketmanager' ) );
+        $exception = $this->create_validation_exception_from_validator( $validator, __( 'Invalid league entry', 'racketmanager' ) );
+        throw $exception;
     }
 
     /**
@@ -1082,11 +1081,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      *
      * @param object $request Entry request containing competition_id, season, club_id, events_entered, acceptance, and optional comments.
      *
-     * @return bool|WP_Error True when the cup entry is accepted, or a WP_Error containing validation failures.
+     * @return bool True when the cup entry is accepted.
+     * @throws Validation_Failed_Exception When validation fails.
      *
      * @throws Throwable If an unexpected service, repository, validation, DTO creation, or entry submission failure occurs.
      */
-    public function request_cup_entry( $request ): bool|WP_Error {
+    public function request_cup_entry( $request ): bool {
         $validator   = $this->create_competition_entry_validator();
         $club_entry  = new stdClass();
         $competition = null;
@@ -1181,7 +1181,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             return true;
         }
 
-        return $this->create_wp_error_from_validator( $validator, __( 'Invalid cup entry', 'racketmanager' ) );
+        $exception = $this->create_validation_exception_from_validator( $validator, __( 'Invalid cup entry', 'racketmanager' ) );
+        throw $exception;
     }
 
     /**
@@ -1414,11 +1415,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      *
      * @param Tournament_Entry_Request_DTO $request Entry request containing tournament, player, season, contact, club, and event selection data.
      *
-     * @return Tournament_Entry_Response_DTO|WP_Error Successful entry response, or a WP_Error containing validation or processing errors.
+     * @return Tournament_Entry_Response_DTO Successful entry response.
+     * @throws Validation_Failed_Exception When validation or processing fails.
      *
      * @throws Throwable If an uncaught service, repository, validator, eligibility, fixture, or persistence operation fails.
      */
-    public function request_tournament_entry( Tournament_Entry_Request_DTO $request ): Tournament_Entry_Response_DTO|WP_Error {
+    public function request_tournament_entry( Tournament_Entry_Request_DTO $request ): Tournament_Entry_Response_DTO {
         $player_id  = $request->player_id;
         $season     = $request->season;
         $validator  = $this->create_tournament_entry_validator();
@@ -1436,7 +1438,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     if ( null === $tournament->get_competition() ) {
                         $tournament->set_competition( $competition );
                     }
-                    $seasons     = $competition->seasons ?? ( method_exists( $competition, 'get_seasons' ) ? $competition->get_seasons() : null );
+                    $seasons = $competition->seasons ?? ( method_exists( $competition, 'get_seasons' ) ? $competition->get_seasons() : null );
                     if ( is_object( $seasons ) && method_exists( $seasons, 'all' ) ) {
                         $seasons = $seasons->all();
                     }
@@ -1616,7 +1618,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
 
-        return $this->create_wp_error_from_validator( $validator, __( 'Invalid tournament entry', 'racketmanager' ) );
+        $exception = $this->create_validation_exception_from_validator( $validator, __( 'Invalid tournament entry', 'racketmanager' ) );
+        throw $exception;
     }
 
     /**
@@ -1713,6 +1716,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         return Event_Eligibility_Policy::check( $player, $event, $tournament_end_year )->is_eligible();
     }
 
+    // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
     /**
      * Validates and processes a player's tournament entry submission.
      *
@@ -1723,11 +1727,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param Club|null  $club Optional club associated with the entry.
      * @param stdClass   $tournament_entry Submitted entry data, including selected entries, contact details, and missed events.
      *
-     * @return Tournament_Entry_Response_DTO|WP_Error Entry response DTO on success, or a WordPress error when validation or team creation fails.
+     * @return Tournament_Entry_Response_DTO Entry response DTO on success.
+     * @throws Validation_Failed_Exception When validation or team creation fails.
      *
      * @throws Throwable If an uncaught repository, service, team creation, persistence, fee retrieval, event lookup, or partner reconciliation operation fails.
      */
-    private function tournament_entry_valid( Tournament $tournament, Player $player, ?Club $club, stdClass $tournament_entry ): Tournament_Entry_Response_DTO|WP_Error {
+    private function tournament_entry_valid( Tournament $tournament, Player $player, ?Club $club, stdClass $tournament_entry ): Tournament_Entry_Response_DTO {
         $updates          = false;
         $player_id        = $player->get_id();
         $tournament_id    = $tournament->get_id();
@@ -1736,7 +1741,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $prepared_entries = array();
         foreach ( $tournament_entry->entries as $entry ) {
             if ( empty( $entry->league_id ) || (int) $entry->league_id <= 0 ) {
-                return new WP_Error( 'entry_error', __( 'No league configured for event', 'racketmanager' ), array( 'status' => 500 ) );
+                throw new Validation_Failed_Exception( array( 'entry_error' => __( 'No league configured for event', 'racketmanager' ) ), null, 500 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
             $entry_details         = array();
             $delete_league_team_id = null;
@@ -1779,7 +1784,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
 
             if ( ! $existing_entry && empty( $team_id ) ) {
-                return new WP_Error( 'entry_error', __( 'Unable to create team for entry', 'racketmanager' ), array( 'status' => 500 ) );
+                throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Unable to create team for entry', 'racketmanager' ) ), null, 500 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
 
             $entry_details['event_name'] = $entry->event_name;
@@ -1850,7 +1855,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
 
             if ( ! $existing_entry ) {
                 if ( empty( $entry->league_id ) || (int) $entry->league_id <= 0 ) {
-                    return new WP_Error( 'entry_error', __( 'No league configured for event', 'racketmanager' ), array( 'status' => 500 ) );
+                    throw new Validation_Failed_Exception( array( 'entry_error' => __( 'No league configured for event', 'racketmanager' ) ), null, 500 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
                 }
                 // add team to league team table.
                 $league_team = League_Team_Factory::from_array(
@@ -1962,6 +1967,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
 
         return new Tournament_Entry_Response_DTO( $status, $msg, $message_type, $return_link, $payment_required );
     }
+    // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
      * Creates a player-based team from the given players.
@@ -2111,10 +2117,11 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param Tournament_Partner_Request_DTO $partner_request Partner validation request data.
      * @param bool                           $is_modal Whether to format validation errors for modal fields.
      *
-     * @return bool|WP_Error True when the partner selection is valid, or a WP_Error describing the validation failure.
+     * @return bool True when the partner selection is valid.
+     * @throws Validation_Failed_Exception When the partner selection is invalid.
      * @throws Throwable When the partner selection is invalid.
      */
-    public function validate_tournament_partner( Tournament_Partner_Request_DTO $partner_request, bool $is_modal = true ): bool|WP_Error {
+    public function validate_tournament_partner( Tournament_Partner_Request_DTO $partner_request, bool $is_modal = true ): bool {
         $event_id      = $partner_request->event_id;
         $tournament_id = $partner_request->tournament_id;
         $partner_id    = $partner_request->partner_id;
@@ -2142,7 +2149,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
         if ( ! empty( $validator->error ) ) {
-            return $this->create_wp_error_from_validator( $validator, __( 'Invalid partner selection', 'racketmanager' ) );
+            $exception = $this->create_validation_exception_from_validator( $validator, __( 'Invalid partner selection', 'racketmanager' ) );
+            throw $exception;
         }
 
         // Perform age check (Since we didn't return above, we know they are in the same team or no team)

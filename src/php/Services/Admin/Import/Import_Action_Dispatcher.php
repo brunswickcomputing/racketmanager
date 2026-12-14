@@ -16,6 +16,7 @@ use Racketmanager\Application\Admin\Ports\Import_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Exceptions\Duplicate_BTM_Exception;
 use Racketmanager\Exceptions\Duplicate_Email_Exception;
@@ -371,17 +372,14 @@ final readonly class Import_Action_Dispatcher implements Import_Action_Dispatche
                 $player_data = $this->parse_player_row( $line );
                 try {
                     $player = $this->player_service->add_new_player( $player_data );
-                    if ( is_wp_error( $player ) ) {
-                        $player_errors = $player->get_error_messages();
-                        /* translators: %d: player line with error */
-                        $message = sprintf( __( 'Error with player %d details', 'racketmanager' ), $i );
-                        foreach ( $player_errors as $error_message ) {
-                            $message .= '<br>' . $error_message;
-                        }
-                        $error_messages[] = $message;
-                    } else {
-                        ++$x;
+                    ++$x;
+                } catch ( Validation_Failed_Exception $e ) {
+                    /* translators: %d: player line with error */
+                    $message = sprintf( __( 'Error with player %d details', 'racketmanager' ), $i );
+                    foreach ( $e->messages as $error_message ) {
+                        $message .= '<br>' . $error_message;
                     }
+                    $error_messages[] = $message;
                 } catch ( Player_Exists_Exception | Duplicate_Email_Exception | Duplicate_BTM_Exception $e ) {
                     $error_messages[] = $e->getMessage();
                 }
@@ -426,18 +424,15 @@ final readonly class Import_Action_Dispatcher implements Import_Action_Dispatche
             if ( $i > 0 && count( $line ) > 1 ) {
                 $player_data = $this->parse_player_row( $line );
                 try {
-                    $response = $this->registration_service->register_player_to_club( $club_id, $user_id, $player_data );
-                    if ( is_wp_error( $response ) ) {
-                        $player_messages = $response->get_error_messages();
-                        /* translators: %d: player line with error */
-                        $message = sprintf( __( 'Error with player %d details', 'racketmanager' ), $i );
-                        foreach ( $player_messages as $error_message ) {
-                            $message .= '<br>' . $error_message;
-                        }
-                        $error_messages[] = $message;
-                    } else {
-                        ++$x;
+                    $this->registration_service->register_player_to_club( $club_id, $user_id, $player_data );
+                    ++$x;
+                } catch ( Validation_Failed_Exception $e ) {
+                    /* translators: %d: player line with error */
+                    $message = sprintf( __( 'Error with player %d details', 'racketmanager' ), $i );
+                    foreach ( $e->messages as $error_message ) {
+                        $message .= '<br>' . $error_message;
                     }
+                    $error_messages[] = $message;
                 } catch ( Club_Not_Found_Exception | Player_Already_Registered_Exception | Registration_Not_Found_Exception $e ) {
                     $error_messages[] = $e->getMessage();
                 }

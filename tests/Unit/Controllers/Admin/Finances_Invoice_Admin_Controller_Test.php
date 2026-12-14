@@ -19,7 +19,7 @@ use Racketmanager\Services\Admin\Finance\Finance_Invoice_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Finance_Service;
 use stdClass;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../wp-stubs.php';
 
@@ -176,7 +176,7 @@ final class Finances_Invoice_Admin_Controller_Test extends TestCase {
 
         $this->finance_service->expects( self::once() )
             ->method( 'amend_invoice' )
-            ->willReturn( new WP_Error( 'status', 'Error on invoice resend' ) );
+            ->willThrowException( new Validation_Failed_Exception( array( 'status' => 'Error on invoice resend' ) ) );
 
         $result = $this->controller->invoice_page(
             array( 'view' => 'invoice', 'invoice' => 42 ),

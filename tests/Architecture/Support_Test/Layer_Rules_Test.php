@@ -372,6 +372,7 @@ final class Layer_Rules_Test extends TestCase {
                 'repositories.no_wpdb_connection_fallback',
                 'infrastructure.superglobals_only_in_request',
                 'presentation.no_concrete_services',
+                'presentation.no_repository_ports',
                 'all.no_legacy_helper_calls',
                 'all.no_deprecated_helper_calls',
                 'all.no_deprecated_template_includes',

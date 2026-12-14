@@ -17,6 +17,8 @@ use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Application\Notification\DTO\Notification_Fixture_Data;
+use Racketmanager\Application\Notification\Queries\Get_Notification_Fixture_Data_Handler;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
@@ -34,19 +36,20 @@ class Notification_Service {
     /**
      * Constructor.
      *
-     * @param League_Repository_Interface       $league_repository      League repository.
-     * @param League_Team_Repository_Interface  $league_team_repository League team repository.
-     * @param Team_Repository_Interface         $team_repository        Team repository.
-     * @param Player_Repository_Interface       $player_repository      Player repository.
-     * @param Club_Repository_Interface         $club_repository        Club repository.
-     * @param Event_Repository_Interface        $event_repository       Event repository.
-     * @param Settings_Service                  $settings_service       Settings service.
-     * @param Notification_Presenter_Interface  $presenter              Presenter.
-     * @param View_Renderer_Interface           $view_renderer          View renderer.
-     * @param Mailer_Interface                  $mailer                 Mailer.
-     * @param Option_Service                    $option_service         Option service.
-     * @param Event_Query_Service|null          $event_query_service    Event query service.
-     * @param League_Query_Service|Closure|null $league_query_service  League query service.
+     * @param League_Repository_Interface           $league_repository      League repository.
+     * @param League_Team_Repository_Interface      $league_team_repository League team repository.
+     * @param Team_Repository_Interface             $team_repository        Team repository.
+     * @param Player_Repository_Interface           $player_repository      Player repository.
+     * @param Club_Repository_Interface             $club_repository        Club repository.
+     * @param Event_Repository_Interface            $event_repository       Event repository.
+     * @param Settings_Service                      $settings_service       Settings service.
+     * @param Notification_Presenter_Interface      $presenter              Presenter.
+     * @param View_Renderer_Interface               $view_renderer          View renderer.
+     * @param Mailer_Interface                      $mailer                 Mailer.
+     * @param Option_Service                        $option_service         Option service.
+     * @param Get_Notification_Fixture_Data_Handler $fixture_data_handler Fixture notification data handler.
+     * @param Event_Query_Service|null              $event_query_service    Event query service.
+     * @param League_Query_Service|Closure|null     $league_query_service  League query service.
      */
     public function __construct(
         private readonly League_Repository_Interface $league_repository,
@@ -60,9 +63,51 @@ class Notification_Service {
         private readonly View_Renderer_Interface $view_renderer,
         private readonly Mailer_Interface $mailer,
         private readonly Option_Service $option_service,
+        private readonly Get_Notification_Fixture_Data_Handler $fixture_data_handler,
         private ?Event_Query_Service $event_query_service = null,
         private League_Query_Service|Closure|null $league_query_service = null
     ) {
+    }
+
+    /**
+     * Assemble the notification read model for a fixture.
+     *
+     * @param Fixture $fixture Fixture.
+     * @param array   $args Message args.
+     * @param bool    $use_search Whether to honour `tournament_search`; the date-change email always looked the tournament up by id.
+     * @param bool    $for_match Whether this is the match notification (withdrawn flags, placeholder titles).
+     */
+    private function fixture_data( Fixture $fixture, array $args, bool $use_search = true, bool $for_match = false ): Notification_Fixture_Data {
+        $tournament = $args['tournament'] ?? null;
+        $search     = $use_search ? (string) ( $args['tournament_search'] ?? 'id' ) : 'id';
+
+        return $this->fixture_data_handler->handle( $fixture, $tournament ? $tournament : null, $search, $for_match );
+    }
+
+    /**
+     * Titles of the teams of a fixture row, keyed by team id.
+     *
+     * @param object|array $match Fixture row.
+     *
+     * @return array<int, string>
+     */
+    private function team_titles( object|array $match ): array {
+        $titles = array();
+        $teams  = is_array( $match ) ? ( $match['teams'] ?? null ) : ( $match->teams ?? null );
+        if ( ! empty( $teams ) ) {
+            return $titles;
+        }
+        foreach ( array( 'home_team', 'away_team' ) as $field ) {
+            $id = is_array( $match ) ? ( $match[ $field ] ?? null ) : ( $match->$field ?? null );
+            if ( is_numeric( $id ) && (int) $id > 0 && ! isset( $titles[ (int) $id ] ) ) {
+                $team = $this->team_repository->find_by_id( (int) $id );
+                if ( $team ) {
+                    $titles[ (int) $id ] = (string) $team->title;
+                }
+            }
+        }
+
+        return $titles;
     }
 
     /**
@@ -182,7 +227,7 @@ class Notification_Service {
                 $message_args['challenge'] = true;
             }
         }
-        $vars    = $this->presenter->present_result_notification( $fixture, $message_args );
+        $vars    = $this->presenter->present_result_notification( $fixture, $this->fixture_data( $fixture, $message_args ), $message_args );
         $message = $this->view_renderer->render_to_string( 'email/result-notification', $vars );
 
         $this->mailer->send( $email_to, $subject, $message, $headers );
@@ -344,7 +389,7 @@ class Notification_Service {
 
         if ( ! empty( $email_to ) ) {
             $email_subject = __( 'Fixture result pending', 'racketmanager' ) . ' - ' . $data['fixture_title'] . ' - ' . $this->get_league_name( $data['league'] );
-            $vars          = $this->presenter->present_result_outstanding_notification( $fixture, $args );
+            $vars          = $this->presenter->present_result_outstanding_notification( $fixture, $this->fixture_data( $fixture, $args ), $args );
             $email_message = $this->view_renderer->render_to_string( 'email/match-result-pending', $vars );
             $this->mailer->send( $email_to, $email_subject, $email_message, $data['headers'] );
         }
@@ -421,7 +466,7 @@ class Notification_Service {
 
         if ( ! empty( $email_to ) ) {
             $email_subject = __( 'Fixture result approval', 'racketmanager' ) . ' - ' . $data['fixture_title'] . ' - ' . $this->get_league_name( $data['league'] );
-            $vars          = $this->presenter->present_captain_result_approval_notification( $fixture, $args );
+            $vars          = $this->presenter->present_captain_result_approval_notification( $fixture, $this->fixture_data( $fixture, $args ), $args );
             $email_message = $this->view_renderer->render_to_string( 'email/result-notification', $vars );
             $this->mailer->send( $email_to, $email_subject, $email_message, $data['headers'] );
         }
@@ -469,7 +514,7 @@ class Notification_Service {
             $message_args['round'] = $round_name;
         }
 
-        $vars          = $this->presenter->present_match_notification( $fixture, $message_args );
+        $vars          = $this->presenter->present_match_notification( $fixture, $this->fixture_data( $fixture, $message_args, true, true ), $message_args );
         $template      = $vars['template'] ? : 'match-notification';
         $email_message = $this->view_renderer->render_to_string( 'email/' . $template, $vars );
         $subject       = __( 'Fixture Details', 'racketmanager' ) . ( empty( $round_name ) ? '' : ' - ' . $round_name );
@@ -643,7 +688,7 @@ class Notification_Service {
         $subject .= ' - ' . $this->get_league_name( $league );
 
         $message_args['email_subject'] = $subject;
-        $vars                          = $this->presenter->present_date_change_notification( $fixture, $message_args );
+        $vars                          = $this->presenter->present_date_change_notification( $fixture, $this->fixture_data( $fixture, $message_args, false ), $message_args );
         $email_message                 = $this->view_renderer->render_to_string( 'email/match-date-change-notification', $vars );
 
         $this->mailer->send( $email_to, $subject, $email_message, $headers );
@@ -695,7 +740,7 @@ class Notification_Service {
         }
 
         if ( ! empty( $email_to ) ) {
-            $vars    = $this->presenter->present_team_withdrawn_notification( $fixture, $message_args );
+            $vars    = $this->presenter->present_team_withdrawn_notification( $fixture, $this->fixture_data( $fixture, $message_args ), $message_args );
             $message = $this->view_renderer->render_to_string( 'email/match-team-withdrawn', $vars );
             $this->mailer->send( $email_to, $subject, $message, $headers );
         }
@@ -756,7 +801,7 @@ class Notification_Service {
 
                 $presented_matches = [];
                 foreach ( $matches as $m ) {
-                    $presented_matches[] = $this->presenter->present_send_fixtures_match( $m, (int) $team->id );
+                    $presented_matches[] = $this->presenter->present_send_fixtures_match( $m, (int) $team->id, $this->team_titles( $m ) );
                 }
 
                 $vars = [

@@ -1068,7 +1068,9 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_Order_Of_Play_Handler::class,
             fn( Simple_Container $c ): Get_Order_Of_Play_Handler => new Get_Order_Of_Play_Handler(
                 tournament_lookup: $c->get( Tournament_Lookup_Interface::class ),
-                competition_repository: $c->get( Competition_Repository_Interface::class )
+                competition_repository: $c->get( Competition_Repository_Interface::class ),
+                fixture_repository: $c->get( Fixture_Repository_Interface::class ),
+                fixture_row_handler: $c->get( \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler::class )
             )
         );
 

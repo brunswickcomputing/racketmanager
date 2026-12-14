@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Templates;
 
+use Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Overview_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Overview_Query;
@@ -37,6 +38,7 @@ use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
 
 class Public_Headers_And_Lists_Templates_Test extends TestCase {
+    use Creates_Event_Row_Collaborators;
     use Creates_Competition_Season_Service;
 
     private string $templates_dir;
@@ -297,6 +299,7 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
 
         $query = new Get_Competitions_Query( type: 'league', user_id: 42 );
         $vm    = ( new Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: $competition_presenter,
             tournament_presenter: new Tournament_Presenter(),
             player_presenter: new Player_Presenter(),
@@ -390,6 +393,7 @@ class Public_Headers_And_Lists_Templates_Test extends TestCase {
         $handler = new Get_Competition_Overview_Handler( $comp_service, $comp_service, $this->competition_season_service( [ 130 => 'Thorpe Bay Lawn Tennis Club' ] ) );
         $query   = new Get_Competition_Overview_Query( competition_id: 10, season: 2026 );
         $vm      = ( new Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: $competition_presenter,
             tournament_presenter: new Tournament_Presenter(),
             player_presenter: new Player_Presenter(),

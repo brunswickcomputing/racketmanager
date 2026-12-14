@@ -40,6 +40,7 @@ use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 class League_Shortcode_Adapter_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use \Racketmanager\Tests\Helpers\Creates_League_Query_Service;
     use Manages_Wordpress_Globals;
 
@@ -47,6 +48,7 @@ class League_Shortcode_Adapter_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
         global $wp;
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional: the shortcode request reads the WordPress $wp global.
         $wp = (object) [ 'query_vars' => [] ];
     }
 
@@ -57,6 +59,8 @@ class League_Shortcode_Adapter_Test extends TestCase {
 
     private function create_adapter( array $overrides = [] ): League_Shortcode_Adapter {
         return new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: $overrides['archive_presenter'] ?? new \Racketmanager\Presentation\Presenters\League_Archive_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ),
             tournament_presenter: $overrides['tournament_presenter'] ?? new \Racketmanager\Presentation\Presenters\Tournament_Presenter(),
             team_details_presenter: $overrides['team_details_presenter'] ?? new \Racketmanager\Presentation\Presenters\Team_Details_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(), new \Racketmanager\Services\Settings_Service() ),
@@ -134,10 +138,12 @@ class League_Shortcode_Adapter_Test extends TestCase {
         $renderer  = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $presenter = $presenter ?? new League_Standings_Presenter( $renderer, new Club_Presenter(), new Player_Presenter() );
 
-        return $this->create_adapter( [
-            'get_league_standings_handler' => $handler,
-            'league_standings_presenter'   => $presenter,
-        ] );
+        return $this->create_adapter(
+            [
+                'get_league_standings_handler' => $handler,
+                'league_standings_presenter'   => $presenter,
+            ]
+        );
     }
 
     public function test_show_standings_renders_standings_via_handler_and_presenter(): void {
@@ -211,18 +217,20 @@ class League_Shortcode_Adapter_Test extends TestCase {
         $match_dropdown_handler->method( 'handle' )->willReturn( new League_Match_Dropdown_Result() );
         $last_5_handler->method( 'handle' )->willReturn( new League_Last_Five_Result() );
 
-        $adapter = $this->create_adapter( [
-            'view_presenter'          => $view_presenter,
-            'championship_handler'    => $championship_handler,
-            'archive_handler'         => $archive_handler,
-            'crosstable_handler'      => $crosstable_handler,
-            'matches_handler'         => $matches_handler,
-            'teams_handler'           => $teams_handler,
-            'players_handler'         => $players_handler,
-            'season_dropdown_handler' => $season_dropdown_handler,
-            'match_dropdown_handler'  => $match_dropdown_handler,
-            'last_5_handler'          => $last_5_handler,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'view_presenter'          => $view_presenter,
+                'championship_handler'    => $championship_handler,
+                'archive_handler'         => $archive_handler,
+                'crosstable_handler'      => $crosstable_handler,
+                'matches_handler'         => $matches_handler,
+                'teams_handler'           => $teams_handler,
+                'players_handler'         => $players_handler,
+                'season_dropdown_handler' => $season_dropdown_handler,
+                'match_dropdown_handler'  => $match_dropdown_handler,
+                'last_5_handler'          => $last_5_handler,
+            ]
+        );
 
         $this->assertSame( '<div class="championship"></div>', $adapter->show_championship( [ 'league_id' => 1 ] ) );
         $this->assertSame( '<div class="archive"></div>', $adapter->show_archive( [ 'league_id' => 1 ] ) );
@@ -237,16 +245,18 @@ class League_Shortcode_Adapter_Test extends TestCase {
 
     public function test_show_archive_sets_match_day_minus_one_when_match_day_is_zero(): void {
         global $wp, $wp_query;
-        $wp = new class {
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional: the archive request reads the WordPress $wp global.
+        $wp = new class() {
             public array $query_vars = [ 'match_day' => '0' ];
         };
-        $wp_query = new class {
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional: the archive request reads the WordPress $wp_query global.
+        $wp_query = new class() {
             public array $query_vars = [ 'match_day' => '0' ];
             public function set( string $key, mixed $val ): void {
                 $this->query_vars[ $key ] = $val;
             }
-            public function get( string $key, mixed $default = '' ): mixed {
-                return $this->query_vars[ $key ] ?? $default;
+            public function get( string $key, mixed $fallback = '' ): mixed {
+                return $this->query_vars[ $key ] ?? $fallback;
             }
         };
 
@@ -258,10 +268,12 @@ class League_Shortcode_Adapter_Test extends TestCase {
             ->with( self::callback( fn( $query ) => '-1' === $query->match_day ) )
             ->willReturn( new League_Archive_Result( league: (object) [ 'sport' => 'tennis' ], event: (object) [ 'id' => 1 ] ) );
 
-        $adapter = $this->create_adapter( [
-            'view_presenter'  => $view_presenter,
-            'archive_handler' => $archive_handler,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'view_presenter'  => $view_presenter,
+                'archive_handler' => $archive_handler,
+            ]
+        );
 
         $output = $adapter->show_archive( [ 'league_id' => 1 ] );
         $this->assertSame( '<div class="archive"></div>', $output );
@@ -269,14 +281,14 @@ class League_Shortcode_Adapter_Test extends TestCase {
     }
 
 
-    public function test_present_championship_skips_fixture_when_optional_services_are_absent(): void {
-        $fixture = $this->createStub( \Racketmanager\Domain\Fixture\Fixture::class );
-        $result  = new League_Championship_Result(
-            finals: [ (object) [ 'matches' => [ $fixture ] ] ]
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
         );
-
-        $view_model = $this->create_adapter()->present_championship( $result );
-
-        $this->assertSame( [], $view_model->vars['finals'] );
     }
 }

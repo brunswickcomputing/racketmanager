@@ -3,10 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\Tournament\DTOs\Order_Of_Play_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use function __;
 
 /**
@@ -17,12 +19,16 @@ class Get_Order_Of_Play_Handler {
     /**
      * Construct.
      *
-     * @param Tournament_Lookup_Interface      $tournament_lookup Tournament lookup.
-     * @param Competition_Repository_Interface $competition_repository Competition repository.
+     * @param Tournament_Lookup_Interface          $tournament_lookup Tournament lookup.
+     * @param Competition_Repository_Interface     $competition_repository Competition repository.
+     * @param Fixture_Repository_Interface         $fixture_repository Fixture repository.
+     * @param Get_Fixture_Presentation_Row_Handler $fixture_row_handler Fixture row assembler.
      */
     public function __construct(
         private readonly Tournament_Lookup_Interface $tournament_lookup,
-        private readonly Competition_Repository_Interface $competition_repository
+        private readonly Competition_Repository_Interface $competition_repository,
+        private readonly Fixture_Repository_Interface $fixture_repository,
+        private readonly Get_Fixture_Presentation_Row_Handler $fixture_row_handler
     ) {
     }
 
@@ -66,9 +72,24 @@ class Get_Order_Of_Play_Handler {
             return Order_Of_Play_Result::error( __( 'Competition not found', 'racketmanager' ) );
         }
 
+        $fixtures = [];
+        foreach ( $finals_order as $final_courts ) {
+            $match_ids = $final_courts['matches'] ?? $final_courts['fixtures'] ?? [];
+            foreach ( $match_ids as $match_id ) {
+                if ( ! $match_id || isset( $fixtures[ (int) $match_id ] ) ) {
+                    continue;
+                }
+                $fixture = $this->fixture_repository->find_by_id( (int) $match_id );
+                if ( $fixture ) {
+                    $fixtures[ (int) $match_id ] = $this->fixture_row_handler->handle( $fixture, false, false, false, null, false );
+                }
+            }
+        }
+
         return new Order_Of_Play_Result(
             finals_order: $finals_order,
-            template: $query->template
+            template: $query->template,
+            fixtures: $fixtures
         );
     }
 }

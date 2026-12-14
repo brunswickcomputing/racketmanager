@@ -178,7 +178,9 @@ namespace Racketmanager\Tests\Integration\Public { // phpcs:ignore Universal.Nam
                 new Get_Match_Header_Handler( $detail_service ),
                 new Get_Match_Detail_Handler( $detail_service, $this->createStub( Player_Service::class ), $this->createStub( Rubber_Repository_Interface::class ) ),
                 new Match_Shortcode_Presenter( new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $renderer, new Club_Presenter(), new Player_Presenter() ) ), new Fixture_Presenter( $link_service, $this->createStub( Option_Gateway_Interface::class ), $renderer ), $this->createStub( Player_Service::class ) ),
-                new Wp_Http_Request()
+                new Wp_Http_Request(),
+                new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler( $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ), $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ), $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ), $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ), $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ), new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) ) ),
+                $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class )
             );
             $this->container->set( Matches_Shortcode_Adapter::class, fn() => $this->shortcode );
         }

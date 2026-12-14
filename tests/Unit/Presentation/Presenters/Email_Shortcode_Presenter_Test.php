@@ -26,9 +26,9 @@ use Racketmanager\Tests\Helpers\League_Test_Factory;
 use stdClass;
 
 class Email_Shortcode_Presenter_Test extends TestCase {
-    private Tournament_Service $tournament_service;
     private Fixture_Link_Service_Interface $fixture_link_service;
     private Email_Shortcode_Presenter $presenter;
+    private \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler $row_handler;
     private string $site_url = 'https://example.com';
     private string $site_name = 'Test Site';
 
@@ -45,7 +45,6 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $this->test_competitions = [];
         $this->test_teams        = [];
 
-        $this->tournament_service = $this->createStub( Tournament_Service::class );
         $competition_service      = $this->createStub( Competition_Service::class );
         $team_service = $this->createStub( Team_Service_Interface::class );
         $this->fixture_link_service = $this->createStub( Fixture_Link_Service_Interface::class );
@@ -59,12 +58,16 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $competition_service->method( 'get_event_by_id' )->willReturnCallback( fn( int $id ) => $this->test_events[ $id ] ?? null );
         $competition_service->method( 'get_by_id' )->willReturnCallback( fn( int $id ) => $this->test_competitions[ $id ] ?? null );
 
-        $this->presenter = new Email_Shortcode_Presenter(
-            $this->tournament_service,
+        $this->row_handler = new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
             $competition_service,
             $team_service,
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
             $this->fixture_link_service,
             $permission_service,
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
+
+        $this->presenter = new Email_Shortcode_Presenter(
             $this->site_url,
             $this->site_name
         );
@@ -199,8 +202,6 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $tournament = new Tournament();
         $tournament->set_name( 'Wimbledon 2026' );
 
-        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
-
         $args = [
             'competition_type' => 'tournament',
             'tournament'       => 'wimbledon-2026',
@@ -208,7 +209,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
             'emailfrom'        => 'admin@example.com',
         ];
 
-        $vars = $this->presenter->present_match_notification( $fixture, $args );
+        $vars = $this->presenter->present_match_notification( $this->row( $fixture ), $args, $tournament );
 
         $this->assertSame( 'Home Player', $vars['teams']['home']->title );
         $this->assertSame( 'Away Player', $vars['teams']['away']->title );
@@ -232,39 +233,19 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $tournament       = new Tournament();
         $tournament->set_name( 'Doubles Championship' );
 
-        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
-
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 'tournament',
                 'tournament'       => 'doubles',
-            ]
+            ],
+            $tournament
         );
 
         $this->assertSame( 'Home Players', $vars['teams']['home']->title );
         $this->assertSame( 'Away Players', $vars['teams']['away']->title );
         $this->assertSame( 'Home Players', $vars['home_dtls']['title'] );
         $this->assertSame( 'Away Players', $vars['away_dtls']['title'] );
-    }
-
-    public function test_present_match_notification_tournament_not_found_throws(): void {
-        $fixture = $this->create_test_fixture(
-            [
-                'comp_type' => 'tournament',
-            ]
-        );
-
-        $this->tournament_service->method( 'get_tournament' )->willThrowException( new Tournament_Not_Found_Exception( 'Tournament not found' ) );
-
-        $this->expectException( Tournament_Not_Found_Exception::class );
-        $this->presenter->present_match_notification(
-            $fixture,
-            [
-                'competition_type' => 'tournament',
-                'tournament'       => 'nonexistent',
-            ]
-        );
     }
 
     public function test_present_match_notification_cup_and_leg(): void {
@@ -280,7 +261,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $this->fixture_link_service->method( 'get_fixture_link' )->willReturn( '/cups/senior-cup/match/100/' );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 'cup',
                 'round'            => 'Semi-Final',
@@ -309,7 +290,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 'cup',
             ]
@@ -338,7 +319,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 'league',
                 'competition'      => 'Custom Competition',
@@ -410,7 +391,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 7,
             ]
@@ -430,14 +411,14 @@ class Email_Shortcode_Presenter_Test extends TestCase {
 
         $tournament = new Tournament();
         $tournament->set_name( 'Singles Open' );
-        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => Competition_Type::TOURNAMENT,
                 'tournament'       => 'singles-open',
-            ]
+            ],
+            $tournament
         );
 
         $this->assertSame( 'https://example.com/rules/tournament-rules/', $vars['rules_link'] );
@@ -460,14 +441,14 @@ class Email_Shortcode_Presenter_Test extends TestCase {
 
         $tournament = new Tournament();
         $tournament->set_name( 'Singles Open' );
-        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 'tournament',
                 'tournament'       => 'singles-open',
-            ]
+            ],
+            $tournament
         );
 
         $this->assertSame( [ $player_1 ], $vars['teams']['home']->player );
@@ -500,7 +481,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 'cup',
             ]
@@ -523,7 +504,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 'cup',
                 'template'         => 'custom_template',
@@ -543,7 +524,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         );
 
         $vars = $this->presenter->present_match_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'competition_type' => 'league',
             ]
@@ -557,7 +538,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $fixture = $this->create_test_fixture();
 
         $vars = $this->presenter->present_result_notification(
-            $fixture,
+            $this->row( $fixture ),
             [
                 'league'    => 12,
                 'match_day' => '3',
@@ -588,7 +569,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         );
 
         $vars_champ = $this->presenter->present_captain_result_notification(
-            $fixture_champ,
+            $this->row( $fixture_champ ),
             [
                 'outstanding' => true,
                 'time_period' => '24',
@@ -609,7 +590,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
             ]
         );
 
-        $vars_std = $this->presenter->present_captain_result_notification( $fixture_std, [] );
+        $vars_std = $this->presenter->present_captain_result_notification( $this->row( $fixture_std ), [] );
         $this->assertStringContainsString( '/match/division-2/2026/day5/team-a-vs-team-b/result/', $vars_std['action_url'] );
     }
 
@@ -627,7 +608,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         );
 
         $vars_cup = $this->presenter->present_result_outstanding_notification(
-            $fixture_cup,
+            $this->row( $fixture_cup ),
             [
                 'time_period' => 48,
             ]
@@ -647,9 +628,8 @@ class Email_Shortcode_Presenter_Test extends TestCase {
 
         $tournament = new Tournament();
         $tournament->set_name( 'Autumn Open' );
-        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
 
-        $vars_tourn = $this->presenter->present_result_outstanding_notification( $fixture_tourn, [] );
+        $vars_tourn = $this->presenter->present_result_outstanding_notification( $this->row( $fixture_tourn ), [], $tournament );
         $this->assertStringContainsString( '/tournament/autumn-open/match/555/', $vars_tourn['action_url'] );
         $this->assertSame( 'tournament', $vars_tourn['template'] );
 
@@ -665,7 +645,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
             ]
         );
 
-        $vars_league = $this->presenter->present_result_outstanding_notification( $fixture_league, [] );
+        $vars_league = $this->presenter->present_result_outstanding_notification( $this->row( $fixture_league ), [] );
         $this->assertStringContainsString( '/match/division-1/2026/day4/alpha-vs-beta', $vars_league['action_url'] );
     }
 
@@ -698,17 +678,17 @@ class Email_Shortcode_Presenter_Test extends TestCase {
 
         $tournament = new Tournament();
         $tournament->set_name( 'County Championship' );
-        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
 
         $vars_tourn = $this->presenter->present_match_date_change_notification(
-            $fixture_tourn,
+            $this->row( $fixture_tourn ),
             [
                 'competition_type' => 'tournament',
                 'tournament'       => 'county',
                 'original_date'    => '2026-10-10',
                 'new_date'         => '2026-10-17',
                 'delay'            => true,
-            ]
+            ],
+            $tournament
         );
 
         $this->assertSame( '<a href="https://example.com/tournament/county-championship/">County Championship</a>', $vars_tourn['tournament_link'] );
@@ -729,7 +709,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $this->fixture_link_service->method( 'get_fixture_link' )->willReturn( '/cups/challenge-cup/match/100/' );
 
         $vars_cup = $this->presenter->present_match_date_change_notification(
-            $fixture_cup,
+            $this->row( $fixture_cup ),
             [
                 'competition_type' => 'cup',
             ]
@@ -750,7 +730,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $this->fixture_link_service->method( 'get_fixture_link' )->willReturn( '/leagues/premier-division/match/101/' );
 
         $vars_league = $this->presenter->present_match_date_change_notification(
-            $fixture_league,
+            $this->row( $fixture_league ),
             [
                 'competition_type' => 'league',
             ]
@@ -760,7 +740,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
 
         // Mixed timed / untimed dates formatting
         $vars_mixed_to_untimed = $this->presenter->present_match_date_change_notification(
-            $fixture_league,
+            $this->row( $fixture_league ),
             [
                 'competition_type' => 'league',
                 'new_date'         => '2026-10-24 00:00:00',
@@ -771,7 +751,7 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $this->assertSame( '17 October 2026 19:30', $vars_mixed_to_untimed['original_date'] );
 
         $vars_mixed_to_timed = $this->presenter->present_match_date_change_notification(
-            $fixture_league,
+            $this->row( $fixture_league ),
             [
                 'competition_type' => 'league',
                 'new_date'         => '2026-10-24 18:00:00',
@@ -815,5 +795,9 @@ class Email_Shortcode_Presenter_Test extends TestCase {
         $event = (object) [ 'name' => 'Annual Tournament' ];
         $vars_const = $this->presenter->present_event_constitution( $event );
         $this->assertSame( $event, $vars_const['event'] );
+    }
+
+    private function row( \Racketmanager\Domain\Fixture\Fixture $fixture ): \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row {
+        return $this->row_handler->handle( $fixture );
     }
 }

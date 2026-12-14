@@ -78,6 +78,7 @@ use Racketmanager\Tests\Helpers\Creates_Test_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 class Event_Shortcode_Handlers_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use Creates_Event_Query_Service;
     use Creates_League_Query_Service;
     use Creates_Test_Container;
@@ -92,6 +93,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $GLOBALS['query_vars'] = [];
         unset( $GLOBALS['wp_query'] );
         global $wp;
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional: the shortcode handler tests read the WordPress query global.
         $wp = (object) [ 'query_vars' => [] ];
     }
 
@@ -122,7 +124,11 @@ class Event_Shortcode_Handlers_Test extends TestCase {
             'team_details_presenter' => new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
         ];
 
-        return new Event_Shortcode_Adapter( ...array_merge( $defaults, $args ) );
+        return new Event_Shortcode_Adapter(
+            ...array_merge( $defaults, $args ),
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->create_fixture_row_handler()
+        );
     }
 
     private function present_partner_error( Event_Partner_Result $result ): Shortcode_View_Model {

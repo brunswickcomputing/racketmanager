@@ -5,6 +5,8 @@ namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
 use Racketmanager\Application\Ports\Json_Result;
 use Exception;
+use Racketmanager\Application\Ports\Current_User_Interface;
+use Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query;
 use InvalidArgumentException;
 use Racketmanager\Application\Fixture\Fixture_Message_Lookup;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
@@ -56,6 +58,8 @@ readonly class Fixture_Ajax_Adapter {
      * @param Event_Repository_Interface            $event_repository Repository used to retrieve events.
      * @param Fixture_Maintenance_Service_Interface $fixture_maintenance_service Service used for fixture maintenance.
      * @param Fixture_Result_Manager_Interface      $fixture_result_manager Manager used for fixture results.
+     * @param Fixture_Club_Membership_Query         $club_membership Query used to check club membership.
+     * @param Current_User_Interface                $current_user Current user provider.
      *
      * @return void
      */
@@ -72,6 +76,8 @@ readonly class Fixture_Ajax_Adapter {
         private Event_Repository_Interface $event_repository,
         private Fixture_Maintenance_Service_Interface $fixture_maintenance_service,
         private Fixture_Result_Manager_Interface $fixture_result_manager,
+        private Fixture_Club_Membership_Query $club_membership,
+        private Current_User_Interface $current_user,
     ) {}
 
     /**
@@ -312,7 +318,12 @@ readonly class Fixture_Ajax_Adapter {
 
             $filename = ( ! empty( $request->template ) ) ? 'match/match-option-modal-' . $request->template : 'match/match-option-modal';
 
-            $vars = $this->presenter->map_to_fixture_option_vars( $dto, $request, $title, $button, $action );
+            $is_selected = $this->club_membership->is_player_in_either_club(
+                $dto->fixture->get_home_team(),
+                $dto->fixture->get_away_team(),
+                $this->current_user->id()
+            );
+            $vars        = $this->presenter->map_to_fixture_option_vars( $dto, $request, $title, $button, $action, $is_selected );
 
             $html = $this->view_renderer->render_to_string( $filename, $vars );
 

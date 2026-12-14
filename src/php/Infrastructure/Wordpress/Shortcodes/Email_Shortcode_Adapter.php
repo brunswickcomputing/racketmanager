@@ -8,6 +8,9 @@ use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Event_Factory;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
+use BackedEnum;
+use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Team\Team_Factory;
@@ -21,6 +24,7 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use function __;
 use function is_array;
 use function is_object;
@@ -34,15 +38,17 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     /**
      * Initialises the email shortcode handler with required repositories, services, presenter, renderer, and optional query vars provider.
      *
-     * @param Fixture_Repository_Interface        $fixture_repository Fixture repository.
-     * @param Email_Shortcode_Presenter_Interface $presenter Email shortcode presenter.
-     * @param Shortcode_Template_Renderer         $template_renderer Shortcode template renderer.
-     * @param Event_Query_Service                 $event_query_service Event query service.
-     * @param League_Query_Service                $league_query_service League query service.
-     * @param Team_Repository_Interface           $team_repository Team repository.
-     * @param League_Repository_Interface         $league_repository League repository.
-     * @param Event_Repository_Interface          $event_repository Event repository.
-     * @param Competition_Repository_Interface    $competition_repository Competition repository.
+     * @param Fixture_Repository_Interface         $fixture_repository Fixture repository.
+     * @param Email_Shortcode_Presenter_Interface  $presenter Email shortcode presenter.
+     * @param Shortcode_Template_Renderer          $template_renderer Shortcode template renderer.
+     * @param Event_Query_Service                  $event_query_service Event query service.
+     * @param League_Query_Service                 $league_query_service League query service.
+     * @param Team_Repository_Interface            $team_repository Team repository.
+     * @param League_Repository_Interface          $league_repository League repository.
+     * @param Event_Repository_Interface           $event_repository Event repository.
+     * @param Competition_Repository_Interface     $competition_repository Competition repository.
+     * @param Get_Fixture_Presentation_Row_Handler $fixture_row_handler Fixture row query handler.
+     * @param Tournament_Lookup_Interface          $tournament_lookup Tournament lookup.
      *
      * @return void
      */
@@ -55,8 +61,42 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Team_Repository_Interface $team_repository,
         private League_Repository_Interface $league_repository,
         private Event_Repository_Interface $event_repository,
-        private Competition_Repository_Interface $competition_repository
+        private Competition_Repository_Interface $competition_repository,
+        private Get_Fixture_Presentation_Row_Handler $fixture_row_handler,
+        private Tournament_Lookup_Interface $tournament_lookup
     ) {
+    }
+
+    /**
+     * Resolve the tournament the presenter needs, when the notification is for a tournament.
+     *
+     * @param array $args Shortcode arguments.
+     *
+     * @return object|null Tournament, or null when not a tournament notification.
+     * @throws Tournament_Not_Found_Exception Tournament not found.
+     */
+    private function resolve_tournament_by_type( array $args ): ?object {
+        $type = $args['competition_type'] ?? '';
+        $type = $type instanceof BackedEnum ? (string) $type->value : (string) $type;
+
+        return 'tournament' === $type ? $this->tournament_lookup->get_tournament( $args['tournament'] ?? false ) : null;
+    }
+
+    /**
+     * Resolve the tournament for a fixture whose competition is a tournament.
+     *
+     * @param Fixture_Presentation_Row $row Fixture row.
+     *
+     * @return object|null Tournament, or null when the fixture is not a tournament match.
+     * @throws Tournament_Not_Found_Exception Tournament not found.
+     */
+    private function resolve_tournament_for_row( Fixture_Presentation_Row $row ): ?object {
+        $competition = $row->competition;
+        if ( ! $competition || empty( $competition->is_tournament ) ) {
+            return null;
+        }
+
+        return $this->tournament_lookup->get_tournament( ( $competition->id ?? '' ) . ',' . ( $row->fixture->get_season() ?? '' ), 'shortcode' );
     }
 
     /**
@@ -87,7 +127,7 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         try {
-            $vars = $this->presenter->present_match_notification( $fixture, $args );
+            $vars = $this->presenter->present_match_notification( $this->fixture_row_handler->handle( $fixture ), $args, $this->resolve_tournament_by_type( $args ) );
         } catch ( Tournament_Not_Found_Exception $e ) {
             return $this->template_renderer->render_alert( $e->getMessage() );
         }
@@ -142,7 +182,7 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             return $this->template_renderer->render_alert( __( 'Match not found', 'racketmanager' ) );
         }
 
-        $vars     = $this->presenter->present_result_notification( $fixture, $args );
+        $vars     = $this->presenter->present_result_notification( $this->fixture_row_handler->handle( $fixture ), $args );
         $filename = ! empty( $args['template'] ) ? 'result-notification-' . $args['template'] : 'result-notification';
 
         return $this->template_renderer->render( $filename, $vars, 'email' );
@@ -176,7 +216,7 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             return $this->template_renderer->render_alert( __( 'Match not found', 'racketmanager' ) );
         }
 
-        $vars     = $this->presenter->present_captain_result_notification( $fixture, $args );
+        $vars     = $this->presenter->present_captain_result_notification( $this->fixture_row_handler->handle( $fixture, false, false, false ), $args );
         $filename = ! empty( $args['template'] ) ? 'result-notification-' . $args['template'] : 'result-notification';
 
         return $this->template_renderer->render( $filename, $vars, 'email' );
@@ -208,7 +248,8 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         try {
-            $vars = $this->presenter->present_result_outstanding_notification( $fixture, $args );
+            $row  = $this->fixture_row_handler->handle( $fixture );
+            $vars = $this->presenter->present_result_outstanding_notification( $row, $args, $this->resolve_tournament_for_row( $row ) );
         } catch ( Tournament_Not_Found_Exception $e ) {
             return $this->template_renderer->render_alert( $e->getMessage() );
         }
@@ -273,7 +314,7 @@ readonly class Email_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         try {
-            $vars = $this->presenter->present_match_date_change_notification( $fixture, $args );
+            $vars = $this->presenter->present_match_date_change_notification( $this->fixture_row_handler->handle( $fixture, false, false, false ), $args, $this->resolve_tournament_by_type( $args ) );
         } catch ( Tournament_Not_Found_Exception $e ) {
             return $this->template_renderer->render_alert( $e->getMessage() );
         }

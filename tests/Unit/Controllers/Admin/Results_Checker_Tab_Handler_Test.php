@@ -43,6 +43,13 @@ final class Results_Checker_Tab_Handler_Test extends TestCase {
         $this->handler = new Results_Checker_Tab_Handler(
             $this->repository,
             $this->presenter,
+            new \Racketmanager\Application\Result\Queries\Get_Results_Checker_Rows_Handler(
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface::class )
+            ),
             $this->competition_service,
             $this->competition_service,
             $this->season_service,
@@ -80,7 +87,7 @@ final class Results_Checker_Tab_Handler_Test extends TestCase {
                     'status'      => 'outstanding',
                 )
             )
-            ->willReturn( array( (object) array( 'id' => 1 ) ) );
+            ->willReturn( array( new \Racketmanager\Domain\Result\Results_Checker( new \Racketmanager\Domain\DTO\Result\Results_Checker_Data( id: 1 ) ) ) );
 
         $vm = new Results_Checker_View_Model(
             id: 1,
@@ -98,7 +105,7 @@ final class Results_Checker_Tab_Handler_Test extends TestCase {
 
         $this->presenter->expects( self::once() )
             ->method( 'present_collection' )
-            ->with( array( (object) array( 'id' => 1 ) ), 'outstanding' )
+            ->with( self::callback( static fn( array $rows ): bool => 1 === count( $rows ) && 1 === $rows[0]->checker->id ), 'outstanding' )
             ->willReturn( array( $vm ) );
 
         $comp = (object) array( 'id' => 5 );

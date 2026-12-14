@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Templates;
 
+use Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
@@ -52,6 +53,7 @@ use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
 
 final class Public_Links_Modernization_Test extends TestCase {
+    use Creates_Event_Row_Collaborators;
     use Creates_Event_Query_Service;
     use \Racketmanager\Tests\Helpers\Creates_League_Query_Service;
     use Manages_Wordpress_Globals;
@@ -80,6 +82,8 @@ final class Public_Links_Modernization_Test extends TestCase {
     private function create_league_adapter( ...$args ): League_Shortcode_Adapter {
         $option_gateway = new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway();
         return new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: $args['archive_presenter'] ?? new \Racketmanager\Presentation\Presenters\League_Archive_Presenter( $option_gateway ),
             tournament_presenter: $args['tournament_presenter'] ?? new Tournament_Presenter( 'd/m/Y' ),
             team_details_presenter: $args['team_details_presenter'] ?? new \Racketmanager\Presentation\Presenters\Team_Details_Presenter( $option_gateway, new \Racketmanager\Services\Settings_Service() ),
@@ -126,11 +130,6 @@ final class Public_Links_Modernization_Test extends TestCase {
         $event->leagues = [ $league1, $league2 ];
 
         $email_presenter = new Email_Shortcode_Presenter(
-            tournament_lookup: $this->createStub( Tournament_Service::class ),
-            competition_service: $this->createStub( Competition_Service::class ),
-            team_service: $this->createStub( Team_Service::class ),
-            fixture_link_service: $this->createStub( \Racketmanager\Services\Fixture\Fixture_Link_Service::class ),
-            permission_service: $this->createStub( \Racketmanager\Services\Fixture\Fixture_Permission_Service::class ),
             site_url: 'https://tennis.example.com',
             site_name: 'Test Tennis League'
         );
@@ -168,17 +167,9 @@ final class Public_Links_Modernization_Test extends TestCase {
         $event->leagues = [ $league ];
 
         $notif_presenter = new Notification_Presenter(
-            team_repository: $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
-            club_repository: $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ),
-            tournament_repository: $this->createStub( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class ),
-            fixture_repository: $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            fixture_link_service: $this->createStub( \Racketmanager\Services\Fixture\Fixture_Link_Service::class ),
-            team_service: $this->createStub( Team_Service::class ),
-            competition_service: $this->createStub( Competition_Service::class ),
-            permission_service: $this->createStub( \Racketmanager\Services\Fixture\Fixture_Permission_Service::class ),
             site_url: 'https://tennis.example.com',
             site_name: 'Test Tennis',
-            league_query_service: $this->createStub( League_Query_Service::class )
+            option_gateway: $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class )
         );
 
         $vars = $notif_presenter->present_event_constitution( $event, '2024-r1' );
@@ -460,9 +451,9 @@ final class Public_Links_Modernization_Test extends TestCase {
 
         $handler = new Get_Competition_Entry_Handler(
             club_entry_selection: $club_selection,
+            tournament_lookup: $this->createStub( Tournament_Service::class ),
             competition_service: $competition_service,
             tournament_event: $this->createStub( Tournament_Service::class ),
-            tournament_lookup: $this->createStub( Tournament_Service::class ),
             tournament_overview: $this->createStub( Tournament_Service::class ),
             tournament_player: $this->createStub( Tournament_Service::class ),
             player_service: $this->createStub( Player_Service::class ),
@@ -483,6 +474,7 @@ final class Public_Links_Modernization_Test extends TestCase {
         );
 
         $vm = ( new \Racketmanager\Infrastructure\Wordpress\Shortcodes\Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: $competition_presenter,
             tournament_presenter: $tournament_presenter,
             player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(),
@@ -1198,5 +1190,16 @@ final class Public_Links_Modernization_Test extends TestCase {
 
     private function assertStringContains_or_matches( string $needle, string $haystack ): void {
         $this->assertStringContainsString( $needle, $haystack );
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

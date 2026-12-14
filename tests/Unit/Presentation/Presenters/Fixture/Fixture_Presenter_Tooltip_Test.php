@@ -346,7 +346,7 @@ class Fixture_Presenter_Tooltip_Test extends TestCase {
         $this->assertSame( '14 March 2026', $row->formatted_date );
     }
 
-    private function loaded_fixture(): Fixture {
+    private function loaded_fixture(): \Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter {
         $fixture = Fixture_Test_Factory::create( id: 21, link: 'https://example.test/match/21/', home_team: 1, away_team: 2, date: '2026-03-14 10:00:00' );
         $fixture->set_teams(
             [
@@ -354,7 +354,8 @@ class Fixture_Presenter_Tooltip_Test extends TestCase {
                 'away' => (object) [ 'id' => 2, 'title' => 'Team B', 'club' => (object) [ 'id' => 20 ] ],
             ]
         );
-        $fixture->set_league( (object) [ 'id' => 5, 'title' => 'Division 1' ] );
-        return $fixture;
+        $adapter        = new \Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter( $fixture, (object) [ 'id' => 5, 'title' => 'Division 1' ], null, null, null, null, link: (string) $fixture->get_link() );
+        $adapter->teams = $fixture->teams;
+        return $adapter;
     }
 }

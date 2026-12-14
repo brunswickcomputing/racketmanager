@@ -75,11 +75,7 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
             $overrides['competition_service'] ?? null,
             array_key_exists( 'order_of_play_presenter', $overrides )
                 ? $overrides['order_of_play_presenter']
-                : new Order_Of_Play_Presenter(
-                    $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-                    $this->createStub( Competition_Service::class ),
-                    $this->createStub( \Racketmanager\Services\Team_Service::class )
-                )
+                : new Order_Of_Play_Presenter()
         );
     }
 
@@ -104,10 +100,12 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
             ->with( $this->isInstanceOf( Shortcode_View_Model::class ) )
             ->willReturn( $rendered_output );
 
-        $adapter = $this->create_adapter( [
-            $handler_key     => $handler,
-            'view_presenter' => $presenter,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                $handler_key     => $handler,
+                'view_presenter' => $presenter,
+            ]
+        );
 
         $output = $adapter->$method( $atts );
         $this->assertSame( $rendered_output, $output );
@@ -323,11 +321,13 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
             ->with( $this->isInstanceOf( Shortcode_View_Model::class ) )
             ->willReturn( '<div>Allowed Event</div>' );
 
-        $adapter = $this->create_adapter( [
-            'events_handler'      => $handler,
-            'view_presenter'      => $presenter,
-            'competition_service' => $service,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'events_handler'      => $handler,
+                'view_presenter'      => $presenter,
+                'competition_service' => $service,
+            ]
+        );
 
         $this->assertSame( '<div>Allowed Event</div>', $adapter->show_tournament_events( [ 'id' => 8 ] ) );
     }
@@ -346,16 +346,22 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         $presenter = $this->createMock( Shortcode_View_Presenter::class );
         $presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( static function ( Shortcode_View_Model $rendered ): bool {
-                return $rendered->is_error()
-                    && 'Event not found for tournament' === $rendered->error_message;
-            } ) )
+            ->with(
+                $this->callback(
+                    static function ( Shortcode_View_Model $rendered ): bool {
+                        return $rendered->is_error()
+                        && 'Event not found for tournament' === $rendered->error_message;
+                    }
+                )
+            )
             ->willReturn( 'error view' );
 
-        $adapter = $this->create_adapter( [
-            'events_handler' => $handler,
-            'view_presenter' => $presenter,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'events_handler' => $handler,
+                'view_presenter' => $presenter,
+            ]
+        );
 
         $this->assertSame( 'error view', $adapter->show_tournament_events( [ 'id' => 8, 'event' => 99 ] ) );
     }
@@ -375,19 +381,25 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         $presenter = $this->createMock( Shortcode_View_Presenter::class );
         $presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( static function ( Shortcode_View_Model $rendered ) use ( $allowed ): bool {
-                $events = array_values( $rendered->vars['events'] );
-                return ! $rendered->is_error()
-                    && 'events' === $rendered->template
-                    && 1 === count( $events )
-                    && ( $events[0]->id ?? null ) === $allowed->id;
-            } ) )
+            ->with(
+                $this->callback(
+                    static function ( Shortcode_View_Model $rendered ) use ( $allowed ): bool {
+                        $events = array_values( $rendered->vars['events'] );
+                        return ! $rendered->is_error()
+                        && 'events' === $rendered->template
+                        && 1 === count( $events )
+                        && ( $events[0]->id ?? null ) === $allowed->id;
+                    }
+                )
+            )
             ->willReturn( '<div>Filtered Events</div>' );
 
-        $adapter = $this->create_adapter( [
-            'events_handler' => $handler,
-            'view_presenter' => $presenter,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'events_handler' => $handler,
+                'view_presenter' => $presenter,
+            ]
+        );
 
         $this->assertSame( '<div>Filtered Events</div>', $adapter->show_tournament_events( [ 'id' => 8 ] ) );
     }
@@ -407,19 +419,25 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         $presenter = $this->createMock( Shortcode_View_Presenter::class );
         $presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( static function ( Shortcode_View_Model $rendered ) use ( $allowed ): bool {
-                $draws = array_values( $rendered->vars['draws'] );
-                return ! $rendered->is_error()
-                    && 'draws' === $rendered->template
-                    && 1 === count( $draws )
-                    && ( $draws[0]->id ?? null ) === $allowed->id;
-            } ) )
+            ->with(
+                $this->callback(
+                    static function ( Shortcode_View_Model $rendered ) use ( $allowed ): bool {
+                        $draws = array_values( $rendered->vars['draws'] );
+                        return ! $rendered->is_error()
+                        && 'draws' === $rendered->template
+                        && 1 === count( $draws )
+                        && ( $draws[0]->id ?? null ) === $allowed->id;
+                    }
+                )
+            )
             ->willReturn( '<div>Filtered Draws</div>' );
 
-        $adapter = $this->create_adapter( [
-            'draws_handler'  => $handler,
-            'view_presenter' => $presenter,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'draws_handler'  => $handler,
+                'view_presenter' => $presenter,
+            ]
+        );
 
         $this->assertSame( '<div>Filtered Draws</div>', $adapter->show_draws( [ 'id' => 8 ] ) );
     }
@@ -448,11 +466,13 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
                   ->method( 'render' )
                   ->with( $this->isInstanceOf( Shortcode_View_Model::class ) )
                   ->willReturn( '<div>Allowed Draw</div>' );
-        $adapter = $this->create_adapter( [
-            'draws_handler'       => $handler,
-            'view_presenter'      => $presenter,
-            'competition_service' => $service,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'draws_handler'       => $handler,
+                'view_presenter'      => $presenter,
+                'competition_service' => $service,
+            ]
+        );
         $this->assertSame( '<div>Allowed Draw</div>', $adapter->show_draws( [ 'id' => 8 ] ) );
     }
 
@@ -470,16 +490,22 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         $presenter = $this->createMock( Shortcode_View_Presenter::class );
         $presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( static function ( Shortcode_View_Model $rendered ): bool {
-                return $rendered->is_error()
-                    && 'Event not found for tournament' === $rendered->error_message;
-            } ) )
+            ->with(
+                $this->callback(
+                    static function ( Shortcode_View_Model $rendered ): bool {
+                        return $rendered->is_error()
+                        && 'Event not found for tournament' === $rendered->error_message;
+                    }
+                )
+            )
             ->willReturn( 'error view' );
 
-        $adapter = $this->create_adapter( [
-            'draws_handler'  => $handler,
-            'view_presenter' => $presenter,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'draws_handler'  => $handler,
+                'view_presenter' => $presenter,
+            ]
+        );
 
         $this->assertSame( 'error view', $adapter->show_draws( [ 'id' => 8, 'draw' => 99 ] ) );
     }
@@ -501,9 +527,12 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         $presenter = $this->createMock( Shortcode_View_Presenter::class );
         $presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( static fn( Shortcode_View_Model $rendered ): bool =>
-                $rendered->is_error() && 'Event not found for tournament' === $rendered->error_message
-            ) )
+            ->with(
+                $this->callback(
+                    static fn( Shortcode_View_Model $rendered ): bool =>
+                    $rendered->is_error() && 'Event not found for tournament' === $rendered->error_message
+                )
+            )
             ->willReturn( 'error view' );
 
         $adapter = $this->create_adapter( [ 'events_handler' => $handler, 'view_presenter' => $presenter ] );
@@ -533,11 +562,13 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
             ->with( $this->callback( static fn( Shortcode_View_Model $rendered ): bool => $rendered->is_error() ) )
             ->willReturn( 'error view' );
 
-        $adapter = $this->create_adapter( [
-            'events_handler'      => $handler,
-            'view_presenter'      => $presenter,
-            'competition_service' => $service,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'events_handler'      => $handler,
+                'view_presenter'      => $presenter,
+                'competition_service' => $service,
+            ]
+        );
 
         $this->assertSame( 'error view', $adapter->show_tournament_events( [ 'id' => 8 ] ) );
     }
@@ -573,18 +604,24 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         $presenter = $this->createMock( Shortcode_View_Presenter::class );
         $presenter->expects( $this->once() )
             ->method( 'render' )
-            ->with( $this->callback( static function ( Shortcode_View_Model $rendered ) use ( $item_one ): bool {
-                $events = array_values( $rendered->vars['events'] );
-                return 1 === count( $events )
-                    && ( $events[0]->id ?? null ) === $item_one->id;
-            } ) )
+            ->with(
+                $this->callback(
+                    static function ( Shortcode_View_Model $rendered ) use ( $item_one ): bool {
+                        $events = array_values( $rendered->vars['events'] );
+                        return 1 === count( $events )
+                        && ( $events[0]->id ?? null ) === $item_one->id;
+                    }
+                )
+            )
             ->willReturn( 'list' );
 
-        $adapter = $this->create_adapter( [
-            'events_handler'      => $handler,
-            'view_presenter'      => $presenter,
-            'competition_service' => $service,
-        ] );
+        $adapter = $this->create_adapter(
+            [
+                'events_handler'      => $handler,
+                'view_presenter'      => $presenter,
+                'competition_service' => $service,
+            ]
+        );
 
         $this->assertSame( 'list', $adapter->show_tournament_events( [ 'id' => 8 ] ) );
         $this->assertSame( [ [ 42, false, $candidates ], [ 1, false, $candidates ] ], $received );

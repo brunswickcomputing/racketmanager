@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\League\DTOs\League_Archive_Result;
 use Racketmanager\Application\League\DTOs\League_Championship_Result;
 use Racketmanager\Application\League\DTOs\League_Crosstable_Result;
@@ -23,6 +24,7 @@ use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Season_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Standings_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Teams_Handler;
+use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
@@ -39,10 +41,6 @@ use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
-use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Fixture\Fixture_Link_Service;
-use Racketmanager\Services\Fixture\Fixture_Permission_Service;
-use Racketmanager\Services\Team_Service;
 use Throwable;
 use function __;
 use function is_array;
@@ -67,6 +65,8 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Player_Presenter                        $player_presenter Presenter for player output.
      * @param Fixture_Presenter                       $fixture_presenter Presenter for fixture output.
      * @param Http_Request_Interface                  $request HTTP request source.
+     * @param Get_Fixture_Presentation_Row_Handler    $fixture_row_handler Fixture row query handler.
+     * @param Current_User_Interface                  $current_user Current user provider.
      * @param Get_League_Standings_Handler|null       $get_league_standings_handler Optional handler for league standings requests.
      * @param League_Standings_Presenter|null         $league_standings_presenter Optional presenter for league standings output.
      * @param Shortcode_View_Presenter|null           $view_presenter Optional presenter for shortcode views.
@@ -80,10 +80,6 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Get_League_Match_Dropdown_Handler|null  $match_dropdown_handler Optional handler for league match dropdown requests.
      * @param Get_League_Last_Five_Handler|null       $last_5_handler Optional handler for last-five-results requests.
      * @param Shortcode_Template_Renderer|null        $template_renderer Optional renderer used to create a shortcode view presenter when none is provided.
-     * @param Competition_Service|null                $competition_service Optional competition service.
-     * @param Team_Service|null                       $team_service Optional team service.
-     * @param Fixture_Link_Service|null               $fixture_link_service Optional fixture link service.
-     * @param Fixture_Permission_Service|null         $fixture_permission_service Optional fixture permission service.
      * @param Query_Vars_Interface|null               $query_vars Optional query variables provider.
      *
      * @return void
@@ -95,6 +91,8 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Player_Presenter $player_presenter,
         private Fixture_Presenter $fixture_presenter,
         private Http_Request_Interface $request,
+        private Get_Fixture_Presentation_Row_Handler $fixture_row_handler,
+        private Current_User_Interface $current_user,
         private ?Get_League_Standings_Handler $get_league_standings_handler = null,
         private ?League_Standings_Presenter $league_standings_presenter = null,
         ?Shortcode_View_Presenter $view_presenter = null,
@@ -108,10 +106,6 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private ?Get_League_Match_Dropdown_Handler $match_dropdown_handler = null,
         private ?Get_League_Last_Five_Handler $last_5_handler = null,
         private ?Shortcode_Template_Renderer $template_renderer = null,
-        private ?Competition_Service $competition_service = null,
-        private ?Team_Service $team_service = null,
-        private ?Fixture_Link_Service $fixture_link_service = null,
-        private ?Fixture_Permission_Service $fixture_permission_service = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {
         $this->view_presenter = $view_presenter ?? ( $template_renderer ? new Shortcode_View_Presenter( $template_renderer ) : null );
@@ -161,16 +155,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                     continue;
                 }
 
-                if ( ! $this->competition_service || ! $this->team_service ) {
-                    continue;
-                }
-                $match             = Fixture_Presentation_Adapter::from_fixture(
-                    $fixture,
-                    $this->competition_service,
-                    $this->team_service,
-                    $this->fixture_link_service,
-                    $this->fixture_permission_service
-                );
+                $match             = Fixture_Presentation_Adapter::from_row( $this->fixture_row_handler->handle( $fixture, false, user_id: $this->current_user->id() ) );
                 $home_title        = $match->teams['home']->title ?? '';
                 $away_title        = $match->teams['away']->title ?? '';
                 $match->title      = sprintf( '%s - %s', $home_title, $away_title );
@@ -463,7 +448,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $league_matches = [];
             foreach ( $result->grouped_matches as $key => $day_matches ) {
                 $presented              = $this->tournament_presenter->present_match_list(
-                    $day_matches,
+                    $this->assemble_rows( $day_matches, $this->current_user->id() ),
                     options: [
                         'show_header' => false,
                         'matches_key' => 'match_day',
@@ -477,7 +462,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                 );
             }
         } else {
-            $league_matches = $this->tournament_presenter->present_match_list( $result->raw_matches, options: [ 'show_header' => false ] );
+            $league_matches = $this->tournament_presenter->present_match_list( $this->assemble_rows( $result->raw_matches, $this->current_user->id() ), options: [ 'show_header' => false ] );
         }
 
         if ( empty( $result->template ) && ! empty( $league->sport ) && $this->template_exists( 'matches-' . $league->sport ) ) {
@@ -553,7 +538,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                 );
             } else {
                 $presented_matches = $this->tournament_presenter->present_match_list(
-                    $result->raw_matches,
+                    $this->assemble_rows( $result->raw_matches ),
                     null,
                     [
                         'current_team' => (int) $team->id,
@@ -938,5 +923,22 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     private function template_exists( string $template, false|string $template_type = false ): bool {
         return null !== $this->template_renderer && $this->template_renderer->template_exists( $template, $template_type );
+    }
+
+    /**
+     * Assemble raw fixtures into presentation rows.
+     *
+     * @param iterable $matches Matches.
+     * @param int|null $user_id Current user id for membership flags; null skips the lookup.
+     * @return array
+     */
+    private function assemble_rows( iterable $matches, ?int $user_id = null ): array {
+        $rows = array();
+        foreach ( $matches as $key => $match ) {
+            $rows[ $key ] = $match instanceof \Racketmanager\Domain\Fixture\Fixture
+                ? Fixture_Presentation_Adapter::from_row( $this->fixture_row_handler->handle( $match, load_rubbers: false, user_id: $user_id ) )
+                : $match;
+        }
+        return $rows;
     }
 }

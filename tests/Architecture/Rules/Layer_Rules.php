@@ -786,7 +786,7 @@ final class Layer_Rules {
                 [ self::PRESENTATION . 'Presenters/' ],
                 Rule_Kind::FORBIDDEN_DEPENDENCY,
                 self::REPOSITORY_PORTS,
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
         ];
     }

@@ -28,6 +28,7 @@ use Racketmanager\Tests\Helpers\Creates_Event_Query_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 class League_Archive_Template_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use Creates_Event_Query_Service;
     use Manages_Wordpress_Globals;
 
@@ -61,10 +62,13 @@ class League_Archive_Template_Test extends TestCase {
     }
 
     private function render_and_capture_warnings( callable $render_callback, array &$warnings ): string {
-        set_error_handler( function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
-            $warnings[] = "$errstr on $errfile:$errline";
-            return true;
-        } );
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Intentional: the test asserts that rendering emits no PHP warnings.
+        set_error_handler(
+            function ( $errno, $errstr, $errfile, $errline ) use ( &$warnings ) {
+                $warnings[] = "$errstr on $errfile:$errline";
+                return true;
+            }
+        );
 
         try {
             return (string) $render_callback();
@@ -76,7 +80,9 @@ class League_Archive_Template_Test extends TestCase {
     private function create_option_gateway(): Option_Gateway_Interface {
         $option_gateway = $this->createStub( Option_Gateway_Interface::class );
         $option_gateway->method( 'get_option' )->willReturnCallback(
-            fn( string $option, mixed $default = false ) => 'date_format' === $option ? 'j M Y' : $default
+            function ( string $option, mixed $fallback = false ) {
+                return 'date_format' === $option ? 'j M Y' : $fallback;
+            }
         );
 
         return $option_gateway;
@@ -128,6 +134,8 @@ class League_Archive_Template_Test extends TestCase {
     private function create_league_adapter( ...$args ): League_Shortcode_Adapter {
         $option_gateway = new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway();
         return new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: $args['archive_presenter'] ?? new League_Archive_Presenter( $option_gateway ),
             tournament_presenter: $args['tournament_presenter'] ?? new \Racketmanager\Presentation\Presenters\Tournament_Presenter( 'd/m/Y' ),
             team_details_presenter: $args['team_details_presenter'] ?? new \Racketmanager\Presentation\Presenters\Team_Details_Presenter( $option_gateway, new \Racketmanager\Services\Settings_Service() ),
@@ -153,20 +161,25 @@ class League_Archive_Template_Test extends TestCase {
         );
         $competition->set_is_team_entry( true );
         $competition->set_is_championship( false );
-        $competition->set_seasons( [
-            '2026' => [
-                'name'       => '2026',
-                'date_start' => '2026-09-21',
-                'date_end'   => '2027-03-21',
-            ],
-        ] );
+        $competition->set_seasons(
+            [
+                '2026' => [
+                    'name'       => '2026',
+                    'date_start' => '2026-09-21',
+                    'date_end'   => '2027-03-21',
+                ],
+            ]
+        );
 
         $event  = $this->create_event( $competition );
-        $league = $this->create_league( $event, [
-            'id'       => 100,
-            'title'    => 'Division 1',
-            'event_id' => 20,
-        ] );
+        $league = $this->create_league(
+            $event,
+            [
+                'id'       => 100,
+                'title'    => 'Division 1',
+                'event_id' => 20,
+            ]
+        );
 
         $league_service = $this->createStub( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
@@ -226,20 +239,25 @@ class League_Archive_Template_Test extends TestCase {
         );
         $competition->set_is_team_entry( true );
         $competition->set_is_championship( false );
-        $competition->set_seasons( [
-            '2026' => [
-                'name'       => '2026',
-                'date_start' => '2026-09-21',
-                'date_end'   => '2027-03-21',
-            ],
-        ] );
+        $competition->set_seasons(
+            [
+                '2026' => [
+                    'name'       => '2026',
+                    'date_start' => '2026-09-21',
+                    'date_end'   => '2027-03-21',
+                ],
+            ]
+        );
 
         $event  = $this->create_event( $competition, [ 'seasons' => [ [ 'name' => '2026' ] ] ] );
-        $league = $this->create_league( $event, [
-            'id'       => 100,
-            'title'    => 'Division 1',
-            'event_id' => 20,
-        ] );
+        $league = $this->create_league(
+            $event,
+            [
+                'id'       => 100,
+                'title'    => 'Division 1',
+                'event_id' => 20,
+            ]
+        );
 
         $league_service = $this->createStub( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
@@ -294,24 +312,30 @@ class League_Archive_Template_Test extends TestCase {
         $competition->set_is_team_entry( false );
         $competition->set_is_championship( false );
 
-        $event = $this->create_event( $competition, [
-            'id'      => 21,
-            'name'    => 'Men\'s Box',
-            'is_box'  => true,
-            'seasons' => [ [ 'name' => 'Round 1' ] ],
-        ] );
+        $event = $this->create_event(
+            $competition,
+            [
+                'id'      => 21,
+                'name'    => 'Men\'s Box',
+                'is_box'  => true,
+                'seasons' => [ [ 'name' => 'Round 1' ] ],
+            ]
+        );
 
-        $league = $this->create_league( $event, [
-            'id'             => 105,
-            'title'          => 'Box 1',
-            'event_id'       => 21,
-            'current_season' => [
-                'name'           => 'Round 1',
-                'home_away'      => 'false',
-                'num_match_days' => 5,
-                'match_dates'    => [],
-            ],
-        ] );
+        $league = $this->create_league(
+            $event,
+            [
+                'id'             => 105,
+                'title'          => 'Box 1',
+                'event_id'       => 21,
+                'current_season' => [
+                    'name'           => 'Round 1',
+                    'home_away'      => 'false',
+                    'num_match_days' => 5,
+                    'match_dates'    => [],
+                ],
+            ]
+        );
 
         $league_service = $this->createStub( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
@@ -354,18 +378,24 @@ class League_Archive_Template_Test extends TestCase {
         $competition->set_is_team_entry( true );
         $competition->set_is_championship( true );
 
-        $event = $this->create_event( $competition, [
-            'id'      => 22,
-            'name'    => 'Championship Finals',
-            'seasons' => [ [ 'name' => '2026' ] ],
-        ] );
+        $event = $this->create_event(
+            $competition,
+            [
+                'id'      => 22,
+                'name'    => 'Championship Finals',
+                'seasons' => [ [ 'name' => '2026' ] ],
+            ]
+        );
 
-        $league = $this->create_league( $event, [
-            'id'       => 110,
-            'title'    => 'Finals League',
-            'event_id' => 22,
-            'season'   => '2026',
-        ] );
+        $league = $this->create_league(
+            $event,
+            [
+                'id'       => 110,
+                'title'    => 'Finals League',
+                'event_id' => 22,
+                'season'   => '2026',
+            ]
+        );
 
         $league_service = $this->createStub( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
@@ -406,16 +436,22 @@ class League_Archive_Template_Test extends TestCase {
             id: 10
         );
         $event       = $this->create_event( $competition, [ 'seasons' => [ [ 'name' => '2026' ] ] ] );
-        $league_a    = $this->create_league( $event, [
-            'id'       => 101,
-            'title'    => 'Division A',
-            'event_id' => 20,
-        ] );
-        $league_b    = $this->create_league( $event, [
-            'id'       => 102,
-            'title'    => 'Division B',
-            'event_id' => 20,
-        ] );
+        $league_a    = $this->create_league(
+            $event,
+            [
+                'id'       => 101,
+                'title'    => 'Division A',
+                'event_id' => 20,
+            ]
+        );
+        $league_b    = $this->create_league(
+            $event,
+            [
+                'id'       => 102,
+                'title'    => 'Division B',
+                'event_id' => 20,
+            ]
+        );
 
         $event->set_leagues( [ $league_a, $league_b ] );
 
@@ -467,5 +503,16 @@ class League_Archive_Template_Test extends TestCase {
         $this->assertStringContainsString( 'Division A', $selections_html );
         $this->assertStringContainsString( '<option value="division-b">', $selections_html );
         $this->assertStringContainsString( 'Division B', $selections_html );
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

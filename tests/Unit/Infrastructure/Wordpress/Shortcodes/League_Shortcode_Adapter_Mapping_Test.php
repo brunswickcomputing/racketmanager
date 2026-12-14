@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\League\DTOs\League_Championship_Result;
+use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Application\League\DTOs\League_Crosstable_Result;
 use Racketmanager\Application\League\DTOs\League_Last_Five_Result;
 use Racketmanager\Application\League\DTOs\League_Match_Dropdown_Result;
@@ -51,12 +52,14 @@ use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
  * that the League query handlers produced before the Application/Presentation split.
  */
 class League_Shortcode_Adapter_Mapping_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use Manages_Wordpress_Globals;
 
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
         global $wp;
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional: the shortcode request reads the WordPress $wp global.
         $wp = (object) [ 'query_vars' => [] ];
     }
 
@@ -89,8 +92,17 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
             match_dropdown_handler: $this->createStub( Get_League_Match_Dropdown_Handler::class ),
             last_5_handler: $this->createStub( Get_League_Last_Five_Handler::class ),
             template_renderer: $overrides['template_renderer'] ?? $this->createStub( Shortcode_Template_Renderer::class ),
-            competition_service: $overrides['competition_service'] ?? null,
-            team_service: $overrides['team_service'] ?? null
+            current_user: $overrides['current_user'] ?? $this->create_current_user(),
+            fixture_row_handler: $overrides['fixture_row_handler'] ?? ( ( $overrides['competition_service'] ?? null ) && ( $overrides['team_service'] ?? null )
+                ? new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+                    ( $overrides['competition_service'] ?? null ),
+                    ( $overrides['team_service'] ?? null ),
+                    $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+                    $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+                    $this->permission_stub(),
+                    new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+                )
+                : $this->default_row_handler() )
         );
     }
 
@@ -142,11 +154,13 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
         $tournament = $this->createMock( Tournament_Presenter::class );
         $tournament->expects( self::never() )->method( 'present_match_cards' );
         $tournament->expects( self::exactly( 2 ) )->method( 'present_match_list' )
-            ->willReturnCallback( function ( iterable $matches, ?bool $is_tournament = null, array $options = [] ) {
-                $this->assertNull( $is_tournament );
-                $this->assertSame( [ 'show_header' => false, 'matches_key' => 'match_day' ], $options );
-                return [ 'list-' . $matches[0]->id ];
-            } );
+            ->willReturnCallback(
+                function ( iterable $matches, ?bool $is_tournament = null, array $options = [] ) {
+                    $this->assertNull( $is_tournament );
+                    $this->assertSame( [ 'show_header' => false, 'matches_key' => 'match_day' ], $options );
+                    return [ 'list-' . $matches[0]->id ];
+                }
+            );
 
         $vm = $this->create_adapter( [ 'tournament_presenter' => $tournament ] )->present_matches(
             new League_Matches_Result(
@@ -179,6 +193,44 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
         );
 
         $this->assertSame( [ 'flat' ], $vm->vars['matches'] );
+    }
+
+    public function test_championship_and_match_list_forward_current_user_for_membership(): void {
+        $clubs = $this->createMock( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class );
+        $clubs->expects( self::exactly( 2 ) )->method( 'is_player_in_club' )
+            ->with( array( 'team' => 10, 'player' => 7, 'active' => true ) )->willReturn( true );
+        $flags      = array();
+        $tournament = $this->createMock( Tournament_Presenter::class );
+        $tournament->method( 'is_tournament_competition' )->willReturn( false );
+        $tournament->expects( self::exactly( 2 ) )->method( 'present_match_list' )
+            ->willReturnCallback(
+                static function ( iterable $matches ) use ( &$flags ): array {
+                    foreach ( $matches as $match ) {
+                        $flags[] = $match->player_in_either_club;
+                    }
+                    return array();
+                }
+            );
+        $adapter = $this->create_adapter(
+            array(
+                'tournament_presenter' => $tournament,
+                'fixture_row_handler'  => $this->create_fixture_row_handler( $clubs ),
+                'current_user'         => $this->create_current_user( 7 ),
+            )
+        );
+        $fixture = static function (): Fixture {
+            $fixture = new Fixture();
+            $fixture->set_home_team( '10' );
+            $fixture->set_away_team( '20' );
+            return $fixture;
+        };
+
+        $adapter->present_championship(
+            new League_Championship_Result( league: $this->league(), finals: array( (object) array( 'key' => 'final', 'matches' => array( $fixture() ) ) ) )
+        );
+        $adapter->present_matches( new League_Matches_Result( league: $this->league(), raw_matches: array( $fixture() ) ) );
+
+        self::assertSame( array( true, true ), $flags );
     }
 
     public function test_matches_filename_lookup_matches_legacy_order(): void {
@@ -307,12 +359,14 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
             ->with( self::anything(), null, null, 'list', false, true )
             ->willReturn( $card );
         $tournament->expects( self::once() )->method( 'present_match_list' )
-            ->willReturnCallback( function ( iterable $matches, ?bool $is_tournament, array $options ) {
-                $this->assertSame( [ 1, 2 ], array_keys( $matches ) );
-                $this->assertTrue( $is_tournament );
-                $this->assertSame( [ 'show_header' => false ], $options );
-                return [ 'final-list' ];
-            } );
+            ->willReturnCallback(
+                function ( iterable $matches, ?bool $is_tournament, array $options ) {
+                    $this->assertSame( [ 1, 2 ], array_keys( $matches ) );
+                    $this->assertTrue( $is_tournament );
+                    $this->assertSame( [ 'show_header' => false ], $options );
+                    return [ 'final-list' ];
+                }
+            );
 
         $data          = (object) [ 'key' => 'final', 'name' => 'Final', 'matches' => [ 1 => $fixture_a, 2 => $fixture_b ] ];
         $empty         = (object) [ 'key' => 'semi', 'name' => 'Semi', 'matches' => [] ];
@@ -338,17 +392,21 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
         $tournament->expects( self::never() )->method( 'present_match_card' );
         $captured = null;
         $tournament->expects( self::once() )->method( 'present_match_list' )
-            ->willReturnCallback( function ( iterable $matches, ?bool $is_tournament, array $options ) use ( &$captured ) {
-                $captured = $matches;
-                $this->assertFalse( $is_tournament );
-                return [ 'list' ];
-            } );
+            ->willReturnCallback(
+                function ( iterable $matches, ?bool $is_tournament ) use ( &$captured ) {
+                    $captured = $matches;
+                    $this->assertFalse( $is_tournament );
+                    return [ 'list' ];
+                }
+            );
 
-        $vm = $this->create_adapter( [
-            'tournament_presenter' => $tournament,
-            'competition_service'  => $this->createStub( Competition_Service::class ),
-            'team_service'         => $this->createStub( Team_Service::class ),
-        ] )->present_championship(
+        $vm = $this->create_adapter(
+            [
+                'tournament_presenter' => $tournament,
+                'competition_service'  => $this->createStub( Competition_Service::class ),
+                'team_service'         => $this->createStub( Team_Service::class ),
+            ]
+        )->present_championship(
             new League_Championship_Result(
                 league: $this->league(),
                 finals: [ 0 => (object) [ 'key' => 'final', 'matches' => [ 1 => $fixture ] ] ],
@@ -365,5 +423,23 @@ class League_Shortcode_Adapter_Mapping_Test extends TestCase {
         $this->assertSame( '', $captured[1]->location );
         $this->assertSame( ' - ', $captured[1]->title );
         $this->assertFalse( property_exists( $fixture, 'num_sets' ) && isset( $fixture->num_sets ) );
+    }
+
+    private function permission_stub(): \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface {
+        $permission = $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class );
+        $permission->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => false ] );
+
+        return $permission;
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

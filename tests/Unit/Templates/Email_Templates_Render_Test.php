@@ -45,6 +45,11 @@ final class Email_Templates_Render_Test extends TestCase {
     private Competition_Service $competition_service;
     private Team_Service $team_service;
     private Option_Gateway_Interface $option_gateway;
+    private ?League $row_league = null;
+    private ?Event $row_event = null;
+    private ?Competition $row_competition = null;
+    private ?Team_Details_DTO $row_home = null;
+    private ?Team_Details_DTO $row_away = null;
 
     protected function setUp(): void {
         parent::setUp();
@@ -53,7 +58,8 @@ final class Email_Templates_Render_Test extends TestCase {
         $view_renderer           = $this->create_view_renderer();
         $this->template_renderer = $this->create_shortcode_template_renderer( $view_renderer );
 
-        $this->option_gateway = new class implements Option_Gateway_Interface {
+        $this->option_gateway = new class() implements Option_Gateway_Interface {
+            // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound -- This mirrors the interface's named parameter.
             public function get_option( string $option, mixed $default = false ): mixed {
                 return match ( $option ) {
                     'date_format' => 'd/m/Y',
@@ -93,18 +99,9 @@ final class Email_Templates_Render_Test extends TestCase {
         $this->competition_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $this->league_repository->find_by_id( $id ) );
 
         $this->presenter = new Notification_Presenter(
-            $this->team_repository,
-            $club_repository,
-            $tournament_repository,
-            $fixture_repository,
-            $fixture_link_service,
-            $this->team_service,
-            $this->competition_service,
-            $permission_service,
             'https://example.com',
             'Test Tennis League',
-            $this->createStub( \Racketmanager\Services\Competition\League_Query_Service::class ),
-            option_gateway: $this->option_gateway
+            $this->option_gateway
         );
     }
 
@@ -153,26 +150,38 @@ final class Email_Templates_Render_Test extends TestCase {
         $away_team->method( 'get_name' )->willReturn( 'Westcliff B' );
         $away_team_details = new Team_Details_DTO( $away_team, null, null );
 
-        $this->team_service->method( 'get_team_details' )->willReturnMap( [
-            [ 940, $home_team_details ],
-            [ 941, $away_team_details ],
-        ] );
+        $this->team_service->method( 'get_team_details' )->willReturnMap(
+            [
+                [ 940, $home_team_details ],
+                [ 941, $away_team_details ],
+            ]
+        );
+
+        $this->row_league       = $league;
+        $this->row_event        = $event;
+        $this->row_competition  = $competition;
+        $this->row_home         = $home_team_details;
+        $this->row_away         = $away_team_details;
     }
 
     private function render_and_capture_warnings( callable $render_callback, array &$warnings ): string {
         $warnings = [];
-        set_error_handler( static function ( int $errno, string $errstr, string $errfile, int $errline ) use ( &$warnings ): bool {
-            if ( ! ( error_reporting() & $errno ) ) {
-                return false;
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- The test captures template warnings as a regression assertion.
+        set_error_handler(
+            static function ( int $errno, string $errstr, string $errfile, int $errline ) use ( &$warnings ): bool {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting -- Preserve the active mask when capturing template warnings.
+                if ( ! ( error_reporting() & $errno ) ) {
+                    return false;
+                }
+                $warnings[] = [
+                    'errno'   => $errno,
+                    'errstr'  => $errstr,
+                    'errfile' => $errfile,
+                    'errline' => $errline,
+                ];
+                return true;
             }
-            $warnings[] = [
-                'errno'   => $errno,
-                'errstr'  => $errstr,
-                'errfile' => $errfile,
-                'errline' => $errline,
-            ];
-            return true;
-        } );
+        );
 
         try {
             return (string) $render_callback();
@@ -202,73 +211,87 @@ final class Email_Templates_Render_Test extends TestCase {
     }
 
     public function test_send_fixtures_producer_to_template_rendering(): void {
-        $f_home = Fixture_Factory::from_object( (object) [
-            'id'         => 101,
-            'league_id'  => 10,
-            'home_team'  => '940',
-            'away_team'  => '941',
-            'date'       => '2026-10-02 00:00:00',
-            'start_time' => '19:30',
-            'season'     => '2026',
-            'match_day'  => 1,
-            'teams'      => null,
-        ] );
+        $f_home = Fixture_Factory::from_object(
+            (object) [
+                'id'         => 101,
+                'league_id'  => 10,
+                'home_team'  => '940',
+                'away_team'  => '941',
+                'date'       => '2026-10-02 00:00:00',
+                'start_time' => '19:30',
+                'season'     => '2026',
+                'match_day'  => 1,
+                'teams'      => null,
+            ]
+        );
 
-        $f_away = Fixture_Factory::from_object( (object) [
-            'id'         => 102,
-            'league_id'  => 10,
-            'home_team'  => '942',
-            'away_team'  => '940',
-            'date'       => '2026-10-09 00:00:00',
-            'start_time' => '18:45',
-            'season'     => '2026',
-            'match_day'  => 2,
-            'teams'      => [],
-        ] );
+        $f_away = Fixture_Factory::from_object(
+            (object) [
+                'id'         => 102,
+                'league_id'  => 10,
+                'home_team'  => '942',
+                'away_team'  => '940',
+                'date'       => '2026-10-09 00:00:00',
+                'start_time' => '18:45',
+                'season'     => '2026',
+                'match_day'  => 2,
+                'teams'      => [],
+            ]
+        );
 
-        $f_midnight = Fixture_Factory::from_object( (object) [
-            'id'         => 103,
-            'league_id'  => 10,
-            'home_team'  => '940',
-            'away_team'  => '941',
-            'date'       => '2026-10-16 00:00:00',
-            'start_time' => '00:00',
-            'season'     => '2026',
-            'match_day'  => 3,
-            'teams'      => null,
-        ] );
+        $f_midnight = Fixture_Factory::from_object(
+            (object) [
+                'id'         => 103,
+                'league_id'  => 10,
+                'home_team'  => '940',
+                'away_team'  => '941',
+                'date'       => '2026-10-16 00:00:00',
+                'start_time' => '00:00',
+                'season'     => '2026',
+                'match_day'  => 3,
+                'teams'      => null,
+            ]
+        );
 
-        $f_bye = Fixture_Factory::from_object( (object) [
-            'id'         => 104,
-            'league_id'  => 10,
-            'home_team'  => '940',
-            'away_team'  => '-1',
-            'date'       => '2026-10-23 00:00:00',
-            'start_time' => null,
-            'season'     => '2026',
-            'match_day'  => 4,
-            'teams'      => null,
-        ] );
+        $f_bye = Fixture_Factory::from_object(
+            (object) [
+                'id'         => 104,
+                'league_id'  => 10,
+                'home_team'  => '940',
+                'away_team'  => '-1',
+                'date'       => '2026-10-23 00:00:00',
+                'start_time' => null,
+                'season'     => '2026',
+                'match_day'  => 4,
+                'teams'      => null,
+            ]
+        );
 
-        $f_null_date = Fixture_Factory::from_object( (object) [
-            'id'         => 105,
-            'league_id'  => 10,
-            'home_team'  => '940',
-            'away_team'  => '941',
-            'date'       => '0000-00-00 00:00:00',
-            'start_time' => null,
-            'season'     => '2026',
-            'match_day'  => 5,
-            'teams'      => null,
-        ] );
+        $f_null_date = Fixture_Factory::from_object(
+            (object) [
+                'id'         => 105,
+                'league_id'  => 10,
+                'home_team'  => '940',
+                'away_team'  => '941',
+                'date'       => '0000-00-00 00:00:00',
+                'start_time' => null,
+                'season'     => '2026',
+                'match_day'  => 5,
+                'teams'      => null,
+            ]
+        );
 
         $current_team_id = 940;
+        $titles          = array();
+        foreach ( array( 940, 941, 942 ) as $id ) {
+            $titles[ $id ] = (string) $this->team_repository->find_by_id( $id )?->title;
+        }
 
-        $row_home      = $this->presenter->present_send_fixtures_match( $f_home, $current_team_id );
-        $row_away      = $this->presenter->present_send_fixtures_match( $f_away, $current_team_id );
-        $row_midnight  = $this->presenter->present_send_fixtures_match( $f_midnight, $current_team_id );
-        $row_bye       = $this->presenter->present_send_fixtures_match( $f_bye, $current_team_id );
-        $row_null_date = $this->presenter->present_send_fixtures_match( $f_null_date, $current_team_id );
+        $row_home      = $this->presenter->present_send_fixtures_match( $f_home, $current_team_id, $titles );
+        $row_away      = $this->presenter->present_send_fixtures_match( $f_away, $current_team_id, $titles );
+        $row_midnight  = $this->presenter->present_send_fixtures_match( $f_midnight, $current_team_id, $titles );
+        $row_bye       = $this->presenter->present_send_fixtures_match( $f_bye, $current_team_id, $titles );
+        $row_null_date = $this->presenter->present_send_fixtures_match( $f_null_date, $current_team_id, $titles );
 
         $team = (object) [
             'id'           => 940,
@@ -316,20 +339,26 @@ final class Email_Templates_Render_Test extends TestCase {
     public function test_match_notification_cup_producer_to_template_rendering(): void {
         $this->setup_notification_services( competition_name: 'Autumn Cup', event_id: null, competition_id: null, event_name: null, event_type: null );
 
-        $fixture = Fixture_Factory::from_object( (object) [
-            'id'         => 301,
-            'league_id'  => 10,
-            'home_team'  => '940',
-            'away_team'  => '941',
-            'date'       => '2026-10-15 18:30:00',
-            'start_time' => '18:30',
-            'season'     => '2026',
-        ] );
+        $fixture = Fixture_Factory::from_object(
+            (object) [
+                'id'         => 301,
+                'league_id'  => 10,
+                'home_team'  => '940',
+                'away_team'  => '941',
+                'date'       => '2026-10-15 18:30:00',
+                'start_time' => '18:30',
+                'season'     => '2026',
+            ]
+        );
 
-        $vars = $this->presenter->present_match_notification( $fixture, [
-            'competition_type' => 'cup',
-            'competition'      => 'Autumn Cup',
-        ] );
+        $vars = $this->presenter->present_match_notification(
+            $fixture,
+            new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ),
+            [
+                'competition_type' => 'cup',
+                'competition'      => 'Autumn Cup',
+            ]
+        );
 
         $this->assertSame( 'match-notification-cup', $vars['template'] );
 
@@ -349,22 +378,28 @@ final class Email_Templates_Render_Test extends TestCase {
     public function test_match_date_change_notification_producer_to_template_rendering_with_delay(): void {
         $this->setup_notification_services( competition_name: 'Division 1' );
 
-        $fixture = Fixture_Factory::from_object( (object) [
-            'id'            => 501,
-            'league_id'     => 10,
-            'home_team'     => '940',
-            'away_team'     => '941',
-            'date'          => '2026-10-02 19:30:00',
-            'date_original' => '2026-09-25 19:30:00',
-            'start_time'    => '19:30',
-            'season'        => '2026',
-        ] );
+        $fixture = Fixture_Factory::from_object(
+            (object) [
+                'id'            => 501,
+                'league_id'     => 10,
+                'home_team'     => '940',
+                'away_team'     => '941',
+                'date'          => '2026-10-02 19:30:00',
+                'date_original' => '2026-09-25 19:30:00',
+                'start_time'    => '19:30',
+                'season'        => '2026',
+            ]
+        );
 
-        $vars = $this->presenter->present_date_change_notification( $fixture, [
-            'competition_type' => 'league',
-            'delay'            => true,
-            'from_email'       => 'secretary@example.com',
-        ] );
+        $vars = $this->presenter->present_date_change_notification(
+            $fixture,
+            new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ),
+            [
+                'competition_type' => 'league',
+                'delay'            => true,
+                'from_email'       => 'secretary@example.com',
+            ]
+        );
 
         $warnings = [];
         $output   = $this->render_and_capture_warnings(
@@ -383,22 +418,28 @@ final class Email_Templates_Render_Test extends TestCase {
     public function test_match_date_change_notification_producer_to_template_rendering_without_start_time(): void {
         $this->setup_notification_services( competition_name: 'Division 1' );
 
-        $fixture = Fixture_Factory::from_object( (object) [
-            'id'            => 502,
-            'league_id'     => 10,
-            'home_team'     => '940',
-            'away_team'     => '941',
-            'date'          => '2026-10-02 00:00:00',
-            'date_original' => '2026-09-25 00:00:00',
-            'start_time'    => null,
-            'season'        => '2026',
-        ] );
+        $fixture = Fixture_Factory::from_object(
+            (object) [
+                'id'            => 502,
+                'league_id'     => 10,
+                'home_team'     => '940',
+                'away_team'     => '941',
+                'date'          => '2026-10-02 00:00:00',
+                'date_original' => '2026-09-25 00:00:00',
+                'start_time'    => null,
+                'season'        => '2026',
+            ]
+        );
 
-        $vars = $this->presenter->present_date_change_notification( $fixture, [
-            'competition_type' => 'league',
-            'delay'            => false,
-            'from_email'       => 'secretary@example.com',
-        ] );
+        $vars = $this->presenter->present_date_change_notification(
+            $fixture,
+            new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ),
+            [
+                'competition_type' => 'league',
+                'delay'            => false,
+                'from_email'       => 'secretary@example.com',
+            ]
+        );
 
         $warnings = [];
         $output   = $this->render_and_capture_warnings(
@@ -489,7 +530,7 @@ final class Email_Templates_Render_Test extends TestCase {
     }
 
     public function test_tournament_withdrawal_template_renders_with_zero_warnings(): void {
-        $player = new class {
+        $player = new class() {
             public function get_fullname(): string {
                 return 'Roger Federer';
             }
@@ -500,7 +541,7 @@ final class Email_Templates_Render_Test extends TestCase {
             'player'          => $player,
             'tournament_link' => '<a href="https://example.com/tournament/championship-2026">Championship 2026</a>',
             'tournament'      => (object) [ 'name' => 'Championship 2026', 'is_open' => true ],
-            'tournament_dates'=> (object) [ 'date_closing_display' => '07/06/2026' ],
+            'tournament_dates' => (object) [ 'date_closing_display' => '07/06/2026' ],
             'action_url'      => 'https://example.com/withdraw',
             'contact_email'   => 'admin@example.com',
             'site_url'        => 'https://example.com',
@@ -600,7 +641,7 @@ final class Email_Templates_Render_Test extends TestCase {
     }
 
     public function test_tournament_entry_template_renders_with_zero_warnings(): void {
-        $player = new class {
+        $player = new class() {
             public string $firstname = 'Novak';
             public string $surname   = 'Djokovic';
             public string $contactno = '0123456789';
@@ -706,17 +747,17 @@ final class Email_Templates_Render_Test extends TestCase {
     }
 
     public function test_favourite_notification_template_renders_with_zero_warnings(): void {
-        $home_team = new class {
+        $home_team = new class() {
             public function get_name(): string {
                 return 'Leigh LTC A';
             }
         };
-        $away_team = new class {
+        $away_team = new class() {
             public function get_name(): string {
                 return 'Westcliff LTC B';
             }
         };
-        $fixture = new class {
+        $fixture = new class() {
             public function get_home_points(): string {
                 return '4';
             }
@@ -753,7 +794,7 @@ final class Email_Templates_Render_Test extends TestCase {
     }
 
     public function test_wtn_report_template_renders_with_zero_warnings(): void {
-        $club = new class {
+        $club = new class() {
             public function get_shortcode(): string {
                 return 'LTC';
             }
@@ -823,7 +864,7 @@ final class Email_Templates_Render_Test extends TestCase {
     }
 
     public function test_match_result_pending_tournament_template_renders_with_zero_warnings(): void {
-        $match = new class {
+        $match = new class() {
             public object $league;
             public string $match_date = '2026-06-15';
 
@@ -986,7 +1027,7 @@ final class Email_Templates_Render_Test extends TestCase {
                     'event'    => 'Men\'s Open Cup',
                     'teamName' => 'Westcliff 1',
                     'matchday' => 'Sunday',
-                    'matchtime'=> '10:00',
+                    'matchtime' => '10:00',
                     'captain'  => 'Captain Dan',
                 ],
             ],
@@ -1012,17 +1053,17 @@ final class Email_Templates_Render_Test extends TestCase {
     }
 
     public function test_favourite_notification_preserves_fixed_html_title_with_producer_supplied_email_subject(): void {
-        $home_team = new class {
+        $home_team = new class() {
             public function get_name(): string {
                 return 'Leigh LTC A';
             }
         };
-        $away_team = new class {
+        $away_team = new class() {
             public function get_name(): string {
                 return 'Westcliff LTC B';
             }
         };
-        $fixture = new class {
+        $fixture = new class() {
             public function get_home_points(): string {
                 return '4';
             }
@@ -1098,5 +1139,19 @@ final class Email_Templates_Render_Test extends TestCase {
         $this->assertSame( [], $warnings, 'Rendering match-notification with producer subject must produce zero PHP warnings' );
         $this->assertStringContainsString( '<title>' . $producer_subject . '</title>', $output );
         $this->assertStringNotContainsString( '<title>Next match confirmation - Summer Championship</title>', $output );
+    }
+
+    private function row( object $fixture ): \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row {
+        return new \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row(
+            $fixture,
+            $this->row_league,
+            $this->row_event,
+            $this->row_competition,
+            $this->row_home,
+            $this->row_away,
+            '',
+            (object) [ 'user_can_update' => false ],
+            []
+        );
     }
 }

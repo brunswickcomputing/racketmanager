@@ -32,7 +32,7 @@ What was and was not run:
 
 The layer boundaries the earlier audits set out to enforce are in place:
 
-- All **61 PHP rules** in `tests/Architecture/Rules/Layer_Rules.php` pass (53 strict, 8 ratchet); the 53 strict rules have zero entries and the 8 ratchet rules carry the existing baseline debt in `tests/Architecture/baseline.json` **[A]**. *Dated snapshot, 9 December audit. Current state after P2-4: 62 rules, 57 strict, 5 ratchet, 170 baseline keys / 713 occurrences (see §2 and Appendix B).*
+- All **61 PHP rules** in `tests/Architecture/Rules/Layer_Rules.php` pass (53 strict, 8 ratchet); the 53 strict rules have zero entries and the 8 ratchet rules carry the existing baseline debt in `tests/Architecture/baseline.json` **[A]**. *Dated snapshot, 9 December audit. Current state after P2-5: 62 rules, 58 strict, 4 ratchet, 154 baseline keys / 697 occurrences (see §2 and Appendix B).*
 - All **3 JS/template rules** pass; `tests/js/architecture/baseline.json` is `{}` **[J]**.
 - `src/php/` contains no `class_alias`, no `@deprecated` tag, no `TODO` / `FIXME` / `@todo`, no `var_dump` / `print_r` **[M]**. `template-tags.php` and `src/php/aliases.php` no longer exist **[V]**.
 
@@ -50,12 +50,12 @@ The remaining debt sits where the rules do not look:
 | Suite | Rules | Strict | Ratchet | Baseline | Result |
 |---|---|---|---|---|---|
 | PHP `Architecture` (`tests/Architecture/`) | 61 | 53 | 8 | 8 ratchet rules only (see baseline.json, ~1,118 occurrences); strict rules 0 | 467 tests green **[A]** |
-| PHP `Architecture`, live count after P2-4 (added `all.no_racketmanager_singleton`) | 62 | 57 | 5 | 5 ratchet rules; 3 carry baseline debt (170 keys / 713 occurrences, see Appendix B; at P1-7: `application.no_wordpress_functions` 166, `application.no_wordpress_classes` 33, `presentation.no_repository_ports` 16); `admin.no_concrete_services` and `presentation.no_concrete_services` strict at zero | 472 tests green |
+| PHP `Architecture`, live count after P2-5 | 62 | 58 | 4 | 4 ratchet rules; 2 carry baseline debt (154 keys / 697 occurrences, see Appendix B: `application.no_wordpress_functions` 152 keys / 694 occurrences and `application.no_wordpress_classes` 2 keys / 3 occurrences); `repositories.no_global_wpdb` and `all.no_globals_write` are zero-entry ratchets, while `admin.no_concrete_services`, `presentation.no_concrete_services` and `presentation.no_repository_ports` are strict at zero | 472 tests green |
 | Jest ratchet (`tests/js/architecture/`) | 3 | 3 | 0 | `{}` | 41 tests green **[J]** |
 
 Five rules were added since the post-merge report (41 → 46): `domain.no_presentation_dtos`, `domain.no_stdclass`, `repositories.no_php_serialize`, `all.no_test_seams`, `templates.no_do_shortcode`. The full catalogue is in Appendix A.
 
-Because every rule is strict with an empty baseline, the suite now only prevents regression. It carries no remaining-debt figure, which is why this report proposes new ratchet rules (Appendix B) so the next phase has numbers to reduce.
+The live catalogue prevents regressions on strict rules and tracks residual debt in two ratchet rules (154 keys / 697 occurrences); Appendix B distinguishes historical snapshot counts from the live baseline and lists rules still to be written.
 
 ---
 
@@ -134,7 +134,7 @@ Retirement candidates once every site has migrated: `Json_Column::is_serialized`
 |---|---|---|---|
 | DEL-1 | High | ~~The `RacketManager` singleton and service locator survive.~~ **Resolved in P2-4**: `RacketManager.php` is deleted, `Plugin_Bootstrap::launch()` boots the container itself and no `$GLOBALS['racketmanager']` is set; guarded by strict rule `all.no_racketmanager_singleton`. Historical evidence: | `src/php/RacketManager.php`: `get_instance()` (`:211`), `resolve_service()` (`:172`), about 12 public mutable properties (`:48-135`), 34 methods. `Plugin_Bootstrap.php:147` sets `$GLOBALS['racketmanager']`; `Presentation_Service_Provider.php:134-135` reads `$app?->site_url` and `$app?->site_name` |
 | DEL-2 | High | Global state is swapped during rendering. | Resolved in P1-5: `League_Standings_Presenter`, `Shortcode_Template_Renderer` and `Public/Shortcodes::get_league` no longer write `$GLOBALS['league']` / `$GLOBALS['event']`. The `Frontend_Ajax_Adapter` / `Tournament_Ajax_Adapter` `$GLOBALS['racketmanager_*_callback']` test seams are removed, and the shortcode adapters and `Public/Shortcodes` no longer read `$GLOBALS['event']` / `$GLOBALS['league']`; the strict rule `all.no_globals_rendering_state` guards `src/php` and `templates` with no baseline. Fully closed in P2-4: no `$GLOBALS['racketmanager']` is set anywhere and `services.no_global_racketmanager` now covers `Plugin_Bootstrap` |
-| DEL-3 | High | Presenters query repositories while rendering. | `Notification_Presenter` takes five repositories (`Presentation_Service_Provider.php:124-139`); `Order_Of_Play_Presenter` takes `fixture_repository` (`:179-185`) |
+| DEL-3 | High | **Resolved (P2-5).** Presenters are pure mappers over read models. Historical evidence: | `Notification_Presenter` took five repositories (`Presentation_Service_Provider.php:124-139`); `Order_Of_Play_Presenter` took `fixture_repository` (`:179-185`) |
 | DEL-4 | High | Inline JavaScript in templates. The Jest ratchet scans `src/js` and inline `on*=` only. | Resolved: all 22 inline `<script>` blocks moved to ES modules driven by `data-action` attributes (tab activation markers, delegated click action map, and explicit-render reCAPTCHA). The Jest ratchet rule `templates.no_inline_script` is now strict with 0 baseline debt (`tests/js/architecture/baseline.json` is `{}`). The 2 external Stripe `<script src>` tags remain and are ignored. |
 | DEL-5 | Medium | Templates satisfy `templates.require_vm` while still using loose variables. | Fallbacks resolved in P1-4: templates read data only from `$vm`, and `templates.no_vars_fallback` is strict with an empty baseline. Still open: 231 `require` / `include` by path; 166 static calls into plugin classes, mostly `Public_Api::manage_url` |
 | DEL-6 | Medium | ~~`functions.php` is nearly dead but still loaded.~~ **Resolved in P2-4**: the file is deleted; the 28 rewrite tags are registered by `Infrastructure/Wordpress/Rewrite/Rewrite_Tag_Registrar`. Historical evidence: | `debug_to_console`, `log_trace` and `wp_get_current_url` have no production callers; the file also registers 28 rewrite tags on `init` (`:62-92`) and is required by `Plugin_Bootstrap.php:324` **[V]** |
@@ -219,7 +219,7 @@ P2 total: mostly L/XL, High complexity.
 | P2-2 | Add translator, current-user, scheduler, logger and transaction-manager ports; route the remaining direct calls through the existing clock, option and settings ports. | L | High | APP-4, APP-6 | **Done 2026-12-13** (translation call sites remain in the ratchet baseline). |
 | P2-3 | Replace `WP_Error` / `false` returns with exceptions or result objects.  | L | High | APP-8 | **Done 2026-12-14 for `WP_Error` behind Application ports** (typed `Validation_Failed_Exception` / `Not_Permitted_Exception` / `Database_Operation_Exception`); `Application/` has zero `WP_Error` returns and the ratchet baseline holds no `WP_Error` entries. Remaining debt: `Tournament_Service::add_tournament`/`update_tournament`/`set_tournament_information` and `Season_Service::create_season` still return `WP_Error` (no Application port), the `Services/` `return false` sites, and `Auth_Service` (`WP_User`, `is_wp_error()` on `wp_insert_user`, APP-4). |
 | P2-4 | Retire the `RacketManager` singleton and `functions.php`; move the rewrite tags to `Infrastructure/Wordpress/`. | L | High | DEL-1, DEL-6 | **Done (2026-12-14):**  |
-| P2-5 | Presenters become pure mappers over read models returned by query handlers. | M | Medium | DEL-3 |
+| P2-5 | Presenters become pure mappers over read models returned by query handlers. | M | Medium | DEL-3 | **Done (2026-12-14).** |
 | P2-6 | Fold `Rest/`, `Cli/`, `Public/` and `Sports/` into `Infrastructure/`; move exceptions into their contexts. | M | Low | INF-7 |
 | P2-7 | One migration class per version, with a runner and typed failure reporting. | M | Medium | INF-5 |
 | P2-8 | Send notifications through domain events and the async queue. | M | Medium | APP-10 |
@@ -299,14 +299,13 @@ Ids are suggestions. All start as ratchets except the first.
 - `templates.no_vars_fallback`: 842 occurrences across 806 distinct keys
 Total historical PHP ratchet debt: 2,231 occurrences across 1,472 keys.
 
-*Live PHP baseline after P2-3 (2026-12-14, `tests/Architecture/baseline.json`):*
-This baseline tracks 5 ratchet rules. The rules `repositories.no_global_wpdb` and `all.no_globals_write` are ratchets with zero entries.
+*Live PHP baseline after P2-5 (2026-12-14, `tests/Architecture/baseline.json`):*
+This baseline tracks 4 ratchet rules; 2 carry debt. The rules `repositories.no_global_wpdb` and `all.no_globals_write` are ratchets with zero entries.
 - `application.no_wordpress_functions`: 694 occurrences across 152 keys
 - `application.no_wordpress_classes`: 3 occurrences across 2 keys (`Auth_Service` `WP_User` only; `WP_Error` is zero)
-- `presentation.no_repository_ports`: 16 occurrences across 16 keys
 - `repositories.no_global_wpdb`: 0 occurrences across 0 keys
 - `all.no_globals_write`: 0 occurrences across 0 keys
-Total live PHP baseline: 713 occurrences across 170 keys (was 1,118 across 552 after P1-4 and DEL-2/P1-5; the 'after P1-2' figures of 50/32 and 719/171 are superseded).
+Total live PHP baseline: 697 occurrences across 154 keys (down from 713 across 170 after P2-3; was 1,118 across 552 after P1-4 and DEL-2/P1-5; the 'after P1-2' figures of 50/32 and 719/171 are superseded).
 Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_script`: 0 occurrences (strict, baseline is `{}`).
 
 | Proposed id | What it forbids | Roadmap | Closes | Baseline (historical snapshot, 2026-12-09) |
@@ -319,7 +318,7 @@ Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_
 | `admin.no_superglobals` (strict) | Superglobals in `Admin/` | P1 | INF-2 | 188 |
 | `admin.no_concrete_services` | Imports of `Services\*` classes in `Admin/` other than through Application ports | P1 | APP-5 | 235 (historical; now 0, strict after P1-6) |
 | `presentation.no_concrete_services` | Imports of `Services\*` classes in `Presentation/` other than through Application ports | P1 | APP-5 | 39 (historical; now 0, strict after P1-6) |
-| `presentation.no_repository_ports` | Repository ports injected into presenters (`Presentation/Presenters/`) | P1 | DEL-3 | 16 |
+| `presentation.no_repository_ports` (strict) | Repository ports injected into presenters (`Presentation/Presenters/`) | P1 | DEL-3 | 16 (historical; now 0, strict after P2-5) |
 | `all.no_globals_write` | Assignments to `$GLOBALS[...]` outside the composition root | P1 | DEL-2 | 8 |
 | `repositories.no_global_wpdb` | `global $wpdb` in `Repositories/` | P1 | INF-3 | 25 |
 | `repositories.require_wpdb_injection` (strict) | Nullable (`?wpdb`, `wpdb\|null`, `null\|wpdb`) or defaulted `wpdb` constructor parameters in `Repositories/` and `Infrastructure/Migration/`, read from the AST (`Rule_Kind::FORBIDDEN_OPTIONAL_CONSTRUCTOR_PARAM_TYPE`, so multi-line and promoted parameters count) | P1 | INF-3 | 0 (strict) |

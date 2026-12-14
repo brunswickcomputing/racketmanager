@@ -3,16 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation\Presenters;
 
+use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 use Racketmanager\Application\Matches\DTOs\Match_List_Result;
-use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Exceptions\Template_Not_Found_Exception;
 use Racketmanager\Presentation\View_Models\Matches_List_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
-use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
-use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Public_Api;
 use Throwable;
@@ -25,40 +20,31 @@ readonly class Matches_List_Presenter {
     /**
      * Constructor
      *
-     * @param Competition_Event_Lookup_Interface        $competition_service   competition service.
-     * @param Team_Service_Interface                    $team_service          team service.
-     * @param View_Renderer_Interface                   $renderer              view renderer interface.
-     * @param Tournament_Presenter                      $tournament_presenter  tournament presenter.
-     * @param Club_Presenter                            $club_presenter        club presenter.
-     * @param Player_Presenter                          $player_presenter      player presenter.
-     * @param Fixture_Link_Service_Interface|null       $link_service          fixture link service.
-     * @param Fixture_Permission_Service_Interface|null $permission_service    fixture permission service.
-     * @param Rubber_Repository_Interface|null          $rubber_repository     rubber repository interface.
+     * @param View_Renderer_Interface $renderer              view renderer interface.
+     * @param Tournament_Presenter    $tournament_presenter  tournament presenter.
+     * @param Club_Presenter          $club_presenter        club presenter.
+     * @param Player_Presenter        $player_presenter      player presenter.
      */
     public function __construct(
-        private Competition_Event_Lookup_Interface $competition_service,
-        private Team_Service_Interface $team_service,
         private View_Renderer_Interface $renderer,
         private Tournament_Presenter $tournament_presenter,
         private Club_Presenter $club_presenter,
-        private Player_Presenter $player_presenter,
-        private ?Fixture_Link_Service_Interface $link_service = null,
-        private ?Fixture_Permission_Service_Interface $permission_service = null,
-        private ?Rubber_Repository_Interface $rubber_repository = null
+        private Player_Presenter $player_presenter
     ) {}
 
     /**
      * @param Match_List_Result $result output of the match list query.
+     * @param array             $rows fixture rows resolved for the result fixtures.
      * @param string            $template template name.
      * @param int               $post_id post ID.
      * @param string            $form_action form action.
      *
      * @return Matches_List_View_Model
      */
-    public function present_daily( Match_List_Result $result, string $template, int $post_id = 0, string $form_action = '' ): Matches_List_View_Model {
+    public function present_daily( Match_List_Result $result, array $rows, string $template, int $post_id = 0, string $form_action = '' ): Matches_List_View_Model {
         return new Matches_List_View_Model(
             template: '' !== $template ? 'matches-' . $template : 'matches-daily',
-            matches_list: $this->group_by_league( $result->fixtures ),
+            matches_list: $this->group_by_league( $rows ),
             match_date: $result->match_date ?? gmdate( 'Y-m-d' ),
             post_id: $post_id,
             form_action: $form_action
@@ -67,15 +53,16 @@ readonly class Matches_List_Presenter {
 
     /**
      * @param Match_List_Result $result output of the match list query.
+     * @param array             $rows fixture rows resolved for the result fixtures.
      * @param string            $template template name.
      * @param int               $header_level header level.
      *
      * @return Matches_List_View_Model
      */
-    public function present_latest_results( Match_List_Result $result, string $template, int $header_level ): Matches_List_View_Model {
+    public function present_latest_results( Match_List_Result $result, array $rows, string $template, int $header_level ): Matches_List_View_Model {
         return new Matches_List_View_Model(
             template: '' !== $template ? 'matches-' . $template : 'matches-results',
-            matches_list: $this->group_by_league( $result->fixtures ),
+            matches_list: $this->group_by_league( $rows ),
             header_level: $header_level
         );
     }
@@ -113,14 +100,15 @@ readonly class Matches_List_Presenter {
     /**
      * Wraps fixtures in presentation adapters (links, permissions, teams) and groups them by league name.
      *
-     * @param array $fixtures Fixture entities.
+     * @param array $rows Fixture_Presentation_Row list.
      *
      * @return array<string, array<Fixture_Presentation_Adapter|Tournament_Match_Card_View_Model>>
      */
-    public function group_by_league( array $fixtures ): array {
+    public function group_by_league( array $rows ): array {
         $matches_list = [];
-        foreach ( $fixtures as $fixture ) {
-            if ( $fixture instanceof Fixture && $this->tournament_presenter->is_tournament_competition_match( $fixture ) ) {
+        foreach ( $rows as $row ) {
+            $fixture = $row instanceof Fixture_Presentation_Row ? $row->fixture : $row;
+            if ( ! $row instanceof Fixture_Presentation_Row || $this->tournament_presenter->is_tournament_competition_match( $fixture ) ) {
                 $league                 = $fixture->get_league();
                 $title                  = $this->league_title( $league );
                 $key                    = '' !== $title ? $title : (string) $fixture->get_league_id();
@@ -128,14 +116,7 @@ readonly class Matches_List_Presenter {
                 continue;
             }
 
-            $match = Fixture_Presentation_Adapter::from_fixture(
-                $fixture,
-                $this->competition_service,
-                $this->team_service,
-                $this->link_service,
-                $this->permission_service,
-                rubber_repository: $this->rubber_repository
-            );
+            $match = Fixture_Presentation_Adapter::from_row( $row );
 
             $matches_list[ $this->league_key( $match ) ][] = $match;
         }
@@ -165,11 +146,6 @@ readonly class Matches_List_Presenter {
         $title = (string) ( ( isset( $match->league ) && method_exists( $match->league, 'get_name' ) )
         ? $match->league->get_name()
         : ( $match->league->name ?? $match->league->title ?? '' ) );
-        if ( '' === $title && ! empty( $match->league_id ) ) {
-            $league = $this->competition_service->find_league_by_id( (int) $match->league_id );
-            $title  = $this->league_name( $league );
-        }
-
         return $title;
     }
 

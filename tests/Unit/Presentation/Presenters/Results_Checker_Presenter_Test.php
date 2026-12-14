@@ -40,6 +40,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
         private $team_repository;
         private $league_repository;
         private $fixture_detail_service;
+        private $rows_handler;
 
         protected function setUp(): void {
             parent::setUp();
@@ -49,13 +50,18 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
             $this->league_repository  = $this->createStub( League_Repository_Interface::class );
             $this->fixture_detail_service = $this->createStub( Fixture_Detail_Service_Interface::class );
 
-            $this->presenter = new Results_Checker_Presenter(
+            $this->rows_handler = new \Racketmanager\Application\Result\Queries\Get_Results_Checker_Rows_Handler(
                 $this->fixture_repository,
                 $this->player_repository,
                 $this->team_repository,
                 $this->league_repository,
                 $this->fixture_detail_service
             );
+            $this->presenter = new Results_Checker_Presenter();
+        }
+
+        private function present_row( Results_Checker $checker, string $filter ) {
+            return $this->presenter->present( $this->rows_handler->handle( array( $checker ) )[0], $filter );
         }
 
         public function test_present_maps_all_fields_correctly(): void {
@@ -129,7 +135,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
                 ]
             );
 
-            $view_model = $this->presenter->present( $checker, 'all' );
+            $view_model = $this->present_row( $checker, 'all' );
 
             $this->assertEquals( 123, $view_model->id );
             $this->assertEquals( '2026-04-01', $view_model->formatted_date );
@@ -191,7 +197,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
             );
             $this->fixture_detail_service->method( 'get_fixture_with_details' )->willReturn( $details );
 
-            $view_model = $this->presenter->present( $checker, 'all' );
+            $view_model = $this->present_row( $checker, 'all' );
 
             // Expected: /match/league-a/2026/day5/home-team-vs-away-team/result/
             $this->assertEquals( '/match/league-a/2026/day5/home-team-vs-away-team/result/', $view_model->match_link );
@@ -228,7 +234,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
             );
             $this->fixture_detail_service->method( 'get_fixture_with_details' )->willReturn( $details );
 
-            $view_model = $this->presenter->present( $checker, 'all' );
+            $view_model = $this->present_row( $checker, 'all' );
 
             $this->assertEquals( '/league/box-league/match/100/result/', $view_model->match_link );
         }
@@ -236,7 +242,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
         public function test_show_status_is_false_for_outstanding_filter(): void {
             $checker = new Results_Checker( new Results_Checker_Data( match_id: 456 ) );
             $this->fixture_repository->method( 'find_by_id' )->willReturn( new \Racketmanager\Domain\Fixture\Fixture() );
-            $view_model = $this->presenter->present( $checker, 'outstanding' );
+            $view_model = $this->present_row( $checker, 'outstanding' );
             $this->assertFalse( $view_model->show_status );
         }
 
@@ -245,7 +251,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters {
             $this->fixture_repository->method( 'find_by_id' )->willReturn( new \Racketmanager\Domain\Fixture\Fixture() );
             // date is null/unset
 
-            $view_model = $this->presenter->present( $checker, 'all' );
+            $view_model = $this->present_row( $checker, 'all' );
 
             $this->assertEquals( '', $view_model->formatted_date );
         }

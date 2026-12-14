@@ -893,10 +893,7 @@ readonly class Tournament_Presenter {
      * @return bool True when the competition type matches the tournament type, otherwise false.
      */
     public function is_tournament_competition( ?object $competition ): bool {
-        $type  = $competition->type ?? null;
-        $value = $type instanceof BackedEnum ? $type->value : (string) ( $type ?? '' );
-
-        return Competition_Type::TOURNAMENT->value === $value;
+        return Competition_Type::is_tournament_competition( $competition );
     }
 
     /**

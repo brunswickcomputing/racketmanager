@@ -29,13 +29,16 @@ use Racketmanager\Application\Competition\Queries\Get_Competition_Teams_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Winners_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competitions_Handler;
 use Racketmanager\Application\Competition\Queries\Tournament_Entry_Access;
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Club\Club;
+use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Exceptions\Service_Missing_Exception;
 use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
+use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
@@ -79,6 +82,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
      * @param Tournament_Presenter                  $tournament_presenter Tournament presenter.
      * @param Player_Presenter                      $player_presenter Player presenter.
      * @param Http_Request_Interface                $request Request.
+     * @param Get_Fixture_Presentation_Row_Handler  $fixture_row_handler Fixture row handler.
      * @param Competition_Service|null              $competition_service Competition service.
      * @param Club_Service|null                     $club_service Club service.
      * @param Team_Service|null                     $team_service Team service.
@@ -110,6 +114,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         private Tournament_Presenter $tournament_presenter,
         private Player_Presenter $player_presenter,
         private Http_Request_Interface $request,
+        private Get_Fixture_Presentation_Row_Handler $fixture_row_handler,
         private ?Competition_Service $competition_service = null,
         ?Club_Service $club_service = null,
         ?Team_Service $team_service = null,
@@ -154,6 +159,23 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             finance_service: $finance_service,
             event_query_service: $this->event_query_service
         ) : null );
+    }
+
+    /**
+     * Assemble raw fixtures into presentation rows; membership stays with the row presenter for now.
+     *
+     * @param array $matches Matches.
+     * @return array
+     */
+    private function assemble_rows( array $matches ): array {
+        foreach ( $matches as $key => $match ) {
+            if ( $match instanceof Fixture ) {
+                $matches[ $key ] = Fixture_Presentation_Adapter::from_row(
+                    $this->fixture_row_handler->handle( $match, load_rubbers: false, user_id: null )
+                );
+            }
+        }
+        return $matches;
     }
 
     /**
@@ -607,7 +629,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
                 foreach ( $competition_club->matches as $key => $group_matches ) {
                     $presented_matches[ $key ] = $tournament_presenter->present_match_group(
                         $key,
-                        $group_matches,
+                        $this->assemble_rows( $group_matches ),
                         $tournament_presenter->is_tournament_competition( $result->competition ),
                         [
                             'current_club' => $club_id,
@@ -627,7 +649,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
                 foreach ( $competition_club->results as $key => $group_matches ) {
                     $presented_results[ $key ] = $tournament_presenter->present_match_group(
                         $key,
-                        $group_matches,
+                        $this->assemble_rows( $group_matches ),
                         $tournament_presenter->is_tournament_competition( $result->competition ),
                         [
                             'current_club' => $club_id,

@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Container\Providers;
 
 use Racketmanager\Application\Ports\Scheduler_Interface;
+use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -22,7 +23,9 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Result_Reporting_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Results_Checker_Manager_Interface;
+use Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\Fixture\Services\Fixture_Details_Assembler;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Application\Mail\Mailer_Interface;
@@ -194,6 +197,20 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
 
         $container->set( Fixture_Link_Service_Interface::class, fn(): Fixture_Link_Service_Interface => new Fixture_Link_Service() );
         $container->alias( Fixture_Link_Service::class, Fixture_Link_Service_Interface::class );
+
+        $container->set( Fixture_Club_Membership_Query::class, fn( Simple_Container $c ): Fixture_Club_Membership_Query => new Fixture_Club_Membership_Query( $c->get( Club_Repository_Interface::class ) ) );
+
+        $container->set(
+            Get_Fixture_Presentation_Row_Handler::class,
+            fn( Simple_Container $c ): Get_Fixture_Presentation_Row_Handler => new Get_Fixture_Presentation_Row_Handler(
+                $c->get( Competition_Event_Lookup_Interface::class ),
+                $c->get( Team_Service_Interface::class ),
+                $c->get( Rubber_Repository_Interface::class ),
+                $c->get( Fixture_Link_Service_Interface::class ),
+                $c->get( Fixture_Permission_Service_Interface::class ),
+                $c->get( Fixture_Club_Membership_Query::class )
+            )
+        );
 
         $container->set(
             Fixture_Permission_Service_Interface::class,

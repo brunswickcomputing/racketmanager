@@ -55,4 +55,18 @@ enum Competition_Type: string {
     public function is_player_entry(): bool {
         return self::TOURNAMENT === $this;
     }
+
+    /**
+     * Check if a competition object or type represents a tournament.
+     *
+     * @param object|null $competition Competition-like object with a type value or backed enum.
+     *
+     * @return bool
+     */
+    public static function is_tournament_competition( ?object $competition ): bool {
+        $type  = $competition->type ?? null;
+        $value = $type instanceof \BackedEnum ? $type->value : (string) ( $type ?? '' );
+
+        return self::TOURNAMENT->value === $value;
+    }
 }

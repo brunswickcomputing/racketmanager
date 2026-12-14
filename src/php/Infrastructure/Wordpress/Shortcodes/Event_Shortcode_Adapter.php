@@ -4,6 +4,9 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
 use BackedEnum;
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
+use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Application\Event\DTOs\Event_Clubs_Result;
 use Racketmanager\Application\Event\DTOs\Event_Draw_Result;
 use Racketmanager\Application\Event\DTOs\Event_Dropdown_Result;
@@ -26,6 +29,7 @@ use Racketmanager\Application\Event\Queries\Get_Event_Standings_Handler;
 use Racketmanager\Application\Event\Queries\Get_Event_Team_Matches_Handler;
 use Racketmanager\Application\Event\Queries\Get_Event_Teams_Handler;
 use Racketmanager\Application\Event\Queries\Get_Team_Order_Players_Handler;
+use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Team\Team;
@@ -58,23 +62,25 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     /**
      * Initialises the shortcode controller with required presenters and optional handlers, renderers, and query services.
      *
-     * @param Competition_Shortcode_Presenter     $competition_shortcode_presenter Presenter for competition shortcode output.
-     * @param Tournament_Presenter                $tournament_presenter Presenter for tournament data.
-     * @param Player_Presenter                    $player_presenter Presenter for player data.
-     * @param Team_Details_Presenter              $team_details_presenter Presenter for team details.
-     * @param Shortcode_View_Presenter|null       $view_presenter Optional presenter for shortcode views.
-     * @param Get_Event_Handler|null              $event_handler Optional handler for retrieving event data.
-     * @param Get_Event_Standings_Handler|null    $standings_handler Optional handler for retrieving event standings.
-     * @param Get_Event_Draw_Handler|null         $draw_handler Optional handler for retrieving event draw data.
-     * @param Get_Event_Matches_Handler|null      $matches_handler Optional handler for retrieving event matches.
-     * @param Get_Event_Clubs_Handler|null        $clubs_handler Optional handler for retrieving event clubs.
-     * @param Get_Event_Teams_Handler|null        $teams_handler Optional handler for retrieving event teams.
-     * @param Get_Event_Players_Handler|null      $players_handler Optional handler for retrieving event players.
-     * @param Get_Event_Partner_Handler|null      $partner_handler Optional handler for retrieving event partner data.
-     * @param Get_Event_Team_Matches_Handler|null $team_matches_handler Optional handler for retrieving team matches.
-     * @param Get_Team_Order_Players_Handler|null $team_order_players_handler Optional handler for retrieving team order players.
-     * @param Get_Event_Dropdown_Handler|null     $dropdown_handler Optional handler for retrieving event dropdown data.
-     * @param Query_Vars_Interface|null           $query_vars Optional query variable provider.
+     * @param Competition_Shortcode_Presenter      $competition_shortcode_presenter Presenter for competition shortcode output.
+     * @param Tournament_Presenter                 $tournament_presenter Presenter for tournament data.
+     * @param Player_Presenter                     $player_presenter Presenter for player data.
+     * @param Team_Details_Presenter               $team_details_presenter Presenter for team details.
+     * @param Get_Fixture_Presentation_Row_Handler $fixture_row_handler Handler assembling fixture rows.
+     * @param Current_User_Interface               $current_user Current user provider.
+     * @param Shortcode_View_Presenter|null        $view_presenter Optional presenter for shortcode views.
+     * @param Get_Event_Handler|null               $event_handler Optional handler for retrieving event data.
+     * @param Get_Event_Standings_Handler|null     $standings_handler Optional handler for retrieving event standings.
+     * @param Get_Event_Draw_Handler|null          $draw_handler Optional handler for retrieving event draw data.
+     * @param Get_Event_Matches_Handler|null       $matches_handler Optional handler for retrieving event matches.
+     * @param Get_Event_Clubs_Handler|null         $clubs_handler Optional handler for retrieving event clubs.
+     * @param Get_Event_Teams_Handler|null         $teams_handler Optional handler for retrieving event teams.
+     * @param Get_Event_Players_Handler|null       $players_handler Optional handler for retrieving event players.
+     * @param Get_Event_Partner_Handler|null       $partner_handler Optional handler for retrieving event partner data.
+     * @param Get_Event_Team_Matches_Handler|null  $team_matches_handler Optional handler for retrieving team matches.
+     * @param Get_Team_Order_Players_Handler|null  $team_order_players_handler Optional handler for retrieving team order players.
+     * @param Get_Event_Dropdown_Handler|null      $dropdown_handler Optional handler for retrieving event dropdown data.
+     * @param Query_Vars_Interface|null            $query_vars Optional query variable provider.
      *
      * @return void
      */
@@ -83,6 +89,8 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Tournament_Presenter $tournament_presenter,
         private Player_Presenter $player_presenter,
         private Team_Details_Presenter $team_details_presenter,
+        private Get_Fixture_Presentation_Row_Handler $fixture_row_handler,
+        private Current_User_Interface $current_user,
         private ?Shortcode_View_Presenter $view_presenter = null,
         private ?Get_Event_Handler $event_handler = null,
         private ?Get_Event_Standings_Handler $standings_handler = null,
@@ -97,6 +105,27 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private ?Get_Event_Dropdown_Handler $dropdown_handler = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {}
+
+    /**
+     * Assembles raw fixtures into presentation rows before they reach the presenter.
+     *
+     * Membership is only looked up when a user id is passed. Callers pass null for highlighted lists, where
+     * membership is never shown.
+     *
+     * @param array    $matches Matches to assemble.
+     * @param int|null $user_id Current user id for club membership flags; null skips the lookup.
+     * @return array Matches with raw fixtures replaced by presentation adapters.
+     */
+    private function assemble_rows( array $matches, ?int $user_id ): array {
+        foreach ( $matches as $key => $match ) {
+            if ( $match instanceof Fixture ) {
+                $matches[ $key ] = Fixture_Presentation_Adapter::from_row(
+                    $this->fixture_row_handler->handle( $match, load_rubbers: false, user_id: $user_id )
+                );
+            }
+        }
+        return $matches;
+    }
 
     /**
      * Renders the event shortcode output using provided attributes and current query variables.
@@ -449,7 +478,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                     foreach ( $league->finals as $final ) {
                         if ( isset( $final->matches ) && is_array( $final->matches ) ) {
                             $final->matches = $tourn_presenter->present_match_list(
-                                $final->matches,
+                                $this->assemble_rows( $final->matches, $this->current_user->id() ),
                                 $tourn_presenter->is_tournament_competition( $event->competition ?? null ),
                                 [ 'show_header' => false ]
                             );
@@ -489,7 +518,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                 foreach ( $event_club->matches as $key => $group_matches ) {
                     $presented_matches[ $key ] = $tourn_presenter->present_match_group(
                         $key,
-                        $group_matches,
+                        $this->assemble_rows( $group_matches, null ),
                         $tourn_presenter->is_tournament_competition( $event->competition ?? null ),
                         [
                             'current_club' => $event_club_id,
@@ -509,7 +538,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                 foreach ( $event_club->results as $key => $group_matches ) {
                     $presented_results[ $key ] = $tourn_presenter->present_match_group(
                         $key,
-                        $group_matches,
+                        $this->assemble_rows( $group_matches, null ),
                         $tourn_presenter->is_tournament_competition( $event->competition ?? null ),
                         [
                             'current_club' => $event_club_id,
@@ -567,7 +596,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             $presented_matches = ( $event->competition->is_player_entry ?? false )
                 ? $tourn_presenter->present_match_cards( $team->matches, null, null, '', false, $tourn_presenter->is_tournament_competition( $event->competition ) )
                 : $tourn_presenter->present_match_list(
-                    $team->matches,
+                    $this->assemble_rows( $team->matches, null ),
                     $tourn_presenter->is_tournament_competition( $event->competition ?? null ),
                     [
                         'current_team' => (int) $team->id,

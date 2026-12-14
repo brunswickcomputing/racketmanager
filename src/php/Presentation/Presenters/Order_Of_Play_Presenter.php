@@ -5,12 +5,10 @@ namespace Racketmanager\Presentation\Presenters;
 
 use DateTimeImmutable;
 use Exception;
+use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_Match_View_Model;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_View_Model;
-use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
-use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use function count;
 use function floor;
 use function in_array;
@@ -28,19 +26,11 @@ use function usort;
 final readonly class Order_Of_Play_Presenter {
 
     /**
-     * Creates an instance with its required fixture, competition, and team dependencies.
+     * Creates an instance with its optional configuration gateway.
      *
-     * @param Fixture_Repository_Interface  $fixture_repository Repository used to access fixture data.
-     * @param Competition_Lookup_Interface  $competition_lookup Competition lookup port.
-     * @param Team_Service_Interface        $team_service Service used to access team data.
      * @param Option_Gateway_Interface|null $option_gateway Optional gateway used to access persisted options.
-     *
-     * @return void
      */
     public function __construct(
-        private Fixture_Repository_Interface $fixture_repository,
-        private Competition_Lookup_Interface $competition_lookup,
-        private Team_Service_Interface $team_service,
         private ?Option_Gateway_Interface $option_gateway = null,
     ) {
     }
@@ -49,11 +39,12 @@ final readonly class Order_Of_Play_Presenter {
      * Builds an order-of-play view model from the configured finals court order.
      *
      * @param array<int, array{court?: string, matches?: array<int, int|string|null>, fixtures?: array<int, int|string|null>}> $finals_order Finals grouped by court with match or fixture identifiers.
+     * @param array<int, Fixture_Presentation_Row>                                                                             $fixtures Assembled fixture rows keyed by id, supplied by the caller.
      * @param string|null                                                                                                      $time_format Optional PHP date format used to render match times; falls back to the configured time format or `H:i`.
      *
      * @return Order_Of_Play_View_Model View model containing ordered courts, times, column layout data, and match grid data.
      */
-    public function present( array $finals_order, ?string $time_format = null ): Order_Of_Play_View_Model {
+    public function present( array $finals_order, array $fixtures, ?string $time_format = null ): Order_Of_Play_View_Model {
         $default_time = '99:99:99';
         $format       = $time_format ?? ( $this->option_gateway ? (string) $this->option_gateway->get_option( 'time_format', 'H:i' ) : 'H:i' );
 
@@ -71,24 +62,17 @@ final readonly class Order_Of_Play_Presenter {
                     continue;
                 }
 
-                $match = $this->fixture_repository->find_by_id( (int) $match_id );
-                if ( ! $match ) {
+                $row = $fixtures[ (int) $match_id ] ?? null;
+                if ( ! $row ) {
                     continue;
                 }
+                $match = $row->fixture;
 
-                $league   = $match->get_league_id() ? $this->competition_lookup->find_league_by_id( (int) $match->get_league_id() ) : null;
-                $home_val = $match->get_home_team();
-                $away_val = $match->get_away_team();
-                if ( ! empty( $home_val ) ) {
-                    $home_dtls = is_numeric( $home_val ) ? $this->team_service->get_team_details( (int) $home_val ) : ( $this->team_service->derive_team_details( $home_val ) );
-                } else {
-                    $home_dtls = is_numeric( $home_val ) ? $this->team_service->get_team_details( (int) $home_val ) : ( null );
-                }
-                if ( ! empty( $away_val ) ) {
-                    $away_dtls = is_numeric( $away_val ) ? $this->team_service->get_team_details( (int) $away_val ) : ( $this->team_service->derive_team_details( $away_val ) );
-                } else {
-                    $away_dtls = is_numeric( $away_val ) ? $this->team_service->get_team_details( (int) $away_val ) : ( null );
-                }
+                $league    = $row->league;
+                $home_val  = $match->get_home_team();
+                $away_val  = $match->get_away_team();
+                $home_dtls = $row->home_team_details;
+                $away_dtls = $row->away_team_details;
 
                 $match_time    = '';
                 $time_sort_key = $default_time;

@@ -117,7 +117,7 @@ readonly class Competition_Shortcode_Presenter {
                 post_id: $this->extract_post_id( $vm ),
                 pagename: '' !== $vm->pagename ? $vm->pagename : Seo_Slug::encode( (string) ( $vm->competition->name ?? '' ) ),
             );
-            $vm = $vm->with_competition_header( $vars['competition_header'] );
+            $vm                         = $vm->with_competition_header( $vars['competition_header'] );
         } elseif ( null !== $vm->competition_header ) {
             $vars['competition_header'] = $vm->competition_header;
         }

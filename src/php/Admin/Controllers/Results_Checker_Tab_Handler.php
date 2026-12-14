@@ -13,6 +13,7 @@ namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Application\Result\Queries\Get_Results_Checker_Rows_Handler;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Results_Checker_Action_Dispatcher_Interface;
@@ -30,6 +31,7 @@ final readonly class Results_Checker_Tab_Handler {
     /**
      * @param Results_Checker_Repository_Interface        $results_checker_repository        Results checker repository.
      * @param Results_Checker_Presenter                   $results_checker_presenter         Results checker presenter.
+     * @param Get_Results_Checker_Rows_Handler            $rows_handler Rows handler.
      * @param Competition_Event_Query_Interface           $competition_event Competition event port.
      * @param Competition_Finder_Interface                $competition_finder Competition finder port.
      * @param Season_Service_Interface                    $season_service                    Season service.
@@ -38,6 +40,7 @@ final readonly class Results_Checker_Tab_Handler {
     public function __construct(
         private Results_Checker_Repository_Interface $results_checker_repository,
         private Results_Checker_Presenter $results_checker_presenter,
+        private Get_Results_Checker_Rows_Handler $rows_handler,
         private Competition_Event_Query_Interface $competition_event,
         private Competition_Finder_Interface $competition_finder,
         private Season_Service_Interface $season_service,
@@ -90,7 +93,7 @@ final readonly class Results_Checker_Tab_Handler {
             $raw_checkers = array();
         }
 
-        $results_checkers = $this->results_checker_presenter->present_collection( $raw_checkers, $results_check_filter );
+        $results_checkers = $this->results_checker_presenter->present_collection( $this->rows_handler->handle( $raw_checkers ), $results_check_filter );
 
         $competitions = $this->competition_finder->get_league_competitions();
 

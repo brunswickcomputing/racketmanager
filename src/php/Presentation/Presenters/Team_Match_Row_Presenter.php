@@ -3,31 +3,24 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation\Presenters;
 
+use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
-use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
-use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
-use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
 use InvalidArgumentException;
 use Throwable;
 use function __;
-use function get_current_user_id;
+use function esc_html;
 use function get_debug_type;
-use function is_numeric;
-use function is_user_logged_in;
 use function method_exists;
 use function mysql2date;
 use function rtrim;
 use function sprintf;
-use function strtotime;
 
 /**
  * Presents fixture data as team match row view models for rendering match lists.
@@ -42,24 +35,14 @@ use function strtotime;
  */
 final readonly class Team_Match_Row_Presenter {
     /**
-     * Initialises the fixture service with required gateways, loaders, services, and repositories.
+     * Initialises the fixture row presenter with the option gateway.
      *
-     * @param Option_Gateway_Interface             $option_gateway Gateway used to access stored options.
-     * @param Fixture_Relation_Loader_Interface    $relation_loader Loader used to retrieve fixture-related entities.
-     * @param Fixture_Permission_Service_Interface $permission_service Service used to evaluate fixture permissions.
-     * @param Fixture_Link_Service_Interface       $link_service Service used to generate or resolve fixture links.
-     * @param Club_Repository_Interface            $club_repository Repository used to access club data.
-     * @param League_Repository_Interface          $league_repository Repository used to access league data.
+     * @param Option_Gateway_Interface $option_gateway Gateway used to access stored options.
      *
      * @return void
      */
     public function __construct(
-        private Option_Gateway_Interface $option_gateway,
-        private Fixture_Relation_Loader_Interface $relation_loader,
-        private Fixture_Permission_Service_Interface $permission_service,
-        private Fixture_Link_Service_Interface $link_service,
-        private Club_Repository_Interface $club_repository,
-        private League_Repository_Interface $league_repository
+        private Option_Gateway_Interface $option_gateway
     ) {}
 
     /**
@@ -132,7 +115,7 @@ final readonly class Team_Match_Row_Presenter {
         $away_points = $fixture->get_away_points();
         $status      = (int) $fixture->get_status();
 
-        $league_name = $this->get_league_name( $league, $fixture );
+        $league_name = $this->league_name( $league );
 
         $final_round = $fixture->get_final();
         if ( Final_Round_Lookup::name( $final_round, '__' ) ) {
@@ -191,16 +174,15 @@ final readonly class Team_Match_Row_Presenter {
 
         if ( isset( $options['is_selected'] ) ) {
             $is_selected = (bool) $options['is_selected'];
-        } elseif ( ! $is_highlighted && is_user_logged_in() ) {
-            $user_id     = get_current_user_id();
-            $is_selected = ( $user_id > 0 ) && ( $this->is_player_in_team_club( $home_team_id, $user_id ) || $this->is_player_in_team_club( $away_team_id, $user_id ) );
+        } elseif ( ! $is_highlighted ) {
+            $is_selected = (bool) ( $source['player_in_either_club'] ?? false );
         } else {
             $is_selected = false;
         }
 
         $user_can_update = false;
         if ( $allow_update ) {
-            $permission      = $source['permission'] ?? $this->permission_service->is_update_allowed( $fixture );
+            $permission      = $source['permission'] ?? (object) array( 'user_can_update' => false );
             $user_can_update = ! empty( $permission->user_can_update );
         }
 
@@ -264,31 +246,32 @@ final readonly class Team_Match_Row_Presenter {
     /**
      * Extracts normalised fixture presentation data from a supported match source.
      *
-     * @param mixed $match Fixture, fixture details DTO, or fixture presentation adapter to normalize.
+     * @param mixed $match Fixture presentation row, fixture details DTO, or fixture presentation adapter to normalize.
      *
      * @return array Normalized fixture data including fixture, league, team names, withdrawal flags, club identifiers, link, and permission state.
      * @throws InvalidArgumentException | Throwable When the match source is not supported.
      */
     private function extract( mixed $match ): array {
-        if ( $match instanceof Fixture ) {
-            $this->relation_loader->load( $match );
-            $teams  = $match->get_teams( __( 'Bye', 'racketmanager' ), __( 'Unknown', 'racketmanager' ) );
-            $home   = $teams['home'] ?? null;
-            $away   = $teams['away'] ?? null;
-            $league = $match->get_league();
+        if ( $match instanceof Fixture_Presentation_Row ) {
+            $fixture      = $match->fixture;
+            $home_details = $match->home_team_details;
+            $away_details = $match->away_team_details;
+            $home_team    = $home_details?->team;
+            $away_team    = $away_details?->team;
 
             return array(
-                'fixture'        => $match,
-                'dto'            => null,
-                'league'         => $league,
-                'home_name'      => $this->team_name( $home, $match->get_home_team(), null ),
-                'away_name'      => $this->team_name( $away, $match->get_away_team(), null ),
-                'home_withdrawn' => (bool) ( $home?->is_withdrawn ?? false ),
-                'away_withdrawn' => (bool) ( $away?->is_withdrawn ?? false ),
-                'home_club_id'   => $home?->club?->id ?? null,
-                'away_club_id'   => $away?->club?->id ?? null,
-                'link'           => $this->resolve_link( $match, $league, $home, $away ),
-                'permission'     => null,
+                'fixture'               => $fixture,
+                'dto'                   => null,
+                'league'                => $match->league,
+                'home_name'             => $home_team ? $home_team->get_name() : $this->team_name( null, $fixture->get_home_team(), null ),
+                'away_name'             => $away_team ? $away_team->get_name() : $this->team_name( null, $fixture->get_away_team(), null ),
+                'home_withdrawn'        => (bool) ( $home_details?->is_withdrawn ?? false ),
+                'away_withdrawn'        => (bool) ( $away_details?->is_withdrawn ?? false ),
+                'home_club_id'          => $home_details?->club ? $home_details->club->get_id() : null,
+                'away_club_id'          => $away_details?->club ? $away_details->club->get_id() : null,
+                'link'                  => $match->link,
+                'permission'            => $match->is_update_allowed,
+                'player_in_either_club' => $match->player_in_either_club,
             );
         }
         if ( $match instanceof Fixture_Details_DTO ) {
@@ -297,17 +280,18 @@ final readonly class Team_Match_Row_Presenter {
             $away    = $match->away_team;
 
             return array(
-                'fixture'        => $fixture,
-                'dto'            => $match,
-                'league'         => $match->league,
-                'home_name'      => $home?->team ? $home->team->get_name() : $this->team_name( null, $fixture->get_home_team(), $match->prev_home_fixture_title ?? null ),
-                'away_name'      => $away?->team ? $away->team->get_name() : $this->team_name( null, $fixture->get_away_team(), $match->prev_away_fixture_title ?? null ),
-                'home_withdrawn' => $home?->is_withdrawn ?? false,
-                'away_withdrawn' => $away?->is_withdrawn ?? false,
-                'home_club_id'   => $home?->club ? $home->club->get_id() : null,
-                'away_club_id'   => $away?->club ? $away->club->get_id() : null,
-                'link'           => ! empty( $match->link ) ? $match->link : $this->resolve_link( $fixture, $match->league, $home?->team, $away?->team ),
-                'permission'     => $match->is_update_allowed,
+                'fixture'               => $fixture,
+                'dto'                   => $match,
+                'league'                => $match->league,
+                'home_name'             => $home?->team ? $home->team->get_name() : $this->team_name( null, $fixture->get_home_team(), $match->prev_home_fixture_title ?? null ),
+                'away_name'             => $away?->team ? $away->team->get_name() : $this->team_name( null, $fixture->get_away_team(), $match->prev_away_fixture_title ?? null ),
+                'home_withdrawn'        => $home?->is_withdrawn ?? false,
+                'away_withdrawn'        => $away?->is_withdrawn ?? false,
+                'home_club_id'          => $home?->club ? $home->club->get_id() : null,
+                'away_club_id'          => $away?->club ? $away->club->get_id() : null,
+                'link'                  => (string) ( $match->link ?? $fixture->get_link() ?? '' ),
+                'permission'            => $match->is_update_allowed,
+                'player_in_either_club' => false,
             );
         }
         if ( $match instanceof Fixture_Presentation_Adapter ) {
@@ -317,43 +301,27 @@ final readonly class Team_Match_Row_Presenter {
             $away    = $teams['away'] ?? null;
 
             return array(
-                'fixture'        => $fixture,
-                'dto'            => null,
-                'league'         => $match->league,
-                'home_name'      => $this->team_name( $home, $fixture->get_home_team(), null ),
-                'away_name'      => $this->team_name( $away, $fixture->get_away_team(), null ),
-                'home_withdrawn' => (bool) ( $home?->is_withdrawn ?? false ),
-                'away_withdrawn' => (bool) ( $away?->is_withdrawn ?? false ),
-                'home_club_id'   => $home?->club?->id ?? null,
-                'away_club_id'   => $away?->club?->id ?? null,
-                'link'           => ! empty( $match->link ) ? $match->link : $this->resolve_link( $fixture, $match->league, $home, $away ),
-                'permission'     => $match->is_update_allowed,
+                'fixture'               => $fixture,
+                'dto'                   => null,
+                'league'                => $match->league,
+                'home_name'             => $this->team_name( $home, $fixture->get_home_team(), null ),
+                'away_name'             => $this->team_name( $away, $fixture->get_away_team(), null ),
+                'home_withdrawn'        => (bool) ( $home?->is_withdrawn ?? false ),
+                'away_withdrawn'        => (bool) ( $away?->is_withdrawn ?? false ),
+                'home_club_id'          => $home?->club?->id ?? null,
+                'away_club_id'          => $away?->club?->id ?? null,
+                'link'                  => (string) $match->link,
+                'permission'            => $match->is_update_allowed,
+                'player_in_either_club' => $match->player_in_either_club,
             );
         }
 
         throw new InvalidArgumentException(
             sprintf(
-                'Team_Match_Row_Presenter cannot present %s; expected Fixture, Fixture_Details_DTO or Fixture_Presentation_Adapter.',
+                'Team_Match_Row_Presenter cannot present %s; expected Fixture_Presentation_Row, Fixture_Details_DTO or Fixture_Presentation_Adapter.',
                 esc_html( get_debug_type( $match ) )
             )
         );
-    }
-
-    /**
-     * Resolves the best available link for a fixture.
-     *
-     * @param Fixture     $fixture Fixture used to generate or retrieve the link.
-     * @param object|null $league League context used when building a fixture link.
-     * @param object|null $home Home team or player context for the fixture link.
-     * @param object|null $away Away team or player context for the fixture link.
-     *
-     * @return string|null Fixture link, or null if no link is available.
-     */
-    private function resolve_link( Fixture $fixture, ?object $league, ?object $home, ?object $away ): ?string {
-        if ( null === $league ) {
-            return $fixture->get_link();
-        }
-        return $this->link_service->get_fixture_link( $fixture, $league, $home, $away ) ?: $fixture->get_link();
     }
 
     /**
@@ -374,26 +342,6 @@ final readonly class Team_Match_Row_Presenter {
             return __( 'Bye', 'racketmanager' );
         }
         return $fallback_title ?? __( 'Unknown', 'racketmanager' );
-    }
-
-    /**
-     * Retrieves the league name from the provided league object or the fixture's league reference.
-     *
-     * @param object|null $league The league object to read the name from, or null when unavailable.
-     * @param Fixture     $fixture The fixture used to resolve the league when no name is found.
-     *
-     * @return string The resolved league name, or an empty string when unavailable.
-     */
-    public function get_league_name( ?object $league, Fixture $fixture ): string {
-        $name = $this->league_name( $league );
-        if ( '' !== $name ) {
-            return $name;
-        }
-        $league_id = $fixture->get_league_id();
-        if ( ! empty( $league_id ) ) {
-            return $this->league_name( $this->league_repository->find_by_id( $league_id ) );
-        }
-        return '';
     }
 
     /**
@@ -463,27 +411,6 @@ final readonly class Team_Match_Row_Presenter {
             key: (string) $key,
             header: $header_text,
             matches: $this->present_many( $matches, $options )
-        );
-    }
-
-    /**
-     * Determines whether a player is an active member of the club associated with a team.
-     *
-     * @param int|string|null $team_id Team identifier used to check club membership.
-     * @param int             $user_id Player user identifier.
-     *
-     * @return bool True if the player is active in the team's club, false otherwise.
-     */
-    private function is_player_in_team_club( int|string|null $team_id, int $user_id ): bool {
-        if ( ! is_numeric( $team_id ) || (int) $team_id <= 0 || $user_id <= 0 ) {
-            return false;
-        }
-        return $this->club_repository->is_player_in_club(
-            [
-                'team'   => (int) $team_id,
-                'player' => $user_id,
-                'active' => true,
-            ]
         );
     }
 }

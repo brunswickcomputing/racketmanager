@@ -76,6 +76,8 @@ trait Creates_Test_Container {
             $entity = $this->createStub( Team::class );
             $entity->method( 'get_name' )->willReturn( $info['name'] );
             $entity->method( 'get_team_type' )->willReturn( $info['type'] );
+            $entity->method( 'get_id' )->willReturn( (int) $id );
+            ( new \ReflectionProperty( Team::class, 'id' ) )->setValue( $entity, (int) $id );
             $team_dtos[ (int) $id ] = new Team_Details_DTO( team: $entity );
         }
 

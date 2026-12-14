@@ -93,11 +93,11 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
         $rubber_repository->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 101 )->willReturn( [ $rubber ] );
 
-        $adapter = Fixture_Presentation_Adapter::from_fixture(
+        $adapter = $this->from_fixture(
             $fixture,
             $comp_service,
             $team_service,
-            rubber_repository: $rubber_repository
+            rubber_loader: $rubber_repository
         );
 
         $this->assertSame( 101, $adapter->id );
@@ -886,7 +886,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
 
         $fixture_direct->set_league( $direct_league );
 
-        $adapter_direct = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_direct = $this->from_fixture(
             $fixture_direct,
             $comp_service,
             $team_service
@@ -903,7 +903,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $data_none->league_id = 0;
         $fixture_none         = Fixture_Factory::from_object( $data_none );
 
-        $adapter_none = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_none = $this->from_fixture(
             $fixture_none,
             $comp_service,
             $team_service
@@ -943,7 +943,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $data->away_team = 'Winner_Group_A';
         $fixture         = Fixture_Factory::from_object( $data );
 
-        $adapter = Fixture_Presentation_Adapter::from_fixture(
+        $adapter = $this->from_fixture(
             $fixture,
             $comp_service,
             $team_service
@@ -963,7 +963,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $team_service_empty->expects( $this->never() )->method( 'get_team_details' );
         $team_service_empty->expects( $this->never() )->method( 'derive_team_details' );
 
-        $adapter_empty = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_empty = $this->from_fixture(
             $fixture_empty,
             $comp_service,
             $team_service_empty
@@ -991,7 +991,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
             ->willReturn( 'https://example.com/service-link' );
 
         $fixture_1->set_league( $league );
-        $adapter_1         = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_1         = $this->from_fixture(
             $fixture_1,
             $comp_service,
             $team_service,
@@ -1005,7 +1005,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
             ->method( 'get_fixture_link' )
             ->willReturn( '' );
 
-        $adapter_2 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_2 = $this->from_fixture(
             $fixture_1,
             $comp_service,
             $team_service,
@@ -1014,7 +1014,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $this->assertSame( 'https://example.com/fixture-link', $adapter_2->link );
 
         // Scenario 3: link service is null, falls back directly to fixture link.
-        $adapter_3 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_3 = $this->from_fixture(
             $fixture_1,
             $comp_service,
             $team_service,
@@ -1031,7 +1031,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $link_service_4 = $this->createMock( Fixture_Link_Service_Interface::class );
         $link_service_4->expects( $this->never() )->method( 'get_fixture_link' );
 
-        $adapter_4 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_4 = $this->from_fixture(
             $fixture_no_league,
             $comp_service,
             $team_service,
@@ -1044,7 +1044,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $data_no_link->id = 133;
         $fixture_no_link  = Fixture_Factory::from_object( $data_no_link );
 
-        $adapter_5 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_5 = $this->from_fixture(
             $fixture_no_link,
             $comp_service,
             $team_service
@@ -1057,7 +1057,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
             ->method( 'get_fixture_link' )
             ->willReturn( '0' );
 
-        $adapter_6 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_6 = $this->from_fixture(
             $fixture_1,
             $comp_service,
             $team_service,
@@ -1076,7 +1076,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
             ->method( 'get_fixture_link' )
             ->willReturn( '0' );
 
-        $adapter_7 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_7 = $this->from_fixture(
             $fixture_7,
             $comp_service,
             $team_service,
@@ -1090,7 +1090,7 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $data_8->link = '0';
         $fixture_8    = Fixture_Factory::from_object( $data_8 );
 
-        $adapter_8 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_8 = $this->from_fixture(
             $fixture_8,
             $comp_service,
             $team_service,
@@ -1110,11 +1110,11 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $data_1->id = 141;
         $fixture_1 = Fixture_Factory::from_object( $data_1 );
 
-        $adapter_1 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_1 = $this->from_fixture(
             $fixture_1,
             $comp_service,
             $team_service,
-            rubber_repository: null
+            rubber_loader: null
         );
         $this->assertSame( array(), $adapter_1->get_rubbers() );
 
@@ -1125,11 +1125,11 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $repo_2 = $this->createMock( Rubber_Repository_Interface::class );
         $repo_2->expects( $this->never() )->method( 'find_by_fixture_id' );
 
-        $adapter_2 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_2 = $this->from_fixture(
             $fixture_2,
             $comp_service,
             $team_service,
-            rubber_repository: $repo_2
+            rubber_loader: $repo_2
         );
         $this->assertSame( array( $rubber ), $adapter_2->get_rubbers() );
 
@@ -1141,11 +1141,11 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $repo_3 = $this->createMock( Rubber_Repository_Interface::class );
         $repo_3->expects( $this->never() )->method( 'find_by_fixture_id' );
 
-        Fixture_Presentation_Adapter::from_fixture(
+        $this->from_fixture(
             $fixture_zero,
             $comp_service,
             $team_service,
-            rubber_repository: $repo_3
+            rubber_loader: $repo_3
         );
 
         // Condition 4: league exists with num_rubbers <= 0 -> repo never called.
@@ -1162,11 +1162,11 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
         $repo_4 = $this->createMock( Rubber_Repository_Interface::class );
         $repo_4->expects( $this->never() )->method( 'find_by_fixture_id' );
 
-        Fixture_Presentation_Adapter::from_fixture(
+        $this->from_fixture(
             $fixture_4,
             $comp_service,
             $team_service,
-            rubber_repository: $repo_4
+            rubber_loader: $repo_4
         );
 
         // Condition 5: league is null, fixture id > 0, rubbers null -> repo called.
@@ -1181,13 +1181,15 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
             ->with( 145 )
             ->willReturn( array( $rubber ) );
 
-        $adapter_5 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_5 = $this->from_fixture(
             $fixture_5,
             $comp_service,
             $team_service,
-            rubber_repository: $repo_5
+            rubber_loader: $repo_5
         );
         $this->assertSame( array( $rubber ), $adapter_5->get_rubbers() );
+        $this->assertSame( 1, $adapter_5->num_rubbers );
+        $this->assertSame( 1, $adapter_5->league->num_rubbers );
 
         // Condition 6: league has num_rubbers > 0 -> repo called.
         $data_6            = new stdClass();
@@ -1206,12 +1208,65 @@ class Fixture_Presentation_Adapter_Test extends TestCase {
             ->with( 146 )
             ->willReturn( array( $rubber ) );
 
-        $adapter_6 = Fixture_Presentation_Adapter::from_fixture(
+        $adapter_6 = $this->from_fixture(
             $fixture_6,
             $comp_service,
             $team_service,
-            rubber_repository: $repo_6
+            rubber_loader: $repo_6
         );
         $this->assertSame( array( $rubber ), $adapter_6->get_rubbers() );
+        $this->assertSame( 1, $adapter_6->num_rubbers );
+    }
+
+    public function test_from_row_keeps_known_league_rubber_count(): void {
+        $league = new class() {
+            public int $num_rubbers = 4;
+
+            public function get_num_rubbers(): int {
+                return 4;
+            }
+        };
+        $fixture = new Fixture();
+        $fixture->set_id( 150 );
+        $row = new \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row(
+            $fixture,
+            $league,
+            null,
+            null,
+            null,
+            null,
+            '',
+            (object) array( 'user_can_update' => false ),
+            array( new \Racketmanager\Domain\Fixture\Rubber() )
+        );
+
+        $adapter = Fixture_Presentation_Adapter::from_row( $row );
+
+        $this->assertSame( 4, $adapter->league->num_rubbers );
+        $this->assertCount( 1, $adapter->get_rubbers() );
+    }
+
+    private function from_fixture(
+        Fixture $fixture,
+        $comp_service,
+        Team_Service_Interface $team_service,
+        ?Fixture_Link_Service_Interface $link_service = null,
+        ?\Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface $permission_service = null,
+        ?Rubber_Repository_Interface $rubber_loader = null,
+        mixed $option_gateway = null,
+        mixed $prev_home_title = null,
+        mixed $prev_away_title = null
+    ): Fixture_Presentation_Adapter {
+        $handler = new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $comp_service,
+            $team_service,
+            $rubber_loader ?? $this->createStub( Rubber_Repository_Interface::class ),
+            $link_service ?? $this->createStub( Fixture_Link_Service_Interface::class ),
+            $permission_service ?? $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
+        $row = $handler->handle( $fixture, null !== $rubber_loader, null !== $link_service, null !== $permission_service );
+
+        return Fixture_Presentation_Adapter::from_row( $row, $option_gateway, $prev_home_title, $prev_away_title );
     }
 }

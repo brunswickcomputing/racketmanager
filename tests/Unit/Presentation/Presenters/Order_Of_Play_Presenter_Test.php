@@ -38,16 +38,32 @@ class Order_Of_Play_Presenter_Test extends TestCase {
             fn( string $key, mixed $default = false ) => 'time_format' === $key ? 'H:i' : $default // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound, WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
         );
 
-        $this->presenter = new Order_Of_Play_Presenter(
-            $this->fixture_repository,
+        $this->presenter = new Order_Of_Play_Presenter( $this->option_gateway );
+    }
+
+    private function present_with( array $finals_order, ?string $time_format = null ): Order_Of_Play_View_Model {
+        $fixtures = array();
+        $handler  = new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
             $this->competition_service,
             $this->team_service,
-            $this->option_gateway
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
         );
+        foreach ( $finals_order as $court ) {
+            foreach ( $court['matches'] ?? $court['fixtures'] ?? array() as $match_id ) {
+                $fixture = $match_id ? $this->fixture_repository->find_by_id( (int) $match_id ) : null;
+                if ( $fixture ) {
+                    $fixtures[ (int) $match_id ] = $handler->handle( $fixture, false, false, false );
+                }
+            }
+        }
+        return $this->presenter->present( $finals_order, $fixtures, $time_format );
     }
 
     public function test_present_empty_finals_order_returns_empty_view_model_with_col_width_12(): void {
-        $vm = $this->presenter->present( [] );
+        $vm = $this->present_with( [] );
 
         $this->assertInstanceOf( Order_Of_Play_View_Model::class, $vm );
         $this->assertEmpty( $vm->courts );
@@ -92,7 +108,7 @@ class Order_Of_Play_Presenter_Test extends TestCase {
             ],
         ];
 
-        $vm = $this->presenter->present( $finals_order );
+        $vm = $this->present_with( $finals_order );
 
         $this->assertSame( 12, $vm->col_width );
         $this->assertFalse( $vm->is_expanded );
@@ -132,7 +148,7 @@ class Order_Of_Play_Presenter_Test extends TestCase {
             ],
         ];
 
-        $vm = $this->presenter->present( $finals_order );
+        $vm = $this->present_with( $finals_order );
         $match_vm = $vm->match_time['10:00']['Court 1'];
 
         $this->assertTrue( $match_vm->is_home_pending );
@@ -151,7 +167,7 @@ class Order_Of_Play_Presenter_Test extends TestCase {
             ],
         ];
 
-        $vm = $this->presenter->present( $finals_order );
+        $vm = $this->present_with( $finals_order );
         $this->assertEmpty( $vm->times );
         $this->assertEmpty( $vm->match_time );
     }
@@ -186,7 +202,7 @@ class Order_Of_Play_Presenter_Test extends TestCase {
             ],
         ];
 
-        $vm = $this->presenter->present( $finals_order );
+        $vm = $this->present_with( $finals_order );
 
         $this->assertSame( [ '10:00', '12:00' ], $vm->times );
         $this->assertSame( 6, $vm->col_width );
@@ -214,7 +230,7 @@ class Order_Of_Play_Presenter_Test extends TestCase {
             ],
         ];
 
-        $vm = $this->presenter->present( $finals_order, 'g:i a' );
+        $vm = $this->present_with( $finals_order, 'g:i a' );
         $this->assertContains( '2:00 pm', $vm->times );
     }
 
@@ -237,7 +253,7 @@ class Order_Of_Play_Presenter_Test extends TestCase {
             }
         );
 
-        $vm = $this->presenter->present(
+        $vm = $this->present_with(
             [
                 [
                     'court'   => 'Court 1',
@@ -262,7 +278,7 @@ class Order_Of_Play_Presenter_Test extends TestCase {
             ];
         }
 
-        $vm = $this->presenter->present( $finals_order );
+        $vm = $this->present_with( $finals_order );
         $this->assertSame( 2, $vm->col_width );
         $this->assertTrue( $vm->is_expanded );
     }

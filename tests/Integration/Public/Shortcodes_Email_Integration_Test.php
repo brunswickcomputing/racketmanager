@@ -156,13 +156,9 @@ class Shortcodes_Email_Integration_Test extends TestCase {
 
         $link_service = $this->createStub( Fixture_Link_Service::class );
         $perm_service = $this->createStub( Fixture_Permission_Service::class );
+        $this->row_handler_instance = new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler( $comp_service, $team_service, $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ), $link_service, $perm_service, new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) ) );
 
         $this->presenter = new Email_Shortcode_Presenter(
-            $tournament_service,
-            $comp_service,
-            $team_service,
-            $link_service,
-            $perm_service,
             'https://example.com',
             'Test Tennis League',
             option_gateway: new Wp_Option_Gateway()
@@ -188,7 +184,9 @@ class Shortcodes_Email_Integration_Test extends TestCase {
             $this->createStub( Team_Repository_Interface::class ),
             $this->createStub( League_Repository_Interface::class ),
             $this->createStub( Event_Repository_Interface::class ),
-            $this->createStub( Competition_Repository_Interface::class )
+            $this->createStub( Competition_Repository_Interface::class ),
+            $this->row_handler(),
+            $this->createStub( \Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface::class )
         );
         $container->set( Email_Shortcode_Adapter::class, fn() => $this->shortcode );
     }
@@ -335,7 +333,9 @@ class Shortcodes_Email_Integration_Test extends TestCase {
             $this->createStub( Team_Repository_Interface::class ),
             $this->createStub( League_Repository_Interface::class ),
             $this->createStub( Event_Repository_Interface::class ),
-            $this->createStub( Competition_Repository_Interface::class )
+            $this->createStub( Competition_Repository_Interface::class ),
+            $this->row_handler(),
+            $this->createStub( \Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface::class )
         );
 
         $warnings = [];
@@ -380,7 +380,9 @@ class Shortcodes_Email_Integration_Test extends TestCase {
             $this->createStub( Team_Repository_Interface::class ),
             $this->createStub( League_Repository_Interface::class ),
             $this->createStub( Event_Repository_Interface::class ),
-            $this->createStub( Competition_Repository_Interface::class )
+            $this->createStub( Competition_Repository_Interface::class ),
+            $this->row_handler(),
+            $this->createStub( \Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface::class )
         );
 
         $html = $adapter->show_match_date_change_notification(
@@ -413,7 +415,7 @@ class Shortcodes_Email_Integration_Test extends TestCase {
 
         // 1. Result notification
         $vars_result = $this->presenter->present_result_notification(
-            $fixture,
+            $this->row_handler()->handle( $fixture ),
             [
                 'league'    => '10',
                 'match_day' => '1',
@@ -424,7 +426,7 @@ class Shortcodes_Email_Integration_Test extends TestCase {
         $this->assertStringContainsString( 'Division 1', $html_result );
 
         // 2. Pending match result
-        $vars_pending = $this->presenter->present_result_outstanding_notification( $fixture, [] );
+        $vars_pending = $this->presenter->present_result_outstanding_notification( $this->row_handler()->handle( $fixture ), [] );
         $html_pending = $php_renderer->render_to_string( 'email/match-result-pending', (object) $vars_pending, $vars_pending );
         $this->assertStringContainsString( 'Test Tennis League', $html_pending );
         $this->assertStringContainsString( 'Home Team', $html_pending );
@@ -432,7 +434,7 @@ class Shortcodes_Email_Integration_Test extends TestCase {
 
         // 3. Match date change notification
         $vars_date = $this->presenter->present_match_date_change_notification(
-            $fixture,
+            $this->row_handler()->handle( $fixture ),
             [
                 'original_date' => '2026-06-01',
                 'new_date'      => '2026-06-08',
@@ -471,5 +473,11 @@ class Shortcodes_Email_Integration_Test extends TestCase {
         $vars_const = $this->presenter->present_event_constitution( $event );
         $html_const = $php_renderer->render_to_string( 'event/constitution', (object) $vars_const, $vars_const );
         $this->assertStringContainsString( 'Annual Tournament', $html_const );
+    }
+
+    private \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler $row_handler_instance;
+
+    private function row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return $this->row_handler_instance;
     }
 }

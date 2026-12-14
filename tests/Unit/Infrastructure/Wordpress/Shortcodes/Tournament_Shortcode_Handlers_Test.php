@@ -665,7 +665,16 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $comp_repo   = $this->createStub( Competition_Repository::class );
         $handler     = new Get_Order_Of_Play_Handler(
             $this->tournament_service,
-            $comp_repo
+            $comp_repo,
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+                $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+                $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+                $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+                new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+            )
         );
 
         $result = $handler->handle( new Get_Order_Of_Play_Query() );

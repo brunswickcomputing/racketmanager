@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler;
@@ -55,6 +56,7 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 
 class Competition_Shortcode_Adapter_Test extends TestCase {
+    use Creates_Event_Row_Collaborators;
     use Creates_Competition_Season_Service;
     use Creates_Event_Query_Service;
     use Creates_Test_Container;
@@ -86,6 +88,7 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
 
     private function create_competition_adapter( mixed ...$args ): Competition_Shortcode_Adapter {
         $defaults = [
+            'fixture_row_handler' => $this->create_fixture_row_handler(),
             'competition_shortcode_presenter' => $this->competition_shortcode_presenter(),
             'tournament_presenter' => new Tournament_Presenter(),
             'player_presenter' => new Player_Presenter(),
@@ -745,5 +748,51 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $this->assertTrue( $vm_dt->has_date_range );
         $this->assertSame( '01/05/2026', $vm_dt->date_start_display );
         $this->assertSame( '31/08/2026', $vm_dt->date_end_display );
+    }
+
+    public function test_club_match_and_result_groups_assemble_rows_without_membership_lookup(): void {
+        $fixture = new \Racketmanager\Domain\Fixture\Fixture();
+        $fixture->set_home_team( '10' );
+        $fixture->set_away_team( '20' );
+
+        $clubs = $this->createMock( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class );
+        $clubs->expects( self::never() )->method( 'is_player_in_club' );
+
+        $presenter = $this->createMock( Tournament_Presenter::class );
+        $presenter->method( 'is_tournament_competition' )->willReturn( false );
+        $presenter->expects( self::exactly( 2 ) )
+            ->method( 'present_match_group' )
+            ->with(
+                '2026-01-01',
+                self::callback(
+                    static function ( array $matches ) use ( $fixture ): bool {
+                        return 1 === count( $matches )
+                            && $matches[0] instanceof \Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter
+                            && $fixture === $matches[0]->fixture;
+                    }
+                ),
+                false,
+                [ 'current_club' => 10, 'show_header' => true, 'by_date' => true ]
+            )
+            ->willReturnCallback(
+                static fn( string $key ): \Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model => new \Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model( key: $key, header: '' )
+            );
+
+        $club    = (object) [
+            'id'      => 10,
+            'matches' => [ '2026-01-01' => [ $fixture ] ],
+            'results' => [ '2026-01-01' => [ $fixture ] ],
+        ];
+        $competition_presenter = $this->createStub( Competition_Shortcode_Presenter::class );
+        $competition_presenter->method( 'present_competition_club_detail_links' )->willReturn(
+            [ 'club_url' => '', 'team_links' => [], 'player_links' => [] ]
+        );
+        $adapter = $this->create_competition_adapter(
+            competition_shortcode_presenter: $competition_presenter,
+            tournament_presenter: $presenter,
+            fixture_row_handler: $this->create_fixture_row_handler( $clubs )
+        );
+
+        $adapter->present_clubs( new \Racketmanager\Application\Competition\DTOs\Competition_Clubs_Result( competition: Competition_Test_Factory::create(), competition_club: $club ) );
     }
 }

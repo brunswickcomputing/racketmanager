@@ -68,6 +68,13 @@ final class Results_Admin_Controller_Test extends TestCase {
         $checker_tab_handler = new Results_Checker_Tab_Handler(
             $this->checker_repository,
             $this->checker_presenter,
+            new \Racketmanager\Application\Result\Queries\Get_Results_Checker_Rows_Handler(
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class ),
+                $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface::class )
+            ),
             $this->competition_service,
             $this->competition_service,
             $this->season_service,

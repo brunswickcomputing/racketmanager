@@ -723,7 +723,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
             return Shortcode_View_Model::for_error( __( 'Competition not found', 'racketmanager' ) );
         }
 
-        $order_of_play = $presenter->present( $result->finals_order );
+        $order_of_play = $presenter->present( $result->finals_order, $result->fixtures );
         $filename      = ( '' !== $result->template ) ? 'orderofplay-' . $result->template : 'orderofplay';
 
         return Shortcode_View_Model::for_template(

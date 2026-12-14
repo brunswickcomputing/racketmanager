@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Templates;
 
+use Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,6 +46,7 @@ use Racketmanager\Tests\Helpers\Competition_Test_Factory;
  * Handler to real template tests: the tournament entry form permissions are decided by the producer, never by the template.
  */
 final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
+    use Creates_Event_Row_Collaborators;
     use Creates_Event_Query_Service;
     use Manages_Wordpress_Globals;
 
@@ -97,6 +99,7 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
             return Shortcode_View_Model::error( $result->error_message ?? '' );
         }
         $adapter = new Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: new Competition_Shortcode_Presenter(
                 new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
                 new Club_Presenter(),

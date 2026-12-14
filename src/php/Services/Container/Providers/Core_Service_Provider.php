@@ -3,6 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
+use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Application\Notification\Queries\Get_Notification_Fixture_Data_Handler;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
@@ -466,6 +469,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( View_Renderer_Interface::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( Option_Service::class ),
+                $c->get( Get_Notification_Fixture_Data_Handler::class ),
                 $c->get( Event_Query_Service::class ),
                 fn() => $c->get( League_Query_Service::class )
             )
@@ -564,7 +568,9 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 team_repository: $c->get( Team_Repository_Interface::class ),
                 league_repository: $c->get( League_Repository_Interface::class ),
                 event_repository: $c->get( Event_Repository_Interface::class ),
-                competition_repository: $c->get( Competition_Repository_Interface::class )
+                competition_repository: $c->get( Competition_Repository_Interface::class ),
+                fixture_row_handler: $c->get( Get_Fixture_Presentation_Row_Handler::class ),
+                tournament_lookup: $c->get( Tournament_Lookup_Interface::class )
             )
         );
 

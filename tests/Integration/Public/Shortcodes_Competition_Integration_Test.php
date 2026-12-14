@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Integration\Public;
 
+use Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler;
@@ -40,6 +41,7 @@ use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
 
 #[AllowMockObjectsWithoutExpectations]
 class Shortcodes_Competition_Integration_Test extends TestCase {
+    use Creates_Event_Row_Collaborators;
     use Creates_Competition_Season_Service;
     use \Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
@@ -115,6 +117,7 @@ class Shortcodes_Competition_Integration_Test extends TestCase {
         $winners_handler  = new Get_Competition_Winners_Handler( $comp_service, $comp_service, $this->competition_season_service() );
 
         $this->adapter = new Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: $presenter,
             tournament_presenter: new Tournament_Presenter(),
             player_presenter: new Player_Presenter(),

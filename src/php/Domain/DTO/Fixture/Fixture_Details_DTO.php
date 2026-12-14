@@ -21,11 +21,11 @@ use Racketmanager\Domain\Competition\League;
  */
 class Fixture_Details_DTO {
     public string $league_name {
-        final get => $this->league->name;
+        final get => $this->league->name; // phpcs:ignore Generic.WhiteSpace.ScopeIndent.IncorrectExact -- PHP 8.4 property hook body is indented inside its declaration.
     }
 
     public string $league_title {
-        final get => $this->league->title;
+        final get => $this->league->title; // phpcs:ignore Generic.WhiteSpace.ScopeIndent.IncorrectExact -- PHP 8.4 property hook body is indented inside its declaration.
     }
 
     public readonly Fixture $fixture;
@@ -45,6 +45,19 @@ class Fixture_Details_DTO {
     /**
      * Fixture_Details_DTO constructor.
      *
+     * @param Fixture               $fixture                 Fixture.
+     * @param League                $league                  League.
+     * @param Event                 $event                   Event.
+     * @param Competition           $competition             Competition.
+     * @param Team_Details_DTO|null $home_team              Home team details.
+     * @param Team_Details_DTO|null $away_team              Away team details.
+     * @param string|null           $prev_home_fixture_title Previous home fixture title.
+     * @param string|null           $prev_away_fixture_title Previous away fixture title.
+     * @param object|null           $is_update_allowed       Update permission.
+     * @param string                $link                    Fixture link.
+     * @param string|null           $score_display           Score display.
+     * @param array                 $status_flags            Status flags.
+     * @param string                $fixture_title           Fixture title.
      */
     public function __construct( Fixture $fixture, League $league, Event $event, Competition $competition, ?Team_Details_DTO $home_team = null, ?Team_Details_DTO $away_team = null, ?string $prev_home_fixture_title = null, ?string $prev_away_fixture_title = null, ?object $is_update_allowed = null, string $link = '', ?string $score_display = null, array $status_flags = array(), string $fixture_title = '' ) {
         $this->fixture                 = $fixture;
@@ -61,5 +74,4 @@ class Fixture_Details_DTO {
         $this->status_flags            = $status_flags;
         $this->fixture_title           = $fixture_title;
     }
-
 }

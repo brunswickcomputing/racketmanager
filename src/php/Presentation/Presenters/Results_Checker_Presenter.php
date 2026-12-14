@@ -4,61 +4,41 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\Presenters;
 
 use Racketmanager\Domain\Enums\Results_Checker_Status;
-use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Results_Checker_View_Model;
-use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
-use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
+use Racketmanager\Application\Result\DTO\Results_Checker_Row;
 
 /**
  * Presenter for Results Checker
  */
 readonly class Results_Checker_Presenter {
-    private const string RESULT_SUFFIX = 'result/';
 
     /**
-     * @param Fixture_Repository_Interface     $fixture_repository Fixture repository.
-     * @param Player_Repository_Interface      $player_repository Player repository.
-     * @param Team_Repository_Interface        $team_repository Team repository.
-     * @param League_Repository_Interface      $league_repository League repository.
-     * @param Fixture_Detail_Service_Interface $fixture_detail_service Fixture detail service.
-     */
-    public function __construct(
-        private Fixture_Repository_Interface $fixture_repository, private Player_Repository_Interface $player_repository, private Team_Repository_Interface $team_repository, private League_Repository_Interface $league_repository, private Fixture_Detail_Service_Interface $fixture_detail_service
-    ) {
-    }
-
-    /**
-     * Map a collection of entities
+     * Map a collection of rows
      *
-     * @param Results_Checker[] $checkers Entities.
-     * @param string            $current_filter Current filter.
+     * @param Results_Checker_Row[] $rows Read models.
+     * @param string                $current_filter Current filter.
      *
      * @return Results_Checker_View_Model[]
      */
-    public function present_collection( array $checkers, string $current_filter ): array {
-        return array_map( fn( Results_Checker $checker ) => $this->present( $checker, $current_filter ), $checkers );
+    public function present_collection( array $rows, string $current_filter ): array {
+        return array_map( fn( Results_Checker_Row $row ) => $this->present( $row, $current_filter ), $rows );
     }
 
     /**
-     * Map Results_Checker entity to View Model
+     * Map a results checker row to View Model
      *
-     * @param Results_Checker $checker Entity.
-     * @param string          $current_filter Current filter.
+     * @param Results_Checker_Row $row Read model.
+     * @param string              $current_filter Current filter.
      *
      * @return Results_Checker_View_Model
      */
-    public function present( Results_Checker $checker, string $current_filter ): Results_Checker_View_Model {
-        // Hydrate only when needed for presentation
-        $match  = $this->fixture_repository->find_by_id( $checker->match_id );
-        $player = $checker->player_id ? $this->player_repository->find( $checker->player_id ) : null;
-        $team   = $this->team_repository->find_by_id( $checker->team_id );
+    public function present( Results_Checker_Row $row, string $current_filter ): Results_Checker_View_Model {
+        $checker = $row->checker;
+        $player  = $row->player;
+        $team    = $row->team;
 
-        return new Results_Checker_View_Model( id: $checker->id, formatted_date: $this->get_formatted_date( $match->date ?? '' ), match_link: $this->get_match_link( $match ), match_title: $this->get_match_title( $match ), team_title: $team->title ?? '', player_link: $this->get_player_link( $player->display_name ?? '', $team->club->shortcode ?? '' ), player_name: $player->display_name ?? '', description: $checker->description ?? '', status_desc: $this->get_status_description( $checker->status ), tooltip: $this->get_tooltip( $checker->updated_user, $checker->updated_date ), show_status: 'outstanding' !== $current_filter );
+        return new Results_Checker_View_Model( id: $checker->id, formatted_date: $this->get_formatted_date( $row->match_date ?? '' ), match_link: $row->match_link, match_title: $row->match_title, team_title: $team->title ?? '', player_link: $this->get_player_link( $player->display_name ?? '', $team->club->shortcode ?? '' ), player_name: $player->display_name ?? '', description: $checker->description ?? '', status_desc: $this->get_status_description( $checker->status ), tooltip: $this->get_tooltip( $checker->updated_user, $checker->updated_date ), show_status: 'outstanding' !== $current_filter );
     }
 
     /**
@@ -74,65 +54,6 @@ readonly class Results_Checker_Presenter {
         }
 
         return ( function_exists( 'mysql2date' ) ) ? mysql2date( 'Y-m-d', $raw_date ) : $raw_date;
-    }
-
-    /**
-     * Get the match link
-     *
-     * @param Fixture|null $match Fixture.
-     *
-     * @return string
-     */
-    private function get_match_link( ?Fixture $match ): string {
-        if ( ! $match ) {
-            return '';
-        }
-
-        $details = $this->fixture_detail_service->get_fixture_with_details( $match );
-        if ( ! $details ) {
-            return ( $match->link ?? '' ) . self::RESULT_SUFFIX;
-        }
-
-        return $details->link . self::RESULT_SUFFIX;
-    }
-
-    /**
-     * Get match title
-     *
-     * @param Fixture|null $match Fixture.
-     *
-     * @return string
-     */
-    private function get_match_title( ?Fixture $match ): string {
-        if ( ! $match instanceof Fixture ) {
-            return '';
-        }
-
-        if ( ! empty( $match->fixture_title ) ) {
-            return $match->fixture_title;
-        }
-
-        return $this->generate_match_title( $match );
-    }
-
-    /**
-     * Generate match title from teams
-     *
-     * @param Fixture $match Match.
-     *
-     * @return string
-     */
-    private function generate_match_title( Fixture $match ): string {
-        $league = ! empty( $match->league_id ) ? $this->league_repository->find_by_id( $match->league_id ) : null;
-        if ( ! $league ) {
-            return '';
-        }
-
-        $home_team_name = $this->fixture_detail_service->get_team_name_or_placeholder( $match->home_team, $match->season ?? '', $league, $match->final );
-
-        $away_team_name = $this->fixture_detail_service->get_team_name_or_placeholder( $match->away_team, $match->season ?? '', $league, $match->final );
-
-        return ( $home_team_name && $away_team_name ) ? sprintf( '%s vs %s', $home_team_name, $away_team_name ) : '';
     }
 
     /**
@@ -171,13 +92,11 @@ readonly class Results_Checker_Presenter {
      * @return string
      */
     private function get_status_description( ?int $status ): string {
-        $description = match ( $status ) {
-            Results_Checker_Status::APPROVED->value => 'Approved',
-            Results_Checker_Status::HANDLED->value => 'Handled',
+        return match ( $status ) {
+            Results_Checker_Status::APPROVED->value => __( 'Approved', 'racketmanager' ),
+            Results_Checker_Status::HANDLED->value => __( 'Handled', 'racketmanager' ),
             default => '',
         };
-
-        return ( '' !== $description && function_exists( '__' ) ) ? __( $description, 'racketmanager' ) : $description;
     }
 
     /**

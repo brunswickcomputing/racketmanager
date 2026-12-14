@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
@@ -46,6 +47,7 @@ use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Tournament_Header_View_Model;
 
 class Competition_Entry_Flow_Test extends TestCase {
+    use Creates_Event_Row_Collaborators;
     use Creates_Event_Query_Service;
     use Manages_Wordpress_Globals;
 
@@ -72,6 +74,7 @@ class Competition_Entry_Flow_Test extends TestCase {
 
     private function create_competition_adapter( mixed ...$args ): Competition_Shortcode_Adapter {
         $defaults = [
+            'fixture_row_handler' => $this->create_fixture_row_handler(),
             'competition_shortcode_presenter' => $this->create_competition_presenter(),
             'tournament_presenter' => new Tournament_Presenter(),
             'player_presenter' => new Player_Presenter(),

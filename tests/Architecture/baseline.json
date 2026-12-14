@@ -156,23 +156,5 @@
         "src/php/Application/Tournament/Tournament_Message_Lookup.php|__()": 13,
         "src/php/Application/Tournament/Validators/Tournament_Entry_Input_Validator.php|__()": 23,
         "src/php/Application/Tournament/Validators/Tournament_Input_Validator.php|__()": 15
-    },
-    "presentation.no_repository_ports": {
-        "src/php/Presentation/Presenters/Email_Shortcode_Presenter.php|depends on Racketmanager\\Domain\\Fixture\\Ports\\Rubber_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Fixture_Presentation_Adapter.php|depends on Racketmanager\\Domain\\Fixture\\Ports\\Rubber_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Fixture_Presentation_Adapter_Factory.php|depends on Racketmanager\\Domain\\Fixture\\Ports\\Rubber_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Matches_List_Presenter.php|depends on Racketmanager\\Domain\\Fixture\\Ports\\Rubber_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Notification_Presenter.php|depends on Racketmanager\\Domain\\Club\\Ports\\Club_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Notification_Presenter.php|depends on Racketmanager\\Domain\\Fixture\\Ports\\Fixture_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Notification_Presenter.php|depends on Racketmanager\\Domain\\Fixture\\Ports\\Rubber_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Notification_Presenter.php|depends on Racketmanager\\Domain\\Team\\Ports\\Team_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Notification_Presenter.php|depends on Racketmanager\\Domain\\Tournament\\Ports\\Tournament_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Order_Of_Play_Presenter.php|depends on Racketmanager\\Domain\\Fixture\\Ports\\Fixture_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Results_Checker_Presenter.php|depends on Racketmanager\\Domain\\Competition\\Ports\\League_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Results_Checker_Presenter.php|depends on Racketmanager\\Domain\\Fixture\\Ports\\Fixture_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Results_Checker_Presenter.php|depends on Racketmanager\\Domain\\Player\\Ports\\Player_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Results_Checker_Presenter.php|depends on Racketmanager\\Domain\\Team\\Ports\\Team_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Team_Match_Row_Presenter.php|depends on Racketmanager\\Domain\\Club\\Ports\\Club_Repository_Interface": 1,
-        "src/php/Presentation/Presenters/Team_Match_Row_Presenter.php|depends on Racketmanager\\Domain\\Competition\\Ports\\League_Repository_Interface": 1
     }
 }

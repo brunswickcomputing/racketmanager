@@ -254,6 +254,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
 
     use Creates_Competition_Season_Service;
     use Manages_Wordpress_Globals;
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 
     protected function setUp(): void {
         parent::setUp();
@@ -661,6 +662,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $player_service = $overrides['player_service'] ?? $this->createStub( Player_Service::class );
 
         return new Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: $overrides['competition_shortcode_presenter'] ?? new Competition_Shortcode_Presenter( new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ), new \Racketmanager\Presentation\Presenters\Club_Presenter(), new Player_Presenter() ),
             tournament_presenter: $overrides['tournament_presenter'] ?? new Tournament_Presenter(),
             player_presenter: $overrides['player_presenter'] ?? new Player_Presenter(),
@@ -735,7 +737,20 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $overrides['header'] ?? $this->createStub( Get_Match_Header_Handler::class ),
             $overrides['detail'] ?? $this->createStub( Get_Match_Detail_Handler::class ),
             $overrides['match_presenter'] ?? $this->createStub( Match_Shortcode_Presenter::class ),
-            $overrides['request'] ?? new Wp_Http_Request()
+            $overrides['request'] ?? new Wp_Http_Request(),
+            $this->row_handler(),
+            $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class )
+        );
+    }
+
+    private function row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
         );
     }
 
@@ -770,6 +785,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
 
     private function league_adapter( array $overrides = [] ): League_Shortcode_Adapter {
         return new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: $overrides['archive_presenter'] ?? new \Racketmanager\Presentation\Presenters\League_Archive_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ),
             tournament_presenter: $overrides['tournament_presenter'] ?? new \Racketmanager\Presentation\Presenters\Tournament_Presenter(),
             team_details_presenter: $overrides['team_details_presenter'] ?? new \Racketmanager\Presentation\Presenters\Team_Details_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(), new \Racketmanager\Services\Settings_Service() ),
@@ -848,7 +865,9 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $overrides['team_repository'] ?? $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
             $overrides['league_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class ),
             $overrides['event_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class ),
-            $overrides['competition_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface::class )
+            $overrides['competition_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface::class ),
+            $this->row_handler(),
+            $this->createStub( \Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface::class )
         );
     }
 
@@ -874,6 +893,8 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             tournament_presenter: $overrides['tournament_presenter'] ?? new \Racketmanager\Presentation\Presenters\Tournament_Presenter(),
             player_presenter: $overrides['player_presenter'] ?? new \Racketmanager\Presentation\Presenters\Player_Presenter(),
             team_details_presenter: $overrides['team_details_presenter'] ?? new \Racketmanager\Presentation\Presenters\Team_Details_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(), new \Racketmanager\Services\Settings_Service() ),
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->create_fixture_row_handler(),
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             event_handler: $overrides['event_handler'] ?? $this->createStub( Get_Event_Handler::class ),
             standings_handler: $overrides['standings_handler'] ?? $this->createStub( Get_Event_Standings_Handler::class ),
@@ -967,9 +988,6 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
         $presenter->expects( $this->once() )->method( 'render' )->willReturn( $dummy_output );
 
         $order_of_play_presenter = new \Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter(
-            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Services\Competition_Service::class ),
-            $this->createStub( \Racketmanager\Services\Team_Service::class ),
             $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class )
         );
 
@@ -979,6 +997,17 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
                 'view_presenter'          => $presenter,
                 'order_of_play_presenter' => $order_of_play_presenter,
             ]
+        );
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
         );
     }
 }

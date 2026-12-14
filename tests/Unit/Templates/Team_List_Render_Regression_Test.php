@@ -41,6 +41,7 @@ use Racketmanager\Tests\Helpers\Creates_Team_Match_Row_Presenter;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 class Team_List_Render_Regression_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use \Racketmanager\Tests\Helpers\Creates_Event_Query_Service;
     use Manages_Wordpress_Globals;
     use Creates_Team_Match_Row_Presenter;
@@ -73,6 +74,8 @@ class Team_List_Render_Regression_Test extends TestCase {
     private function create_league_adapter( ...$args ): League_Shortcode_Adapter {
         $option_gateway = new Wp_Option_Gateway();
         return new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: $args['archive_presenter'] ?? new \Racketmanager\Presentation\Presenters\League_Archive_Presenter( $option_gateway ),
             tournament_presenter: $args['tournament_presenter'] ?? new Tournament_Presenter( 'd/m/Y' ),
             team_details_presenter: $args['team_details_presenter'] ?? $this->team_details_presenter,
@@ -271,7 +274,9 @@ class Team_List_Render_Regression_Test extends TestCase {
             ),
             tournament_presenter: new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter() ),
             player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(),
-            team_details_presenter: $this->team_details_presenter
+            team_details_presenter: $this->team_details_presenter,
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->create_fixture_row_handler()
         );
 
         $handler = new Get_Event_Teams_Handler(
@@ -349,7 +354,9 @@ class Team_List_Render_Regression_Test extends TestCase {
             ),
             tournament_presenter: new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter() ),
             player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(),
-            team_details_presenter: $this->team_details_presenter
+            team_details_presenter: $this->team_details_presenter,
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->create_fixture_row_handler()
         );
 
         $handler = new Get_Event_Teams_Handler(
@@ -611,5 +618,16 @@ class Team_List_Render_Regression_Test extends TestCase {
         $this->assertSame( [], $warnings, 'Raw legacy team data must not reach the strict row template' );
         $this->assertStringContainsString( 'No teams found', $output );
         $this->assertStringNotContainsString( 'Raw Legacy Team', $output );
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

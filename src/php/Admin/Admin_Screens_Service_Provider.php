@@ -166,6 +166,7 @@ use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Results_Match_Presenter;
 use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interface;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
+use Racketmanager\Application\Result\Queries\Get_Results_Checker_Rows_Handler;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Application\Admin\Ports\Flash_Message_Store_Interface;
 use Racketmanager\Admin\Controllers\Player_Admin_Controller;
@@ -1145,6 +1146,7 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Results_Checker_Tab_Handler(
                 $c->get( Results_Checker_Repository_Interface::class ),
                 $c->get( Results_Checker_Presenter::class ),
+                $c->get( Get_Results_Checker_Rows_Handler::class ),
                 $c->get( Competition_Event_Query_Interface::class ),
                 $c->get( Competition_Finder_Interface::class ),
                 $c->get( Season_Service_Interface::class ),

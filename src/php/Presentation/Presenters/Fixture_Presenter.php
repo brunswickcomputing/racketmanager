@@ -707,6 +707,7 @@ readonly class Fixture_Presenter {
      * @param string                 $title View title.
      * @param string                 $button Button label.
      * @param string                 $action Form action.
+     * @param bool                   $is_selected Whether the viewer belongs to either team club.
      *
      * @return array Fixture option view variables.
      * @throws Throwable If fixture details or request data is invalid.
@@ -716,7 +717,8 @@ readonly class Fixture_Presenter {
         Fixture_Option_Request $request,
         string $title,
         string $button,
-        string $action
+        string $action,
+        bool $is_selected = false
     ): array {
         $match           = $dto->fixture;
         $date_input_type = 'date';
@@ -743,6 +745,7 @@ readonly class Fixture_Presenter {
                 [
                     'show_header'       => true,
                     'allow_user_update' => false,
+                    'is_selected'       => $is_selected,
                 ]
             ),
             'title'           => $title,

@@ -70,6 +70,7 @@ use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use stdClass;
 
 class League_Shortcode_Handlers_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use Creates_Event_Query_Service;
     use Creates_League_Query_Service;
     use Creates_Test_Container;
@@ -80,6 +81,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
         global $wp;
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional: the shortcode request reads the WordPress $wp global.
         $wp = (object) [ 'query_vars' => [] ];
     }
 
@@ -143,10 +145,17 @@ class League_Shortcode_Handlers_Test extends TestCase {
             match_dropdown_handler: $match_dropdown_handler,
             last_5_handler: $last_5_handler,
             template_renderer: $template_renderer,
-            competition_service: $competition_service,
-            team_service: $team_service,
-            fixture_link_service: $fixture_link_service,
-            fixture_permission_service: $fixture_permission_service,
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $competition_service && $team_service
+                ? new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+                    $competition_service,
+                    $team_service,
+                    $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+                    $fixture_link_service ?? $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+                    $fixture_permission_service ?? $this->permission_stub(),
+                    new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+                )
+                : $this->default_row_handler(),
             query_vars: $query_vars
         );
     }
@@ -380,7 +389,9 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $adapter = $this->create_league_adapter(
             tournament_presenter: new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter() ),
             team_details_presenter: $team_presenter,
-            template_renderer: $this->create_renderer()
+            template_renderer: $this->create_renderer(),
+            competition_service: $this->createStub( \Racketmanager\Services\Competition_Service::class ),
+            team_service: $team_service
         );
 
         // Error: league not found
@@ -782,10 +793,15 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
         $league_repo = $this->createStub( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
         $league_repo->method( 'query_league_teams' )->willReturnCallback(
-            static fn( int $league_id, array $args, bool $count = false ): array|int => $count ? 2 : [
-                (object) [ 'table_id' => 10, 'id' => 10, 'title' => 'Red Team' ],
-                (object) [ 'table_id' => 20, 'id' => 20, 'title' => 'Blue Team' ],
-            ]
+            static function ( int $league_id, array $args, bool $count = false ): array|int {
+                if ( $count ) {
+                    return 2;
+                }
+                return [
+                    (object) [ 'table_id' => 10, 'id' => 10, 'title' => 'Red Team' ],
+                    (object) [ 'table_id' => 20, 'id' => 20, 'title' => 'Blue Team' ],
+                ];
+            }
         );
         $red_team = \Racketmanager\Domain\Competition\League_Team::from_object( (object) [ 'table_id' => 10, 'id' => 10, 'title' => 'Red Team' ] );
         $blue_team = \Racketmanager\Domain\Competition\League_Team::from_object( (object) [ 'table_id' => 20, 'id' => 20, 'title' => 'Blue Team' ] );
@@ -813,6 +829,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         );
 
         $warnings = [];
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Intentional: the test asserts that rendering emits no PHP warnings.
         set_error_handler(
             static function ( int $code, string $message ) use ( &$warnings ): bool {
                 $warnings[] = $message;
@@ -920,6 +937,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         );
 
         $warnings = [];
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Intentional: the test asserts that rendering emits no PHP warnings.
         set_error_handler(
             static function ( int $code, string $message ) use ( &$warnings ): bool {
                 $warnings[] = $message;
@@ -984,5 +1002,23 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 'rendered-output', $output_unset );
         $this->assertNull( $inner_renderer->observed_league_id );
         $this->assertFalse( array_key_exists( 'league', $GLOBALS ) );
+    }
+
+    private function permission_stub(): \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface {
+        $permission = $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class );
+        $permission->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => false ] );
+
+        return $permission;
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

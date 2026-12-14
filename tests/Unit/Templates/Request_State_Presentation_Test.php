@@ -48,6 +48,7 @@ use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 
 class Request_State_Presentation_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use \Racketmanager\Tests\Helpers\Creates_League_Query_Service;
     use Manages_Wordpress_Globals;
 
@@ -70,8 +71,6 @@ class Request_State_Presentation_Test extends TestCase {
 
     public function test_daily_template_uses_view_model_form_target_without_query_global(): void {
         $presenter = new Matches_List_Presenter(
-            $this->createStub( Competition_Service::class ),
-            $this->createStub( Team_Service::class ),
             new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
             new Tournament_Presenter(),
             new Club_Presenter(),
@@ -110,6 +109,8 @@ class Request_State_Presentation_Test extends TestCase {
     private function create_league_adapter( ...$args ): League_Shortcode_Adapter {
         $option_gateway = new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway();
         return new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: $args['archive_presenter'] ?? new \Racketmanager\Presentation\Presenters\League_Archive_Presenter( $option_gateway ),
             tournament_presenter: $args['tournament_presenter'] ?? new Tournament_Presenter( 'd/m/Y' ),
             team_details_presenter: $args['team_details_presenter'] ?? new Team_Details_Presenter( $option_gateway, new Settings_Service( [] ) ),
@@ -253,5 +254,16 @@ class Request_State_Presentation_Test extends TestCase {
         $event->set_competition( (object) [ 'type' => 'league', 'is_championship' => false, 'is_team_entry' => true, 'is_player_entry' => false ] );
         $league->set_event( $event );
         return $league;
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
+use Racketmanager\Application\Ports\Current_User_Interface;
+use Racketmanager\Application\Matches\DTOs\Match_List_Result;
 use Racketmanager\Application\Matches\Queries\Get_Daily_Matches_Handler;
 use Racketmanager\Application\Matches\Queries\Get_Daily_Matches_Query;
 use Racketmanager\Application\Matches\Queries\Get_Latest_Results_Handler;
@@ -39,15 +43,17 @@ readonly class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface 
     /**
      * Injects the handlers, presenters, request service, and optional query variable provider used by the shortcode controller.
      *
-     * @param Get_Daily_Matches_Handler  $daily_matches_handler Handles daily match lookup queries.
-     * @param Get_Latest_Results_Handler $latest_results_handler Handles latest result lookup queries.
-     * @param Matches_List_Presenter     $presenter Formats match list output.
-     * @param Get_Match_Score_Handler    $score_handler Handles match score lookup queries.
-     * @param Get_Match_Header_Handler   $header_handler Handles match header lookup queries.
-     * @param Get_Match_Detail_Handler   $detail_handler Handles match detail lookup queries.
-     * @param Match_Shortcode_Presenter  $match_presenter Formats individual match shortcode output.
-     * @param Http_Request_Interface     $request Provides access to the current HTTP request.
-     * @param Query_Vars_Interface|null  $query_vars Provides query variable access, when available.
+     * @param Get_Daily_Matches_Handler            $daily_matches_handler Handles daily match lookup queries.
+     * @param Get_Latest_Results_Handler           $latest_results_handler Handles latest result lookup queries.
+     * @param Matches_List_Presenter               $presenter Formats match list output.
+     * @param Get_Match_Score_Handler              $score_handler Handles match score lookup queries.
+     * @param Get_Match_Header_Handler             $header_handler Handles match header lookup queries.
+     * @param Get_Match_Detail_Handler             $detail_handler Handles match detail lookup queries.
+     * @param Match_Shortcode_Presenter            $match_presenter Formats individual match shortcode output.
+     * @param Http_Request_Interface               $request Provides access to the current HTTP request.
+     * @param Get_Fixture_Presentation_Row_Handler $fixture_row_handler Fixture row query handler.
+     * @param Current_User_Interface               $current_user Current user provider.
+     * @param Query_Vars_Interface|null            $query_vars Provides query variable access, when available.
      *
      * @return void
      */
@@ -60,6 +66,8 @@ readonly class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         private Get_Match_Detail_Handler $detail_handler,
         private Match_Shortcode_Presenter $match_presenter,
         private Http_Request_Interface $request,
+        private Get_Fixture_Presentation_Row_Handler $fixture_row_handler,
+        private Current_User_Interface $current_user,
         private ?Query_Vars_Interface $query_vars = null
     ) {}
 
@@ -112,7 +120,7 @@ readonly class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $post_id     = (int) ( $wp_query->post->ID ?? ( function_exists( 'get_the_ID' ) ? get_the_ID() : 0 ) );
         $form_action = $post_id > 0 ? (string) get_permalink( $post_id ) : '';
 
-        return $this->presenter->render( $this->presenter->present_daily( $result, $query->template, $post_id, $form_action ) );
+        return $this->presenter->render( $this->presenter->present_daily( $result, $this->rows( $result ), $query->template, $post_id, $form_action ) );
     }
 
     /**
@@ -175,7 +183,7 @@ readonly class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         );
         $result = $this->latest_results_handler->handle( $query );
 
-        return $this->presenter->render( $this->presenter->present_latest_results( $result, $query->template, $query->header_level ) );
+        return $this->presenter->render( $this->presenter->present_latest_results( $result, $this->rows( $result ), $query->template, $query->header_level ) );
     }
 
 
@@ -277,5 +285,25 @@ readonly class Matches_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      */
     private function has_query_var( string $name ): bool {
         return $this->query_vars?->has( $name ) ?? false;
+    }
+
+    /**
+     * Resolve presentation rows for the fixtures of a match list result.
+     *
+     * @param Match_List_Result $result Match list result.
+     *
+     * @return array<Fixture_Presentation_Row|\Racketmanager\Domain\Fixture\Fixture> Tournament fixtures pass through unresolved.
+     */
+    private function rows( Match_List_Result $result ): array {
+        return array_map(
+            function ( $fixture ) {
+                if ( \Racketmanager\Domain\Competition\Competition_Type::is_tournament_competition( $fixture->get_league()?->event->competition ?? null ) ) {
+                    return $fixture;
+                }
+
+                return $this->fixture_row_handler->handle( $fixture, user_id: $this->current_user->id() );
+            },
+            $result->fixtures
+        );
     }
 }

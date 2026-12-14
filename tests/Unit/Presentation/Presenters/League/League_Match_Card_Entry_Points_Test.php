@@ -87,6 +87,7 @@ use Racketmanager\Tests\Helpers\Player_Test_Factory;
  * handler -> Tournament_Presenter -> real templates (matches.php, team-details.php, matches-team-list.php).
  */
 class League_Match_Card_Entry_Points_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use Creates_Event_Query_Service;
     use Creates_League_Query_Service;
     use Creates_Competition_Season_Service;
@@ -116,7 +117,9 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             competition_shortcode_presenter: $args['competition_shortcode_presenter'] ?? $this->competition_presenter(),
             tournament_presenter: $args['tournament_presenter'] ?? new Tournament_Presenter( 'd/m/Y' ),
             player_presenter: $args['player_presenter'] ?? new Player_Presenter(),
-            team_details_presenter: $args['team_details_presenter'] ?? new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() )
+            team_details_presenter: $args['team_details_presenter'] ?? new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $args['fixture_row_handler'] ?? $this->create_fixture_row_handler()
         );
     }
 
@@ -134,10 +137,17 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             ),
             request: $args['request'] ?? new Wp_Http_Request(),
             template_renderer: $args['template_renderer'] ?? null,
-            competition_service: $args['competition_service'] ?? null,
-            team_service: $args['team_service'] ?? null,
-            fixture_link_service: $args['fixture_link_service'] ?? null,
-            fixture_permission_service: $args['fixture_permission_service'] ?? null
+            current_user: $this->create_current_user(),
+            fixture_row_handler: isset( $args['competition_service'], $args['team_service'] )
+                ? new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+                    $args['competition_service'],
+                    $args['team_service'],
+                    $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+                    $args['fixture_link_service'] ?? $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+                    $args['fixture_permission_service'] ?? $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+                    new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+                )
+                : $this->default_row_handler()
         );
     }
 
@@ -387,7 +397,9 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $adapter   = $this->create_league_adapter(
             tournament_presenter: $presenter,
             team_details_presenter: $team_presenter,
-            template_renderer: $this->renderer()
+            template_renderer: $this->renderer(),
+            competition_service: $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            team_service: $team_service
         );
         $vm        = $adapter->present_teams( $handler->handle( new Get_League_Teams_Query( league_id: 3, team_id: '10' ) ) );
 
@@ -453,7 +465,9 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $adapter   = $this->create_league_adapter(
             tournament_presenter: $presenter,
             team_details_presenter: $team_presenter,
-            template_renderer: $this->renderer()
+            template_renderer: $this->renderer(),
+            competition_service: $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            team_service: $team_service
         );
         $adapter->present_teams( $handler->handle( new Get_League_Teams_Query( league_id: 3, team_id: '10' ) ) );
 
@@ -506,8 +520,10 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $service->expects( $this->never() )->method( 'get_fixture_with_details' );
         $presenter = new Tournament_Presenter( 'd/m/Y', $service, team_match_row_presenter: $this->create_team_match_row_presenter() );
 
-        $league_fixture         = Fixture_Test_Factory::create( id: 705 );
-        $league_fixture->set_league( (object) [ 'event' => (object) [ 'competition' => (object) [ 'type' => 'league' ] ] ] );
+        $league_fixture = new \Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter(
+            Fixture_Test_Factory::create( id: 705 ),
+            (object) [ 'event' => (object) [ 'competition' => (object) [ 'type' => 'league' ] ] ]
+        );
 
         $matches = $presenter->present_match_list( [ $league_fixture ] );
 
@@ -739,7 +755,8 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             $this->league_query_service_with_matches( [ $fixture ] )
         );
         $adapter = $this->create_event_adapter(
-            tournament_presenter: new Tournament_Presenter( 'd/m/Y', team_match_row_presenter: $this->create_team_match_row_presenter() )
+            tournament_presenter: new Tournament_Presenter( 'd/m/Y', team_match_row_presenter: $this->create_team_match_row_presenter() ),
+            fixture_row_handler: $this->create_fixture_row_handler( null, array( 10 => 'Team Federer', 20 => 'Team Nadal' ) )
         );
 
         $vm    = $adapter->present_matches( $handler->handle( new Get_Event_Matches_Query( event_id: 12 ) ) );
@@ -772,15 +789,13 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $presenter    = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
 
         $list_presenter = new Matches_List_Presenter(
-            $comp_service,
-            $team_service,
             $renderer,
             $presenter,
             new Club_Presenter(),
             new Player_Presenter()
         );
 
-        $grouped = $list_presenter->group_by_league( [ $fixture ] );
+        $grouped = $list_presenter->group_by_league( [ new \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row( $fixture, $league, $event, $competition, null, null, '', (object) [ 'user_can_update' => false ], [] ) ] );
         $this->assertArrayHasKey( 'Mens Singles Division', $grouped );
         $this->assertInstanceOf( Team_Matches_Group_View_Model::class, $grouped['Mens Singles Division'] );
         $this->assertCount( 1, $grouped['Mens Singles Division']->matches );
@@ -945,6 +960,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $presenter = new Tournament_Presenter( 'd/m/Y', $detail_service, team_match_row_presenter: $this->create_team_match_row_presenter() );
         $handler   = new Get_Competition_Clubs_Handler( $comp_service, $comp_service, $comp_service, $club_service, $stats, $this->competition_season_service() );
         $vm        = new Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: $this->competition_presenter(),
             tournament_presenter: $presenter,
             player_presenter: new Player_Presenter(),
@@ -960,5 +976,16 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $this->assertStringContainsString( 'Rafael Nadal', $html );
         $this->assertStringContainsString( '<span class="match__status winner">W</span>', $html );
         $this->assertStringNotContainsString( 'Match details unavailable', $html );
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

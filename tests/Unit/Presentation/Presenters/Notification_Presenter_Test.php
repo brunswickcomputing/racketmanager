@@ -32,9 +32,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
     use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
     use Racketmanager\Domain\Team\Team;
     use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
-    use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
     use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-    use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
     use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
     use stdClass;
 
@@ -43,14 +41,18 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
  // phpcs:ignore Universal.Files.SeparateFunctionsFromOO.Mixed
         use Manages_Wordpress_Globals;
 
-        private Tournament_Repository_Interface|MockObject $tournament_repository;
         private Fixture_Link_Service_Interface|MockObject $fixture_link_service;
         private Team_Service_Interface|MockObject $team_service;
         private Competition_Service $competition_service;
         private Fixture_Permission_Service_Interface|MockObject $permission_service;
         private League_Repository_Interface|MockObject $league_repository;
-        private Fixture_Repository_Interface|MockObject $fixture_repository;
         private Notification_Presenter $presenter;
+
+        private ?object $row_league = null;
+        private ?object $row_event = null;
+        private ?object $row_competition = null;
+        private ?Team_Details_DTO $row_home = null;
+        private ?Team_Details_DTO $row_away = null;
 
         private function setup_notification_services(
             string $league_name = 'Test League',
@@ -66,6 +68,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
                 $league->method( 'get_event_id' )->willReturn( $event_id );
             }
             $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+            $this->row_league = $league;
 
             $event = $this->createStub( Event::class );
             if ( null !== $event_name ) {
@@ -78,16 +81,20 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
                 $event->method( 'get_competition_id' )->willReturn( $competition_id );
             }
             $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+            $this->row_event = $event;
 
             $competition = $this->createStub( Competition::class );
             $competition->method( 'get_name' )->willReturn( $competition_name );
             $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+            $this->row_competition = $competition;
 
             $home_team_details = new Team_Details_DTO( $this->createStub( Team::class ), null, null );
             $home_team_details->team->method( 'get_name' )->willReturn( 'Home Team' );
             $away_team_details = new Team_Details_DTO( $this->createStub( Team::class ), null, null );
             $away_team_details->team->method( 'get_name' )->willReturn( 'Away Team' );
 
+            $this->row_home = $home_team_details;
+            $this->row_away = $away_team_details;
             $this->team_service->method( 'get_team_details' )->willReturnMap(
                 [
                     [ 101, $home_team_details ],
@@ -113,11 +120,10 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
 
             $tournament = new Tournament();
             $tournament->set_name( 'Mock Tournament' );
-            $this->tournament_repository->expects( $this->once() )->method( 'find_by_id' )->with( '123,2024', 'shortcode' )->willReturn( $tournament );
 
             $this->setup_notification_services();
 
-            $vars = $this->presenter->present_match_notification( $fixture, $args );
+            $vars = $this->presenter->present_match_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( tournament: $tournament, presentation_row: $this->row( $fixture ) ), $args );
 
             $this->assertArrayHasKey( 'action_url', $vars );
             $this->assertStringContainsString( 'Mock Tournament', $vars['tournament_link'] );
@@ -144,7 +150,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
 
             $this->setup_notification_services( competition_name: 'League Name', event_id: null, competition_id: null, event_name: null, event_type: null );
 
-            $vars = $this->presenter->present_match_notification( $fixture, $args );
+            $vars = $this->presenter->present_match_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ), $args );
 
             $this->assertNotNull( $vars['tournament'], 'Tournament should not be null even for leagues' );
             $this->assertEquals( 'League Name', $vars['tournament']->name );
@@ -160,32 +166,49 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
             $fixture->method( 'get_away_team' )->willReturn( '102' );
 
             $this->setup_notification_services( competition_name: 'League Name', event_id: null, competition_id: null, event_name: null, event_type: null );
-            $league = $this->league_repository->find_by_id( 10 );
+            $this->row_home->is_withdrawn = true;
+            $this->row_away->is_withdrawn = false;
 
-            $league_query_service = $this->createMock( League_Query_Service_Interface::class );
-            $league_query_service->expects( $this->exactly( 2 ) )
-                ->method( 'get_status' )
-                ->with( $league, $this->logicalOr( 101, 102 ), '2024' )
-                ->willReturnCallback( static fn( object $l, int $team_id, string $season ): string => 101 === $team_id ? 'W' : 'A' ); // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
-
-            $presenter = new Notification_Presenter(
-                $this->createStub( Team_Repository_Interface::class ),
-                $this->createStub( Club_Repository_Interface::class ),
-                $this->tournament_repository,
-                $this->fixture_repository,
-                $this->fixture_link_service,
-                $this->team_service,
-                $this->competition_service,
-                $this->permission_service,
-                'https://example.com',
-                'Test Site',
-                $league_query_service
-            );
-
-            $vars = $presenter->present_match_notification( $fixture, [ 'competition_type' => 'league', 'competition' => 'League Name' ] );
+            $vars = $this->presenter->present_match_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ), [ 'competition_type' => 'league', 'competition' => 'League Name' ] );
 
             $this->assertTrue( $vars['fixture_details']->home_team->is_withdrawn );
             $this->assertFalse( $vars['fixture_details']->away_team->is_withdrawn );
+        }
+
+        public function test_present_match_notification_uses_placeholder_team_details_for_final(): void {
+            $previous = new Fixture();
+            $previous->set_final( 'SF1' );
+            $previous->set_home_team( '10' );
+            $previous->set_away_team( '20' );
+
+            $fixture = $this->createStub( Fixture::class );
+            $fixture->method( 'get_id' )->willReturn( 9 );
+            $fixture->method( 'get_league_id' )->willReturn( 10 );
+            $fixture->method( 'get_season' )->willReturn( '2024' );
+            $fixture->method( 'get_home_team' )->willReturn( '1_SF1_1' );
+            $fixture->method( 'get_away_team' )->willReturn( '102' );
+            $fixture->method( 'get_final' )->willReturn( 'final' );
+
+            $this->setup_notification_services();
+            $home_prev = new Team_Details_DTO( $this->createStub( Team::class ), null, null );
+            $home_prev->team->method( 'get_name' )->willReturn( 'Alpha' );
+            $away_prev = new Team_Details_DTO( $this->createStub( Team::class ), null, null );
+            $away_prev->team->method( 'get_name' )->willReturn( 'Beta' );
+
+            $vars = $this->presenter->present_match_notification(
+                $fixture,
+                new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data(
+                    presentation_row: $this->row( $fixture ),
+                    league_fixtures: array( $previous ),
+                    placeholder_team_details: array(
+                        '10' => $home_prev,
+                        '20' => $away_prev,
+                    )
+                ),
+                array( 'competition_type' => 'tournament' )
+            );
+
+            $this->assertSame( 'Winner of Alpha v Beta', $vars['fixture_details']->prev_home_fixture_title );
         }
 
         #[AllowMockObjectsWithoutExpectations]
@@ -206,7 +229,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
 
             $this->setup_notification_services( competition_name: 'Cup Name', event_id: null, competition_id: null, event_name: null, event_type: null );
 
-            $vars = $this->presenter->present_match_notification( $fixture, $args );
+            $vars = $this->presenter->present_match_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ), $args );
 
             $this->assertSame( 'match-notification-cup', $vars['template'] );
             $this->assertSame( 'Cup Name', $vars['competition_name'] );
@@ -221,7 +244,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
             $fixture = $this->createStub( Fixture::class );
             $fixture->method( 'get_id' )->willReturn( 1 );
 
-            $vars = $this->presenter->present_result_notification( $fixture, [] );
+            $vars = $this->presenter->present_result_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ), [] );
 
             $this->assertArrayHasKey( 'action_url', $vars );
             $this->assertStringContainsString( 'https://example.com', $vars['action_url'] );
@@ -244,6 +267,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
 
             $vars = $this->presenter->present_date_change_notification(
                 $fixture,
+                new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ),
                 [
                     'competition_type' => 'league',
                 ]
@@ -272,6 +296,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
 
             $vars = $this->presenter->present_date_change_notification(
                 $fixture,
+                new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ),
                 [
                     'competition_type' => 'league',
                 ]
@@ -298,6 +323,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
             // Old timed -> New date-only (midnight)
             $vars_to_untimed = $this->presenter->present_date_change_notification(
                 $fixture,
+                new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ),
                 [
                     'competition_type' => 'league',
                     'new_date'         => '2026-06-25 00:00:00',
@@ -311,6 +337,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
             // Old date-only -> New timed
             $vars_to_timed = $this->presenter->present_date_change_notification(
                 $fixture,
+                new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ),
                 [
                     'competition_type' => 'league',
                     'new_date'         => '2026-06-25 19:30:00',
@@ -333,7 +360,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
 
             $this->setup_notification_services();
 
-            $vars = $this->presenter->present_team_withdrawn_notification( $fixture, [] );
+            $vars = $this->presenter->present_team_withdrawn_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ), [] );
 
             $this->assertSame( 'https://example.com', $vars['site_url'] );
             $this->assertSame( 'Test Site', $vars['organisation'] );
@@ -344,7 +371,7 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
             $fixture = $this->createStub( Fixture::class );
             $fixture->method( 'get_id' )->willReturn( 1 );
 
-            $vars = $this->presenter->present_result_outstanding_notification( $fixture, [] );
+            $vars = $this->presenter->present_result_outstanding_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( presentation_row: $this->row( $fixture ) ), [] );
 
             $this->assertArrayHasKey( 'action_url', $vars );
             $this->assertStringContainsString( 'https://example.com', $vars['action_url'] );
@@ -382,14 +409,10 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
 
             $tournament = new Tournament();
             $tournament->set_name( 'Championship Tournament' );
-            $this->tournament_repository->expects( $this->once() )
-                ->method( 'find_by_id' )
-                ->with( '123,2026', 'shortcode' )
-                ->willReturn( $tournament );
 
             $this->setup_notification_services( competition_name: 'Championship Event' );
 
-            $vars = $this->presenter->present_match_notification( $fixture, $args );
+            $vars = $this->presenter->present_match_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( tournament: $tournament, presentation_row: $this->row( $fixture ) ), $args );
 
             $this->assertSame( 'https://example.com/rules/tournament-rules/', $vars['rules_link'] );
             $this->assertStringContainsString( 'Championship Tournament', $vars['tournament_link'] );
@@ -415,12 +438,8 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
 
             $tournament = new Tournament();
             $tournament->set_name( 'Championship Tournament' );
-            $this->tournament_repository->expects( $this->once() )
-                ->method( 'find_by_id' )
-                ->with( 50 )
-                ->willReturn( $tournament );
 
-            $vars = $this->presenter->present_date_change_notification( $fixture, $args );
+            $vars = $this->presenter->present_date_change_notification( $fixture, new \Racketmanager\Application\Notification\DTO\Notification_Fixture_Data( tournament: $tournament, presentation_row: $this->row( $fixture ) ), $args );
 
             $this->assertSame( 'https://example.com/rules/tournament-rules/', $vars['rules_link'] );
             $this->assertStringContainsString( 'Championship Tournament', $vars['tournament_link'] );
@@ -429,13 +448,11 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
         protected function setUp(): void {
             parent::setUp();
             $this->backup_globals();
-            $this->tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
             $this->fixture_link_service = $this->createStub( Fixture_Link_Service_Interface::class );
             $this->team_service = $this->createStub( Team_Service_Interface::class );
             $this->competition_service = $this->createStub( Competition_Service::class );
             $this->permission_service = $this->createStub( Fixture_Permission_Service_Interface::class );
             $this->league_repository = $this->createStub( League_Repository_Interface::class );
-            $this->fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
 
             $this->competition_service->method( 'find_league_by_id' )->willReturnCallback( fn( int $id ) => $this->league_repository->find_by_id( $id ) );
 
@@ -443,23 +460,19 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
             $club_repository = $this->createStub( Club_Repository_Interface::class );
 
             $this->presenter = new Notification_Presenter(
-                $team_repository,
-                $club_repository,
-                $this->tournament_repository,
-                $this->fixture_repository,
-                $this->fixture_link_service,
-                $this->team_service,
-                $this->competition_service,
-                $this->permission_service,
                 'https://example.com',
                 'Test Site',
-                $this->createStub( League_Query_Service_Interface::class )
+                $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class )
             );
         }
 
         protected function tearDown(): void {
             $this->restore_globals();
             parent::tearDown();
+        }
+
+        private function row( object $fixture ): \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row {
+            return new \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row( $fixture, $this->row_league, $this->row_event, $this->row_competition, $this->row_home, $this->row_away, '', (object) [ 'user_can_update' => false ], [] );
         }
     }
 }

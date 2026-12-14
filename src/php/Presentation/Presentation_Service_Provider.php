@@ -11,8 +11,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation;
 
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\Ports\Site_Info_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -26,7 +26,6 @@ use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Fixture_Ajax_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_Interface;
@@ -48,6 +47,8 @@ use Racketmanager\Presentation\Presenters\Message_Presenter;
 use Racketmanager\Presentation\Presenters\Notification_Presenter;
 use Racketmanager\Presentation\Presenters\Order_Of_Play_Presenter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
+use Racketmanager\Application\Notification\Queries\Get_Notification_Fixture_Data_Handler;
+use Racketmanager\Application\Result\Queries\Get_Results_Checker_Rows_Handler;
 use Racketmanager\Presentation\Presenters\Results_Checker_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Team_Details_Presenter;
@@ -68,7 +69,6 @@ use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
 use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
@@ -143,19 +143,22 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             Notification_Presenter_Interface::class,
             Notification_Presenter::class,
             fn( Simple_Container $c ): Notification_Presenter_Interface => new Notification_Presenter(
+                $c->get( Site_Info_Interface::class )->get_site_url(),
+                $c->get( Site_Info_Interface::class )->get_site_name(),
+                $c->get( Option_Gateway_Interface::class )
+            )
+        );
+
+        $container->set(
+            Get_Notification_Fixture_Data_Handler::class,
+            fn( Simple_Container $c ): Get_Notification_Fixture_Data_Handler => new Get_Notification_Fixture_Data_Handler(
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
-                $c->get( Fixture_Link_Service_Interface::class ),
+                $c->get( Get_Fixture_Presentation_Row_Handler::class ),
                 $c->get( Team_Service_Interface::class ),
-                $c->get( Competition_Event_Lookup_Interface::class ),
-                $c->get( Fixture_Permission_Service_Interface::class ),
-                $c->get( Site_Info_Interface::class )->get_site_url(),
-                $c->get( Site_Info_Interface::class )->get_site_name(),
-                $c->get( League_Query_Service_Interface::class ),
-                $c->get( Rubber_Repository_Interface::class ),
-                $c->get( Option_Gateway_Interface::class )
+                $c->get( League_Query_Service_Interface::class )
             )
         );
 
@@ -164,14 +167,8 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
             Email_Shortcode_Presenter_Interface::class,
             Email_Shortcode_Presenter::class,
             fn( Simple_Container $c ): Email_Shortcode_Presenter_Interface => new Email_Shortcode_Presenter(
-                tournament_lookup: $c->get( Tournament_Lookup_Interface::class ),
-                competition_service: $c->get( Competition_Event_Lookup_Interface::class ),
-                team_service: $c->get( Team_Service_Interface::class ),
-                fixture_link_service: $c->get( Fixture_Link_Service_Interface::class ),
-                permission_service: $c->get( Fixture_Permission_Service_Interface::class ),
                 site_url: $c->get( Site_Info_Interface::class )->get_site_url(),
                 site_name: $c->get( Site_Info_Interface::class )->get_site_name(),
-                rubber_repository: $c->get( Rubber_Repository_Interface::class ),
                 option_gateway: $c->get( Option_Gateway_Interface::class )
             )
         );
@@ -222,9 +219,6 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
         $container->set(
             Order_Of_Play_Presenter::class,
             fn( Simple_Container $c ): Order_Of_Play_Presenter => new Order_Of_Play_Presenter(
-                fixture_repository: $c->get( Fixture_Repository_Interface::class ),
-                competition_lookup: $c->get( Competition_Lookup_Interface::class ),
-                team_service: $c->get( Team_Service_Interface::class ),
                 option_gateway: $c->get( Option_Gateway_Interface::class )
             )
         );
@@ -258,12 +252,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
         $container->set(
             Team_Match_Row_Presenter::class,
             fn( Simple_Container $c ): Team_Match_Row_Presenter => new Team_Match_Row_Presenter(
-                $c->get( Option_Gateway_Interface::class ),
-                $c->get( Fixture_Relation_Loader_Interface::class ),
-                $c->get( Fixture_Permission_Service_Interface::class ),
-                $c->get( Fixture_Link_Service_Interface::class ),
-                $c->get( Club_Repository_Interface::class ),
-                $c->get( League_Repository_Interface::class )
+                $c->get( Option_Gateway_Interface::class )
             )
         );
 
@@ -291,13 +280,20 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 league_repository: $c->get( League_Repository_Interface::class ),
                 event_repository: $c->get( Event_Repository_Interface::class ),
                 fixture_maintenance_service: $c->get( Fixture_Maintenance_Service_Interface::class ),
-                fixture_result_manager: $c->get( Fixture_Result_Manager_Interface::class )
+                fixture_result_manager: $c->get( Fixture_Result_Manager_Interface::class ),
+                club_membership: $c->get( \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query::class ),
+                current_user: $c->get( \Racketmanager\Application\Ports\Current_User_Interface::class )
             )
         );
 
         $container->set(
             Results_Checker_Presenter::class,
-            fn( Simple_Container $c ): Results_Checker_Presenter => new Results_Checker_Presenter(
+            static fn(): Results_Checker_Presenter => new Results_Checker_Presenter()
+        );
+
+        $container->set(
+            Get_Results_Checker_Rows_Handler::class,
+            fn( Simple_Container $c ): Get_Results_Checker_Rows_Handler => new Get_Results_Checker_Rows_Handler(
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
@@ -309,15 +305,10 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
         $container->set(
             Matches_List_Presenter::class,
             fn( Simple_Container $c ): Matches_List_Presenter => new Matches_List_Presenter(
-                $c->get( Competition_Event_Lookup_Interface::class ),
-                $c->get( Team_Service_Interface::class ),
                 $c->get( View_Renderer_Interface::class ),
                 $c->get( Tournament_Presenter::class ),
                 $c->get( Club_Presenter::class ),
-                $c->get( Player_Presenter_Interface::class ),
-                $c->get( Fixture_Link_Service_Interface::class ),
-                $c->get( Fixture_Permission_Service_Interface::class ),
-                $c->get( Rubber_Repository_Interface::class )
+                $c->get( Player_Presenter_Interface::class )
             )
         );
 

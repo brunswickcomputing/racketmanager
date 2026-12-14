@@ -120,6 +120,28 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         $this->assertStringNotContainsString( 'class="btn match__btn"', $denied );
     }
 
+    public function test_daily_matches_marks_rows_selected_for_logged_in_club_member(): void {
+        $member_clubs = $this->createMock( Club_Repository_Interface::class );
+        $member_clubs->expects( $this->once() )->method( 'is_player_in_club' )
+            ->with( [ 'team' => 1, 'player' => 9, 'active' => true ] )->willReturn( true );
+
+        $output = $this->build_adapter( [ $this->fixture( 201, '1', '2', null ) ], null, null, $member_clubs, 9 )
+            ->show_daily_matches( [ 'match_date' => '2026-10-12' ] );
+
+        $this->assertStringContainsString( 'match--team-match is-selected', $output );
+    }
+
+    public function test_daily_matches_anonymous_user_is_not_selected_and_skips_membership_lookup(): void {
+        $member_clubs = $this->createMock( Club_Repository_Interface::class );
+        $member_clubs->expects( $this->never() )->method( 'is_player_in_club' );
+
+        $output = $this->build_adapter( [ $this->fixture( 201, '1', '2', null ) ], null, null, $member_clubs )
+            ->show_daily_matches( [ 'match_date' => '2026-10-12' ] );
+
+        $this->assertStringContainsString( 'Red Club 1st Team', $output );
+        $this->assertStringNotContainsString( 'is-selected', $output );
+    }
+
     public function test_daily_matches_prioritizes_query_vars_date(): void {
         $GLOBALS['query_vars']['match_date'] = '2025-01-04';
         $_GET['match_date']                  = '2025-02-08';
@@ -461,7 +483,47 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
     // Helpers
     // ---------------------------------------------------------------------
 
-    private function build_adapter( array $fixtures, ?bool $can_update = null, ?Club_Repository_Interface $clubs = null ): Matches_Shortcode_Adapter {
+    public function test_rows_skip_row_handler_for_tournament_fixtures(): void {
+        $competition = (object) array( 'type' => \Racketmanager\Domain\Competition\Competition_Type::TOURNAMENT );
+        $tournament  = $this->fixture( 301, '1', '2', null );
+        $tournament->set_league( (object) array( 'event' => (object) array( 'competition' => $competition ) ) );
+        $league_fixture = $this->fixture( 302, '3', '4', null );
+
+        $lookup = $this->createMock( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class );
+        $lookup->expects( $this->never() )->method( 'find_league_by_id' );
+        $teams = $this->createMock( Team_Service_Interface::class );
+        $teams->expects( $this->exactly( 2 ) )->method( 'get_team_details' );
+        $teams->expects( $this->never() )->method( 'derive_team_details' );
+        $permissions = $this->createMock( Fixture_Permission_Service_Interface::class );
+        $permissions->expects( $this->once() )->method( 'is_update_allowed' )->willReturn( (object) array( 'user_can_update' => false ) );
+        $handler = new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $lookup,
+            $teams,
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $permissions,
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
+        $renderer = $this->createStub( View_Renderer_Interface::class );
+        $adapter  = $this->new_adapter(
+            $renderer,
+            $this->createStub( Fixture_Detail_Service_Interface::class ),
+            $this->createStub( Player_Service::class ),
+            new Get_Daily_Matches_Handler( new Legacy_Fixture_Listing_Finder( $this->createStub( Fixture_Repository_Interface::class ) ) ),
+            new Get_Latest_Results_Handler( new Legacy_Fixture_Listing_Finder( $this->createStub( Fixture_Repository_Interface::class ) ), $this->createStub( Club_Repository_Interface::class ), $this->createStub( Competition_Repository_Interface::class ) ),
+            new Matches_List_Presenter( $renderer, new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter() ), new Club_Presenter(), new Player_Presenter() ),
+            null,
+            $handler
+        );
+
+        $method = new \ReflectionMethod( $adapter, 'rows' );
+        $rows   = $method->invoke( $adapter, new \Racketmanager\Application\Matches\DTOs\Match_List_Result( array( $tournament, $league_fixture ) ) );
+
+        $this->assertSame( $tournament, $rows[0] );
+        $this->assertInstanceOf( \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row::class, $rows[1] );
+    }
+
+    private function build_adapter( array $fixtures, ?bool $can_update = null, ?Club_Repository_Interface $clubs = null, ?Club_Repository_Interface $member_clubs = null, int $user_id = 0 ): Matches_Shortcode_Adapter {
         $this->get_matches_calls = [];
         $calls                   = &$this->get_matches_calls;
 
@@ -485,7 +547,7 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
 
         $competition_service = $container->get( Competition_Service::class );
         $team_service        = $container->get( Team_Service_Interface::class );
-        $tournament_presenter = new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter( $can_update ) );
+        $tournament_presenter = new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter() );
         $container->set( Tournament_Presenter::class, fn() => $tournament_presenter );
 
         $fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
@@ -524,15 +586,14 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
             new Get_Daily_Matches_Handler( $finder ),
             new Get_Latest_Results_Handler( $finder, $clubs, $this->createStub( Competition_Repository_Interface::class ) ),
             new Matches_List_Presenter(
-                $competition_service,
-                $team_service,
                 $renderer,
                 $tournament_presenter,
                 new Club_Presenter(),
-                new Player_Presenter(),
-                null,
-                $permission_service
-            )
+                new Player_Presenter()
+            ),
+            null,
+            $this->row_handler( $competition_service, $team_service, $permission_service, $member_clubs ),
+            $user_id
         );
     }
 
@@ -555,8 +616,13 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
         Get_Daily_Matches_Handler $daily,
         Get_Latest_Results_Handler $latest,
         Matches_List_Presenter $list_presenter,
-        ?\Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface $rubbers = null
+        ?\Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface $rubbers = null,
+        ?\Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler $row_handler = null,
+        int $user_id = 0
     ): Matches_Shortcode_Adapter {
+        $current_user = $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class );
+        $current_user->method( 'id' )->willReturn( $user_id );
+
         return new Matches_Shortcode_Adapter(
             $daily,
             $latest,
@@ -566,7 +632,25 @@ class Matches_Shortcode_Adapter_Test extends TestCase {
             new Get_Match_Detail_Handler( $service, $players, $rubbers ?? $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ) ),
             new Match_Shortcode_Presenter( new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $renderer, new Club_Presenter(), new Player_Presenter() ) ), new Fixture_Presenter( new Fixture_Link_Service(), $this->createStub( Option_Gateway_Interface::class ), $renderer ), $players ),
             new Wp_Http_Request(),
+            $row_handler ?? $this->row_handler( $this->createStub( Competition_Service::class ), $this->createStub( Team_Service_Interface::class ), null ),
+            $current_user,
             new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Query_Vars()
+        );
+    }
+
+    private function row_handler( object $competition_service, object $team_service, ?object $permission_service, ?Club_Repository_Interface $clubs = null ): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        if ( null === $permission_service ) {
+            $permission_service = $this->createStub( Fixture_Permission_Service_Interface::class );
+            $permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => false ] );
+        }
+
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $competition_service,
+            $team_service,
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $permission_service,
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $clubs ?? $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
         );
     }
 

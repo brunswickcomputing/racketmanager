@@ -91,6 +91,7 @@ use stdClass;
 use Racketmanager\Tests\Helpers\Creates_Competition_Season_Service;
 
 final class Presentation_Modernization_Templates_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use \Racketmanager\Tests\Helpers\Creates_Event_Query_Service;
     use Creates_Competition_Season_Service;
     use Manages_Wordpress_Globals;
@@ -938,6 +939,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
 
     private function adapter( ?Tournament_Presenter $tournament_presenter = null, ?Competition_Shortcode_Presenter $competition_presenter = null, ?Player_Presenter $player_presenter = null ): Competition_Shortcode_Adapter {
         return new Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: $competition_presenter ?? new Competition_Shortcode_Presenter(
                 $this->view_renderer,
                 new Club_Presenter(),
@@ -958,7 +960,9 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             ),
             tournament_presenter: $tournament_presenter ?? new Tournament_Presenter(),
             player_presenter: $player_presenter ?? new Player_Presenter(),
-            team_details_presenter: $team_details_presenter ?? new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() )
+            team_details_presenter: $team_details_presenter ?? new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->create_fixture_row_handler()
         );
     }
 

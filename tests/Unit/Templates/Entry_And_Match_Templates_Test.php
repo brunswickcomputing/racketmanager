@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Templates;
 
+use Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
@@ -63,6 +64,7 @@ use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use stdClass;
 
 class Entry_And_Match_Templates_Test extends TestCase {
+    use Creates_Event_Row_Collaborators;
     use Creates_Event_Query_Service;
     use Manages_Wordpress_Globals;
     use Creates_Team_Match_Row_Presenter;
@@ -110,6 +112,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
             return Shortcode_View_Model::error( $result->error_message ?? '' );
         }
         $adapter = new Competition_Shortcode_Adapter(
+            fixture_row_handler: $this->create_fixture_row_handler(),
             competition_shortcode_presenter: new Competition_Shortcode_Presenter(
                 $this->view_renderer,
                 new Club_Presenter(),
@@ -568,6 +571,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $adapter = new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: new League_Archive_Presenter( new Wp_Option_Gateway() ),
             tournament_presenter: new Tournament_Presenter( 'd/m/Y' ),
             team_details_presenter: new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
@@ -1286,5 +1291,16 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'League not currently open for entries', $output );
         $this->assertStringNotContainsString( 'League entries are now closed.', $output );
         $this->assertStringNotContainsString( 'These are the latest entry details.', $output );
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

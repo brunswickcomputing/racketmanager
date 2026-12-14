@@ -5,12 +5,8 @@ namespace Racketmanager\Presentation\Presenters;
 
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;
+use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
-use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use stdClass;
 
 /**
@@ -228,6 +224,13 @@ class Fixture_Presentation_Adapter {
     public ?object $is_update_allowed;
 
     /**
+     * Membership indicator for current user in either club.
+     *
+     * @var bool
+     */
+    public bool $player_in_either_club = false;
+
+    /**
      * Host team indicator.
      *
      * @var string|null
@@ -336,36 +339,43 @@ class Fixture_Presentation_Adapter {
     }
 
     /**
-     * Create presentation adapter from fixture and services.
+     * Create presentation adapter from a resolved fixture row.
      *
-     * @param Fixture                                   $fixture             Fixture domain entity.
-     * @param Competition_Event_Lookup_Interface        $competition_service Competition service.
-     * @param Team_Service_Interface                    $team_service        Team service.
-     * @param Fixture_Link_Service_Interface|null       $link_service        Fixture link service.
-     * @param Fixture_Permission_Service_Interface|null $permission_service  Fixture permission service.
-     * @param Option_Gateway_Interface|null             $option_gateway      Option gateway.
-     * @param Rubber_Repository_Interface|null          $rubber_repository   Rubber repository.
+     * @param Fixture_Presentation_Row      $row            Resolved fixture row.
+     * @param Option_Gateway_Interface|null $option_gateway Option gateway.
+     * @param string|null                   $prev_home_title Previous home match title.
+     * @param string|null                   $prev_away_title Previous away match title.
      *
      * @return self
      */
-    public static function from_fixture(
-        Fixture $fixture,
-        Competition_Event_Lookup_Interface $competition_service,
-        Team_Service_Interface $team_service,
-        ?Fixture_Link_Service_Interface $link_service = null,
-        ?Fixture_Permission_Service_Interface $permission_service = null,
+    public static function from_row(
+        Fixture_Presentation_Row $row,
         ?Option_Gateway_Interface $option_gateway = null,
-        ?Rubber_Repository_Interface $rubber_repository = null
+        ?string $prev_home_title = null,
+        ?string $prev_away_title = null
     ): self {
-        return Fixture_Presentation_Adapter_Factory::create_from_fixture(
-            $fixture,
-            $competition_service,
-            $team_service,
-            $link_service,
-            $permission_service,
-            $option_gateway,
-            $rubber_repository
+        $adapter = new self(
+            $row->fixture,
+            $row->league,
+            $row->event,
+            $row->competition,
+            $row->home_team_details,
+            $row->away_team_details,
+            link: $row->link,
+            is_update_allowed: $row->is_update_allowed,
+            prev_home_title: $prev_home_title,
+            prev_away_title: $prev_away_title,
+            option_gateway: $option_gateway
         );
+
+        $adapter->rubbers               = $row->rubbers;
+        $adapter->player_in_either_club = $row->player_in_either_club;
+        if ( ! ( $row->league && method_exists( $row->league, 'get_num_rubbers' ) ) ) {
+            $adapter->num_rubbers         = count( $row->rubbers );
+            $adapter->league->num_rubbers = $adapter->num_rubbers;
+        }
+
+        return $adapter;
     }
 
     /**

@@ -3,11 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Presentation\Presenters\Team;
 
-use Racketmanager\Application\Fixture\Ports\Fixture_Relation_Loader_Interface;
-
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;
 use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
@@ -32,7 +30,33 @@ class Team_Match_Row_Presenter_Test extends TestCase {
         parent::tearDown();
     }
 
-    private function loaded_fixture( int $id = 501, ?int $winner = null, ?int $loser = null, ?string $home_points = null, ?string $away_points = null, ?int $status = null ): Fixture {
+    private function adapt( Fixture $fixture, bool $can_update = false, bool $member = false, ?array $teams = null ): Fixture_Presentation_Adapter {
+        $adapter                         = new Fixture_Presentation_Adapter(
+            $fixture,
+            (object) [ 'id' => 5, 'title' => 'Division 1' ],
+            null,
+            null,
+            null,
+            null,
+            link: (string) $fixture->get_link(),
+            is_update_allowed: (object) [ 'user_can_update' => $can_update ]
+        );
+        $adapter->player_in_either_club = $member;
+        if ( null !== $teams ) {
+            $adapter->teams = $teams;
+        }
+
+        return $adapter;
+    }
+
+    private function default_teams(): array {
+        return [
+            'home' => (object) [ 'id' => 1, 'title' => 'Team A', 'club' => (object) [ 'id' => 10 ] ],
+            'away' => (object) [ 'id' => 2, 'title' => 'Team B', 'club' => (object) [ 'id' => 20 ] ],
+        ];
+    }
+
+    private function loaded_fixture( int $id = 501, ?int $winner = null, ?int $loser = null, ?string $home_points = null, ?string $away_points = null, ?int $status = null, bool $can_update = false, bool $member = false, ?array $teams = null ): Fixture_Presentation_Adapter {
         $fixture        = Fixture_Test_Factory::create(
             id: $id,
             link: 'https://example.test/match/' . $id . '/',
@@ -44,55 +68,29 @@ class Team_Match_Row_Presenter_Test extends TestCase {
             away_points: $away_points,
             status: $status,
         );
-        $fixture->set_teams(
-            [
-                'home' => (object) [ 'id' => 1, 'title' => 'Team A', 'club' => (object) [ 'id' => 10 ] ],
-                'away' => (object) [ 'id' => 2, 'title' => 'Team B', 'club' => (object) [ 'id' => 20 ] ],
-            ]
-        );
-        $fixture->set_league( (object) [ 'id' => 5, 'title' => 'Division 1' ] );
 
-        return $fixture;
+        return $this->adapt( $fixture, $can_update, $member, $teams ?? $this->default_teams() );
     }
 
-    public function test_unloaded_fixture_is_enriched_through_relation_loader(): void {
-        $loader = $this->createMock( Fixture_Relation_Loader_Interface::class );
-        $loader->expects( $this->once() )->method( 'load' )->willReturnCallback(
-            static function ( Fixture $fixture ): Fixture {
-                $fixture->set_teams(
-                    [
-                        'home' => (object) [ 'id' => 1, 'title' => 'Loaded Home', 'club' => (object) [ 'id' => 10 ] ],
-                        'away' => (object) [ 'id' => 2, 'title' => 'Loaded Away', 'club' => (object) [ 'id' => 20 ] ],
-                    ]
-                );
-                $fixture->set_league( (object) [ 'id' => 5, 'title' => 'Loaded League' ] );
+    public function test_raw_fixture_is_rejected_because_assembly_happens_upstream(): void {
+        $this->expectException( InvalidArgumentException::class );
 
-                return $fixture;
-            }
-        );
-        $fixture = Fixture_Test_Factory::create( id: 502, home_team: 1, away_team: 2, league_id: 5 );
-
-        $row = $this->create_team_match_row_presenter( relation_loader: $loader )->present( $fixture );
-
-        $this->assertSame( 'Loaded Home', $row->home_name );
-        $this->assertSame( 'Loaded Away', $row->away_name );
-        $this->assertSame( 'Loaded League', $row->league_title );
-        $this->assertSame( 'https://example.test/match/502/', $row->match_link );
+        $this->create_team_match_row_presenter()->present( Fixture_Test_Factory::create( id: 502, home_team: 1, away_team: 2, league_id: 5 ) );
     }
 
     public function test_fixture_without_resolved_teams_reports_unknown_not_a_fatal(): void {
         $fixture = Fixture_Test_Factory::create( id: 503, home_team: 1, away_team: 2 );
 
-        $row = $this->create_team_match_row_presenter()->present( $fixture );
+        $row = $this->create_team_match_row_presenter()->present( $this->adapt( $fixture, teams: [] ) );
 
         $this->assertSame( 'Unknown', $row->home_name );
         $this->assertSame( 'Unknown', $row->away_name );
     }
 
     public function test_update_link_is_built_only_when_permission_allows(): void {
-        $allowed = $this->create_team_match_row_presenter( true )->present( $this->loaded_fixture() );
-        $denied  = $this->create_team_match_row_presenter( false )->present( $this->loaded_fixture() );
-        $skipped = $this->create_team_match_row_presenter( true )->present( $this->loaded_fixture(), [ 'allow_user_update' => false ] );
+        $allowed = $this->create_team_match_row_presenter()->present( $this->loaded_fixture( can_update: true ) );
+        $denied  = $this->create_team_match_row_presenter()->present( $this->loaded_fixture() );
+        $skipped = $this->create_team_match_row_presenter()->present( $this->loaded_fixture( can_update: true ), [ 'allow_user_update' => false ] );
 
         $this->assertTrue( $allowed->user_can_update );
         $this->assertSame( 'https://example.test/match/501/result/', $allowed->update_link );
@@ -105,9 +103,9 @@ class Team_Match_Row_Presenter_Test extends TestCase {
     public function test_final_round_keys_are_translated_and_unknown_rounds_are_preserved(): void {
         $presenter = $this->create_team_match_row_presenter();
 
-        $final = $presenter->present( Fixture_Test_Factory::create( final: 'final' ) );
-        $semi  = $presenter->present( Fixture_Test_Factory::create( final: 'semi' ) );
-        $round = $presenter->present( Fixture_Test_Factory::create( final: 'round-8' ) );
+        $final = $presenter->present( $this->adapt( Fixture_Test_Factory::create( final: 'final' ), teams: [] ) );
+        $semi  = $presenter->present( $this->adapt( Fixture_Test_Factory::create( final: 'semi' ), teams: [] ) );
+        $round = $presenter->present( $this->adapt( Fixture_Test_Factory::create( final: 'round-8' ), teams: [] ) );
 
         $this->assertSame( 'Final', $final->final_name );
         $this->assertSame( 'Semi Final', $semi->final_name );
@@ -124,15 +122,8 @@ class Team_Match_Row_Presenter_Test extends TestCase {
 
     public function test_pending_match_without_start_time_defaults_to_vs(): void {
         $fixture = Fixture_Test_Factory::create( id: 504, date: '2026-10-12 00:00:00' );
-        $fixture->set_teams(
-            [
-                'home' => (object) [ 'id' => 1, 'title' => 'Team A', 'club' => (object) [ 'id' => 10 ] ],
-                'away' => (object) [ 'id' => 2, 'title' => 'Team B', 'club' => (object) [ 'id' => 20 ] ],
-            ]
-        );
-        $fixture->set_league( (object) [ 'id' => 5, 'title' => 'Division 1' ] );
 
-        $row = $this->create_team_match_row_presenter()->present( $fixture );
+        $row = $this->create_team_match_row_presenter()->present( $this->adapt( $fixture, teams: $this->default_teams() ) );
 
         $this->assertTrue( $row->is_pending );
         $this->assertSame( 'is-not-played', $row->score_class );
@@ -188,9 +179,9 @@ class Team_Match_Row_Presenter_Test extends TestCase {
     }
 
     public function test_withdrawn_team_title_uses_team_name(): void {
-        $fixture = $this->loaded_fixture( 9 );
-        $fixture->set_teams(
-            [
+        $fixture = $this->loaded_fixture(
+            9,
+            teams: [
                 'home' => (object) [ 'id' => 1, 'title' => 'Team A', 'club' => (object) [ 'id' => 10 ], 'is_withdrawn' => true ],
                 'away' => (object) [ 'id' => 2, 'title' => 'Team B', 'club' => (object) [ 'id' => 20 ] ],
             ]
@@ -204,27 +195,40 @@ class Team_Match_Row_Presenter_Test extends TestCase {
         $this->assertNull( $row->away_withdrawn_title );
     }
 
-    public function test_logged_in_user_selection_comes_from_club_repository(): void {
-        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
-        $GLOBALS['wp_stubs_current_user_id']   = 77;
-        $GLOBALS['wp_stubs_get_current_user_id'] = 77;
+    public function test_membership_flag_drives_selection_unless_highlighted_or_overridden(): void {
+        $presenter = $this->create_team_match_row_presenter();
+        $member    = $this->loaded_fixture( member: true );
 
-        $clubs = $this->createMock( Club_Repository_Interface::class );
-        $clubs->expects( $this->atLeastOnce() )->method( 'is_player_in_club' )
-            ->willReturnCallback( static fn( array $args ): bool => 1 === $args['team'] && 77 === $args['player'] );
-
-        $row = $this->create_team_match_row_presenter( club_repository: $clubs )->present( $this->loaded_fixture() );
-
-        $this->assertTrue( $row->is_selected );
+        $this->assertTrue( $presenter->present( $member )->is_selected );
+        $this->assertFalse( $presenter->present( $member, [ 'current_club' => 10 ] )->is_selected );
+        $this->assertFalse( $presenter->present( $member, [ 'is_selected' => false ] )->is_selected );
+        $this->assertTrue( $presenter->present( $this->loaded_fixture(), [ 'is_selected' => true ] )->is_selected );
     }
 
-    public function test_anonymous_user_is_never_selected(): void {
-        $clubs = $this->createMock( Club_Repository_Interface::class );
-        $clubs->expects( $this->never() )->method( 'is_player_in_club' );
+    public function test_non_member_is_never_selected(): void {
+        $this->assertFalse( $this->create_team_match_row_presenter()->present( $this->loaded_fixture() )->is_selected );
+    }
 
-        $row = $this->create_team_match_row_presenter( club_repository: $clubs )->present( $this->loaded_fixture() );
+    public function test_presents_from_fixture_presentation_row(): void {
+        $fixture = Fixture_Test_Factory::create( id: 601, home_team: 1, away_team: 2, link: 'https://example.test/match/601/' );
+        $row     = new \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row(
+            $fixture,
+            (object) [ 'id' => 5, 'title' => 'Division 1' ],
+            null,
+            null,
+            null,
+            null,
+            'https://example.test/match/601/',
+            (object) [ 'user_can_update' => true ],
+            array(),
+            true
+        );
 
-        $this->assertFalse( $row->is_selected );
+        $vm = $this->create_team_match_row_presenter()->present( $row );
+
+        $this->assertTrue( $vm->is_selected );
+        $this->assertTrue( $vm->user_can_update );
+        $this->assertSame( 'https://example.test/match/601/result/', $vm->update_link );
     }
 
     public function test_group_header_formats_date_keys_and_match_days(): void {
@@ -258,5 +262,34 @@ class Team_Match_Row_Presenter_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
 
         $this->create_team_match_row_presenter()->present( (object) [ 'id' => 1 ] );
+    }
+
+    public function test_from_row_propagates_membership_flag_to_adapter(): void {
+        $row = new \Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row(
+            Fixture_Test_Factory::create( id: 701, home_team: 1, away_team: 2 ),
+            (object) [ 'id' => 5, 'title' => 'Division 1' ],
+            null,
+            null,
+            null,
+            null,
+            '',
+            (object) [ 'user_can_update' => false ],
+            array(),
+            true
+        );
+
+        $this->assertTrue( Fixture_Presentation_Adapter::from_row( $row )->player_in_either_club );
+    }
+
+    public function test_details_dto_selection_comes_from_presenter_options(): void {
+        $dto = new \Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO(
+            Fixture_Test_Factory::create( id: 702, home_team: 1, away_team: 2 ),
+            $this->createStub( \Racketmanager\Domain\Competition\League::class ),
+            $this->createStub( \Racketmanager\Domain\Competition\Event::class ),
+            $this->createStub( \Racketmanager\Domain\Competition\Competition::class )
+        );
+        $presenter = $this->create_team_match_row_presenter();
+        $this->assertFalse( $presenter->present( $dto )->is_selected );
+        $this->assertTrue( $presenter->present( $dto, [ 'is_selected' => true ] )->is_selected );
     }
 }

@@ -22,6 +22,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Team\Team;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -52,6 +53,7 @@ class Notification_Service_Test extends TestCase {
     private Notification_Presenter|MockObject $presenter;
     private View_Renderer_Interface|MockObject $view_renderer;
     private Option_Service|MockObject $option_service;
+    private Tournament_Repository_Interface|MockObject $tournament_repository;
     private Fake_Mailer $mailer;
     private Notification_Service $service;
     private League_Query_Service|MockObject $league_query_service;
@@ -68,6 +70,7 @@ class Notification_Service_Test extends TestCase {
         $this->presenter = $this->createMock( Notification_Presenter::class );
         $this->view_renderer = $this->createMock( View_Renderer_Interface::class );
         $this->option_service = $this->createMock( Option_Service::class );
+        $this->tournament_repository = $this->createMock( Tournament_Repository_Interface::class );
         $this->league_query_service = $this->createMock( League_Query_Service::class );
 
         $this->mailer = new Fake_Mailer();
@@ -83,6 +86,22 @@ class Notification_Service_Test extends TestCase {
             $this->view_renderer,
             $this->mailer,
             $this->option_service,
+            new \Racketmanager\Application\Notification\Queries\Get_Notification_Fixture_Data_Handler(
+                $this->team_repository,
+                $this->club_repository,
+                $this->tournament_repository,
+                $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+                new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+                    $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+                    $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+                    $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+                    $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+                    $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+                    new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+                ),
+                $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+                $this->createStub( \Racketmanager\Application\League\Ports\League_Query_Service_Interface::class )
+            ),
             null,
             $this->league_query_service
         );
@@ -667,6 +686,10 @@ class Notification_Service_Test extends TestCase {
         $fixture = $this->create_test_fixture( [ 'date' => '2026-05-01', 'date_original' => '2026-04-01' ] );
         $league  = $this->create_mock_league( 456, 'Division 1', false, 'tournament', 'Tournament Name', true );
         $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->tournament_repository->expects( $this->once() )
+            ->method( 'find_by_id' )
+            ->with( '123,2026', 'id' )
+            ->willReturn( null );
 
         $this->option_service->method( 'get_confirmation_email' )->willReturn( 'admin@example.com' );
         $this->option_service->method( 'get_admin_email' )->willReturn( 'admin@example.com' );

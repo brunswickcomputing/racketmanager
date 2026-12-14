@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Details_DTO as App_Fixture_Details_DTO;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Header_Read_Model;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
+use Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
@@ -615,6 +616,77 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->show_fixture_option( $post );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'rendered content', $response->get_content() );
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
+    public function test_show_fixture_option_anonymous_user_skips_membership_lookup(): void {
+        $clubs = $this->createMock( Club_Repository_Interface::class );
+        $clubs->expects( $this->never() )->method( 'is_player_in_club' );
+
+        $this->assertFalse( $this->render_fixture_option_for_user( 0, $clubs ) );
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
+    public function test_show_fixture_option_home_member_short_circuits_away_lookup(): void {
+        $clubs = $this->createMock( Club_Repository_Interface::class );
+        $clubs->expects( $this->once() )->method( 'is_player_in_club' )
+            ->with( array( 'team' => 10, 'player' => 7, 'active' => true ) )->willReturn( true );
+
+        $this->assertTrue( $this->render_fixture_option_for_user( 7, $clubs ) );
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
+    public function test_show_fixture_option_selects_member_of_away_club(): void {
+        $clubs = $this->createMock( Club_Repository_Interface::class );
+        $clubs->expects( $this->exactly( 2 ) )->method( 'is_player_in_club' )
+            ->willReturnCallback(
+                static fn( array $args ): bool => array( 'team' => 20, 'player' => 7, 'active' => true ) === $args
+            );
+
+        $this->assertTrue( $this->render_fixture_option_for_user( 7, $clubs ) );
+    }
+
+    #[AllowMockObjectsWithoutExpectations]
+    public function test_show_fixture_option_does_not_select_nonmember(): void {
+        $clubs = $this->createMock( Club_Repository_Interface::class );
+        $clubs->expects( $this->exactly( 2 ) )->method( 'is_player_in_club' )->willReturn( false );
+
+        $this->assertFalse( $this->render_fixture_option_for_user( 7, $clubs ) );
+    }
+
+    /**
+     * Runs the schedule option modal for a fixture between teams 10 and 20.
+     *
+     * @param int                       $user_id Current user id.
+     * @param Club_Repository_Interface $clubs   Club membership lookup.
+     */
+    private function render_fixture_option_for_user( int $user_id, Club_Repository_Interface $clubs ): bool {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $fixture = new Fixture();
+        $fixture->set_home_team( '10' );
+        $fixture->set_away_team( '20' );
+        $fixture->set_date( '2026-10-18 19:30:00' );
+        $dto = new Fixture_Details_DTO( $fixture, $this->createStub( League::class ), $this->createStub( Event::class ), $this->createStub( Competition::class ) );
+        $this->fixture_detail_service->method( 'get_fixture_with_details' )->willReturn( $dto );
+        $is_selected = null;
+        $this->view_renderer->method( 'render_to_string' )->willReturnCallback(
+            static function ( string $template, array $vars ) use ( &$is_selected, $dto ): string {
+                self::assertSame( 'match/match-option-modal', $template );
+                self::assertSame( $dto, $vars['dto'] );
+                $is_selected = $vars['match_row']->is_selected;
+                return 'rendered content';
+            }
+        );
+        $current_user = $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class );
+        $current_user->method( 'id' )->willReturn( $user_id );
+        $adapter = $this->make_adapter( [ 'club_repository' => $clubs, 'current_user' => $current_user ] );
+
+        $response = $adapter->show_fixture_option( [ 'match_id' => 123, 'modal' => 'test-modal', 'option' => 'schedule_match', 'security' => 'valid' ] );
+
+        $this->assertSame( 200, $response->get_status_code() );
+        $this->assertIsBool( $is_selected );
+        $this->assertFalse( property_exists( $dto, 'player_in_either_club' ) );
+        return $is_selected;
     }
 
     #[AllowMockObjectsWithoutExpectations]
@@ -1285,6 +1357,9 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
      * @param array<string, mixed> $overrides Constructor overrides.
      */
     private function make_adapter( array $overrides = [] ): Fixture_Ajax_Adapter {
+        $club_repository = $overrides['club_repository'] ?? $this->createStub( Club_Repository_Interface::class );
+        $current_user    = $overrides['current_user'] ?? $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class );
+        unset( $overrides['club_repository'], $overrides['current_user'] );
         foreach ( $overrides as $key => $value ) {
             $this->{$key} = $value;
         }
@@ -1301,6 +1376,8 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
             event_repository: $this->event_repository,
             fixture_maintenance_service: $this->fixture_maintenance_service,
             fixture_result_manager: $this->fixture_result_manager,
+            club_membership: new Fixture_Club_Membership_Query( $club_repository ),
+            current_user: $current_user,
         );
     }
 

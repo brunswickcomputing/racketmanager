@@ -52,12 +52,13 @@ use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
 
 class Matches_Team_List_Template_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
     use \Racketmanager\Tests\Helpers\Creates_League_Query_Service;
     use Manages_Wordpress_Globals;
     use Creates_Team_Match_Row_Presenter;
 
     private string $template_path;
-    private ?\Racketmanager\Presentation\Presenters\Team_Match_Row_Presenter $permission_presenter = null;
+    private bool $permission_can_update = false;
 
     protected function setUp(): void {
         parent::setUp();
@@ -75,8 +76,29 @@ class Matches_Team_List_Template_Test extends TestCase {
      *
      * @return array<int|string, Team_Match_Row_View_Model|Tournament_Match_Card_View_Model>
      */
-    private function rows( array $matches, array $options = [], ?bool $can_update = null, ?Fixture_Relation_Loader $loader = null ): array {
-        return $this->create_team_match_row_presenter( user_can_update: $can_update, relation_loader: $loader )->present_many( $matches, $options );
+    private function rows( array $matches, array $options = [], ?bool $can_update = null ): array {
+        $assembled = array();
+        foreach ( $matches as $key => $match ) {
+            if ( $match instanceof \Racketmanager\Domain\Fixture\Fixture ) {
+                $adapter = new \Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter(
+                    $match,
+                    $match->get_league(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    link: (string) $match->get_link(),
+                    is_update_allowed: (object) array( 'user_can_update' => (bool) $can_update )
+                );
+                if ( $match->teams ) {
+                    $adapter->teams = $match->teams;
+                }
+                $match = $adapter;
+            }
+            $assembled[ $key ] = $match;
+        }
+
+        return $this->create_team_match_row_presenter()->present_many( $assembled, $options );
     }
 
     public function test_renders_with_fixture_domain_objects() {
@@ -135,7 +157,7 @@ class Matches_Team_List_Template_Test extends TestCase {
                 return (object) array( 'user_can_update' => $can_update );
             }
         );
-        $this->permission_presenter = $this->create_team_match_row_presenter( permission_service: $permission );
+        $this->permission_can_update = $can_update;
 
         $fixture = Fixture_Test_Factory::create(
             id: 102,
@@ -165,53 +187,60 @@ class Matches_Team_List_Template_Test extends TestCase {
         return array( $fixture, $calls );
     }
 
-    public function test_authorised_user_sees_result_entry_link_via_fixture_service(): void {
+    public function test_authorised_user_sees_result_entry_link_from_assembled_permission(): void {
         [ $fixture, $calls ] = $this->build_fixture_with_permission( true );
-        $matches             = $this->permission_presenter->present_many( array( $fixture ) );
+        $matches             = $this->rows( array( $fixture ), can_update: $this->permission_can_update );
 
         ob_start();
         include $this->template_path;
         $output = ob_get_clean();
 
-        $this->assertSame( array( $fixture ), $calls->getArrayCopy() );
         $this->assertStringContainsString( 'match__button', $output );
         $this->assertStringContainsString( 'https://example.test/match/102/result/', $output );
     }
 
     public function test_unauthorised_user_does_not_see_result_entry_link(): void {
         [ $fixture, $calls ] = $this->build_fixture_with_permission( false );
-        $matches             = $this->permission_presenter->present_many( array( $fixture ) );
+        $matches             = $this->rows( array( $fixture ), can_update: $this->permission_can_update );
 
         ob_start();
         include $this->template_path;
         $output = ob_get_clean();
 
-        $this->assertCount( 1, $calls );
         $this->assertStringNotContainsString( 'match__button', $output );
         $this->assertStringNotContainsString( '/result/', $output );
     }
 
-    public function test_unloaded_fixture_relations_are_enriched_for_match_list_template(): void {
+    public function test_unloaded_fixture_is_assembled_by_row_handler_for_match_list_template(): void {
         $league = $this->createStub( League::class );
+        $league->method( 'get_name' )->willReturn( 'Division 1' );
         League_Test_Factory::set_property( $league, 'title', 'Division 1' );
         $event = new Event();
         $event->set_competition( (object) array( 'type' => Competition_Type::LEAGUE ) );
         League_Test_Factory::set_property( $league, 'event', $event );
-        $league_repository = $this->createMock( League_Repository_Interface::class );
-        $league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 5 )->willReturn( $league );
+        $lookup = $this->createMock( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class );
+        $lookup->expects( $this->once() )->method( 'find_league_by_id' )->with( 5 )->willReturn( $league );
 
-        $home_team = $this->createStub( Team::class );
-        $home_team->method( 'get_name' )->willReturn( 'Home Team' );
-        $home_team->method( 'get_team_type' )->willReturn( 'T' );
-        $away_team = $this->createStub( Team::class );
-        $away_team->method( 'get_name' )->willReturn( 'Away Team' );
-        $away_team->method( 'get_team_type' )->willReturn( 'T' );
-        $resolver = $this->createStub( Fixture_Team_Resolver_Interface::class );
-        $resolver->method( 'get_team_details' )->willReturnMap(
-            array(
-                array( 1, new Team_Details_DTO( $home_team ) ),
-                array( 2, new Team_Details_DTO( $away_team ) ),
-            )
+        $teams = $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class );
+        $teams->method( 'get_team_details' )->willReturnCallback(
+            static function ( int $id ): Team_Details_DTO {
+                $team = new Team();
+                $team->set_id( $id );
+                $team->set_name( 1 === $id ? 'Home Team' : 'Away Team' );
+                return new Team_Details_DTO( $team );
+            }
+        );
+        $links = $this->createMock( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class );
+        $links->expects( $this->once() )->method( 'get_fixture_link' )->willReturn( 'https://example.test/match/103/' );
+        $permissions = $this->createMock( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class );
+        $permissions->expects( $this->once() )->method( 'is_update_allowed' )->willReturn( (object) array( 'user_can_update' => true ) );
+        $handler = new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $lookup,
+            $teams,
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $links,
+            $permissions,
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
         );
 
         $fixture = Fixture_Test_Factory::create(
@@ -220,27 +249,25 @@ class Matches_Team_List_Template_Test extends TestCase {
             home_team: 1,
             away_team: 2,
             fixture_title: '',
-            link: 'https://example.test/match/103/',
             start_time: '14:00',
         );
         $this->assertNull( $fixture->get_league() );
         $this->assertEmpty( $fixture->get_loaded_teams() );
 
-        // Relations are loaded at the application boundary, not inside the template.
-        $loader = new Fixture_Relation_Loader( $league_repository, $resolver );
-
-        // The row presenter enriches the unloaded fixture; the template only reads the view model.
-        $matches = $this->rows( array( $fixture ), loader: $loader );
+        // Relations, link and permission are assembled at the application boundary; the presenter only maps.
+        $adapter = Fixture_Presentation_Adapter::from_row( $handler->handle( $fixture, load_rubbers: false ) );
+        $matches = $this->create_team_match_row_presenter()->present_many( array( $adapter ) );
 
         ob_start();
         include $this->template_path;
         $output = ob_get_clean();
 
-        $this->assertSame( $league, $fixture->get_league() );
-        $this->assertSame( 'Home Team - Away Team', $fixture->get_title() );
+        $this->assertNull( $fixture->get_league() );
         $this->assertStringContainsString( 'Division 1', $output );
         $this->assertStringContainsString( 'Home Team', $output );
         $this->assertStringContainsString( 'Away Team', $output );
+        $this->assertStringContainsString( 'match__button', $output );
+        $this->assertStringContainsString( 'https://example.test/match/103/result/', $output );
     }
 
     public function test_fixture_presentation_adapter_renders_with_authorized_result_link_and_no_container(): void {
@@ -604,6 +631,8 @@ class Matches_Team_List_Template_Test extends TestCase {
         );
         $option_gateway = new Wp_Option_Gateway();
         $adapter = new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: new League_Archive_Presenter( $option_gateway ),
             tournament_presenter: $tournament_presenter,
             team_details_presenter: $team_details_presenter,
@@ -751,6 +780,8 @@ class Matches_Team_List_Template_Test extends TestCase {
         );
         $option_gateway = new Wp_Option_Gateway();
         $adapter = new League_Shortcode_Adapter(
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->default_row_handler(),
             archive_presenter: new League_Archive_Presenter( $option_gateway ),
             tournament_presenter: $tournament_presenter,
             team_details_presenter: $team_details_presenter,
@@ -1030,5 +1061,16 @@ class Matches_Team_List_Template_Test extends TestCase {
         $this->assertStringContainsString( 'Division 1', $output );
         $this->assertStringContainsString( 'Save Date', $output );
         $this->assertStringContainsString( 'data-action="set-match-date"', $output );
+    }
+
+    private function default_row_handler(): \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler {
+        return new \Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler(
+            $this->createStub( \Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface::class ),
+            new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
+        );
     }
 }

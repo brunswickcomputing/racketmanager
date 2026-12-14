@@ -4,18 +4,12 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\Presenters;
 
 use BackedEnum;
+use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
-use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Email_Shortcode_Presenter_Interface;
 use Racketmanager\Presentation\Formatters\Email_Date_Formatter;
-use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
-use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
-use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use stdClass;
 use function __;
 use function admin_url;
@@ -31,27 +25,15 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Initialises the service with required dependencies and site configuration.
      *
-     * @param Tournament_Lookup_Interface          $tournament_lookup Tournament lookup port.
-     * @param Competition_Event_Lookup_Interface   $competition_service Competition service dependency.
-     * @param Team_Service_Interface               $team_service Team service dependency.
-     * @param Fixture_Link_Service_Interface       $fixture_link_service Fixture link service dependency.
-     * @param Fixture_Permission_Service_Interface $permission_service Fixture permission service dependency.
-     * @param string                               $site_url Site URL.
-     * @param string                               $site_name Site name.
-     * @param Rubber_Repository_Interface|null     $rubber_repository Optional rubber repository dependency.
-     * @param Option_Gateway_Interface|null        $option_gateway Optional option gateway dependency.
+     * @param string                        $site_url Site URL.
+     * @param string                        $site_name Site name.
+     * @param Option_Gateway_Interface|null $option_gateway Optional option gateway dependency.
      *
      * @return void
      */
     public function __construct(
-        private Tournament_Lookup_Interface $tournament_lookup,
-        private Competition_Event_Lookup_Interface $competition_service,
-        private Team_Service_Interface $team_service,
-        private Fixture_Link_Service_Interface $fixture_link_service,
-        private Fixture_Permission_Service_Interface $permission_service,
         private string $site_url,
         private string $site_name,
-        private ?Rubber_Repository_Interface $rubber_repository = null,
         private ?Option_Gateway_Interface $option_gateway = null,
     ) {
     }
@@ -68,24 +50,18 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Prepare presentation variables for [match-notification].
      *
-     * @param Fixture $fixture Fixture details.
-     * @param array   $args    Query arguments.
+     * @param Fixture_Presentation_Row $row Fixture row.
+     * @param array                    $args    Query arguments.
+     * @param object|null              $resolved_tournament Tournament resolved by the caller, when the notification is for a tournament.
      * @return array
      * @throws Tournament_Not_Found_Exception Tournament not found.
      */
-    public function present_match_notification( Fixture $fixture, array $args ): array {
+    public function present_match_notification( Fixture_Presentation_Row $row, array $args, ?object $resolved_tournament = null ): array {
         $competition_type = $this->normalize_competition_type( $args['competition_type'] ?? '' );
-        $match            = Fixture_Presentation_Adapter::from_fixture(
-            $fixture,
-            $this->competition_service,
-            $this->team_service,
-            $this->fixture_link_service,
-            $this->permission_service,
-            option_gateway: $this->option_gateway,
-            rubber_repository: $this->rubber_repository
-        );
+        $fixture          = $row->fixture;
+        $match            = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
 
-        $comp_context = $this->build_competition_context( $match, $competition_type, $args['tournament'] ?? false );
+        $comp_context = $this->build_competition_context( $match, $competition_type, $args['tournament'] ?? false, $resolved_tournament );
         $teams        = $this->build_teams_presentation( $match, $comp_context['home_title'], $comp_context['away_title'] );
         $formatter    = $this->date_formatter();
         $comp_name    = ( $args['competition'] ?? '' ) ?: $this->league_name( $match->league ?? null );
@@ -116,20 +92,13 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Prepare presentation variables for [result-notification].
      *
-     * @param Fixture $fixture Fixture details.
-     * @param array   $args    Query arguments.
+     * @param Fixture_Presentation_Row $row Fixture row.
+     * @param array                    $args    Query arguments.
      * @return array
      */
-    public function present_result_notification( Fixture $fixture, array $args ): array {
-        $match = Fixture_Presentation_Adapter::from_fixture(
-            $fixture,
-            $this->competition_service,
-            $this->team_service,
-            $this->fixture_link_service,
-            $this->permission_service,
-            option_gateway: $this->option_gateway,
-            rubber_repository: $this->rubber_repository
-        );
+    public function present_result_notification( Fixture_Presentation_Row $row, array $args ): array {
+        $fixture = $row->fixture;
+        $match   = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
 
         $league    = $args['league'] ?? false;
         $match_day = $args['match_day'] ?? '';
@@ -160,18 +129,13 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Prepare presentation variables for [result-notification-captain].
      *
-     * @param Fixture $fixture Fixture details.
-     * @param array   $args    Query arguments.
+     * @param Fixture_Presentation_Row $row Fixture row.
+     * @param array                    $args    Query arguments.
      * @return array
      */
-    public function present_captain_result_notification( Fixture $fixture, array $args ): array {
-        $match = Fixture_Presentation_Adapter::from_fixture(
-            $fixture,
-            $this->competition_service,
-            $this->team_service,
-            option_gateway: $this->option_gateway,
-            rubber_repository: $this->rubber_repository
-        );
+    public function present_captain_result_notification( Fixture_Presentation_Row $row, array $args ): array {
+        $fixture = $row->fixture;
+        $match   = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
 
         $action_url  = $this->site_url;
         $season_name = $match->league->current_season['name'] ?? '';
@@ -204,21 +168,15 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Prepare presentation variables for [result-outstanding-notification].
      *
-     * @param Fixture $fixture Fixture details.
-     * @param array   $args    Query arguments.
+     * @param Fixture_Presentation_Row $row Fixture row.
+     * @param array                    $args    Query arguments.
+     * @param object|null              $resolved_tournament Tournament resolved by the caller, when the notification is for a tournament.
      * @return array
      * @throws Tournament_Not_Found_Exception Tournament not found.
      */
-    public function present_result_outstanding_notification( Fixture $fixture, array $args ): array {
-        $match = Fixture_Presentation_Adapter::from_fixture(
-            $fixture,
-            $this->competition_service,
-            $this->team_service,
-            $this->fixture_link_service,
-            $this->permission_service,
-            option_gateway: $this->option_gateway,
-            rubber_repository: $this->rubber_repository
-        );
+    public function present_result_outstanding_notification( Fixture_Presentation_Row $row, array $args, ?object $resolved_tournament = null ): array {
+        $fixture = $row->fixture;
+        $match   = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
 
         $action_url  = $this->site_url;
         $template    = $args['template'] ?? '';
@@ -229,7 +187,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
             $action_url .= '/' . __( 'match', 'racketmanager' ) . '/' . sanitize_title( $league_name ) . '/' . $season_name . '/' . ( $match->final_round ?? '' ) . '/' . sanitize_title( $match->teams['home']->title ?? '' ) . '-vs-' . sanitize_title( $match->teams['away']->title ?? '' );
         } elseif ( isset( $match->league->event->competition->is_tournament ) && $match->league->event->competition->is_tournament ) {
             $tournament_code = ( $match->league->event->competition->id ?? '' ) . ',' . ( $match->season ?? '' );
-            $tournament      = $this->tournament_lookup->get_tournament( $tournament_code, 'shortcode' );
+            $tournament      = $this->require_tournament( $resolved_tournament );
             $action_url     .= '/' . __( 'tournament', 'racketmanager' ) . '/' . sanitize_title( $tournament->name ) . '/' . __( 'match', 'racketmanager' ) . '/' . $match->id . '/';
         } else {
             $action_url .= '/' . __( 'match', 'racketmanager' ) . '/' . sanitize_title( $league_name ) . '/' . $season_name . '/day' . ( $match->match_day ?? '' ) . '/' . sanitize_title( $match->teams['home']->title ?? '' ) . '-vs-' . sanitize_title( $match->teams['away']->title ?? '' );
@@ -279,19 +237,15 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Prepare presentation variables for [match_date_change_notification].
      *
-     * @param Fixture $fixture Fixture details.
-     * @param array   $args Query arguments.
+     * @param Fixture_Presentation_Row $row Fixture row.
+     * @param array                    $args Query arguments.
+     * @param object|null              $resolved_tournament Tournament resolved by the caller, when the notification is for a tournament.
      * @return array
      * @throws Tournament_Not_Found_Exception Tournament not found.
      */
-    public function present_match_date_change_notification( Fixture $fixture, array $args ): array {
-        $match = Fixture_Presentation_Adapter::from_fixture(
-            $fixture,
-            $this->competition_service,
-            $this->team_service,
-            option_gateway: $this->option_gateway,
-            rubber_repository: $this->rubber_repository
-        );
+    public function present_match_date_change_notification( Fixture_Presentation_Row $row, array $args, ?object $resolved_tournament = null ): array {
+        $fixture = $row->fixture;
+        $match   = Fixture_Presentation_Adapter::from_row( $row, $this->option_gateway );
 
         $competition_type = $this->normalize_competition_type( $args['competition_type'] ?? '' );
         $tournament_param = $args['tournament'] ?? false;
@@ -305,7 +259,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
         $league_name = $this->league_name( $match->league ?? null );
 
         if ( 'tournament' === $competition_type ) {
-            $tournament      = $this->tournament_lookup->get_tournament( $tournament_param );
+            $tournament      = $this->require_tournament( $resolved_tournament );
             $tournament_path = new Tournament_Presenter()->get_link( $tournament );
             $tournament_link = '<a href="' . $this->site_url . $tournament_path . '">' . $tournament->name . '</a>';
             $draw_link       = '<a href="' . $this->site_url . $tournament_path . 'draw/' . Seo_Slug::encode( $match->league->event->name ?? '' ) . '/">' . ( $match->league->event->name ?? '' ) . '</a>';
@@ -423,14 +377,14 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
     /**
      * Build competition context including links, template, and titles.
      *
-     * @param object $match            Match adapter object.
-     * @param mixed  $competition_type Competition type identifier.
-     * @param mixed  $tournament_param Tournament parameter identifier.
+     * @param object      $match            Match adapter object.
+     * @param mixed       $competition_type Competition type identifier.
+     * @param mixed       $tournament_param Tournament parameter identifier.
+     * @param object|null $resolved_tournament Tournament resolved by the caller.
      *
      * @return array
-     * @throws Tournament_Not_Found_Exception When tournament cannot be found.
      */
-    private function build_competition_context( object $match, mixed $competition_type, mixed $tournament_param ): array {
+    private function build_competition_context( object $match, mixed $competition_type, mixed $tournament_param, ?object $resolved_tournament ): array {
         $tournament      = $tournament_param;
         $tournament_link = '';
         $draw_link       = '';
@@ -445,7 +399,7 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
         $league_name = $this->league_name( $match->league ?? null );
 
         if ( 'tournament' === $competition_type ) {
-            $tournament      = $this->tournament_lookup->get_tournament( $tournament_param );
+            $tournament      = $this->require_tournament( $resolved_tournament );
             $tournament_path = new Tournament_Presenter()->get_link( $tournament );
             $tournament_link = '<a href="' . $this->site_url . $tournament_path . '">' . $tournament->name . '</a>';
             $draw_link       = '<a href="' . $this->site_url . $tournament_path . 'draw/' . Seo_Slug::encode( $match->league->event->name ?? '' ) . '/">' . ( $match->league->event->name ?? '' ) . '</a>';
@@ -594,5 +548,21 @@ readonly class Email_Shortcode_Presenter implements Email_Shortcode_Presenter_In
         }
 
         return '';
+    }
+
+    /**
+     * Guard that the caller resolved the tournament for a tournament notification.
+     *
+     * @param object|null $resolved_tournament Tournament resolved by the caller.
+     *
+     * @return object Tournament.
+     * @throws \InvalidArgumentException When the tournament was not supplied.
+     */
+    private function require_tournament( ?object $resolved_tournament ): object {
+        if ( null === $resolved_tournament ) {
+            throw new \InvalidArgumentException( 'A resolved tournament is required for tournament notifications.' );
+        }
+
+        return $resolved_tournament;
     }
 }

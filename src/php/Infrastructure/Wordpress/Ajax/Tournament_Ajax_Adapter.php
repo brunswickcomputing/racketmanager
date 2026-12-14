@@ -106,7 +106,7 @@ class Tournament_Ajax_Adapter {
         }
 
         if ( ! $validator->has_errors() ) {
-            $validator = $validator->logged_in_entry();
+            $validator = $validator->logged_in_entry( new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User() );
             if ( ! $validator->has_errors() ) {
                 $command    = Tournament_Request_Parser::submit_tournament_entry( $request );
                 $tournament = null;

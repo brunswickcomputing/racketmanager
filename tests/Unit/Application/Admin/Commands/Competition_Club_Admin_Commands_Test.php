@@ -986,6 +986,8 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             $event_repository,
             $validator_factory,
             new Wp_Scheduler(),
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
 
         $command = new Add_Competition_Season_Command(
@@ -1020,6 +1022,8 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             $event_repository,
             $validator_factory,
             new Wp_Scheduler(),
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
 
         $competition = new Competition(
@@ -1162,7 +1166,9 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
                 $season_service,
                 $event_repository,
                 new Competition_Config_Validator_Factory( $comp_service ),
-                new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler()
+                new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler(),
+                new \Racketmanager\Tests\Support\Null_Logger(),
+                new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager()
             )
         );
     }

@@ -17,16 +17,16 @@ namespace Racketmanager;
 /** @var int    $partner_id */
 /** @var string $partner_btm */
 /** @var string $partner_gender */
-$player_id      = $vars['player_id'] ?? $vm->player_id ?? 0;
-$tournament_id  = $vars['tournament_id'] ?? $vm->tournament_id ?? 0;
-$event          = $vars['event'] ?? $vm->event ?? null;
-$modal          = $vars['modal'] ?? $vm->modal ?? '';
-$date_end       = $vars['date_end'] ?? $vm->date_end ?? '';
-$season         = $vars['season'] ?? $vm->season ?? '';
-$partner_name   = $vars['partner_name'] ?? $vm->partner_name ?? '';
-$partner_id     = $vars['partner_id'] ?? $vm->partner_id ?? 0;
-$partner_btm    = $vars['partner_btm'] ?? $vm->partner_btm ?? '';
-$partner_gender = $vars['partner_gender'] ?? $vm->partner_gender ?? '';
+$player_id      = $vm->player_id ?? 0;
+$tournament_id  = $vm->tournament_id ?? 0;
+$event          = $vm->event ?? null;
+$modal          = $vm->modal ?? '';
+$date_end       = $vm->date_end ?? '';
+$season         = $vm->season ?? '';
+$partner_name   = $vm->partner_name ?? '';
+$partner_id     = $vm->partner_id ?? 0;
+$partner_btm    = $vm->partner_btm ?? '';
+$partner_gender = $vm->partner_gender ?? '';
 if ( ! $event ) {
     return;
 }

@@ -12,11 +12,11 @@ namespace Racketmanager;
 /** @var string $modal */
 /** @var array  $match_days */
 /** @var object $event_team */
-$team       = $vars['team'] ?? $vm->team ?? null;
-$event      = $vars['event'] ?? $vm->event ?? null;
-$modal      = $vars['modal'] ?? $vm->modal ?? '';
-$match_days = $vars['match_days'] ?? $vm->match_days ?? [];
-$event_team = $vars['event_team'] ?? $vm->event_team ?? null;
+$team       = $vm->team ?? null;
+$event      = $vm->event ?? null;
+$modal      = $vm->modal ?? '';
+$match_days = $vm->match_days ?? [];
+$event_team = $vm->event_team ?? null;
 if ( ! $team || ! $event ) {
     return;
 }
@@ -38,7 +38,7 @@ $event_team = $event_team ?: (object) [
             <input type="hidden" name="modal" value="<?php echo esc_attr( $modal ); ?>" />
             <input type="hidden" name="clubId" id="clubId" value="<?php echo esc_attr( $team->club_id ?? '' ); ?>" />
             <div class="modal-header modal__header">
-                <h4 class="modal-title"><?php esc_html_e( 'Edit team', 'racketmanager' ) ; ?></h4>
+                <h4 class="modal-title"><?php esc_html_e( 'Edit team', 'racketmanager' ); ?></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

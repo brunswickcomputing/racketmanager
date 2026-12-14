@@ -47,7 +47,7 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $this->progression_service = $this->createMock( Knockout_Progression_Service::class );
         $this->reporting_service   = $this->createStub( Result_Reporting_Service::class );
         $this->dispatcher          = new Simple_Domain_Event_Dispatcher();
-        $this->listener            = new Schedule_Fixture_Report_Listener( $this->reporting_service );
+        $this->listener            = new Schedule_Fixture_Report_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler(), $this->reporting_service );
         $this->dispatcher->subscribe( Fixture_Result_Finalized_Event::class, $this->listener );
 
         $this->standings_service = $this->createMock( Standings_Service::class );

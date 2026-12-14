@@ -7,6 +7,7 @@ use DateMalformedStringException;
 use DateTime;
 use LogicException;
 use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -14,7 +15,6 @@ use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use stdClass;
 use Throwable;
-use function is_user_logged_in;
 
 /**
  * Typed application input validator for league and cup competition entries.
@@ -37,8 +37,8 @@ final class Competition_Entry_Input_Validator {
     ) {
     }
 
-    public function logged_in_entry(): self {
-        if ( ! is_user_logged_in() ) {
+    public function logged_in_entry( Current_User_Interface $current_user ): self {
+        if ( $current_user->id() <= 0 ) {
             $this->add_error( 'clubId', __( 'You must be logged in to submit an entry', 'racketmanager' ) );
         }
         return $this;

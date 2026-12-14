@@ -56,7 +56,9 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
                 $comp_season_service,
                 $event_repository,
                 new \Racketmanager\Services\Validator\Competition_Config_Validator_Factory( $this->competition_service ),
-                new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler()
+                new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler(),
+                new \Racketmanager\Tests\Support\Null_Logger(),
+                new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager()
             )
         );
 

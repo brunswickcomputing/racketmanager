@@ -4,18 +4,38 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\General\Queries;
 
 use Racketmanager\Application\General\DTOs\Invoice_Result;
+use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Exceptions\Invoice_Not_Found_Exception;
 
+/**
+ * Handles invoice queries.
+ */
 readonly class Get_Invoice_Handler {
+    /**
+     * Initialises the handler.
+     *
+     * @param Finance_Service_Interface  $finance_service  Finance service port.
+     * @param Settings_Service_Interface $settings_service Settings service port.
+     * @param Option_Gateway_Interface   $option_gateway   Option gateway port.
+     * @param Current_User_Interface     $current_user     Current user port.
+     */
     public function __construct(
         private Finance_Service_Interface $finance_service,
         private Settings_Service_Interface $settings_service,
-        private Option_Gateway_Interface $option_gateway
+        private Option_Gateway_Interface $option_gateway,
+        private Current_User_Interface $current_user
     ) {}
 
+    /**
+     * Builds the invoice result.
+     *
+     * @param Get_Invoice_Query $query Query.
+     *
+     * @return Invoice_Result
+     */
     public function handle( Get_Invoice_Query $query ): Invoice_Result {
         if ( empty( $query->id ) ) {
             return Invoice_Result::error( __( 'Invoice not found', 'racketmanager' ) );
@@ -48,7 +68,7 @@ readonly class Get_Invoice_Handler {
 
         $site_url          = (string) ( $this->option_gateway->get_option( 'siteurl', '' ) ?: $this->option_gateway->get_option( 'home', '' ) );
         $date_format       = (string) $this->option_gateway->get_option( 'date_format', 'd-m-Y' );
-        $is_user_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
+        $is_user_logged_in = $this->current_user->id() > 0;
         $login_url         = function_exists( 'wp_login_url' ) ? wp_login_url() : '/wp-login.php';
 
         return new Invoice_Result(

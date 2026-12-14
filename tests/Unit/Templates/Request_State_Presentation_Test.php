@@ -134,7 +134,7 @@ class Request_State_Presentation_Test extends TestCase {
         $service = $this->createStub( Tournament_Service::class );
         $service->method( 'get_tournament_with_details' )->willReturn( new Tournament_Details_DTO( $tournament, $competition, $this->createStub( Club::class ) ) );
         $service->method( 'get_tournaments' )->willReturn( [ $tournament ] );
-        $handler = new Get_Tournament_Handler( $service, $service );
+        $handler = new Get_Tournament_Handler( $service, $service, new \Racketmanager\Tests\Support\Null_Current_Post() );
         $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: new Tournament_Presenter(), player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
         $result = $adapter->present_tournament( $handler->handle( new Get_Tournament_Query( tournament: 'Summer Open', post_id: 73 ) ) );
 
@@ -157,7 +157,7 @@ class Request_State_Presentation_Test extends TestCase {
         $league_query->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
         $service = $this->createStub( League_Service::class );
         $service->method( 'get_league' )->willReturn( $league );
-        $handler = new Get_League_Matches_Handler( $service, $league_query );
+        $handler = new Get_League_Matches_Handler( $service, $league_query, new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter = $this->create_league_adapter(
             tournament_presenter: new Tournament_Presenter(),
             template_renderer: $this->renderer
@@ -207,7 +207,8 @@ class Request_State_Presentation_Test extends TestCase {
             $leagues,
             $teams,
             $stats,
-            $league_query
+            $league_query,
+            new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $team_presenter = new Team_Details_Presenter( $this->createStub( Option_Gateway_Interface::class ), new Settings_Service( [] ) );
         $adapter = $this->create_league_adapter(

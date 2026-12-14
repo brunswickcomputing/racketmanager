@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
+use Racketmanager\Application\Ports\Current_Post_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
@@ -26,6 +27,7 @@ readonly class Get_Tournament_Handler {
      *
      * @param Tournament_Finder_Interface        $tournament_finder Tournament finder port.
      * @param Tournament_Lookup_Interface        $tournament_lookup Tournament lookup port.
+     * @param Current_Post_Interface             $current_post Current post port.
      * @param Get_Latest_Tournament_Handler|null $latest_tournament_handler Optional handler for retrieving the latest tournament.
      * @param Query_Vars_Interface|null          $query_vars Optional query variables provider.
      *
@@ -34,6 +36,7 @@ readonly class Get_Tournament_Handler {
     public function __construct(
         private Tournament_Finder_Interface $tournament_finder,
         private Tournament_Lookup_Interface $tournament_lookup,
+        private Current_Post_Interface $current_post,
         private ?Get_Latest_Tournament_Handler $latest_tournament_handler = null,
         private ?Query_Vars_Interface $query_vars = null
     ) {}
@@ -148,7 +151,7 @@ readonly class Get_Tournament_Handler {
             ],
         ];
 
-        $post_id = $query->post_id ?: ( function_exists( 'get_the_ID' ) && false !== get_the_ID() ? (int) get_the_ID() : '' );
+        $post_id = $query->post_id ?: ( $this->current_post->id() > 0 ? $this->current_post->id() : '' );
 
         return new Tournament_Result(
             tournament: $tournament_details->tournament,

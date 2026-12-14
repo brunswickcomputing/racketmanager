@@ -624,7 +624,8 @@ class Matches_Team_List_Template_Test extends TestCase {
             league_service: $league_service,
             team_service: $team_service,
             player_stats_service: $player_stats_service,
-            league_query_service: $league_query
+            league_query_service: $league_query,
+            current_user: new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $option_gateway = new Wp_Option_Gateway();
         $adapter = new League_Shortcode_Adapter(
@@ -775,7 +776,8 @@ class Matches_Team_List_Template_Test extends TestCase {
             league_service: $league_service,
             team_service: $team_service,
             player_stats_service: $player_stats_service,
-            league_query_service: $league_query
+            league_query_service: $league_query,
+            current_user: new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $option_gateway = new Wp_Option_Gateway();
         $adapter = new League_Shortcode_Adapter(

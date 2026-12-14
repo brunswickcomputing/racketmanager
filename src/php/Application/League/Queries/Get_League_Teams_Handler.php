@@ -5,6 +5,7 @@ namespace Racketmanager\Application\League\Queries;
 
 use BackedEnum;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
+use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\League\DTOs\League_Teams_Result;
 use Racketmanager\Application\League\DTOs\League_View_State;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
@@ -27,6 +28,7 @@ readonly class Get_League_Teams_Handler {
      * @param Team_Service_Interface         $team_service Team service dependency.
      * @param Player_Stats_Service_Interface $player_stats_service Player statistics service dependency.
      * @param League_Query_Service_Interface $league_query_service League query service dependency.
+     * @param Current_User_Interface         $current_user Current user port.
      *
      * @return void
      */
@@ -34,7 +36,8 @@ readonly class Get_League_Teams_Handler {
         private League_Service_Interface $league_service,
         private Team_Service_Interface $team_service,
         private Player_Stats_Service_Interface $player_stats_service,
-        private League_Query_Service_Interface $league_query_service
+        private League_Query_Service_Interface $league_query_service,
+        private Current_User_Interface $current_user
     ) {}
 
     /**
@@ -264,9 +267,10 @@ readonly class Get_League_Teams_Handler {
      * @return bool True if current user can edit the team, false otherwise.
      */
     private function can_edit_team( ?object $team_details ): bool {
-        return is_user_logged_in() && (
-            current_user_can( 'manage_racketmanager' ) ||
-            ( ! empty( $team_details->match_secretary->id ) && get_current_user_id() === (int) $team_details->match_secretary->id )
+        $user_id = $this->current_user->id();
+        return $user_id > 0 && (
+            $this->current_user->can( 'manage_racketmanager' ) ||
+            ( ! empty( $team_details->match_secretary->id ) && $user_id === (int) $team_details->match_secretary->id )
         );
     }
 

@@ -44,9 +44,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
     }
 
     public function test_logged_in_entry_fails_when_user_logged_out(): void {
-        $GLOBALS['wp_stubs_is_user_logged_in'] = false;
-
-        $result = $this->validator->logged_in_entry();
+        $result = $this->validator->logged_in_entry( new \Racketmanager\Tests\Support\Fixed_Current_User( 0 ) );
 
         $this->assertTrue( $result->has_errors() );
         $this->assertContains( 'clubId', $result->get_error_fields() );
@@ -54,9 +52,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
     }
 
     public function test_logged_in_entry_passes_when_user_logged_in(): void {
-        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
-
-        $result = $this->validator->logged_in_entry();
+        $result = $this->validator->logged_in_entry( new \Racketmanager\Tests\Support\Fixed_Current_User( 5 ) );
 
         $this->assertFalse( $result->has_errors() );
         $this->assertSame( [], $result->get_error_fields() );
@@ -185,7 +181,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
     }
 
     public function test_tournament_open_fails_when_closing_date_empty(): void {
-        $result = $this->validator->tournament_open( $this->tournament( '', true, false, false ) );
+        $result = $this->validator->tournament_open( $this->tournament( '', true, false, false ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, false ) );
 
         $this->assertTrue( $result->has_errors() );
         $this->assertContains( 'tournament', $result->get_error_fields() );
@@ -193,27 +189,21 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
     }
 
     public function test_tournament_open_fails_for_non_admin_when_not_open_and_not_started(): void {
-        $GLOBALS['wp_stubs_current_user_can'] = false;
-
-        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false ) );
+        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, false ) );
 
         $this->assertContains( 'tournament', $result->get_error_fields() );
         $this->assertContains( 'Tournament not open for entries', $result->get_error_messages() );
     }
 
     public function test_tournament_open_fails_for_non_admin_when_started_but_not_open(): void {
-        $GLOBALS['wp_stubs_current_user_can'] = false;
-
-        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, true ) );
+        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, true ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, false ) );
 
         $this->assertContains( 'tournament', $result->get_error_fields() );
         $this->assertContains( 'Tournament not open for entries', $result->get_error_messages() );
     }
 
     public function test_tournament_open_passes_for_admin_when_started_and_not_open(): void {
-        $GLOBALS['wp_stubs_current_user_can'] = true;
-
-        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, true ) );
+        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, true ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, true ) );
 
         $this->assertFalse( $result->has_errors() );
         $this->assertSame( [], $result->get_error_fields() );
@@ -221,36 +211,28 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
     }
 
     public function test_tournament_open_fails_for_admin_when_not_started_and_not_open(): void {
-        $GLOBALS['wp_stubs_current_user_can'] = true;
-
-        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false ) );
+        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, true ) );
 
         $this->assertContains( 'tournament', $result->get_error_fields() );
         $this->assertContains( 'Tournament not open for entries', $result->get_error_messages() );
     }
 
     public function test_tournament_open_passes_when_tournament_is_open(): void {
-        $GLOBALS['wp_stubs_current_user_can'] = false;
-
-        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', true, false, false ) );
+        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', true, false, false ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, false ) );
 
         $this->assertFalse( $result->has_errors() );
         $this->assertSame( [], $result->get_error_messages() );
     }
 
     public function test_tournament_open_passes_when_tournament_is_closed(): void {
-        $GLOBALS['wp_stubs_current_user_can'] = false;
-
-        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, true, false ) );
+        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, true, false ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, false ) );
 
         $this->assertFalse( $result->has_errors() );
         $this->assertSame( [], $result->get_error_messages() );
     }
 
     public function test_tournament_open_passes_when_tournament_is_in_withdrawal_period(): void {
-        $GLOBALS['wp_stubs_current_user_can'] = false;
-
-        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false, true ) );
+        $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false, true ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, false ) );
 
         $this->assertFalse( $result->has_errors() );
         $this->assertSame( [], $result->get_error_messages() );

@@ -613,7 +613,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			$guard,
 			$season_service,
 			$event_repo,
-			new Competition_Season_Handler( $comp_service, $finance_service, $season_service, $event_repo, new Competition_Config_Validator_Factory( $comp_service ), new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler() )
+			new Competition_Season_Handler( $comp_service, $finance_service, $season_service, $event_repo, new Competition_Config_Validator_Factory( $comp_service ), new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler(), new \Racketmanager\Tests\Support\Null_Logger(), new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager() )
 		);
 
 		$query  = array();
@@ -703,7 +703,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			$guard,
 			$season_service,
 			$event_repo,
-			new Competition_Season_Handler( $comp_service, $finance_service, $season_service, $event_repo, new Competition_Config_Validator_Factory( $comp_service ), new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler() )
+			new Competition_Season_Handler( $comp_service, $finance_service, $season_service, $event_repo, new Competition_Config_Validator_Factory( $comp_service ), new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler(), new \Racketmanager\Tests\Support\Null_Logger(), new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager() )
 		);
 
 		$query  = array();

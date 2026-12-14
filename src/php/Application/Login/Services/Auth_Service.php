@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Login\Services;
 
+use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Exceptions\Template_Renderer_Missing_Exception;
@@ -24,10 +25,12 @@ readonly class Auth_Service {
      * Auth_Service constructor.
      *
      * @param Site_Info_Interface              $site_info         Site information.
+     * @param Current_User_Interface           $current_user      Current user port.
      * @param Template_Renderer_Interface|null $template_renderer Template renderer.
      */
     public function __construct(
         private Site_Info_Interface $site_info,
+        private Current_User_Interface $current_user,
         private ?Template_Renderer_Interface $template_renderer = null
     ) {
     }
@@ -246,8 +249,8 @@ readonly class Auth_Service {
      * @return string
      */
     public function get_logged_in_redirect_url( ?string $redirect_to = null, ?WP_User $user = null ): string {
-        $user ??= wp_get_current_user();
-        if ( user_can( $user, 'manage_options' ) ) {
+        $can_manage = null === $user ? $this->current_user->can( 'manage_options' ) : user_can( $user, 'manage_options' );
+        if ( $can_manage ) {
             if ( ! empty( $redirect_to ) ) {
                 return $redirect_to;
             }

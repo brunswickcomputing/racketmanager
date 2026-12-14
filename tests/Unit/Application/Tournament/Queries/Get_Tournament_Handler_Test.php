@@ -57,11 +57,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
             ->method( 'set' )
             ->with( 'season', '2026' );
 
-        $handler = new Get_Tournament_Handler(
-            tournament_finder: $tournament_service,
-            tournament_lookup: $tournament_service,
-            query_vars: $query_vars
-        );
+        $handler = new Get_Tournament_Handler( tournament_finder: $tournament_service, tournament_lookup: $tournament_service, current_post: new \Racketmanager\Tests\Support\Null_Current_Post(), query_vars: $query_vars );
 
         $query = new Get_Tournament_Query( tournament: 42 );
         $result = $handler->handle( $query );
@@ -89,11 +85,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
         $tournament_service->method( 'get_tournaments' )
             ->willReturn( [] );
 
-        $handler = new Get_Tournament_Handler(
-            tournament_finder: $tournament_service,
-            tournament_lookup: $tournament_service,
-            query_vars: null
-        );
+        $handler = new Get_Tournament_Handler( tournament_finder: $tournament_service, tournament_lookup: $tournament_service, current_post: new \Racketmanager\Tests\Support\Null_Current_Post(), query_vars: null );
 
         $query = new Get_Tournament_Query( tournament: 42 );
         $result = $handler->handle( $query );
@@ -121,11 +113,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
         $tournament_service->method( 'get_tournaments' )
             ->willReturn( [] );
 
-        $handler = new Get_Tournament_Handler(
-            tournament_finder: $tournament_service,
-            tournament_lookup: $tournament_service,
-            query_vars: $query_vars
-        );
+        $handler = new Get_Tournament_Handler( tournament_finder: $tournament_service, tournament_lookup: $tournament_service, current_post: new \Racketmanager\Tests\Support\Null_Current_Post(), query_vars: $query_vars );
 
         $query  = new Get_Tournament_Query( tournament: 42, tab: 'draws' );
         $result = $handler->handle( $query );
@@ -153,11 +141,7 @@ final class Get_Tournament_Handler_Test extends TestCase {
         $tournament_service->method( 'get_tournaments' )
             ->willReturn( [] );
 
-        $handler = new Get_Tournament_Handler(
-            tournament_finder: $tournament_service,
-            tournament_lookup: $tournament_service,
-            query_vars: null
-        );
+        $handler = new Get_Tournament_Handler( tournament_finder: $tournament_service, tournament_lookup: $tournament_service, current_post: new \Racketmanager\Tests\Support\Null_Current_Post(), query_vars: null );
 
         $query  = new Get_Tournament_Query( tournament: 42 );
         $result = $handler->handle( $query );

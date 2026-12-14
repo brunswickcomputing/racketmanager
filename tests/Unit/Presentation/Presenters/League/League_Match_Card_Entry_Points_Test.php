@@ -332,7 +332,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
         $presenter = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
 
-        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ) );
+        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter = $this->create_league_adapter(
             tournament_presenter: $presenter,
             template_renderer: $this->renderer()
@@ -359,7 +359,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $league_service = $this->createStub( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
         $presenter = new Tournament_Presenter( 'd/m/Y', $service, team_match_row_presenter: $this->create_team_match_row_presenter() );
-        $handler   = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ) );
+        $handler   = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter   = $this->create_league_adapter(
             tournament_presenter: $presenter,
             template_renderer: $this->renderer()
@@ -389,7 +389,13 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
 
         $team_presenter = new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() );
         $presenter = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
-        $handler   = new Get_League_Teams_Handler( $league_service, $team_service, $stats, $this->league_query_service_with_matches( [ $fixture ] ) );
+        $handler   = new Get_League_Teams_Handler(
+            $league_service,
+            $team_service,
+            $stats,
+            $this->league_query_service_with_matches( [ $fixture ] ),
+            new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
+        );
         $adapter   = $this->create_league_adapter(
             tournament_presenter: $presenter,
             team_details_presenter: $team_presenter,
@@ -414,7 +420,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
         $presenter = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
 
-        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ) );
+        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter = $this->create_league_adapter(
             tournament_presenter: $presenter,
             template_renderer: $this->renderer()
@@ -449,7 +455,13 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
 
         $team_presenter = new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() );
         $presenter = new Tournament_Presenter( 'd/m/Y', $service, team_match_row_presenter: $this->create_team_match_row_presenter() );
-        $handler   = new Get_League_Teams_Handler( $league_service, $team_service, $stats, $this->league_query_service_with_matches( [ $fixture ] ) );
+        $handler   = new Get_League_Teams_Handler(
+            $league_service,
+            $team_service,
+            $stats,
+            $this->league_query_service_with_matches( [ $fixture ] ),
+            new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
+        );
         $adapter   = $this->create_league_adapter(
             tournament_presenter: $presenter,
             team_details_presenter: $team_presenter,

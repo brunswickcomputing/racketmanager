@@ -62,6 +62,8 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->event_repository,
             $this->validator_factory,
             new Wp_Scheduler(),
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
     }
 
@@ -73,6 +75,8 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->event_repository,
             $this->validator_factory,
             $scheduler,
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
     }
 
@@ -120,15 +124,20 @@ final class Competition_Season_Handler_Test extends TestCase {
         $scheduler->expects( self::once() )->method( 'clear_event' )->with( 'rm_notify_team_entry_open', array( 3, 2030 ) );
         $scheduler->expects( self::once() )->method( 'schedule_single_event' )->with( self::isInt(), 'rm_notify_team_entry_open', array( 3, 2030 ) )->willReturn( false );
 
-        $log     = tempnam( sys_get_temp_dir(), 'rmlog' );
-        $old_log = ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
-        $method  = new \ReflectionMethod( Competition_Season_Handler::class, 'schedule_team_competition_emails' );
-        $method->invoke( $this->create_handler_with_scheduler( $scheduler ), 3, (object) array( 'name' => '2030', 'date_open' => '2999-01-01' ) );
-        ini_set( 'error_log', (string) $old_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
-        $contents = (string) file_get_contents( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-        unlink( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-
-        self::assertStringContainsString( 'Failed to schedule rm_notify_team_entry_open event', $contents );
+        $logger = $this->createMock( \Racketmanager\Application\Ports\Logger_Interface::class );
+        $logger->expects( self::once() )->method( 'error' )->with( 'Failed to schedule rm_notify_team_entry_open event' );
+        $handler = new Competition_Season_Handler(
+            $this->competition_service,
+            $this->finance_service,
+            $this->season_service,
+            $this->event_repository,
+            $this->validator_factory,
+            $scheduler,
+            $logger,
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
+        );
+        $method = new \ReflectionMethod( Competition_Season_Handler::class, 'schedule_team_competition_emails' );
+        $method->invoke( $handler, 3, (object) array( 'name' => '2030', 'date_open' => '2999-01-01' ) );
     }
 
     public function test_handle_add_season_validation_failure_returns_flash_data_with_errors_and_form_data(): void {
@@ -331,6 +340,8 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->event_repository,
             $validator_factory,
             new Wp_Scheduler(),
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
         $result  = $handler->handle_add_season( $command );
 
@@ -425,6 +436,8 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->event_repository,
             $validator_factory,
             new Wp_Scheduler(),
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
         $result  = $handler->handle_add_season( $command );
 
@@ -629,6 +642,8 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->event_repository,
             $validator_factory,
             new Wp_Scheduler(),
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
         $result  = $handler->handle_edit_season( $command );
 
@@ -748,6 +763,8 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->event_repository,
             $validator_factory,
             new Wp_Scheduler(),
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
         $result  = $handler->handle_edit_season( $command );
 
@@ -858,6 +875,8 @@ final class Competition_Season_Handler_Test extends TestCase {
             $this->event_repository,
             $validator_factory,
             new Wp_Scheduler(),
+            new \Racketmanager\Tests\Support\Null_Logger(),
+            new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
         );
         $result  = $handler->handle_edit_season( $command );
 

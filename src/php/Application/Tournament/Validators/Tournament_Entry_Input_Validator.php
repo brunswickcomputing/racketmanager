@@ -5,12 +5,11 @@ namespace Racketmanager\Application\Tournament\Validators;
 
 use LogicException;
 use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
+use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Domain\Event\Event_Eligibility_Policy;
 use Racketmanager\Domain\Event\Event_Eligibility_Result;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use stdClass;
-use function current_user_can;
-use function is_user_logged_in;
 
 /**
  * Validates input submitted for tournament entries and related player details.
@@ -58,10 +57,12 @@ final class Tournament_Entry_Input_Validator {
      *
      * Adds a validation error when the user is not authenticated.
      *
+     * @param Current_User_Interface $current_user Current user port.
+     *
      * @return self Current instance for method chaining.
      */
-    public function logged_in_entry(): self {
-        if ( ! is_user_logged_in() ) {
+    public function logged_in_entry( Current_User_Interface $current_user ): self {
+        if ( $current_user->id() <= 0 ) {
             $this->add_error( 'clubId', __( 'You must be logged in to submit an entry', 'racketmanager' ) );
         }
         return $this;
@@ -148,15 +149,16 @@ final class Tournament_Entry_Input_Validator {
     /**
      * Validates that the tournament is open for entries.
      *
-     * @param object $tournament Tournament object containing closing date and status details.
+     * @param object                 $tournament   Tournament object containing closing date and status details.
+     * @param Current_User_Interface $current_user Current user port.
      *
      * @return self Current instance after validation errors have been recorded if applicable.
      */
-    public function tournament_open( object $tournament ): self {
+    public function tournament_open( object $tournament, Current_User_Interface $current_user ): self {
         $error_field = 'tournament';
         if ( empty( $tournament->date_closing ) ) {
             $this->add_error( $error_field, __( 'Tournament close date not set', 'racketmanager' ) );
-        } elseif ( ! $tournament->is_open && ! $tournament->is_closed && ! ( $tournament->is_withdrawal ?? false ) && ( ! current_user_can( 'manage_racketmanager' ) || ! $tournament->is_started ) ) {
+        } elseif ( ! $tournament->is_open && ! $tournament->is_closed && ! ( $tournament->is_withdrawal ?? false ) && ( ! $current_user->can( 'manage_racketmanager' ) || ! $tournament->is_started ) ) {
             $this->add_error( $error_field, __( 'Tournament not open for entries', 'racketmanager' ) );
         }
         return $this;
@@ -496,5 +498,4 @@ final class Tournament_Entry_Input_Validator {
 
         return $details;
     }
-
 }

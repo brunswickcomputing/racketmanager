@@ -8,9 +8,9 @@
 namespace Racketmanager;
 
 /** @var object $user */
-$user           = $vars['user'] ?? $vm->user ?? null;
-$user_data      = $vars['user_data'] ?? $vm->user_data ?? [];
-$opt_in_choices = $vars['opt_in_choices'] ?? $vm->opt_in_choices ?? [];
+$user           = $vm->user ?? null;
+$user_data      = $vm->user_data ?? [];
+$opt_in_choices = $vm->opt_in_choices ?? [];
 if ( ! $user ) {
     return;
 }

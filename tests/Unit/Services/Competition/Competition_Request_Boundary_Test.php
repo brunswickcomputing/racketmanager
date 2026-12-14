@@ -43,11 +43,13 @@ final class Competition_Request_Boundary_Test extends TestCase {
     }
 
     private function league(): League {
-        return League_Test_Factory::from_object( (object) [
-            'id' => 42,
-            'title' => 'Test League',
-            'seasons' => [ '2025' => [ 'name' => '2025' ], '2026' => [ 'name' => '2026' ] ],
-        ] );
+        return League_Test_Factory::from_object(
+            (object) [
+                'id' => 42,
+                'title' => 'Test League',
+                'seasons' => [ '2025' => [ 'name' => '2025' ], '2026' => [ 'name' => '2026' ] ],
+            ]
+        );
     }
 
     public function test_league_season_precedence_and_force_overwrite(): void {
@@ -281,7 +283,7 @@ final class Competition_Request_Boundary_Test extends TestCase {
         );
         $service = $this->createStub( League_Service::class );
         $service->method( 'get_league' )->willReturn( $league );
-        $handler = new Get_League_Matches_Handler( $service, $this->league_query_service( $repository ) );
+        $handler = new Get_League_Matches_Handler( $service, $this->league_query_service( $repository ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $result = $handler->handle( new Get_League_Matches_Query( league_id: 42, template: '', limit: '5' ) );
         self::assertFalse( $result->is_error() );
         self::assertSame( 3, $result->view_state->current_page_matches );

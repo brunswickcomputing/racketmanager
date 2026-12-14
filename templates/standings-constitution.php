@@ -10,8 +10,8 @@ namespace Racketmanager;
 use Racketmanager\Application\Common\Standing_Status_Lookup;
 /** @var object $league */
 /** @var array  $teams */
-$league = $league ?? $vm->league ?? ( is_array( $vars ?? null ) ? ( $vars['league'] ?? null ) : null );
-$teams  = $teams ?? $vm->teams ?? ( is_array( $vars ?? null ) ? ( $vars['teams'] ?? [] ) : [] );
+$league = $league ?? $vm->league ?? null;
+$teams  = $teams ?? $vm->teams ?? [];
 if ( ! empty( $teams ) ) {
     ?>
     <table class="table table-striped table-borderless" aria-describedby="<?php esc_html_e( 'Standing table', 'racketmanager' ); ?>" title="<?php echo esc_html__( 'Standings', 'racketmanager' ) . ' ' . esc_html( ( isset( $league->name ) ? $league->name : ( $league->title ?? '' ) ) ); ?>">

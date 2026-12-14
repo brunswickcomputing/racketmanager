@@ -13,11 +13,11 @@ namespace Racketmanager;
 /** @var string $msg */
 /** @var int    $events_entered */
 
-$tournament_id  = $vars['tournament_id'] ?? $vm->tournament_id ?? 0;
-$player_id      = $vars['player_id'] ?? $vm->player_id ?? 0;
-$modal          = $vars['modal'] ?? $vm->modal ?? '';
-$msg            = $vars['msg'] ?? $vm->msg ?? '';
-$events_entered = $vars['events_entered'] ?? $vm->events_entered ?? 0;
+$tournament_id  = $vm->tournament_id ?? 0;
+$player_id      = $vm->player_id ?? 0;
+$modal          = $vm->modal ?? '';
+$msg            = $vm->msg ?? '';
+$events_entered = $vm->events_entered ?? 0;
 ?>
 <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
@@ -27,7 +27,7 @@ $events_entered = $vars['events_entered'] ?? $vm->events_entered ?? 0;
             <input type="hidden" name="playerId" value="<?php echo esc_attr( $player_id ); ?>" />
             <input type="hidden" name="modal" value="<?php echo esc_attr( $modal ); ?>" />
             <div class="modal-header modal__header">
-                <h4 class="modal-title"><?php esc_html_e( 'Withdraw', 'racketmanager' ) ; ?></h4>
+                <h4 class="modal-title"><?php esc_html_e( 'Withdraw', 'racketmanager' ); ?></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

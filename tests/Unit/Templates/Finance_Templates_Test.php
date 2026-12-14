@@ -215,8 +215,16 @@ class Finance_Templates_Test extends TestCase {
                 default       => $default,
             }
         );
-        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
-        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway );
+        $current_user = new class() implements \Racketmanager\Application\Ports\Current_User_Interface {
+            public function id(): int {
+                return 7;
+            }
+
+            public function can( string $capability ): bool {
+                return false;
+            }
+        };
+        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, $current_user );
         $result  = $handler->handle( new Get_Invoice_Query( id: 123 ) );
 
         $invoice_vm = $this->presenter->present_invoice(

@@ -86,7 +86,9 @@ use Racketmanager\Application\Player\Queries\Get_Player_Details_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Logger_Interface;
 use Racketmanager\Application\Ports\Scheduler_Interface;
+use Racketmanager\Application\Ports\Transaction_Manager_Interface;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
@@ -687,7 +689,9 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Competition_Season_Service_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( Competition_Config_Validator_Factory_Interface::class ),
-                $c->get( Scheduler_Interface::class )
+                $c->get( Scheduler_Interface::class ),
+                $c->get( Logger_Interface::class ),
+                $c->get( Transaction_Manager_Interface::class )
             )
         );
 

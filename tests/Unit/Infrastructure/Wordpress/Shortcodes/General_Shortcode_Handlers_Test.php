@@ -502,7 +502,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $settings_service = $this->createStub( Settings_Service::class );
         $option_gateway   = $this->createStub( Option_Gateway_Interface::class );
 
-        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway );
+        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User() );
         $query   = new Get_Invoice_Query( id: 999 );
 
         $result = $handler->handle( $query );
@@ -542,7 +542,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
                 }
             );
 
-        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway );
+        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User() );
         $query   = new Get_Invoice_Query( id: 10 );
 
         $result = $handler->handle( $query );
@@ -575,7 +575,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
             fn( $key, $default = null ) => 'date_format' === $key ? 'd-m-Y' : ( 'blogname' === $key ? 'Leigh Tennis' : $default )
         );
 
-        $result = ( new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway ) )->handle( new Get_Invoice_Query( id: 10 ) );
+        $result = ( new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User() ) )->handle( new Get_Invoice_Query( id: 10 ) );
 
         $invoice_vm = ( new Invoice_Presenter() )->present_invoice(
             invoice: $result->invoice,
@@ -621,7 +621,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
                 }
             );
 
-        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway );
+        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User() );
         $query   = new Get_Invoice_Query( id: 20 );
 
         $result = $handler->handle( $query );

@@ -150,7 +150,8 @@ class Team_List_Render_Regression_Test extends TestCase {
             $league_service,
             $team_service,
             $stats_service,
-            $league_query
+            $league_query,
+            new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $adapter = $this->create_league_adapter();
 

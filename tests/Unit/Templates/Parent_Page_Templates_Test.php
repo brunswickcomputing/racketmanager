@@ -464,7 +464,7 @@ class Parent_Page_Templates_Test extends TestCase {
         $tournament_service->method( 'get_tournament_with_details' )->willReturn( $details );
         $tournament_service->method( 'get_tournaments' )->willReturn( [ $details ] );
 
-        $handler = new Get_Tournament_Handler( $tournament_service, $tournament_service );
+        $handler = new Get_Tournament_Handler( $tournament_service, $tournament_service, new \Racketmanager\Tests\Support\Null_Current_Post() );
         $query   = new Get_Tournament_Query(
             tournament: 'County Open 2026',
             tab: 'draws'
@@ -521,7 +521,7 @@ class Parent_Page_Templates_Test extends TestCase {
         $tournament_service->method( 'get_tournament_with_details' )->willReturn( $details );
         $tournament_service->method( 'get_tournaments' )->willReturn( [ $details ] );
 
-        $handler = new Get_Tournament_Handler( $tournament_service, $tournament_service );
+        $handler = new Get_Tournament_Handler( $tournament_service, $tournament_service, new \Racketmanager\Tests\Support\Null_Current_Post() );
         $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $this->tournament_presenter, player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(), request: new Wp_Http_Request() );
 
         // 1. With match_day -> tab forced to matches

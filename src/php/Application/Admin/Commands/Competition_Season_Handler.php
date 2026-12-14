@@ -9,7 +9,9 @@ use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Inter
 use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Logger_Interface;
 use Racketmanager\Application\Ports\Scheduler_Interface;
+use Racketmanager\Application\Ports\Transaction_Manager_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
@@ -36,6 +38,8 @@ final readonly class Competition_Season_Handler {
      * @param Event_Repository_Interface                     $event_repository Event repository used to access event records.
      * @param Competition_Config_Validator_Factory_Interface $validator_factory Factory used to create competition configuration validators.
      * @param Scheduler_Interface                            $scheduler Scheduler used to queue background events.
+     * @param Logger_Interface                               $logger Logger.
+     * @param Transaction_Manager_Interface                  $transactions Transaction manager.
      *
      * @return void
      */
@@ -46,6 +50,8 @@ final readonly class Competition_Season_Handler {
         private Event_Repository_Interface $event_repository,
         private Competition_Config_Validator_Factory_Interface $validator_factory,
         private Scheduler_Interface $scheduler,
+        private Logger_Interface $logger,
+        private Transaction_Manager_Interface $transactions,
     ) {
     }
 
@@ -69,7 +75,12 @@ final readonly class Competition_Season_Handler {
      * @throws Throwable When validation fails.
      */
     public function handle_add_season( Add_Competition_Season_Command $command ): Action_Result_DTO {
-        $error_result = $this->validate_add_season( $command, $competition );
+        $competition  = null;
+        $error_result = $this->transactions->run(
+            function () use ( $command, &$competition ) {
+                return $this->validate_add_season( $command, $competition );
+            }
+        );
         if ( null !== $error_result ) {
             return $error_result;
         }
@@ -223,7 +234,12 @@ final readonly class Competition_Season_Handler {
      * @throws Throwable When validation fails or an error occurs during date updates.
      */
     public function handle_edit_season( Edit_Competition_Season_Command $command ): Action_Result_DTO {
-        $error_result = $this->validate_edit_season( $command, $dates_result );
+        $dates_result = null;
+        $error_result = $this->transactions->run(
+            function () use ( $command, &$dates_result ) {
+                return $this->validate_edit_season( $command, $dates_result );
+            }
+        );
         if ( null !== $error_result ) {
             return $error_result;
         }
@@ -759,7 +775,7 @@ final readonly class Competition_Season_Handler {
             $this->scheduler->clear_event( $schedule_name, $schedule_args );
             $res = $this->scheduler->schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( ! $res ) {
-                error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                $this->logger->error( sprintf( 'Failed to schedule %s event', $schedule_name ) );
             }
         }
 
@@ -773,7 +789,7 @@ final readonly class Competition_Season_Handler {
             $this->scheduler->clear_event( $schedule_name, $schedule_args );
             $res = $this->scheduler->schedule_single_event( $schedule_start, $schedule_name, $schedule_args );
             if ( ! $res ) {
-                error_log( sprintf( 'Failed to schedule %s event', $schedule_name ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                $this->logger->error( sprintf( 'Failed to schedule %s event', $schedule_name ) );
             }
         }
     }

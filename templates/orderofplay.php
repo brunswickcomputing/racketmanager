@@ -10,11 +10,11 @@ namespace Racketmanager;
 use Racketmanager\Presentation\View_Models\Order_Of_Play_View_Model;
 
 /** @var Order_Of_Play_View_Model $order_of_play */
-$order_of_play = $vars['order_of_play'] ?? ( ( isset( $vm ) && $vm instanceof Order_Of_Play_View_Model ) ? $vm : ( $vm->order_of_play ?? null ) ) ?? null;
+$order_of_play = ( ( isset( $vm ) && $vm instanceof Order_Of_Play_View_Model ) ? $vm : ( $vm->order_of_play ?? null ) ) ?? null;
 $col_width     = $order_of_play instanceof Order_Of_Play_View_Model ? $order_of_play->col_width : 12;
-$is_expanded = $order_of_play instanceof Order_Of_Play_View_Model && $order_of_play->is_expanded;
-$times       = $order_of_play instanceof Order_Of_Play_View_Model ? $order_of_play->times : array();
-$courts      = $order_of_play instanceof Order_Of_Play_View_Model ? $order_of_play->courts : array();
+$is_expanded   = $order_of_play instanceof Order_Of_Play_View_Model && $order_of_play->is_expanded;
+$times         = $order_of_play instanceof Order_Of_Play_View_Model ? $order_of_play->times : array();
+$courts        = $order_of_play instanceof Order_Of_Play_View_Model ? $order_of_play->courts : array();
 ?>
 <div class="container">
     <div class="module module--card">

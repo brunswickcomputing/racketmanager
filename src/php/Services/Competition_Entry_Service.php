@@ -1426,7 +1426,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         if ( ! $tournament ) {
             $validator->set_errors( 'event', Competition_Message_Lookup::tournament_not_found( $request->tournament_id ) );
         } else {
-            $validator = $validator->tournament_open( $tournament );
+            $validator = $validator->tournament_open( $tournament, new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User() );
             if ( (string) $season !== (string) $tournament->season ) {
                 $validator->set_errors( 'season', __( 'Season does not match this tournament', 'racketmanager' ) );
             }

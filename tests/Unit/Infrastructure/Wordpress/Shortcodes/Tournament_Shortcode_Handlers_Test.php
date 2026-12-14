@@ -93,7 +93,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_active_tournament' )->willReturn( $active_tournament );
 
         $latest_handler = new Get_Latest_Tournament_Handler( $this->tournament_service );
-        $handler        = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service, $latest_handler );
+        $handler        = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service, new \Racketmanager\Tests\Support\Null_Current_Post(), $latest_handler );
 
         $result = $handler->handle( new Get_Tournament_Query() );
         $vm     = $this->adapter->present_tournament( $result );
@@ -105,7 +105,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_active_tournament' )->willReturn( null );
 
         $latest_handler = new Get_Latest_Tournament_Handler( $this->tournament_service );
-        $handler        = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service, $latest_handler );
+        $handler        = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service, new \Racketmanager\Tests\Support\Null_Current_Post(), $latest_handler );
 
         $result = $handler->handle( new Get_Tournament_Query() );
         $vm     = $this->adapter->present_tournament( $result );
@@ -131,7 +131,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournaments' )
             ->willReturn( [ $details ] );
 
-        $handler = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service );
+        $handler = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service, new \Racketmanager\Tests\Support\Null_Current_Post() );
         $result  = $handler->handle( new Get_Tournament_Query( tournament: 'Summer Open', template: 'custom' ) );
         $vm      = $this->adapter->present_tournament( $result );
 
@@ -170,7 +170,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
                 $service = $this->createStub( Tournament_Service::class );
                 $service->method( 'get_tournament_with_details' )->willReturn( $details );
                 $service->method( 'get_tournaments' )->willReturn( [ $tournament ] );
-                $handler    = new Get_Tournament_Handler( $service, $service );
+                $handler    = new Get_Tournament_Handler( $service, $service, new \Racketmanager\Tests\Support\Null_Current_Post() );
                 $result     = $handler->handle( new Get_Tournament_Query( tournament: 'Summer Open' ) );
                 $view_model = $this->adapter->present_tournament( $result );
 
@@ -212,7 +212,7 @@ class Tournament_Shortcode_Handlers_Test extends TestCase {
         $this->tournament_service->method( 'get_tournament_with_details' )
             ->willThrowException( new Tournament_Not_Found_Exception( 'Tournament not found' ) );
 
-        $handler = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service );
+        $handler = new Get_Tournament_Handler( $this->tournament_service, $this->tournament_service, new \Racketmanager\Tests\Support\Null_Current_Post() );
         $result  = $handler->handle( new Get_Tournament_Query( tournament: 'Missing Tourn' ) );
         $vm      = $this->adapter->present_tournament( $result );
 

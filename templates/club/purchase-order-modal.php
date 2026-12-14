@@ -9,8 +9,8 @@ namespace Racketmanager;
 
 /** @var object $invoice */
 /** @var string $modal */
-$invoice = $vars['invoice'] ?? $vm->invoice ?? null;
-$modal   = $vars['modal'] ?? $vm->modal ?? '';
+$invoice = $vm->invoice ?? null;
+$modal   = $vm->modal ?? '';
 if ( ! $invoice ) {
     return;
 }
@@ -22,7 +22,7 @@ if ( ! $invoice ) {
             <input type="hidden" name="invoiceId" value="<?php echo esc_attr( $invoice->id ); ?>" />
             <input type="hidden" name="modal" value="<?php echo esc_attr( $modal ); ?>" />
             <div class="modal-header modal__header">
-                <h4 class="modal-title"><?php esc_html_e( 'Edit purchase order', 'racketmanager' ) ; ?></h4>
+                <h4 class="modal-title"><?php esc_html_e( 'Edit purchase order', 'racketmanager' ); ?></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

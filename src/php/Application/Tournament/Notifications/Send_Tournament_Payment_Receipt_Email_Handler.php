@@ -10,6 +10,7 @@ use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Throwable;
@@ -28,6 +29,7 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
      * @param Mailer_Interface                $mailer Mailer used to send outgoing messages.
      * @param Site_Info_Interface             $site_info Site information dependency.
      * @param Template_Renderer_Interface     $template_renderer Template renderer dependency.
+     * @param Option_Gateway_Interface        $option_gateway Option gateway dependency.
      */
     public function __construct(
         private Invoice_Repository_Interface $invoice_repository,
@@ -37,6 +39,7 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
         private Mailer_Interface $mailer,
         private Site_Info_Interface $site_info,
         private Template_Renderer_Interface $template_renderer,
+        private Option_Gateway_Interface $option_gateway,
     ) {}
 
     /**
@@ -264,7 +267,7 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
             $headers[] = $cc_header . $secretary;
         }
 
-        $billing = function_exists( 'get_option' ) ? get_option( 'racketmanager_billing' ) : array();
+        $billing = $this->option_gateway->get_option( 'racketmanager_billing', array() );
         if ( is_array( $billing ) && ! empty( $billing['billingEmail'] ) ) {
             $billing_email = (string) $billing['billingEmail'];
             if ( empty( $from_email ) || strtolower( $billing_email ) !== strtolower( $from_email ) ) {

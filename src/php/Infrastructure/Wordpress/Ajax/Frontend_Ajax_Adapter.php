@@ -349,7 +349,7 @@ class Frontend_Ajax_Adapter {
 
         $validator = $this->create_competition_entry_validator();
         if ( ! is_user_logged_in() ) {
-            $validator = $validator->logged_in_entry();
+            $validator = $validator->logged_in_entry( new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User() );
         } else {
             $command = Competition_Request_Parser::submit_cup_entry(
                 $request,
@@ -404,7 +404,7 @@ class Frontend_Ajax_Adapter {
 
         $validator = $this->create_competition_entry_validator();
         if ( ! is_user_logged_in() ) {
-            $validator = $validator->logged_in_entry();
+            $validator = $validator->logged_in_entry( new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User() );
         } else {
             $command = Competition_Request_Parser::submit_league_entry(
                 $request,

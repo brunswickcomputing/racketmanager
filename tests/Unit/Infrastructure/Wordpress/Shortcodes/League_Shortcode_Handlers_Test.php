@@ -101,22 +101,22 @@ class League_Shortcode_Handlers_Test extends TestCase {
         ?Fixture_Presenter $fixture_presenter = null,
         ?RacketManager $racketmanager = null,
         ?Get_League_Standings_Handler $get_league_standings_handler = null,
-        ?League_Standings_Presenter                            $league_standings_presenter = null,
-        ?Shortcode_View_Presenter                              $view_presenter = null,
-        ?Get_League_Championship_Handler                       $championship_handler = null,
-        ?Get_League_Archive_Handler                            $archive_handler = null,
-        ?Get_League_Crosstable_Handler                         $crosstable_handler = null,
-        ?Get_League_Matches_Handler                            $matches_handler = null,
-        ?Get_League_Teams_Handler                              $teams_handler = null,
-        ?Get_League_Players_Handler                            $players_handler = null,
-        ?Get_League_Season_Dropdown_Handler                    $season_dropdown_handler = null,
-        ?Get_League_Match_Dropdown_Handler                     $match_dropdown_handler = null,
-        ?Get_League_Last_Five_Handler                          $last_5_handler = null,
-        ?Shortcode_Template_Renderer                           $template_renderer = null,
-        ?Competition_Service                                   $competition_service = null,
-        ?Team_Service                                          $team_service = null,
-        ?Fixture_Link_Service                                  $fixture_link_service = null,
-        ?Fixture_Permission_Service                            $fixture_permission_service = null,
+        ?League_Standings_Presenter $league_standings_presenter = null,
+        ?Shortcode_View_Presenter $view_presenter = null,
+        ?Get_League_Championship_Handler $championship_handler = null,
+        ?Get_League_Archive_Handler $archive_handler = null,
+        ?Get_League_Crosstable_Handler $crosstable_handler = null,
+        ?Get_League_Matches_Handler $matches_handler = null,
+        ?Get_League_Teams_Handler $teams_handler = null,
+        ?Get_League_Players_Handler $players_handler = null,
+        ?Get_League_Season_Dropdown_Handler $season_dropdown_handler = null,
+        ?Get_League_Match_Dropdown_Handler $match_dropdown_handler = null,
+        ?Get_League_Last_Five_Handler $last_5_handler = null,
+        ?Shortcode_Template_Renderer $template_renderer = null,
+        ?Competition_Service $competition_service = null,
+        ?Team_Service $team_service = null,
+        ?Fixture_Link_Service $fixture_link_service = null,
+        ?Fixture_Permission_Service $fixture_permission_service = null,
         ?\Racketmanager\Application\Ports\Query_Vars_Interface $query_vars = null
     ): League_Shortcode_Adapter {
         $option_gateway = new Wp_Option_Gateway();
@@ -375,7 +375,8 @@ class League_Shortcode_Handlers_Test extends TestCase {
             $league_service,
             $team_service,
             $this->createStub( Player_Stats_Service::class ),
-            $this->league_query_service( $query_league_repository, null, $query_fixtures )
+            $this->league_query_service( $query_league_repository, null, $query_fixtures ),
+            new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $adapter = $this->create_league_adapter(
             tournament_presenter: new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter() ),
@@ -470,7 +471,13 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $league_query->method( 'get_players' )->willReturn( [ $low, $high ] );
         $league_query->method( 'get_team_dtls' )->willReturn( (object) [ 'name' => 'T' ] );
         $league_query->method( 'get_league_team' )->willReturn( (object) [ 'rank' => 1 ] );
-        $handler = new Get_League_Teams_Handler( $league_service, $team_service, $stats, $league_query );
+        $handler = new Get_League_Teams_Handler(
+            $league_service,
+            $team_service,
+            $stats,
+            $league_query,
+            new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
+        );
         $adapter = $this->create_league_adapter(
             tournament_presenter: new Tournament_Presenter(),
             team_details_presenter: $team_presenter
@@ -634,7 +641,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             ->method( 'get_match_day' )
             ->with( 1, '', 'current' )
             ->willReturn( 2 );
-        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service( $league_repository ) );
+        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service( $league_repository ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter = $this->create_league_adapter(
             tournament_presenter: new Tournament_Presenter(),
             template_renderer: $renderer

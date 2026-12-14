@@ -150,6 +150,22 @@ final class Dead_Code_Decisions {
                     'start_finals',
                 ],
             ],
+            'Racketmanager\\Application\\Ports\\Translator_Interface' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'VERIFIED_PORT_CONTRACT',
+                'reason'   => 'translate() is the P2-2 runtime port implemented by Wp_Translator and bound in Core_Service_Provider; Application consumers are deliberately not migrated yet so gettext literals stay extractable into racketmanager.pot (named test: Wp_Runtime_Adapters_Test).',
+                'members'  => [
+                    'translate',
+                ],
+            ],
+            'Racketmanager\\Infrastructure\\Wordpress\\Wp_Translator' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'VERIFIED_PORT_CONTRACT',
+                'reason'   => 'translate() implements Translator_Interface (P2-2); Application consumers are deliberately not migrated yet so gettext literals stay extractable into racketmanager.pot (named test: Wp_Runtime_Adapters_Test).',
+                'members'  => [
+                    'translate',
+                ],
+            ],
             'Racketmanager\\Application\\Competition\\Ports\\Competition_Event_Query_Interface' => [
                 'category' => 'PORT_INTERFACE_CONTRACT',
                 'evidence' => 'VERIFIED_PORT_CONTRACT',

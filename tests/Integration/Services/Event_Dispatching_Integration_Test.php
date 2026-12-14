@@ -760,7 +760,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $dispatcher->subscribe(
             Fixture_Result_Finalized_Event::class,
             function ( Fixture_Result_Finalized_Event $event ) use ( &$execution_order, $reporting_service ): void {
-                $listener = new Schedule_Fixture_Report_Listener( $reporting_service );
+                $listener = new Schedule_Fixture_Report_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Scheduler(), $reporting_service );
                 $listener( $event );
                 $execution_order[] = 'reporting';
             }

@@ -3,6 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Ports\Current_Post_Interface;
+use Racketmanager\Application\Ports\Current_User_Interface;
+use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Player_Competition_Roster_Interface;
@@ -838,7 +841,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_League_Matches_Handler::class,
             fn( Simple_Container $c ): Get_League_Matches_Handler => new Get_League_Matches_Handler(
                 $c->get( League_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Query_Service_Interface::class ),
+                $c->get( Current_Post_Interface::class )
             )
         );
 
@@ -848,7 +852,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
                 $c->get( Player_Stats_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Query_Service_Interface::class ),
+                $c->get( Current_User_Interface::class )
             )
         );
 
@@ -1027,6 +1032,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             fn( Simple_Container $c ): Get_Tournament_Handler => new Get_Tournament_Handler(
                 $c->get( Tournament_Finder_Interface::class ),
                 $c->get( Tournament_Lookup_Interface::class ),
+                $c->get( \Racketmanager\Application\Ports\Current_Post_Interface::class ),
                 $c->get( Get_Latest_Tournament_Handler::class ),
                 $c->get( Query_Vars_Interface::class )
             )
@@ -1176,7 +1182,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Charge_Repository_Interface::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( Site_Info_Interface::class ),
-                $c->get( Template_Renderer_Interface::class )
+                $c->get( Template_Renderer_Interface::class ),
+                $c->get( Option_Gateway_Interface::class )
             )
         );
 

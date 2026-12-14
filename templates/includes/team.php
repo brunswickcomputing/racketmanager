@@ -11,7 +11,7 @@ use Racketmanager\Presentation\View_Models\Team_Row_View_Model;
 use UnexpectedValueException;
 
 /** @var Team_Row_View_Model $team */
-$team = $team ?? $vm->team ?? ( is_array( $vars ?? null ) ? ( $vars['team'] ?? null ) : null );
+$team = $team ?? $vm->team ?? null;
 if ( $team instanceof Team_Row_View_Model ) {
     $row = $team;
 } else {

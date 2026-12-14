@@ -13,9 +13,9 @@ namespace Racketmanager;
 /** @var array      $league_options */
 /** @var object     $league */
 
-$action_url     = $form_action ?? $vm->form_action ?? ( is_array( $vars ?? null ) ? ( $vars['form_action'] ?? '' ) : '' );
-$options_to_use = $league_options ?? $vm->league_options ?? ( is_array( $vars ?? null ) ? ( $vars['league_options'] ?? [] ) : [] );
-$post_id_val    = $post_id ?? $vm->post_id ?? ( is_array( $vars ?? null ) ? ( $vars['post_id'] ?? '' ) : '' );
+$action_url     = $form_action ?? $vm->form_action ?? '';
+$options_to_use = $league_options ?? $vm->league_options ?? [];
+$post_id_val    = $post_id ?? $vm->post_id ?? '';
 ?>
 <div id="racketmanager_archive_selections" class="mt-3">
     <form method="get" action="<?php echo esc_url( $action_url ); ?>" id="racketmanager_archive">

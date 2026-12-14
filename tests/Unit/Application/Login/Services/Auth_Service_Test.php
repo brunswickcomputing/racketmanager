@@ -28,7 +28,7 @@ final class Auth_Service_Test extends TestCase {
 
         $this->site_info = $this->createMock( Site_Info_Interface::class );
         $this->renderer       = $this->createMock( Template_Renderer_Interface::class );
-        $this->service        = new Auth_Service( $this->site_info, $this->renderer );
+        $this->service        = new Auth_Service( $this->site_info, new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User(), $this->renderer );
     }
 
     protected function tearDown(): void {
@@ -138,7 +138,7 @@ final class Auth_Service_Test extends TestCase {
     }
 
     public function test_format_new_user_notification_throws_when_renderer_is_missing(): void {
-        $service = new Auth_Service( $this->site_info, null );
+        $service = new Auth_Service( $this->site_info, new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User(), null );
         $user    = new WP_User( 1 );
 
         $this->expectException( Template_Renderer_Missing_Exception::class );

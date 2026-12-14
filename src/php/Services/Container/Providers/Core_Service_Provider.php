@@ -43,6 +43,16 @@ use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Exceptions\Plugin_Exception;
+use Racketmanager\Application\Ports\Current_Post_Interface;
+use Racketmanager\Application\Ports\Current_User_Interface;
+use Racketmanager\Infrastructure\Wordpress\Wp_Current_Post;
+use Racketmanager\Application\Ports\Logger_Interface;
+use Racketmanager\Application\Ports\Transaction_Manager_Interface;
+use Racketmanager\Application\Ports\Translator_Interface;
+use Racketmanager\Infrastructure\Wordpress\Wp_Current_User;
+use Racketmanager\Infrastructure\Wordpress\Wp_Logger;
+use Racketmanager\Infrastructure\Wordpress\Wp_Translator;
+use Racketmanager\Infrastructure\Wordpress\Wpdb_Transaction_Manager;
 use Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
@@ -263,6 +273,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             Auth_Service::class,
             fn( Simple_Container $c ): Auth_Service => new Auth_Service(
                 $c->get( Site_Info_Interface::class ),
+                $c->get( Current_User_Interface::class ),
                 $c->get( Template_Renderer_Interface::class )
             )
         );
@@ -313,6 +324,11 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
     private function register_repositories( Simple_Container $container ): void {
 
         $container->set( wpdb::class, static fn(): wpdb => self::current_wpdb() );
+        $container->set( Translator_Interface::class, static fn(): Translator_Interface => new Wp_Translator() );
+        $container->set( Current_User_Interface::class, static fn(): Current_User_Interface => new Wp_Current_User() );
+        $container->set( Current_Post_Interface::class, static fn(): Current_Post_Interface => new Wp_Current_Post() );
+        $container->set( Logger_Interface::class, static fn(): Logger_Interface => new Wp_Logger() );
+        $container->set( Transaction_Manager_Interface::class, fn( Simple_Container $c ): Transaction_Manager_Interface => new Wpdb_Transaction_Manager( self::resolve_wpdb( $c ) ) );
         $container->set( Season_Repository_Interface::class, fn( Simple_Container $c ): Season_Repository_Interface => new Season_Repository( self::resolve_wpdb( $c ) ) );
         $container->alias( Season_Repository::class, Season_Repository_Interface::class );
 
@@ -616,7 +632,8 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             fn( Simple_Container $c ): Get_Invoice_Handler => new Get_Invoice_Handler(
                 $c->get( Finance_Service_Interface::class ),
                 $c->get( Settings_Service_Interface::class ),
-                $c->get( Option_Gateway_Interface::class )
+                $c->get( Option_Gateway_Interface::class ),
+                $c->get( \Racketmanager\Application\Ports\Current_User_Interface::class )
             )
         );
 

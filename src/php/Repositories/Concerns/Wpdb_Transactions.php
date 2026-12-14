@@ -23,6 +23,11 @@ trait Wpdb_Transactions {
      * @return void
      */
     protected function begin_transaction(): void {
+        $state = $this->transaction_state();
+        if ( $state?->is_outer_active() ) {
+            $this->run_savepoint_statement( $state, 'SAVEPOINT ' . $state->push_savepoint() );
+            return;
+        }
         $this->run_transaction_statement( 'START TRANSACTION' );
     }
 
@@ -32,6 +37,15 @@ trait Wpdb_Transactions {
      * @return void
      */
     protected function commit(): void {
+        $state = $this->transaction_state();
+        if ( $state?->is_outer_active() ) {
+            $name = $state->peek_savepoint();
+            if ( null !== $name ) {
+                $this->run_savepoint_statement( $state, 'RELEASE SAVEPOINT ' . $name );
+                $state->pop_savepoint();
+            }
+            return;
+        }
         $this->run_transaction_statement( 'COMMIT' );
     }
 
@@ -41,7 +55,45 @@ trait Wpdb_Transactions {
      * @return void
      */
     protected function rollback(): void {
+        $state = $this->transaction_state();
+        if ( $state?->is_outer_active() ) {
+            $name = $state->peek_savepoint();
+            if ( null !== $name ) {
+                $this->run_savepoint_statement( $state, 'ROLLBACK TO SAVEPOINT ' . $name );
+                $state->pop_savepoint();
+            }
+            return;
+        }
         $this->run_transaction_statement( 'ROLLBACK' );
+    }
+
+    /**
+     * Transaction state for this connection.
+     *
+     * @return Transaction_State|null
+     */
+    private function transaction_state(): ?Transaction_State {
+        // @phpstan-ignore booleanAnd.rightAlwaysTrue
+        if ( isset( $this->wpdb ) && $this->wpdb ) {
+            return Transaction_State::for_connection( $this->wpdb );
+        }
+        return null;
+    }
+
+    /**
+     * Run a savepoint statement, failing closed.
+     *
+     * @param Transaction_State $state     Connection state.
+     * @param string            $statement Savepoint statement.
+     *
+     * @return void
+     * @throws \RuntimeException When the statement fails; the outer transaction becomes rollback-only.
+     */
+    private function run_savepoint_statement( Transaction_State $state, string $statement ): void {
+        if ( false === $this->wpdb->query( $statement ) ) {
+            $state->mark_rollback_only();
+            throw new \RuntimeException( esc_html( 'Savepoint statement failed: ' . $statement ) );
+        }
     }
 
     /**

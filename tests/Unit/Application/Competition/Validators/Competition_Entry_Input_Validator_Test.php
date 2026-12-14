@@ -229,16 +229,14 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
     }
 
     public function test_logged_in_entry(): void {
-        $GLOBALS['wp_stubs_is_user_logged_in'] = false;
-        $validator                             = new Competition_Entry_Input_Validator();
-        $validator->logged_in_entry();
+        $validator = new Competition_Entry_Input_Validator();
+        $validator->logged_in_entry( new \Racketmanager\Tests\Support\Fixed_Current_User( 0 ) );
         $this->assertTrue( $validator->has_errors() );
         $this->assertContains( 'clubId', $validator->get_error_fields() );
         $this->assertContains( 'You must be logged in to submit an entry', $validator->get_error_messages() );
 
-        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
-        $validator_in                          = new Competition_Entry_Input_Validator();
-        $validator_in->logged_in_entry();
+        $validator_in = new Competition_Entry_Input_Validator();
+        $validator_in->logged_in_entry( new \Racketmanager\Tests\Support\Fixed_Current_User( 5 ) );
         $this->assertFalse( $validator_in->has_errors() );
         $this->assertSame( [], $validator_in->get_error_fields() );
     }

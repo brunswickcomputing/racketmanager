@@ -112,6 +112,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
     protected function tearDown(): void {
         parent::tearDown();
         unset( $GLOBALS['wp_stubs_is_user_logged_in'] );
+        unset( $GLOBALS['wp_stubs_get_current_user_id'] );
     }
 
     /**
@@ -1607,6 +1608,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_cup_entry_fails_when_not_logged_in(): void {
         $GLOBALS['wp_stubs_is_user_logged_in'] = false;
+        $GLOBALS['wp_stubs_get_current_user_id'] = 0;
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
 
         $response = $this->adapter->cup_entry( [ 'racketmanager_nonce' => 'valid' ] );
@@ -1680,6 +1682,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
 
     public function test_league_entry_fails_when_not_logged_in(): void {
         $GLOBALS['wp_stubs_is_user_logged_in'] = false;
+        $GLOBALS['wp_stubs_get_current_user_id'] = 0;
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
 
         $response = $this->adapter->league_entry( [ 'racketmanager_nonce' => 'valid' ] );

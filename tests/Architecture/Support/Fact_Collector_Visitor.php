@@ -115,7 +115,7 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public function leaveNode( Node $node ): null {
         match ( true ) {
             $node instanceof Stmt\ClassLike         => $this->leave_class_like(),
-            $node instanceof Expr\BinaryOp\Coalesce => $this->leave_coalesce( $node->right, '??', $node ),
+            $node instanceof Expr\BinaryOp\Coalesce => $this->leave_binary_coalesce( $node ),
             $node instanceof Expr\AssignOp\Coalesce => $this->leave_coalesce( $node->expr, '??=', $node ),
             $node instanceof Expr\MethodCall,
             $node instanceof Expr\NullsafeMethodCall => $this->leave_method_call( $node ),
@@ -572,12 +572,25 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
         $target_expr = $right instanceof Expr\BinaryOp\Coalesce ? $right->left : $right;
         $root_var    = self::root_variable_name( $target_expr );
         if ( null !== $root_var ) {
-            $this->coalesce_fallbacks[] = [
-                'root_variable' => $root_var,
-                'expr'          => self::render_variable_rooted_expr( $target_expr ),
-                'op'            => $op,
-                'line'          => $target_expr->getStartLine(),
-            ];
+            $this->add_coalesce_fallback( $root_var, self::render_variable_rooted_expr( $target_expr ), $op, $target_expr->getStartLine() );
+        }
+    }
+
+    private function add_coalesce_fallback( string $root_variable, string $expr, string $op, int $line ): void {
+        $entry = [ 'root_variable' => $root_variable, 'expr' => $expr, 'op' => $op, 'line' => $line ];
+        if ( ! in_array( $entry, $this->coalesce_fallbacks, true ) ) {
+            $this->coalesce_fallbacks[] = $entry;
+        }
+    }
+
+    /**
+     * Binary `??`: inspects the right operand and also flags a `$vars[...]` left operand (audit P1-4, DEL-5).
+     */
+    private function leave_binary_coalesce( Expr\BinaryOp\Coalesce $node ): void {
+        $this->leave_coalesce( $node->right, '??', $node );
+
+        if ( $node->left instanceof Expr\ArrayDimFetch && 'vars' === self::root_variable_name( $node->left ) ) {
+            $this->add_coalesce_fallback( 'vars', self::render_variable_rooted_expr( $node->left ), '??', $node->left->getStartLine() );
         }
     }
 

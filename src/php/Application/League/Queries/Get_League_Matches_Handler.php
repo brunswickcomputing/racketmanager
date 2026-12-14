@@ -6,16 +6,32 @@ namespace Racketmanager\Application\League\Queries;
 use Racketmanager\Application\League\DTOs\League_Matches_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Ports\Current_Post_Interface;
 
 /**
  * Query handler for [matches] shortcode.
  */
 class Get_League_Matches_Handler {
+    /**
+     * Creates the handler.
+     *
+     * @param League_Service_Interface       $league_service       League service.
+     * @param League_Query_Service_Interface $league_query_service League query service.
+     * @param Current_Post_Interface         $current_post         Current post port.
+     */
     public function __construct(
         private readonly League_Service_Interface $league_service,
-        private readonly League_Query_Service_Interface $league_query_service
+        private readonly League_Query_Service_Interface $league_query_service,
+        private readonly Current_Post_Interface $current_post
     ) {}
 
+    /**
+     * Handle the query.
+     *
+     * @param Get_League_Matches_Query $query Query.
+     *
+     * @return League_Matches_Result
+     */
     public function handle( Get_League_Matches_Query $query ): League_Matches_Result {
         $league = null;
         if ( ! empty( $query->league_id ) ) {
@@ -47,7 +63,7 @@ class Get_League_Matches_Handler {
         if ( array_key_exists( 'limit', $match_args ) ) {
             $league->set_match_query_arg( 'limit', $match_args['limit'] );
         }
-        $matches = $this->league_query_service->get_matches( $league, $match_args );
+        $matches       = $this->league_query_service->get_matches( $league, $match_args );
         $matches_state = $this->league_query_service->set_num_matches( $league );
         $league->restore_match_query_args( $original_match_args );
 
@@ -67,26 +83,29 @@ class Get_League_Matches_Handler {
             }
         }
 
-        $teams = $this->league_query_service->get_league_teams( $league, [
-            'season'  => $league->current_season['name'] ?? $query->season,
-            'orderby' => [ 'title' => 'ASC' ],
-        ] );
+        $teams = $this->league_query_service->get_league_teams(
+            $league,
+            [
+                'season'  => $league->current_season['name'] ?? $query->season,
+                'orderby' => [ 'title' => 'ASC' ],
+            ]
+        );
 
-        $post_id = $query->post_id ?: ( function_exists( 'get_the_ID' ) ? (int) get_the_ID() : 0 );
+        $post_id = $query->post_id ?: $this->current_post->id();
 
-        $settings = is_array( $league->settings ?? null ) ? $league->settings : [];
+        $settings                 = is_array( $league->settings ?? null ) ? $league->settings : [];
         $show_match_day_selection = '' === $query->show_match_day_selection
             ? true
             : 'false' !== strtolower( $query->show_match_day_selection );
-        $view_state = $matches_state->with(
+        $view_state               = $matches_state->with(
             [
-                'tab'                        => 'matches',
-                'templates'                  => [ 'matches' => $query->template ],
-                'matches_template_type'      => $query->template_type,
-                'is_archive'                 => false,
-                'current_match_day'          => is_numeric( $league->match_day ?? null ) ? (int) $league->match_day : ( is_numeric( $match_day ) ? (int) $match_day : 1 ),
-                'show_match_day_selection'   => $show_match_day_selection,
-                'match_display'              => (string) ( $settings['match_display'] ?? 'current_match_day' ),
+                'tab'                      => 'matches',
+                'templates'                => [ 'matches' => $query->template ],
+                'matches_template_type'    => $query->template_type,
+                'is_archive'               => false,
+                'current_match_day'        => is_numeric( $league->match_day ?? null ) ? (int) $league->match_day : ( is_numeric( $match_day ) ? (int) $match_day : 1 ),
+                'show_match_day_selection' => $show_match_day_selection,
+                'match_display'            => (string) ( $settings['match_display'] ?? 'current_match_day' ),
             ]
         );
 
@@ -99,7 +118,7 @@ class Get_League_Matches_Handler {
             teams: is_array( $teams ) ? $teams : [],
             season: $league->current_season['name'] ?? $query->season,
             post_id: $post_id,
-            form_action: $post_id > 0 ? (string) get_permalink( $post_id ) : '',
+            form_action: $post_id > 0 ? $this->current_post->permalink( $post_id ) : '',
             template: $query->template,
             view_state: $view_state
         );

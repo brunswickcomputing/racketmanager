@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -412,6 +413,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Schedule_Fixture_Report_Listener::class,
             fn( Simple_Container $c ): Schedule_Fixture_Report_Listener => new Schedule_Fixture_Report_Listener(
+                $c->get( Scheduler_Interface::class ),
                 $c->get( Result_Reporting_Service_Interface::class )
             )
         );

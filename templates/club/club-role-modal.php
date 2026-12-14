@@ -12,9 +12,9 @@ use Racketmanager\Application\Club\Club_Role_Lookup;
 /** @var object $club_role */
 /** @var object $club_roles */
 /** @var string $modal */
-$club_role  = $vars['club_role'] ?? $vm->club_role ?? null;
-$modal      = $vars['modal'] ?? $vm->modal ?? '';
-$club_roles = $vars['club_roles'] ?? $vm->club_roles ?? [];
+$club_role  = $vm->club_role ?? null;
+$modal      = $vm->modal ?? '';
+$club_roles = $vm->club_roles ?? [];
 if ( ! $club_role ) {
     return;
 }
@@ -30,7 +30,7 @@ $role_label   = is_object( $role_details ) ? $role_details->desc : (string) ( $c
             <input type="hidden" name="clubId" id="clubId" value="<?php echo esc_attr( $club_role->club_id ?? '' ); ?>" />
             <input type="hidden" name="modal" value="<?php echo esc_attr( $modal ); ?>" />
             <div class="modal-header modal__header">
-                <h4 class="modal-title"><?php esc_html_e( 'Edit club role', 'racketmanager' ) ; ?></h4>
+                <h4 class="modal-title"><?php esc_html_e( 'Edit club role', 'racketmanager' ); ?></h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

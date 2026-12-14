@@ -19,12 +19,12 @@ namespace Racketmanager;
 /** @var object $event */
 /** @var array $club_players */
 /** @var object $club */
-$can_update         = $vars['can_update'] ?? $vm->can_update ?? false;
-$teams              = $vars['teams'] ?? $vm->teams ?? [];
-$event              = $vars['event'] ?? $vm->event ?? null;
-$club_players       = $vars['club_players'] ?? $vm->club_players ?? [];
-$club               = $vars['club'] ?? $vm->club ?? null;
-$match_message_text = $vars['match_message_text'] ?? $vm->match_message_text ?? '';
+$can_update         = $vm->can_update ?? false;
+$teams              = $vm->teams ?? [];
+$event              = $vm->event ?? null;
+$club_players       = $vm->club_players ?? [];
+$club               = $vm->club ?? null;
+$match_message_text = $vm->match_message_text ?? '';
 if ( ! $event || ! $club ) {
     return;
 }
@@ -123,7 +123,7 @@ if ( ! $event || ! $club ) {
                                                     }
                                                     ?>
                                                 </select>
-                                                <label class="visually-hidden" for="<?php echo esc_attr( $player_id_link ); ?>"><?php echo esc_html( sprintf( __( 'Player %s for rubber %s', 'racketmanager' ), $player_number, $i ) ); ?></label>
+                                                <label class="visually-hidden" for="<?php echo esc_attr( $player_id_link ); ?>"><?php echo esc_html( sprintf( __( 'Player %1$s for rubber %2$s', 'racketmanager' ), $player_number, $i ) ); ?></label>
                                                 <div id="<?php echo esc_attr( $player_id_link ); ?>Feedback" class="invalid-feedback"></div>
                                             </span>
                                         </span>
@@ -138,7 +138,7 @@ if ( ! $event || ! $club ) {
                     </div>
                     <div class="match__result">
                         <div class="wtn-rating">
-                            <label class="visually-hidden" for="wtn_<?php echo esc_html( $i ); ?>"><?php echo esc_html( sprintf( __( 'combined WTN for rubber %s', 'racketmanager' ), $i ) ) ?></label><input class="form-control" type="text" readonly id="wtn_<?php echo esc_html( $i ); ?>" name="wtn[<?php echo esc_html( $i ); ?>]" tabindex=-999 value="" />
+                            <label class="visually-hidden" for="wtn_<?php echo esc_html( $i ); ?>"><?php echo esc_html( sprintf( __( 'combined WTN for rubber %s', 'racketmanager' ), $i ) ); ?></label><input class="form-control" type="text" readonly id="wtn_<?php echo esc_html( $i ); ?>" name="wtn[<?php echo esc_html( $i ); ?>]" tabindex=-999 value="" />
                         </div>
                     </div>
                 </div>

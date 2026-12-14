@@ -16,11 +16,11 @@ use Racketmanager\Domain\Fixture\Fixture;
 /** @var array  $select */
 /** @var string $status */
 
-$dto    = $vars['dto'] ?? $vm->dto ?? null;
-$match  = $vars['match'] ?? $vm->match ?? ( $dto instanceof Fixture_Details_DTO ? $dto->fixture : null );
-$modal  = $vars['modal'] ?? $vm->modal ?? '';
-$select = $vars['select'] ?? $vm->select ?? [];
-$status = $vars['status'] ?? $vm->status ?? '';
+$dto    = $vm->dto ?? null;
+$match  = $vm->match ?? ( $dto instanceof Fixture_Details_DTO ? $dto->fixture : null );
+$modal  = $vm->modal ?? '';
+$select = $vm->select ?? [];
+$status = $vm->status ?? '';
 
 if ( ! $match ) {
     return;

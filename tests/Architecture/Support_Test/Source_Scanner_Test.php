@@ -539,6 +539,24 @@ final class Source_Scanner_Test extends TestCase {
         );
     }
 
+    public function test_coalesce_fallbacks_records_vars_index_on_the_left_of_coalesce_but_not_bare_vars(): void {
+        $code = <<<'PHP'
+        <?php
+        $a = $vars['a'] ?? $vm->a;
+        $b = (object) ( $vars ?? [] );
+        PHP;
+
+        $file = Source_Scanner::scan_source( $code, 'in-memory/vars_left.php' );
+
+        self::assertSame(
+            [
+                [ 'root_variable' => 'vm', 'expr' => '$vm->a', 'op' => '??', 'line' => 2 ],
+                [ 'root_variable' => 'vars', 'expr' => '$vars[\'a\']', 'op' => '??', 'line' => 2 ],
+            ],
+            $file->coalesce_fallbacks
+        );
+    }
+
     public function test_coalesce_fallbacks_ignores_non_variable_rooted_fallbacks(): void {
         $code = <<<'PHP'
         <?php

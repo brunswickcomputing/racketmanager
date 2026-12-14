@@ -6,6 +6,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
+use WP_Error;
 
 final class Wp_Scheduler_Test extends TestCase {
 
@@ -31,18 +32,18 @@ final class Wp_Scheduler_Test extends TestCase {
             $seen = array( $timestamp, $hook, $args );
             return true;
         };
-        $this->assertTrue( ( new Wp_Scheduler() )->schedule_single_event( 123, 'rm_hook', array( 1 ) ) );
-        $this->assertSame( array( 123, 'rm_hook', array( 1 ) ), $seen );
+        $this->assertTrue( new Wp_Scheduler()->schedule_single_event( 123, 'rm_hook', array( 1 ) ) );
+        $this->assertSame( $seen, array( 123, 'rm_hook', array( 1 ) ) );
     }
 
     public function test_schedule_single_event_returns_false_on_false(): void {
         $GLOBALS['wp_stubs_schedule_single_event_callback'] = static fn(): bool => false;
-        $this->assertFalse( ( new Wp_Scheduler() )->schedule_single_event( 1, 'rm_hook', array() ) );
+        $this->assertFalse( new Wp_Scheduler()->schedule_single_event( 1, 'rm_hook', array() ) );
     }
 
     public function test_schedule_single_event_returns_false_on_wp_error(): void {
-        $GLOBALS['wp_stubs_schedule_single_event_callback'] = static fn() => new \WP_Error( 'fail', 'failed' );
-        $this->assertFalse( ( new Wp_Scheduler() )->schedule_single_event( 1, 'rm_hook', array() ) );
+        $GLOBALS['wp_stubs_schedule_single_event_callback'] = static fn() => new WP_Error( 'fail', 'failed' );
+        $this->assertFalse( new Wp_Scheduler()->schedule_single_event( 1, 'rm_hook', array() ) );
     }
 
     public function test_clear_event_delegates_to_clear_scheduled_event(): void {
@@ -52,7 +53,7 @@ final class Wp_Scheduler_Test extends TestCase {
             $cleared = true;
             return 1;
         };
-        ( new Wp_Scheduler() )->clear_event( 'rm_hook', array( 5 ) );
+        new Wp_Scheduler()->clear_event( 'rm_hook', array( 5 ) );
         $this->assertTrue( $cleared );
     }
 

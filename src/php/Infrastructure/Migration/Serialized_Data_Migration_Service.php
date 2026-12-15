@@ -243,6 +243,7 @@ class Serialized_Data_Migration_Service {
      *
      * @return Migration_Table_Result
      * @throws RandomException If the table migration fails.
+     * @throws Migration_Read_Failed_Exception When a database read fails.
      */
     private function migrate_table_checked(
         wpdb $db,
@@ -291,6 +292,7 @@ class Serialized_Data_Migration_Service {
      * @param string[] $columns Candidate column names to validate for migration.
      *
      * @return Migration_Table_Result|null A skip result when the table is missing, a readiness result when validation fails, or null when the table is ready.
+     * @throws Migration_Read_Failed_Exception When a database read fails.
      */
     private function check_table_preconditions( wpdb $db, string $table, array $columns ): ?Migration_Table_Result {
         $table_exists = $db->get_var( $db->prepare( 'SHOW TABLES LIKE %s', $table ) );
@@ -471,6 +473,7 @@ class Serialized_Data_Migration_Service {
      * @param string   $table   Full table name.
      * @param string[] $columns Candidate columns.
      * @return string[] Existing columns.
+     * @throws Migration_Read_Failed_Exception When a database read fails.
      */
     private function get_valid_columns( wpdb $db, string $table, array $columns ): array {
         $valid_columns = [];
@@ -506,6 +509,7 @@ class Serialized_Data_Migration_Service {
      * @param string   $table         Full table name.
      * @param string[] $valid_columns Discovered valid columns.
      * @return Migration_Table_Result|null Result if table should be skipped, null if ready.
+     * @throws Migration_Read_Failed_Exception When a database read fails.
      */
     private function validate_table_readiness( wpdb $db, string $table, array $valid_columns ): ?Migration_Table_Result {
         if ( empty( $valid_columns ) ) {

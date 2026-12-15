@@ -71,6 +71,7 @@ use Racketmanager\Admin\Controllers\Tournament_Team_Admin_Controller;
 use Racketmanager\Admin\Controllers\Tournament_Tournaments_Admin_Controller;
 use Racketmanager\Admin\Controllers\Upgrade_Admin_Controller;
 use Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface;
+use Racketmanager\Infrastructure\Migration\Migration_Runner;
 use Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -79,7 +80,6 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Services\Club_Service;
 use Racketmanager\Infrastructure\Wordpress\Assets\Asset_Manager;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
@@ -120,7 +120,6 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Plan_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Setup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use wpdb;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
@@ -1078,11 +1077,7 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
     private function register_admin_secondary_controllers( Simple_Container $container ): void {
         $container->set(
             Database_Upgrade_Runner_Interface::class,
-            fn( Simple_Container $c ) => new Database_Upgrade_Runner(
-                $c->get( Option_Service::class ),
-                $c->get( Club_Service::class ),
-                $c->get( wpdb::class ),
-            )
+            fn( Simple_Container $c ) => new Database_Upgrade_Runner( $c->get( Migration_Runner::class ) )
         );
 
         $container->set(
@@ -1090,7 +1085,6 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
             fn( Simple_Container $c ) => new Upgrade_Admin_Controller(
                 $c->get( Option_Service::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( wpdb::class ),
                 $c->get( Database_Upgrade_Runner_Interface::class ),
             )
         );

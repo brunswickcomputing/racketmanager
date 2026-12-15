@@ -197,6 +197,9 @@ namespace {
             '
         #[\AllowDynamicProperties]
         class wpdb {
+            public $show_errors = true;
+            public $suppress_errors = false;
+            public function has_cap( $capability ) { return false; }
             public $prefix = "wp_";
             public $options = "wp_options";
             public $racketmanager = "wp_racketmanager_leagues";

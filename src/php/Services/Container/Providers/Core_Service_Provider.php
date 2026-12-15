@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Application\Notification\Queries\Get_Notification_Fixture_Data_Handler;
@@ -59,6 +60,34 @@ use Racketmanager\Infrastructure\Wordpress\Wpdb_Transaction_Manager;
 use Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
+use Racketmanager\Infrastructure\Migration\Migration_Runner;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_9_7_0;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_0;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_1;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_2;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_3;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_4;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_5;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_6;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_7;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_8;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_9;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_10;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_11;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_12;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_13;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_14;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_15;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_16;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_17;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_18;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_19;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_20;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_21;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_22;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_23;
+use Racketmanager\Infrastructure\Migration\Checked_Database;
+use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
 use Racketmanager\Infrastructure\Wordpress\Database\Wpdb_Connection;
 use Racketmanager\Infrastructure\Gateways\Account\Wp_User_Favourites_Gateway;
@@ -323,6 +352,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( Current_Post_Interface::class, static fn(): Current_Post_Interface => new Wp_Current_Post() );
         $container->set( Logger_Interface::class, static fn(): Logger_Interface => new Wp_Logger() );
         $container->set( Transaction_Manager_Interface::class, fn( Simple_Container $c ): Transaction_Manager_Interface => new Wpdb_Transaction_Manager( self::resolve_wpdb( $c ) ) );
+        $container->set( Migration_Runner::class, fn( Simple_Container $c ): Migration_Runner => new Migration_Runner( $c->get( Option_Service::class ), self::resolve_wpdb( $c ), self::build_migrations( $c ), (string) constant( 'RACKETMANAGER_DBVERSION' ) ) );
         $container->set( Season_Repository_Interface::class, fn( Simple_Container $c ): Season_Repository_Interface => new Season_Repository( self::resolve_wpdb( $c ) ) );
         $container->alias( Season_Repository::class, Season_Repository_Interface::class );
 
@@ -397,7 +427,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
 
-        $container->alias( \Racketmanager\Application\Competition\Ports\Season_Service_Interface::class, Season_Service::class );
+        $container->alias( Season_Service_Interface::class, Season_Service::class );
 
         $container->set(
             Finance_Service_Interface::class,
@@ -508,6 +538,44 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             fn( Simple_Container $c ): Serialized_Data_Migration_Service => new Serialized_Data_Migration_Service(
                 self::resolve_wpdb( $c )
             )
+        );
+    }
+
+    /**
+     * Ordered database migrations.
+     *
+     * @param Simple_Container $c Container.
+     *
+     * @return array
+     */
+    private static function build_migrations( Simple_Container $c ): array {
+        $db = new Checked_Database( self::resolve_wpdb( $c ) );
+        return array(
+            new Migration_9_7_0( $db, static fn(): Club_Service_Interface => $c->get( Club_Service_Interface::class ) ),
+            new Migration_10_0_0( $db ),
+            new Migration_10_0_1( $db ),
+            new Migration_10_0_2( $db ),
+            new Migration_10_0_3( $db ),
+            new Migration_10_0_4( $db ),
+            new Migration_10_0_5( $db ),
+            new Migration_10_0_6( $db ),
+            new Migration_10_0_7( $db ),
+            new Migration_10_0_8( $db ),
+            new Migration_10_0_9( $db ),
+            new Migration_10_0_10( $db ),
+            new Migration_10_0_11( $db ),
+            new Migration_10_0_12( $db ),
+            new Migration_10_0_13( $db ),
+            new Migration_10_0_14( $db ),
+            new Migration_10_0_15( $db ),
+            new Migration_10_0_16( $db ),
+            new Migration_10_0_17( $db ),
+            new Migration_10_0_18( $db ),
+            new Migration_10_0_19( $db ),
+            new Migration_10_0_20( $db ),
+            new Migration_10_0_21( $db ),
+            new Migration_10_0_22( $db ),
+            new Migration_10_0_23( $db ),
         );
     }
 
@@ -627,7 +695,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Finance_Service_Interface::class ),
                 $c->get( Settings_Service_Interface::class ),
                 $c->get( Option_Gateway_Interface::class ),
-                $c->get( \Racketmanager\Application\Ports\Current_User_Interface::class )
+                $c->get( Current_User_Interface::class )
             )
         );
 

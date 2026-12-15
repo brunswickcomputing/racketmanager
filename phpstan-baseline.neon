@@ -289,12 +289,6 @@ parameters:
 			path: src/php/Admin/Controllers/Results_Fixtures_Tab_Handler.php
 
 		-
-			message: '#^Property wpdb\:\:\$last_error \(string\) on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.property
-			count: 1
-			path: src/php/Admin/Controllers/Upgrade_Admin_Controller.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 2
@@ -3279,18 +3273,6 @@ parameters:
 			identifier: catch.neverThrown
 			count: 1
 			path: src/php/Services/Tournament_Service.php
-
-		-
-			message: '#^Call to function is_object\(\) with array\<mixed, mixed\> will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: src/php/Services/Upgrade.php
-
-		-
-			message: '#^Constant RACKETMANAGER_DBVERSION not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: src/php/Services/Upgrade.php
 
 		-
 			message: '#^Property Racketmanager\\Services\\Validator\\Player_Validation_Service\:\:\$player_repository is never read, only written\.$#'

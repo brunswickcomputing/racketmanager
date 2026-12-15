@@ -220,12 +220,44 @@ class Serialized_Data_Migration_Service {
         bool $dry_run = false,
         ?callable $progress_callback = null
     ): Migration_Table_Result {
-        $db     = $this->require_wpdb();
+        $db = $this->require_wpdb();
+        try {
+            return $this->migrate_table_checked( $db, $table, $columns, $batch_size, $dry_run, $progress_callback );
+        } catch ( Migration_Read_Failed_Exception $e ) {
+            return new Migration_Table_Result(
+                table: $table,
+                errors: array( sprintf( 'Table %s: query failed: %s', $table, $e->getMessage() ) )
+            );
+        }
+    }
+
+    /**
+     * Migrates a table, throwing when a raw read query fails.
+     *
+     * @param wpdb          $db Database connection.
+     * @param string        $table Full table name.
+     * @param string[]      $columns Candidate columns.
+     * @param int           $batch_size Batch size.
+     * @param bool          $dry_run Whether to skip writes.
+     * @param callable|null $progress_callback Progress callback.
+     *
+     * @return Migration_Table_Result
+     * @throws RandomException If the table migration fails.
+     */
+    private function migrate_table_checked(
+        wpdb $db,
+        string $table,
+        array $columns,
+        int $batch_size,
+        bool $dry_run,
+        ?callable $progress_callback
+    ): Migration_Table_Result {
         $result = $this->check_table_preconditions( $db, $table, $columns );
 
         if ( null === $result ) {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
             $total_rows = (int) $db->get_var( "SELECT COUNT(*) FROM `$table`" );
+            $this->assert_read_succeeded( $db );
             if ( 0 === $total_rows ) {
                 $result = new Migration_Table_Result(
                     table: $table,
@@ -262,6 +294,7 @@ class Serialized_Data_Migration_Service {
      */
     private function check_table_preconditions( wpdb $db, string $table, array $columns ): ?Migration_Table_Result {
         $table_exists = $db->get_var( $db->prepare( 'SHOW TABLES LIKE %s', $table ) );
+        $this->assert_read_succeeded( $db );
         if ( ! $table_exists ) {
             return new Migration_Table_Result(
                 table: $table,
@@ -314,6 +347,12 @@ class Serialized_Data_Migration_Service {
 
             // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
             $rows = $db->get_results( $sql );
+            try {
+                $this->assert_read_succeeded( $db );
+            } catch ( Migration_Read_Failed_Exception $e ) {
+                $errors[] = sprintf( 'Table %s: query failed: %s', $table, $e->getMessage() );
+                break;
+            }
             if ( empty( $rows ) ) {
                 break;
             }
@@ -438,11 +477,26 @@ class Serialized_Data_Migration_Service {
         foreach ( $columns as $column ) {
             // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             $exists = $db->get_var( "SHOW COLUMNS FROM `$table` LIKE '$column'" );
+            $this->assert_read_succeeded( $db );
             if ( ! empty( $exists ) ) {
                 $valid_columns[] = $column;
             }
         }
         return $valid_columns;
+    }
+
+    /**
+     * Throws when the previous raw read query failed (wpdb returns null/empty on failure).
+     *
+     * @param wpdb $db Database connection.
+     * @throws Migration_Read_Failed_Exception When wpdb reports an error.
+     */
+    private function assert_read_succeeded( wpdb $db ): void {
+        $error = $db->last_error;
+        if ( '' !== $error ) {
+            $db->last_error = '';
+            throw new Migration_Read_Failed_Exception( $error ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
     }
 
     /**
@@ -460,6 +514,7 @@ class Serialized_Data_Migration_Service {
 
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $has_id = (bool) $db->get_var( "SHOW COLUMNS FROM `$table` LIKE 'id'" );
+        $this->assert_read_succeeded( $db );
         if ( ! $has_id ) {
             return new Migration_Table_Result( table: $table, skipped: true, message: "Table does not have an 'id' primary key column" );
         }

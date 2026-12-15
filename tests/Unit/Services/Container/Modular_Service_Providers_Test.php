@@ -871,8 +871,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertSame( $mock_resolver, $resolver_prop_with->getValue( $presenter_with ) );
     }
 
-    public function test_upgrade_admin_controller_resolves_wpdb_identity(): void {
-        $wpdb_stub = $GLOBALS['wpdb'];
+    public function test_upgrade_admin_controller_resolves_runner_and_options(): void {
         $container = new Simple_Container();
         $core_provider = new Core_Service_Provider();
         $core_provider->register( $container );
@@ -888,12 +887,6 @@ class Modular_Service_Providers_Test extends TestCase {
             ( new \ReflectionProperty( $controller, 'option_service' ) )->getValue( $controller )
         );
         $runner = $container->get( \Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface::class );
-        foreach ( [ 'option_service' => \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class, 'club_service' => \Racketmanager\Services\Club_Service::class ] as $prop => $class ) {
-            $this->assertSame( $container->get( $class ), ( new \ReflectionProperty( $runner, $prop ) )->getValue( $runner ) );
-        }
-        $this->assertSame( $wpdb_stub, ( new \ReflectionProperty( $runner, 'wpdb' ) )->getValue( $runner ) );
-
-        $property = ( new \ReflectionClass( $controller ) )->getProperty( 'wpdb' );
-        $this->assertSame( $wpdb_stub, $property->getValue( $controller ) );
+        $this->assertInstanceOf( \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner::class, $runner );
     }
 }

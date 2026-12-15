@@ -452,7 +452,7 @@ final class Template_Loader_Test extends TestCase {
     }
 
     public function test_upgrade_v10_0_18_migrates_historical_page_template_slugs(): void {
-        $this->expectOutputString( '<p>starting 10.0.18 upgrade</p>' );
+        $this->expectOutputString( '' );
 
         $executed_queries = $this->run_v10_0_18_upgrade( '10.0.17' );
 
@@ -496,9 +496,10 @@ final class Template_Loader_Test extends TestCase {
             $options = $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class );
             $options->method( 'get_options' )->willReturn( [ 'dbversion' => $installed_version ] );
 
-            $upgrade = new \Racketmanager\Services\Upgrade( $options, $this->createStub( \Racketmanager\Services\Club_Service::class ), $mock_wpdb );
-            $method  = new \ReflectionMethod( $upgrade, 'v10_0_18' );
-            $method->invoke( $upgrade );
+            $migration = new \Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_18( new \Racketmanager\Infrastructure\Migration\Checked_Database( $mock_wpdb ) );
+            if ( version_compare( (string) $installed_version, $migration->version(), '<' ) ) {
+                $migration->up();
+            }
         } finally {
             $wpdb = $saved_wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
         }

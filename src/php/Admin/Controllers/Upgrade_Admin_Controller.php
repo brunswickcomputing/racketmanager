@@ -14,10 +14,9 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\View_Models\Upgrade_Page_View_Model;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Application\Admin\Exceptions\Database_Upgrade_Failed_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface;
-use Throwable;
-use wpdb;
 
 /**
  * Class Upgrade_Admin_Controller
@@ -29,13 +28,11 @@ final readonly class Upgrade_Admin_Controller {
     /**
      * @param Option_Service                    $option_service Option service.
      * @param Action_Guard_Interface            $action_guard  Action guard service.
-     * @param wpdb                              $wpdb          Database connection.
      * @param Database_Upgrade_Runner_Interface $upgrade_runner Upgrade runner.
      */
     public function __construct(
         private Option_Service $option_service,
         private Action_Guard_Interface $action_guard,
-        private wpdb $wpdb,
         private Database_Upgrade_Runner_Interface $upgrade_runner,
     ) {
     }
@@ -84,29 +81,26 @@ final readonly class Upgrade_Admin_Controller {
      * @return array{redirect: string, message: string, message_type: bool, flash_data: array<string, mixed>}
      */
     private function run_upgrade( array $query ): array {
-        $db = $this->wpdb;
-
-        $failure             = null;
-        $initial_ezsql_count = isset( $GLOBALS['EZSQL_ERROR'] ) && is_array( $GLOBALS['EZSQL_ERROR'] ) ? count( $GLOBALS['EZSQL_ERROR'] ) : 0;
-
-        ob_start();
+        $failure = null;
         try {
-            $this->upgrade_runner->run();
-        } catch ( Throwable $e ) {
-            $failure = $e->getMessage();
+            $result  = $this->upgrade_runner->run();
+            $lines   = $result->log;
+            $applied = $result->applied_versions;
+        } catch ( Database_Upgrade_Failed_Exception $e ) {
+            $lines   = $e->log();
+            $applied = $e->applied_versions();
+            $failure = sprintf(
+                /* translators: 1: version, 2: error message */
+                __( 'Version %1$s: %2$s', 'racketmanager' ),
+                $e->failed_version(),
+                $e->getMessage()
+            );
         }
-        $output = strval( ob_get_clean() );
 
-        if ( null === $failure ) {
-            $failure = $this->detect_failure( $db, $output, $initial_ezsql_count );
-        }
-
-        $lines   = self::extract_lines( $output );
         $details = implode( '', array_map( static fn( string $line ): string => '<p>' . self::escape_shortcode_text( $line ) . '</p>', $lines ) );
 
         if ( null !== $failure ) {
-            $safe_failure = self::escape_shortcode_text( $failure );
-            $message      = '<p>' . esc_html__( 'Upgrade failed', 'racketmanager' ) . '</p>' . $details . '<p>' . $safe_failure . '</p>';
+            $message = '<p>' . esc_html__( 'Upgrade failed', 'racketmanager' ) . '</p>' . $details . '<p>' . self::escape_shortcode_text( $failure ) . '</p>';
         } else {
             $message = esc_html__( 'Upgrade successful', 'racketmanager' ) . $details;
         }
@@ -116,50 +110,10 @@ final readonly class Upgrade_Admin_Controller {
             'message'      => $message,
             'message_type' => null !== $failure,
             'flash_data'   => array(
-                'upgrade_log' => $lines,
+                'upgrade_log'      => $lines,
+                'applied_versions' => $applied,
             ),
         );
-    }
-
-    /**
-     * Detect database error message from wpdb, EZSQL_ERROR, or captured output.
-     *
-     * @param wpdb   $db                  Database connection.
-     * @param string $output              Captured upgrade output.
-     * @param int    $initial_ezsql_count Number of EZSQL errors present prior to upgrade run.
-     *
-     * @return string|null Error string if failure detected, null otherwise.
-     */
-    private function detect_failure( wpdb $db, string $output, int $initial_ezsql_count ): ?string {
-        $db_error = trim( $db->last_error ?? '' );
-        if ( '' !== $db_error ) {
-            $failure = $db_error;
-        } elseif ( isset( $GLOBALS['EZSQL_ERROR'] ) && is_array( $GLOBALS['EZSQL_ERROR'] ) && count( $GLOBALS['EZSQL_ERROR'] ) > $initial_ezsql_count ) {
-            $last_ez = end( $GLOBALS['EZSQL_ERROR'] );
-            $failure = is_array( $last_ez ) && ! empty( $last_ez['error_str'] ) ? strval( $last_ez['error_str'] ) : __( 'WordPress database error', 'racketmanager' );
-        } elseif ( preg_match( '/(?:wpdberror|WordPress database error)[^\[]*\[(.*?)]/is', $output, $matches ) ) {
-            $failure = html_entity_decode( wp_strip_all_tags( $matches[1] ), ENT_QUOTES );
-        } elseif ( str_contains( $output, 'wpdberror' ) || str_contains( $output, 'WordPress database error' ) ) {
-            $failure = __( 'WordPress database error', 'racketmanager' );
-        } else {
-            $failure = null;
-        }
-
-        return $failure;
-    }
-
-    /**
-     * Extract cleaned text lines from captured output.
-     *
-     * @param string $output Raw captured output.
-     *
-     * @return array<int, string>
-     */
-    private static function extract_lines( string $output ): array {
-        $text  = html_entity_decode( wp_strip_all_tags( str_replace( array( '</p>', '<br />', '<br>' ), "\n", $output ) ), ENT_QUOTES );
-        $lines = array_filter( array_map( 'trim', explode( "\n", $text ) ), static fn( string $line ): bool => '' !== $line );
-
-        return array_values( $lines );
     }
 
     /**

@@ -74,8 +74,7 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         $controller = new Upgrade_Admin_Controller(
             $this->racketmanager,
             $this->guard,
-            $this->db,
-            new \Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner( $this->racketmanager, $club_service, $this->db )
+            \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $this->racketmanager, $this->db, $club_service )
         );
 
         $this->container->set( Upgrade_Admin_Controller::class, fn() => $controller );
@@ -136,7 +135,6 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
             ->method( 'assert_allowed' )
             ->with( 'racketmanager_nonce', 'racketmanager_upgrade', 'manage_racketmanager' );
 
-        $this->db->expects( self::once() )->method( 'show_errors' );
         $this->racketmanager->expects( self::once() )
             ->method( 'update_plugin_options' )
             ->with( self::callback( static fn( array $opts ): bool => RACKETMANAGER_DBVERSION === $opts['dbversion'] ) );

@@ -533,10 +533,14 @@ final class Serialized_Data_Migration_Integration_Test extends TestCase {
                 ]
             );
 
-        $db->last_error = 'Deadlock found when trying to get lock';
         $db->expects( self::once() )
             ->method( 'update' )
-            ->willReturn( false ); // Update fails
+            ->willReturnCallback(
+                static function () use ( $db ) {
+                    $db->last_error = 'Deadlock found when trying to get lock';
+                    return false; // Update fails.
+                }
+            );
 
         $service = new Serialized_Data_Migration_Service( $db );
         $result  = $service->migrate_table(

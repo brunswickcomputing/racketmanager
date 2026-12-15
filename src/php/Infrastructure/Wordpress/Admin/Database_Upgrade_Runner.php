@@ -9,35 +9,29 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Admin;
 
+use Racketmanager\Application\Admin\DTO\Database_Upgrade_Result;
+use Racketmanager\Application\Admin\Exceptions\Database_Upgrade_Failed_Exception;
 use Racketmanager\Application\Admin\Ports\Database_Upgrade_Runner_Interface;
-use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Upgrade;
-use wpdb;
+use Racketmanager\Infrastructure\Migration\Migration_Runner;
 
 /**
- * Builds the legacy upgrade lazily so construction happens inside the caller's error handling.
+ * Delegates the database upgrade to the versioned migration runner.
  */
 final readonly class Database_Upgrade_Runner implements Database_Upgrade_Runner_Interface {
 
     /**
-     * @param Option_Service $option_service Option service.
-     * @param Club_Service   $club_service   Club service.
-     * @param wpdb           $wpdb           Database connection.
+     * @param Migration_Runner $runner Migration runner.
      */
-    public function __construct(
-        private Option_Service $option_service,
-        private Club_Service $club_service,
-        private wpdb $wpdb,
-    ) {
+    public function __construct( private Migration_Runner $runner ) {
     }
 
     /**
      * Run the database upgrade.
      *
-     * @return void
+     * @return Database_Upgrade_Result
+     * @throws Database_Upgrade_Failed_Exception When a step fails.
      */
-    public function run(): void {
-        ( new Upgrade( $this->option_service, $this->club_service, $this->wpdb ) )->run();
+    public function run(): Database_Upgrade_Result {
+        return $this->runner->run();
     }
 }

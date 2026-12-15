@@ -56,6 +56,8 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
 
         $this->db           = $this->createMock( wpdb::class );
         $this->db->postmeta = 'wp_postmeta';
+        $this->db->last_query = '';
+        $this->db->method( 'prepare' )->willReturnCallback( static fn( string $q ): string => $q );
 
         $this->racketmanager = $this->createMock( Option_Service::class );
         $this->racketmanager->method( 'get_options' )->willReturnCallback( fn(): array => $this->options );

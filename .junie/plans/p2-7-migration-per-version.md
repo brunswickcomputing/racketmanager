@@ -69,3 +69,11 @@ Admin upgrade reports failures from typed results, not EZSQL/output buffers.
 - Remove `ob_start`, `detect_failure`, EZSQL logic; use result log lines and exception.
 - Update controller tests.
 - Mark P2-7 / INF-5 done in the audit doc; run Architecture suite, phpunit, phpcs, phpstan.
+
+### ✓ Step 4: Fix Admin_Upgrade_Delivery_Test database-error tests
+Both `Admin_Upgrade_Delivery_Test` database-error tests pass: the flashed message contains the progress line and the database error text.
+
+- Cause: the mocked `wpdb::prepare()` returns null, so `Migration_10_0_18` passes null to the checked database's `trim()` and throws a TypeError before `last_error` is read.
+- In `tests/Unit/Controllers/Admin/Admin_Upgrade_Delivery_Test.php` `setUp()`, stub `$this->db->method('prepare')->willReturnCallback(static fn(string $q): string => $q)`, and stub `query` if needed.
+- Do not change production code.
+- Run the test file, then the Unit suite and `composer phpcs -- <file>`.

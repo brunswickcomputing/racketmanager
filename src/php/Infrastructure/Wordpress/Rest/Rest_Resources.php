@@ -409,7 +409,7 @@ class Rest_Resources extends WP_REST_Controller {
 
         try {
             $club = $this->resolve_club_filter( $query->club );
-        } catch ( Club_Not_Found_Exception | Throwable $e ) {
+        } catch ( Throwable $e ) {
             return $this->invalid_param_error( $e->getMessage() );
         }
 
@@ -487,7 +487,7 @@ class Rest_Resources extends WP_REST_Controller {
     private function resolve_competition_scope( string $competition_slug, mixed $season ): array|WP_Error {
         try {
             return array( $this->resolve_competition_events( $competition_slug, $season ), null );
-        } catch ( Competition_Not_Found_Exception | Throwable $e ) {
+        } catch ( Throwable $e ) {
             return $this->invalid_param_error( $e->getMessage() );
         }
     }
@@ -778,7 +778,7 @@ class Rest_Resources extends WP_REST_Controller {
         }
         try {
             $club_obj = $this->resolve_club_filter( $club );
-        } catch ( Club_Not_Found_Exception | Throwable ) {
+        } catch ( Throwable ) {
             return $this->invalid_param_error( 'Invalid club slug.' );
         }
         $args = array( 'club' => $club_obj?->id );

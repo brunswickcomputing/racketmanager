@@ -53,7 +53,7 @@ final class Domain_Event_Date_Codec {
         $zone    = 1 === preg_match( '/^(.+)\[([^]]+)]\z/', $value, $matches ) ? $matches[2] : null;
         $raw     = null === $zone ? $value : $matches[1];
         /** @var DateTime|DateTimeImmutable|null $date */
-        $date    = null;
+        $date = null;
         foreach ( self::PARSE_FORMATS as $format ) {
             $date ??= $this->create_from_format( $date_class, $format, $raw );
         }

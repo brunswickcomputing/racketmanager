@@ -95,7 +95,7 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
 
         $league = $this->createMock( League::class );
         $event = new Event();
-        $event->set_competition( (object) array( 'type' => 'league' ) );
+        $event->set_competition( (object) [ 'type' => Competition_Type::LEAGUE ] );
         League_Test_Factory::set_property( $league, 'event', $event );
 
         $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 1 )->willReturn( $league );

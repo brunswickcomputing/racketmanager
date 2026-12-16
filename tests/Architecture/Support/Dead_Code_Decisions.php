@@ -814,6 +814,14 @@ final class Dead_Code_Decisions {
                     'is_placeholder',
                 ],
             ],
+            'Racketmanager\\Infrastructure\\Events\\Json_Domain_Event_Serializer' => [
+                'category' => 'TEST_ONLY_HELPER',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'A diagnostic accessor for the last deserialisation failure, kept because the interface still returns null; the named consumer is Json_Domain_Event_Serializer_Test, and removing it would leave failure reasons available only in the logs.',
+                'members'  => [
+                    'get_last_error',
+                ],
+            ],
             'Racketmanager\\Infrastructure\\Events\\Simple_Domain_Event_Dispatcher' => [
                 'category' => 'PORT_INTERFACE_CONTRACT',
                 'evidence' => 'VERIFIED_PORT_CONTRACT',

@@ -13,7 +13,8 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Services\Fixture_Service;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Date_Changed_Event;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Team_Service;
@@ -39,31 +40,9 @@ class Fixture_Service_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $GLOBALS['wpdb'] = new class() {
-            public string $racketmanager_rubbers = 'wp_racketmanager_rubbers';
-            public string $racketmanager_rubber_players = 'wp_racketmanager_rubber_players';
-            public int $insert_id = 1;
-
-            public function prepare( string $query, ...$args ): string {
-                return $query;
-            }
-
-            public function query( string $query ): int {
-                return 1;
-            }
-
-            public function get_results( string $query ): array {
-                return [];
-            }
-
-            public function get_row( string $query ): ?object {
-                return null;
-            }
-        };
-
         $this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
         $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
-        $this->notification_service = $this->createMock( Notification_Service::class );
+        $this->notification_service = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $this->registration_service = $this->createMock( Registration_Service::class );
         $this->competition_service = $this->createMock( Competition_Service::class );
         $this->team_service = $this->createMock( Team_Service::class );
@@ -159,10 +138,21 @@ class Fixture_Service_Test extends TestCase {
         $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
 
         $this->notification_service->expects( $this->once() )
-            ->method( 'send_date_change_notification' )
-            ->with( $fixture );
+            ->method( 'dispatch' )
+            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Date_Changed_Event && $e->fixture_id === $fixture_id ) );
 
         $this->service->update_fixture_date( $fixture, $new_date, $original_date );
+    }
+
+    public function test_update_fixture_date_without_original_date_dispatches_nothing(): void {
+        $fixture = $this->createMock( Fixture::class );
+        $fixture->method( 'get_id' )->willReturn( 789 );
+        $fixture->method( 'get_date_original' )->willReturn( null );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $this->notification_service->expects( $this->never() )->method( 'dispatch' );
+
+        $this->service->update_fixture_date( $fixture, '2026-05-01 18:30:00' );
     }
 
     public function test_set_fixture_date_calculates_correct_date_and_time(): void {
@@ -203,43 +193,11 @@ class Fixture_Service_Test extends TestCase {
         $this->service->set_fixture_date( $fixture, $start_date, $match_day, $match_time );
     }
 
-    private function mock_wpdb_rubber_captor( array &$created_types ): void {
-        $GLOBALS['wpdb'] = new class( $created_types ) {
-            public string $racketmanager_rubbers = 'wp_racketmanager_rubbers';
-            public string $racketmanager_rubber_players = 'wp_racketmanager_rubber_players';
-            public int $insert_id = 1;
-            public array $types;
-
-            public function __construct( array &$types ) {
-                $this->types = &$types;
-            }
-
-            public function prepare( string $query, ...$args ): string {
-                if ( str_contains( $query, 'racketmanager_rubbers' ) && str_contains( $query, 'INSERT' ) ) {
-                    $this->types[] = $args[3] ?? '';
-                }
-                return vsprintf( str_replace( '%s', "'%s'", str_replace( '%d', '%d', $query ) ), $args );
-            }
-
-            public function query( string $query ): int {
-                return 1;
-            }
-
-            public function get_results( string $query ): array {
-                return [];
-            }
-
-            public function get_row( string $query ): ?object {
-                return null;
-            }
-        };
-    }
-
-    private function create_league_fixture( int $id = 555, ?string $final = null, string $date = '2026-06-01 19:00:00' ): Fixture {
+    private function create_league_fixture( int $id = 555, ?string $final_round = null, string $date = '2026-06-01 19:00:00' ): Fixture {
         $fixture = $this->createMock( Fixture::class );
         $fixture->method( 'get_id' )->willReturn( $id );
         $fixture->method( 'get_date' )->willReturn( $date );
-        $fixture->method( 'get_final' )->willReturn( $final );
+        $fixture->method( 'get_final' )->willReturn( $final_round );
         return $fixture;
     }
 
@@ -326,34 +284,34 @@ class Fixture_Service_Test extends TestCase {
 
     public function test_create_fixture_increments_rubbers_for_championship_final_even_rubbers(): void {
         // MD Championship final with 6 rubbers -> 7 rubbers
-        $fixture = $this->create_league_fixture( 556, final: 'final' );
+        $fixture = $this->create_league_fixture( 556, final_round: 'final' );
         $league  = $this->create_league_fixture_structure( type: 'MD', num_rubbers: 6, is_championship: true );
         $this->assert_created_rubbers( $fixture, $league, [ 'MD', 'MD', 'MD', 'MD', 'MD', 'MD', 'MD' ] );
 
         // XT Championship final with 6 rubbers -> 7 rubbers (4 singles, 3 doubles where 7th is XD)
-        $fixture_xt = $this->create_league_fixture( 563, final: 'Final' );
+        $fixture_xt = $this->create_league_fixture( 563, final_round: 'Final' );
         $league_xt  = $this->create_league_fixture_structure( type: 'XT', num_rubbers: 6, is_championship: true );
         $this->assert_created_rubbers( $fixture_xt, $league_xt, [ 'MS', 'MS', 'FS', 'FS', 'XD', 'XD', 'XD' ] );
 
         // OT Championship final with 6 rubbers -> 7 rubbers (4 OS, 3 OD)
-        $fixture_ot = $this->create_league_fixture( 564, final: 'final' );
+        $fixture_ot = $this->create_league_fixture( 564, final_round: 'final' );
         $league_ot  = $this->create_league_fixture_structure( type: 'OT', num_rubbers: 6, is_championship: true );
         $this->assert_created_rubbers( $fixture_ot, $league_ot, [ 'OS', 'OS', 'OS', 'OS', 'OD', 'OD', 'OD' ] );
     }
 
     public function test_create_fixture_does_not_increment_rubbers_for_non_final_or_odd_rubbers(): void {
         // Championship semi-final with 6 rubbers should NOT increment
-        $fixture_semi = $this->create_league_fixture( 565, final: 'semi' );
+        $fixture_semi = $this->create_league_fixture( 565, final_round: 'semi' );
         $league       = $this->create_league_fixture_structure( type: 'MD', num_rubbers: 6, is_championship: true );
         $this->assert_created_rubbers( $fixture_semi, $league, [ 'MD', 'MD', 'MD', 'MD', 'MD', 'MD' ] );
 
         // Non-championship fixture marked final should NOT increment
-        $fixture_non_champ = $this->create_league_fixture( 566, final: 'final' );
+        $fixture_non_champ = $this->create_league_fixture( 566, final_round: 'final' );
         $league_non_champ  = $this->create_league_fixture_structure( type: 'MD', num_rubbers: 6, is_championship: false );
         $this->assert_created_rubbers( $fixture_non_champ, $league_non_champ, [ 'MD', 'MD', 'MD', 'MD', 'MD', 'MD' ] );
 
         // Championship final with odd (5) rubbers should NOT increment
-        $fixture_odd = $this->create_league_fixture( 567, final: 'final' );
+        $fixture_odd = $this->create_league_fixture( 567, final_round: 'final' );
         $league_odd  = $this->create_league_fixture_structure( type: 'MD', num_rubbers: 5, is_championship: true );
         $this->assert_created_rubbers( $fixture_odd, $league_odd, [ 'MD', 'MD', 'MD', 'MD', 'MD' ] );
     }

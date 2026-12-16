@@ -143,7 +143,7 @@ use Racketmanager\Services\Admin\Season\Season_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Contact_Action_Dispatcher;
 use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
 use Racketmanager\Services\Competition\Competition_Schedule_Service;
 use Racketmanager\Services\Competition\Competition_Season_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
@@ -350,7 +350,7 @@ trait Creates_Admin_Delivery_Container {
             $container->set( Admin_Results_Match_Presenter::class, fn() => $services['admin_results_match_presenter'] ?? new Admin_Results_Match_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), $this->createStub( League_Repository_Interface::class ) ) );
         }
 
-        $container->set( League_Contact_Action_Dispatcher::class, fn() => $services['league_contact_action_dispatcher'] ?? new League_Contact_Action_Dispatcher( $league_service, $competition_service, $guard_instance, $services['competition_notification_service'] ?? $this->createStub( Competition_Notification_Service::class ) ) );
+        $container->set( League_Contact_Action_Dispatcher::class, fn() => $services['league_contact_action_dispatcher'] ?? new League_Contact_Action_Dispatcher( $league_service, $competition_service, $guard_instance, $services['competition_notification_service'] ?? $this->createStub( Admin_Notification_Sender_Interface::class ) ) );
         $container->set( League_Setup_Action_Dispatcher::class, fn() => $services['league_setup_action_dispatcher'] ?? new League_Setup_Action_Dispatcher( $competition_service, $guard_instance, $event_repo, $services['league_setup_handler'] ?? new League_Setup_Handler( $competition_service, $event_repo ) ) );
         $container->set( Event_Setup_Action_Dispatcher::class, fn() => $services['event_setup_action_dispatcher'] ?? new Event_Setup_Action_Dispatcher( $competition_service, $guard_instance, $event_repo ) );
         $container->set( Season_Delete_Action_Dispatcher::class, fn() => $services['season_delete_action_dispatcher'] ?? new Season_Delete_Action_Dispatcher( $competition_service, $guard_instance ) );

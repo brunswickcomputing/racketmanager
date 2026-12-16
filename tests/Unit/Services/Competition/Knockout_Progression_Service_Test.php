@@ -28,16 +28,22 @@ final class Knockout_Progression_Service_Test extends TestCase {
 		$prop_rounds = $ref_champ->getProperty( 'num_rounds' );
 		$prop_rounds->setValue( $championship, 3 );
 		$prop_finals = $ref_champ->getProperty( 'finals_by_key' );
-		$prop_finals->setValue( $championship, array(
-			'quarter' => array( 'round' => 1 ),
-			'semi'    => array( 'round' => 2 ),
-		) );
+		$prop_finals->setValue(
+            $championship,
+            array(
+                'quarter' => array( 'round' => 1 ),
+                'semi'    => array( 'round' => 2 ),
+            )
+        );
 		$prop_keys = $ref_champ->getProperty( 'keys_by_round' );
-		$prop_keys->setValue( $championship, array(
-			1 => 'quarter',
-			2 => 'semi',
-			3 => 'final',
-		) );
+		$prop_keys->setValue(
+            $championship,
+            array(
+                1 => 'quarter',
+                2 => 'semi',
+                3 => 'final',
+            )
+        );
 
 		$stage = new Stage( 1, 'Stage 1', 'draw', 10 );
 		$stage->set_championship( $championship );
@@ -65,25 +71,31 @@ final class Knockout_Progression_Service_Test extends TestCase {
 
 		$fixture_repo->expects( $this->exactly( 2 ) )
 			->method( 'find_by_league_and_final' )
-			->willReturnCallback( function ( int $league_id, string $season, string $final_key ) use ( $fixture ) {
-				if ( 'quarter' === $final_key ) {
-					return array( $fixture );
-				}
-				if ( 'semi' === $final_key ) {
-					$next_fixture = ( new \ReflectionClass( Fixture::class ) )->newInstanceWithoutConstructor();
-					$next_fixture->set_id( 202 );
-					$next_fixture->set_home_team( 'quarter_1_winner' );
-					$next_fixture->set_away_team( 'quarter_2_winner' );
-					return array( $next_fixture );
-				}
-				return array();
-			} );
+			->willReturnCallback(
+                function ( int $league_id, string $season, string $final_key ) use ( $fixture ) {
+                    if ( 'quarter' === $final_key ) {
+                          return array( $fixture );
+                    }
+                    if ( 'semi' === $final_key ) {
+                        $next_fixture = ( new \ReflectionClass( Fixture::class ) )->newInstanceWithoutConstructor();
+                        $next_fixture->set_id( 202 );
+                        $next_fixture->set_home_team( 'quarter_1_winner' );
+                        $next_fixture->set_away_team( 'quarter_2_winner' );
+                        return array( $next_fixture );
+                    }
+                    return array();
+                }
+            );
 
 		$fixture_repo->expects( $this->once() )
 			->method( 'save' )
-			->with( $this->callback( function ( Fixture $f ) {
-				return '50' === $f->get_home_team();
-			} ) );
+			->with(
+                $this->callback(
+                    function ( Fixture $f ) {
+                        return '50' === $f->get_home_team();
+                    }
+                )
+            );
 
 		$service = new Knockout_Progression_Service(
 			$fixture_repo,
@@ -104,9 +116,12 @@ final class Knockout_Progression_Service_Test extends TestCase {
 		$prop_consolation = $ref_champ->getProperty( 'is_consolation' );
 		$prop_consolation->setValue( $championship, false );
 		$prop_finals = $ref_champ->getProperty( 'finals_by_key' );
-		$prop_finals->setValue( $championship, array(
-			'round_1' => array( 'round' => 1 ),
-		) );
+		$prop_finals->setValue(
+            $championship,
+            array(
+                'round_1' => array( 'round' => 1 ),
+            )
+        );
 		$ref_champ->getProperty( 'keys_by_round' )->setValue( $championship, [ 2 => 'round_2' ] );
 		$stage = new Stage( 1, 'Stage 1', 'draw', 10 );
 		$stage->set_championship( $championship );
@@ -145,15 +160,17 @@ final class Knockout_Progression_Service_Test extends TestCase {
 		// consolation query in handle_consolation and reset_consolation.
 		$league_repo->expects( $this->exactly( 3 ) )
 			->method( 'find_by_id' )
-			->willReturnCallback( function ( int $id ) use ( $main_league, $consolation_league ) {
-				if ( 77 === $id ) {
-					return $main_league;
-				}
-				if ( 999 === $id ) {
-					return $consolation_league;
-				}
-				return null;
-			} );
+			->willReturnCallback(
+                function ( int $id ) use ( $main_league, $consolation_league ) {
+                    if ( 77 === $id ) {
+                          return $main_league;
+                    }
+                    if ( 999 === $id ) {
+                        return $consolation_league;
+                    }
+                    return null;
+                }
+            );
 
 		$event_repo->expects( $this->exactly( 2 ) )
 			->method( 'find_by_id' )
@@ -176,10 +193,12 @@ final class Knockout_Progression_Service_Test extends TestCase {
 		$saved = [];
 		$fixture_repo->expects( $this->exactly( 3 ) )
 			->method( 'save' )
-			->willReturnCallback( static function ( Fixture $f ) use ( &$saved ): bool {
-				$saved[] = [ $f->get_id(), $f->get_home_team() ];
-				return true;
-			} );
+			->willReturnCallback(
+                static function ( Fixture $f ) use ( &$saved ): bool {
+                    $saved[] = [ $f->get_id(), $f->get_home_team() ];
+                    return true;
+                }
+            );
 
 		$service = new Knockout_Progression_Service(
 			$fixture_repo,
@@ -206,7 +225,6 @@ final class Knockout_Progression_Service_Test extends TestCase {
 			$this->createStub( Fixture_Repository_Interface::class ),
 			$league_repo,
 			$this->createStub( Event_Repository_Interface::class ),
-			null,
 			function () use ( &$resolutions ): League_Query_Service {
 				++$resolutions;
 				return $this->createStub( League_Query_Service::class );
@@ -215,5 +233,22 @@ final class Knockout_Progression_Service_Test extends TestCase {
 
 		$this->assertSame( $league_repo, ( new \ReflectionProperty( $service, 'league_repository' ) )->getValue( $service ) );
 		$this->assertSame( 0, $resolutions, 'service closure must stay lazy' );
+	}
+
+	/**
+	 * Knockout progression never sent next-fixture emails in production (it was built without a notifier),
+	 * so it must not dispatch notification events, including for bye or placeholder teams.
+	 */
+	public function test_progression_has_no_notification_or_dispatcher_dependency(): void {
+		$service = new Knockout_Progression_Service(
+			$this->createStub( Fixture_Repository_Interface::class ),
+			$this->createStub( League_Repository_Interface::class ),
+			$this->createStub( Event_Repository_Interface::class )
+		);
+
+		$reflection = new \ReflectionClass( $service );
+		$this->assertFalse( $reflection->hasProperty( 'event_dispatcher' ) );
+		$this->assertFalse( $reflection->hasProperty( 'notification_service' ) );
+		$this->assertFalse( $reflection->hasMethod( 'set_notification_service' ) );
 	}
 }

@@ -165,7 +165,6 @@ use Racketmanager\Services\Mail\Mail_Filter_Service;
 use Racketmanager\Application\Mail\Ports\Mail_Filter_Service_Interface;
 use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interface;
 use Racketmanager\Services\Notification\Notification_Service;
-use Racketmanager\Services\Notify_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Result\Result_Reporting_Service;
 use Racketmanager\Services\Season_Service;
@@ -482,8 +481,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Finance_Service_Interface::class )
             )
         );
-
-        $container->set( Notify_Service::class, fn( Simple_Container $c ): Notify_Service => new Notify_Service( $c->get( View_Renderer_Interface::class ), $c->get( Mailer_Interface::class ) ) );
 
         $container->set(
             Notification_Service::class,

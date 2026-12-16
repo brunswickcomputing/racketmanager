@@ -699,10 +699,11 @@ class Notification_Service {
      *
      * @param Fixture $fixture Fixture containing the league, season, and home and away team details.
      * @param int     $team_id ID of the team that has withdrawn from the fixture.
+     * @param string  $actor_name Display name for the From header; falls back to the current user when empty.
      *
      * @return void
      */
-    public function notify_team_withdrawal( Fixture $fixture, int $team_id ): void {
+    public function notify_team_withdrawal( Fixture $fixture, int $team_id, string $actor_name = '' ): void {
         $league = $this->league_repository->find_by_id( $fixture->get_league_id() );
         if ( ! $league ) {
             return;
@@ -724,7 +725,7 @@ class Notification_Service {
         $fixture_title = $home_team->get_name() . ' v ' . $away_team->get_name();
         $subject       = $this->option_service->get_site_name() . ' - ' . $this->get_league_name( $league ) . ' - ' . $fixture_title . ' - ' . __( 'Team withdrawn', 'racketmanager' );
         $headers       = array();
-        $headers[]     = $this->get_from_user_email();
+        $headers[]     = '' !== $actor_name ? 'From: ' . $actor_name . ' <' . $this->option_service->get_admin_email() . '>' : $this->get_from_user_email();
         $headers[]     = RACKETMANAGER_CC_EMAIL . ucfirst( $comp_type ) . ' Secretary <' . $admin_email . '>';
 
         $message_args = array(

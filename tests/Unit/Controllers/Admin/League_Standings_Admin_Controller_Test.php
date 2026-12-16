@@ -96,14 +96,16 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             $league->set_mode( 'championship' );
             $league->set_is_championship( true );
             $championship            = $this->createStub( Championship::class );
-            $championship->method( 'get_finals' )->willReturn( array(
+            $championship->method( 'get_finals' )->willReturn(
                 array(
-                    'key'         => 'semi',
-                    'name'        => 'Semi-Final',
-                    'num_matches' => 2,
-                    'round'       => 2,
-                ),
-            ) );
+                    array(
+                        'key'         => 'semi',
+                        'name'        => 'Semi-Final',
+                        'num_matches' => 2,
+                        'round'       => 2,
+                    ),
+                )
+            );
             $championship->method( 'get_current_final_key' )->willReturn( 'semi' );
             $league->set_championship( $championship );
         }
@@ -152,9 +154,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $league, self::anything(), self::anything() )
             ->willReturnCallback( static fn( $l, int $team_id, int $opponent_id ): string => $team_id === $opponent_id ? '&nbsp;' : "{$team_id}v{$opponent_id}" );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'league_query_service' => $league_query_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_query_service' => $league_query_service,
+            )
+        );
 
         $result = $controller->league_page( array( 'league_id' => '42', 'season' => '2026' ), array() );
 
@@ -205,10 +210,13 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $raw )
             ->willReturn( $details );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'league_query_service'   => $league_query_service,
-            'fixture_detail_service' => $fixture_detail_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_query_service'   => $league_query_service,
+                'fixture_detail_service' => $fixture_detail_service,
+            )
+        );
 
         $result = $controller->league_page( array( 'league_id' => '42', 'season' => '2026' ), array() );
 
@@ -233,9 +241,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         $league_query_service->method( 'get_matches' )->willReturn( array() );
         $league_query_service->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'league_query_service' => $league_query_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_query_service' => $league_query_service,
+            )
+        );
 
         $result = $controller->league_page( array( 'league_id' => '42', 'match_day' => '-1' ), array() );
 
@@ -256,9 +267,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         $league_query_service->method( 'get_matches' )->willReturn( array() );
         $league_query_service->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'league_query_service' => $league_query_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_query_service' => $league_query_service,
+            )
+        );
 
         $controller->league_page( array( 'league_id' => '42', 'season' => '2026' ), array() );
     }
@@ -272,9 +286,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $league, self::callback( 'is_array' ), 3, 'all' )
             ->willReturn( array() );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'standings_service' => $standings_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'standings_service' => $standings_service,
+            )
+        );
 
         $result = $controller->league_page( array( 'league_id' => '42', 'standingstable' => 'match_day-3' ), array() );
         self::assertInstanceOf( League_Standings_Page_View_Model::class, $result['view_model'] );
@@ -289,9 +306,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->with( $league, self::callback( 'is_array' ), 0, 'home' )
             ->willReturn( array() );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'standings_service' => $standings_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'standings_service' => $standings_service,
+            )
+        );
 
         $result = $controller->league_page( array( 'league_id' => '42', 'standingstable' => 'home' ), array() );
         self::assertInstanceOf( League_Standings_Page_View_Model::class, $result['view_model'] );
@@ -329,15 +349,18 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $league                    = $this->create_league( 42, false );
 
-        $notification = $this->createMock( \Racketmanager\Services\Competition\Competition_Notification_Service::class );
+        $notification = $this->createMock( \Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface::class );
         $notification->expects( self::once() )
             ->method( 'contact_league_teams' )
             ->with( $league, '2026', 'Hello captains' )
             ->willReturn( true );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'competition_notification_service' => $notification,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'competition_notification_service' => $notification,
+            )
+        );
 
         $result = $controller->league_page(
             array( 'page' => 'racketmanager-leagues', 'season' => '2026' ),
@@ -369,9 +392,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->method( 'rank_teams' )
             ->willReturn( true );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'league_service' => $league_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_service' => $league_service,
+            )
+        );
 
         $result = $controller->league_page(
             array( 'page' => 'racketmanager-leagues', 'league_id' => '42' ),
@@ -406,9 +432,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->method( 'rank_teams' )
             ->willReturn( true );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'league_service' => $league_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_service' => $league_service,
+            )
+        );
 
         $result = $controller->league_page(
             array( 'league_id' => '15', 'season' => '2026' ),
@@ -437,9 +466,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->method( 'add_team_to_league' )
             ->with( 11, 42, 2026 );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'league_service' => $league_service,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'league_service' => $league_service,
+            )
+        );
 
         $result = $controller->league_page(
             array( 'page' => 'racketmanager-leagues', 'league_id' => '42', 'season' => '2026' ),
@@ -467,9 +499,12 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
             ->method( 'delete_fixture' )
             ->with( 101 );
 
-        $controller = $this->resolve_controller( League_Standings_Admin_Controller::class, array(
-            'fixture_maintenance_service' => $fixture_maintenance,
-        ) );
+        $controller = $this->resolve_controller(
+            League_Standings_Admin_Controller::class,
+            array(
+                'fixture_maintenance_service' => $fixture_maintenance,
+            )
+        );
 
         $result = $controller->league_page(
             array( 'page' => 'racketmanager-leagues' ),
@@ -533,7 +568,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $league                    = $this->create_league( 42, false );
 
-        $notification = $this->createMock( \Racketmanager\Services\Competition\Competition_Notification_Service::class );
+        $notification = $this->createMock( \Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface::class );
         $notification->expects( self::once() )
             ->method( 'contact_league_teams' )
             ->with( $league, '2026', 'Hello captains' )

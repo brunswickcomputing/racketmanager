@@ -33,7 +33,8 @@ class League_Fixture_Creation_Test extends TestCase {
 
         $this->fixture_service = new Fixture_Service(
             fixture_repository: $this->fixture_repository,
-            rubber_repository: $this->rubber_repository
+            rubber_repository: $this->rubber_repository,
+            event_dispatcher: $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
     }
 

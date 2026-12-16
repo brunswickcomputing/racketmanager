@@ -27,7 +27,6 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
 use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 use RuntimeException;
 use stdClass;
@@ -63,6 +62,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             standings_service: $this->standings_service,
             league_query_service: $this->league_query_service( $this->league_repository, null, $this->fixture_repository )
         );
@@ -305,6 +305,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo
         );
 
@@ -357,7 +358,8 @@ final class League_Service_Test extends TestCase {
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
-            $this->team_repository
+            $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $this->league_repository->expects( self::once() )
@@ -383,7 +385,8 @@ final class League_Service_Test extends TestCase {
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
-            $this->team_repository
+            $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $this->league_repository->expects( self::once() )
@@ -409,6 +412,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo
         );
 
@@ -444,6 +448,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo
         );
 
@@ -481,6 +486,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo
         );
 
@@ -510,6 +516,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo
         );
 
@@ -540,7 +547,8 @@ final class League_Service_Test extends TestCase {
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
-            $this->team_repository
+            $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $this->expectException( RuntimeException::class );
@@ -558,6 +566,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo
         );
 
@@ -589,10 +598,10 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo,
             $fixture_result_manager,
             $standings_service,
-            null,
             $notification_service
         );
 
@@ -654,7 +663,7 @@ final class League_Service_Test extends TestCase {
         $fixture_repo           = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
         $standings_service      = $this->createMock( Standings_Service::class );
-        $notification_service   = $this->createMock( Notification_Service::class );
+        $dispatcher             = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
 
         $service = new League_Service(
             $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
@@ -663,10 +672,10 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $dispatcher,
             $fixture_repo,
             $fixture_result_manager,
             $standings_service,
-            $notification_service
         );
 
         $league = $this->createMock( League::class );
@@ -705,9 +714,16 @@ final class League_Service_Test extends TestCase {
             ->with( 501 )
             ->willReturn( $fixture );
 
-        $notification_service->expects( self::once() )
-            ->method( 'notify_team_withdrawal' )
-            ->with( $fixture, 70 );
+        $dispatcher->expects( self::once() )
+            ->method( 'dispatch' )
+            ->with(
+                self::callback(
+                    static fn( object $event ): bool => $event instanceof \Racketmanager\Domain\Fixture\Events\Team_Withdrawn_From_Fixture_Event
+                        && 501 === $event->fixture_id
+                        && 70 === $event->team_id
+                        && 'Jane Admin' === $event->actor_name
+                )
+            );
 
         $fixture_result_manager->expects( self::once() )
             ->method( 'handle_fixture_result_update' )
@@ -728,7 +744,12 @@ final class League_Service_Test extends TestCase {
         $standings_service->expects( self::never() )
             ->method( 'update_standings' );
 
-        $service->withdraw_team( 8, 70, '2026' );
+        $GLOBALS['wp_stubs_current_user'] = (object) array( 'ID' => 3, 'display_name' => 'Jane Admin' );
+        try {
+            $service->withdraw_team( 8, 70, '2026' );
+        } finally {
+            unset( $GLOBALS['wp_stubs_current_user'] );
+        }
     }
 
     public function test_withdraw_team_regular_league_stops_on_database_operation_exception_refreshes_standings_and_aborts_withdrawal(): void {
@@ -744,10 +765,10 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo,
             $fixture_result_manager,
             $standings_service,
-            null,
             $notification_service
         );
 
@@ -823,8 +844,6 @@ final class League_Service_Test extends TestCase {
         $fixture_repo           = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
         $standings_service      = $this->createMock( Standings_Service::class );
-        $notification_service   = $this->createMock( Notification_Service::class );
-
         $service = new League_Service(
             $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
@@ -832,10 +851,10 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo,
             $fixture_result_manager,
             $standings_service,
-            $notification_service
         );
 
         $league = $this->createMock( League::class );
@@ -916,6 +935,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $fixture_repo,
             null,
             $standings_service
@@ -951,7 +971,8 @@ final class League_Service_Test extends TestCase {
             $this->league_repository,
             $this->event_repository,
             $this->league_team_repository,
-            $this->team_repository
+            $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $this->league_repository->expects( self::once() )
@@ -976,6 +997,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             $this->createMock( Fixture_Repository_Interface::class ),
             $this->createMock( Fixture_Result_Manager::class ),
             null
@@ -1010,6 +1032,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             null,
             $fixture_result_manager,
             $standings_service
@@ -1144,7 +1167,8 @@ final class League_Service_Test extends TestCase {
             $real_repo,
             $this->event_repository,
             $this->league_team_repository,
-            $this->team_repository
+            $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $created = $service->add_league_to_event( 10, 'Ladies Doubles Premier' );
@@ -1234,6 +1258,7 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             standings_service: $this->standings_service,
             league_query_service: $league_query
         );

@@ -14,7 +14,8 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Fixture_Service;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Date_Changed_Event;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Team_Service;
@@ -35,10 +36,10 @@ class Fixture_Service_Integration_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        
+
         $this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
         $this->rubber_repository = $this->createMock( Rubber_Repository_Interface::class );
-        $this->notification_service = $this->createMock( Notification_Service::class );
+        $this->notification_service = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $this->registration_service = $this->createStub( Registration_Service::class );
         $this->competition_service = $this->createStub( Competition_Service::class );
         $this->team_service = $this->createStub( Team_Service::class );
@@ -71,20 +72,20 @@ class Fixture_Service_Integration_Test extends TestCase {
         $this->service = new Fixture_Service(
             fixture_repository: $this->fixture_repository,
             rubber_repository: $this->rubber_repository,
-            notification_service: $this->notification_service,
+            event_dispatcher: $this->notification_service,
             permission_service: $permission_service,
             detail_service: $detail_service
         );
     }
 
     public function test_set_fixture_date_and_sync_rubbers(): void {
-        $fixture = Fixture_Factory::from_object( (object)[ 'id' => 10, 'date' => '2026-01-01 00:00:00' ] );
-        
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 10, 'date' => '2026-01-01 00:00:00' ] );
+
         $rubber1 = $this->createMock( Rubber::class );
         $rubber1->method( 'get_match_id' )->willReturn( 10 );
         $rubber2 = $this->createMock( Rubber::class );
         $rubber2->method( 'get_match_id' )->willReturn( 10 );
-        
+
         $this->rubber_repository->expects( $this->once() )
             ->method( 'find_by_fixture_id' )
             ->with( 10 )
@@ -92,9 +93,13 @@ class Fixture_Service_Integration_Test extends TestCase {
 
         $this->fixture_repository->expects( $this->once() )
             ->method( 'save' )
-            ->with( $this->callback( function( $f ) {
-                return $f->get_date() === '2026-03-31 19:00';
-            } ) );
+            ->with(
+                $this->callback(
+                    function ( $f ) {
+                        return $f->get_date() === '2026-03-31 19:00';
+                    }
+                )
+            );
 
         $rubber1->expects( $this->once() )
             ->method( 'set_date' )
@@ -107,23 +112,23 @@ class Fixture_Service_Integration_Test extends TestCase {
             ->method( 'save' );
 
         $this->service->set_fixture_date( $fixture, '2026-03-31', null, '19:00' );
-        
+
         $this->assertEquals( '2026-03-31 19:00', $fixture->get_date() );
     }
 
     public function test_update_fixture_date_with_original_date_triggers_notification(): void {
-        $fixture = Fixture_Factory::from_object( (object)[ 'id' => 20, 'date' => '2026-01-01 00:00:00' ] );
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 20, 'date' => '2026-01-01 00:00:00' ] );
         $new_date = '2026-02-01 10:00:00';
         $original_date = '2026-01-01 00:00:00';
 
         $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
 
         $this->notification_service->expects( $this->once() )
-            ->method( 'send_date_change_notification' )
-            ->with( $fixture );
+            ->method( 'dispatch' )
+            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Date_Changed_Event && 20 === $e->fixture_id ) );
 
         $this->service->update_fixture_date( $fixture, $new_date, $original_date );
-        
+
         $this->assertEquals( $new_date, $fixture->get_date() );
         $this->assertEquals( $original_date, $fixture->get_date_original() );
     }

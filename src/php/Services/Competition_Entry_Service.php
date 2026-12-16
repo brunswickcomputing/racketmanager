@@ -30,6 +30,7 @@ use Racketmanager\Domain\Team\Team_Factory;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO;
 use Racketmanager\Domain\Event\Event_Eligibility_Policy;
+use Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
@@ -82,39 +83,37 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private Tournament_Entry_Repository_Interface $tournament_entry_repository;
     private Tournament_Repository_Interface $tournament_repository;
     private Finance_Service $finance_service;
-    private Notify_Service $notify_service;
+    private Domain_Event_Dispatcher_Interface $event_dispatcher;
     private Tournament_Service $tournament_service;
     private Mailer_Interface $mailer;
     private Option_Service $option_service;
     private Event_Query_Service $event_query_service;
     private ?Player_Repository_Interface $player_repository;
     private ?Event_Repository_Interface $event_repository;
-    private ?Domain_Event_Dispatcher_Interface $event_dispatcher;
     private ?Fixture_Repository_Interface $fixture_repository;
 
     /**
      * Initialises the service with repositories, services, and optional collaborators.
      *
-     * @param View_Renderer_Interface                $view_renderer View renderer used for emails.
-     * @param Club_Repository_Interface              $club_repository Club repository dependency.
-     * @param League_Repository_Interface            $league_repository League repository dependency.
-     * @param League_Team_Repository_Interface       $league_team_repository League team repository dependency.
-     * @param Team_Repository_Interface              $team_repository Team repository dependency.
-     * @param Tournament_Repository_Interface        $tournament_repository Tournament repository dependency.
-     * @param Tournament_Entry_Repository_Interface  $tournament_entry_repository Tournament entry repository dependency.
-     * @param Club_Service                           $club_service Club service dependency.
-     * @param Competition_Service                    $competition_service Competition service dependency.
-     * @param Finance_Service                        $finance_service Finance service dependency.
-     * @param Player_Service                         $player_service Player service dependency.
-     * @param Tournament_Service                     $tournament_service Tournament service dependency.
-     * @param Notify_Service                         $notify_service Notification service dependency.
-     * @param Event_Query_Service                    $event_query_service Event query service dependency.
-     * @param Mailer_Interface                       $mailer Mailer dependency.
-     * @param Option_Service                         $option_service Option service dependency.
-     * @param Player_Repository_Interface|null       $player_repository Optional player repository dependency.
-     * @param Event_Repository_Interface|null        $event_repository Optional event repository dependency.
-     * @param Domain_Event_Dispatcher_Interface|null $event_dispatcher Optional domain event dispatcher dependency.
-     * @param Fixture_Repository_Interface|null      $fixture_repository Optional fixture repository dependency.
+     * @param View_Renderer_Interface               $view_renderer View renderer used for emails.
+     * @param Club_Repository_Interface             $club_repository Club repository dependency.
+     * @param League_Repository_Interface           $league_repository League repository dependency.
+     * @param League_Team_Repository_Interface      $league_team_repository League team repository dependency.
+     * @param Team_Repository_Interface             $team_repository Team repository dependency.
+     * @param Tournament_Repository_Interface       $tournament_repository Tournament repository dependency.
+     * @param Tournament_Entry_Repository_Interface $tournament_entry_repository Tournament entry repository dependency.
+     * @param Club_Service                          $club_service Club service dependency.
+     * @param Competition_Service                   $competition_service Competition service dependency.
+     * @param Finance_Service                       $finance_service Finance service dependency.
+     * @param Player_Service                        $player_service Player service dependency.
+     * @param Tournament_Service                    $tournament_service Tournament service dependency.
+     * @param Domain_Event_Dispatcher_Interface     $event_dispatcher Domain event dispatcher dependency.
+     * @param Event_Query_Service                   $event_query_service Event query service dependency.
+     * @param Mailer_Interface                      $mailer Mailer dependency.
+     * @param Option_Service                        $option_service Option service dependency.
+     * @param Player_Repository_Interface|null      $player_repository Optional player repository dependency.
+     * @param Event_Repository_Interface|null       $event_repository Optional event repository dependency.
+     * @param Fixture_Repository_Interface|null     $fixture_repository Optional fixture repository dependency.
      *
      * @return void
      */
@@ -131,13 +130,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         Finance_Service $finance_service,
         Player_Service $player_service,
         Tournament_Service $tournament_service,
-        Notify_Service $notify_service,
+        Domain_Event_Dispatcher_Interface $event_dispatcher,
         Event_Query_Service $event_query_service,
         Mailer_Interface $mailer,
         Option_Service $option_service,
         ?Player_Repository_Interface $player_repository = null,
         ?Event_Repository_Interface $event_repository = null,
-        ?Domain_Event_Dispatcher_Interface $event_dispatcher = null,
         ?Fixture_Repository_Interface $fixture_repository = null
     ) {
         $this->view_renderer               = $view_renderer;
@@ -152,7 +150,6 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $this->finance_service             = $finance_service;
         $this->player_service              = $player_service;
         $this->tournament_service          = $tournament_service;
-        $this->notify_service              = $notify_service;
         $this->event_query_service         = $event_query_service;
         $this->mailer                      = $mailer;
         $this->option_service              = $option_service;
@@ -1068,7 +1065,23 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $template_args['club']             = $club_entry->club_name;
         $template_args['contact_email']    = $email_from;
         $template_args['comments']         = $club_entry->comments;
-        $this->notify_service->email_entry_form( $template, $template_args, $email_to, $email_subject, $headers );
+        $this->queue_entry_form_email( $template, $template_args, $email_to, $email_subject, $headers );
+    }
+
+    /**
+     * Renders the entry form email and dispatches an event so it is sent asynchronously.
+     *
+     * @param string $template Email template.
+     * @param array  $template_args Template arguments.
+     * @param string $email_to Recipient.
+     * @param string $email_subject Subject.
+     * @param array  $headers Email headers.
+     *
+     * @return void
+     */
+    private function queue_entry_form_email( string $template, array $template_args, string $email_to, string $email_subject, array $headers ): void {
+        $email_message = $this->view_renderer->render_to_string( 'email/' . $template, $template_args );
+        $this->event_dispatcher->dispatch( new Competition_Entry_Submitted_Event( $email_to, $email_subject, (string) $email_message, array_values( $headers ) ) );
     }
 
     /**
@@ -1927,7 +1940,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $template_args['club']               = $club ? $club->get_name() : __( 'No club', 'racketmanager' );
             $template_args['comments']           = $tournament_entry->comments;
             $template_args['contact_email']      = $email_from;
-            $this->notify_service->email_entry_form( $template, $template_args, $email_to, $email_subject, $headers );
+            $this->queue_entry_form_email( $template, $template_args, $email_to, $email_subject, $headers );
         } else {
             $status = 3;
         }
@@ -2078,7 +2091,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @return void
      */
     private function dispatch_events_for_entry( Tournament_Entry $tournament_entry ): void {
-        if ( null === $this->event_dispatcher || ! $tournament_entry->has_domain_events() ) {
+        if ( ! $tournament_entry->has_domain_events() ) {
             return;
         }
 
@@ -2327,20 +2340,18 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
         }
 
-        if ( null !== $this->event_dispatcher ) {
-            $remaining_event_names = array_map( static fn( $event ): string => $event->get_name(), $remaining_events );
-            $this->event_dispatcher->dispatch(
-                new Tournament_Partner_Removed_Event(
-                    tournament_id: $tournament->get_id(),
-                    player_id: $player_id,
-                    partner_id: $partner_id,
-                    event_names: $event_names,
-                    refund_amount: $refund_amount,
-                    remaining_events: $remaining_event_names,
-                    entry_id: $partner_entry?->get_id(),
-                )
-            );
-        }
+        $remaining_event_names = array_map( static fn( $event ): string => $event->get_name(), $remaining_events );
+        $this->event_dispatcher->dispatch(
+            new Tournament_Partner_Removed_Event(
+                tournament_id: $tournament->get_id(),
+                player_id: $player_id,
+                partner_id: $partner_id,
+                event_names: $event_names,
+                refund_amount: $refund_amount,
+                remaining_events: $remaining_event_names,
+                entry_id: $partner_entry?->get_id(),
+            )
+        );
     }
 
     /**

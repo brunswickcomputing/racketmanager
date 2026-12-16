@@ -19,19 +19,33 @@ use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Teams_Determined_Event;
 use Racketmanager\Domain\Result\Result_Factory;
 use Racketmanager\Services\Result_Service;
 
+/**
+ * Manages championship progression.
+ */
 final class Championship_Manager implements Championship_Manager_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Result_Service                    $result_service Result service.
+     * @param Fixture_Repository_Interface      $fixture_repository Fixture repository.
+     * @param League_Service                    $league_service League service.
+     * @param Event_Repository_Interface        $event_repository Event repository.
+     * @param League_Query_Service              $league_query_service League query service.
+     * @param Domain_Event_Dispatcher_Interface $event_dispatcher Event dispatcher.
+     */
     public function __construct(
         private Result_Service $result_service,
         private Fixture_Repository_Interface $fixture_repository,
         private League_Service $league_service,
         private Event_Repository_Interface $event_repository,
         private League_Query_Service $league_query_service,
-        private ?Notification_Service $notification_service = null
+        private Domain_Event_Dispatcher_Interface $event_dispatcher
     ) {
     }
 
@@ -39,12 +53,13 @@ final class Championship_Manager implements Championship_Manager_Interface {
      * Update final round results and progress competition if needed.
      *
      * @param Championship $championship championship domain object.
-     * @param array $matches fixtures.
-     * @param array $home_points home points.
-     * @param array $away_points away points.
-     * @param array $custom custom values.
-     * @param int $round round.
+     * @param array        $matches fixtures.
+     * @param array        $home_points home points.
+     * @param array        $away_points away points.
+     * @param array        $custom custom values.
+     * @param int          $round round.
      *
+     * @throws Database_Operation_Exception When a result cannot be saved.
      * @return int Number of updated fixtures.
      */
     public function update_final_results(
@@ -68,13 +83,13 @@ final class Championship_Manager implements Championship_Manager_Interface {
                 'home_points' => $home_points[ $match_id ] ?? 0,
                 'away_points' => $away_points[ $match_id ] ?? 0,
                 'custom'      => $custom[ $match_id ] ?? [],
-                'status'      => 0, // Assuming 0 for completed if points are provided
+                'status'      => 0, // Assuming 0 for completed if points are provided.
             ];
 
             $result = Result_Factory::from_array( $result_data );
             try {
                 $this->result_service->apply_to_fixture( $fixture, $result );
-                $num_updated++;
+                ++$num_updated;
             } catch ( Database_Operation_Exception $e ) {
                 $save_error = $e;
                 break;
@@ -86,7 +101,8 @@ final class Championship_Manager implements Championship_Manager_Interface {
         }
 
         if ( $save_error ) {
-            throw new Database_Operation_Exception( $save_error->getMessage(), (int) $save_error->getCode(), $save_error, $num_updated );
+            $exception = new Database_Operation_Exception( $save_error->getMessage(), (int) $save_error->getCode(), $save_error, $num_updated );
+            throw $exception;
         }
 
         return $num_updated;
@@ -96,8 +112,8 @@ final class Championship_Manager implements Championship_Manager_Interface {
      * Proceed to the next round.
      *
      * @param Championship $championship championship domain object.
-     * @param int $round round number.
-     * @param League|null $league Optional league object to avoid legacy get_league call.
+     * @param int          $round round number.
+     * @param League|null  $league Optional league object to avoid legacy get_league call.
      *
      * @return void
      */
@@ -106,11 +122,11 @@ final class Championship_Manager implements Championship_Manager_Interface {
             return;
         }
 
-        $current    = $championship->final_key_for_round( $round );
-        $next       = $championship->final_key_for_round( $round + 1 );
-        $legs       = false;
-        $prev_home  = null;
-        $prev_away  = null;
+        $current   = $championship->final_key_for_round( $round );
+        $next      = $championship->final_key_for_round( $round + 1 );
+        $legs      = false;
+        $prev_home = null;
+        $prev_away = null;
         if ( ! $league ) {
             $league = $this->league_service->get_league( $championship->league_id() );
         }
@@ -165,7 +181,7 @@ final class Championship_Manager implements Championship_Manager_Interface {
                     $prev_match_args['leg'] = 2;
                 }
 
-                $prev = $this->fixture_repository->find_by_league_and_final(
+                $prev      = $this->fixture_repository->find_by_league_and_final(
                     $league->get_id(),
                     $league->get_season(),
                     $current,
@@ -242,8 +258,8 @@ final class Championship_Manager implements Championship_Manager_Interface {
 
         $this->fixture_repository->save( $fixture );
 
-        if ( is_numeric( $fixture->get_home_team() ) && is_numeric( $fixture->get_away_team() ) && $this->notification_service ) {
-            $this->notification_service->send_next_fixture_notification( $fixture );
+        if ( is_numeric( $fixture->get_home_team() ) && is_numeric( $fixture->get_away_team() ) ) {
+            $this->event_dispatcher->dispatch( new Fixture_Teams_Determined_Event( (int) $fixture->get_id() ) );
         }
 
         $linked_fixture_id = $fixture->get_linked_fixture();
@@ -259,8 +275,8 @@ final class Championship_Manager implements Championship_Manager_Interface {
 
                 $this->fixture_repository->save( $linked_fixture );
 
-                if ( is_numeric( $linked_fixture->get_home_team() ) && is_numeric( $linked_fixture->get_away_team() ) && $this->notification_service ) {
-                    $this->notification_service->send_next_fixture_notification( $linked_fixture );
+                if ( is_numeric( $linked_fixture->get_home_team() ) && is_numeric( $linked_fixture->get_away_team() ) ) {
+                    $this->event_dispatcher->dispatch( new Fixture_Teams_Determined_Event( (int) $linked_fixture->get_id() ) );
                 }
             }
         }
@@ -284,10 +300,10 @@ final class Championship_Manager implements Championship_Manager_Interface {
             $team_switch = '-1';
         } else {
             $team_switch = $match->loser_id;
-            $matches = $this->fixture_repository->find_by_league_and_team(
+            $matches     = $this->fixture_repository->find_by_league_and_team(
                 $league->get_id(),
                 $league->get_season(),
-                (string)$match->loser_id
+                (string) $match->loser_id
             );
 
             if ( 2 === count( $matches ) ) {
@@ -305,7 +321,7 @@ final class Championship_Manager implements Championship_Manager_Interface {
 
         $team_ref = '2_' . $round . '_' . $match->id;
         $event_id = isset( $league->event->id ) ? (int) $league->event->id : (int) ( method_exists( $league, 'get_event_id' ) ? $league->get_event_id() : 0 );
-        $event = $this->event_repository->find_by_id( $event_id );
+        $event    = $this->event_repository->find_by_id( $event_id );
 
         if ( $event ) {
             $event_leagues = $this->event_repository->query_leagues( $event_id, array( 'consolation' => true ) );
@@ -318,7 +334,8 @@ final class Championship_Manager implements Championship_Manager_Interface {
                     }
 
                     if ( '-1' !== $team_switch ) {
-                        $switch_teams = $this->league_query_service->get_league_teams( $consolation_league,
+                        $switch_teams = $this->league_query_service->get_league_teams(
+                            $consolation_league,
                             array(
                                 'team_id'          => $team_switch,
                                 'reset_query_args' => true,
@@ -330,7 +347,8 @@ final class Championship_Manager implements Championship_Manager_Interface {
                         }
                     }
 
-                    $consolation_teams = $this->league_query_service->get_league_teams( $consolation_league,
+                    $consolation_teams = $this->league_query_service->get_league_teams(
+                        $consolation_league,
                         array(
                             'team_name'        => $team_ref,
                             'reset_query_args' => true,
@@ -342,15 +360,15 @@ final class Championship_Manager implements Championship_Manager_Interface {
                         $consolation_matches = $this->fixture_repository->find_by_league_and_team(
                             $consolation_league->get_id(),
                             $league->get_season(),
-                            (string)$consolation_team->id
+                            (string) $consolation_team->id
                         );
 
                         if ( $consolation_matches ) {
                             foreach ( $consolation_matches as $consolation_match ) {
-                                if ( $consolation_match->get_home_team() === (string)$consolation_team->id ) {
-                                    $this->set_teams( $consolation_match, (string)$team_switch, null );
-                                } elseif ( $consolation_match->get_away_team() === (string)$consolation_team->id ) {
-                                    $this->set_teams( $consolation_match, null, (string)$team_switch );
+                                if ( $consolation_match->get_home_team() === (string) $consolation_team->id ) {
+                                    $this->set_teams( $consolation_match, (string) $team_switch, null );
+                                } elseif ( $consolation_match->get_away_team() === (string) $consolation_team->id ) {
+                                    $this->set_teams( $consolation_match, null, (string) $team_switch );
                                 }
                             }
                         }

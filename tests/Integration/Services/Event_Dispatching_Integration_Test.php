@@ -329,12 +329,11 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         );
     }
 
-    private function create_maintenance_service( Fixture_Repository_Interface $fixture_repo, ?Simple_Domain_Event_Dispatcher $dispatcher ): Fixture_Maintenance_Service {
+    private function create_maintenance_service( Fixture_Repository_Interface $fixture_repo, Simple_Domain_Event_Dispatcher $dispatcher ): Fixture_Maintenance_Service {
         return new Fixture_Maintenance_Service(
             fixture_repository: $fixture_repo,
             league_repository: $this->createStub( League_Repository_Interface::class ),
             results_report_repository: $this->createStub( Results_Report_Repository_Interface::class ),
-            notification_service: $this->createStub( Notification_Service::class ),
             settings_service: $this->createStub( Settings_Service::class ),
             fixture_result_manager: $this->createStub( Fixture_Result_Manager::class ),
             event_dispatcher: $dispatcher
@@ -407,16 +406,6 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
         $this->assertTrue( $service->update_fixture_date( 203, '2026-12-05 18:30' ) );
         $this->assertSame( [], $dispatched );
-    }
-
-    public function test_rescheduling_without_dispatcher_only_updates_the_date(): void {
-        $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
-        $fixture_repo->expects( $this->once() )->method( 'update_date' )->willReturn( true );
-
-        $service = $this->create_maintenance_service( $fixture_repo, null );
-
-        $this->assertTrue( $service->update_fixture_date( 204, '2026-12-05 18:30' ) );
     }
 
     public function test_rescheduling_to_a_date_the_aggregate_rejects_still_updates_without_an_event(): void {

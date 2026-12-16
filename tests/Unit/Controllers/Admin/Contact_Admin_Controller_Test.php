@@ -17,7 +17,7 @@ use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Contact_Action_Dispatcher;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Tournament_Service;
@@ -36,7 +36,7 @@ final class Contact_Admin_Controller_Test extends TestCase {
     private Tournament_Contact_Action_Dispatcher $tournament_dispatcher;
     private League_Contact_Action_Dispatcher $league_dispatcher;
     private Action_Guard_Interface $guard;
-    private Competition_Notification_Service $notification_service;
+    private Admin_Notification_Sender_Interface $notification_service;
     private Contact_Admin_Controller $controller;
 
     protected function setUp(): void {
@@ -44,7 +44,7 @@ final class Contact_Admin_Controller_Test extends TestCase {
         $this->league_service       = $this->createMock( League_Service::class );
         $this->competition_service  = $this->createMock( Competition_Service::class );
         $this->guard                = $this->createMock( Action_Guard_Interface::class );
-        $this->notification_service = $this->createMock( Competition_Notification_Service::class );
+        $this->notification_service = $this->createMock( Admin_Notification_Sender_Interface::class );
 
         $this->tournament_dispatcher = new Tournament_Contact_Action_Dispatcher(
             $this->tournament_service,

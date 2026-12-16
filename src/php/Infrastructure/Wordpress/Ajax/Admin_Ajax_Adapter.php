@@ -17,10 +17,9 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 use Racketmanager\Domain\Shared\Date_Util;
@@ -43,19 +42,18 @@ class Admin_Ajax_Adapter {
     /**
      * Initialises the service with required security, response, competition, notification, repository, settings, and standings dependencies.
      *
-     * @param Security_Service_Interface       $security_service Security service used for authorization and access checks.
-     * @param Json_Response_Factory_Interface  $response_factory Factory used to create JSON responses.
-     * @param Competition_Service              $competition_service Service used to manage competition operations.
-     * @param Competition_Entry_Service        $competition_entry_service Service used to manage competition entries.
-     * @param Notification_Service             $notification_service Service used to manage notifications.
-     * @param Fixture_Repository_Interface     $fixture_repository Repository used to access fixture data.
-     * @param Settings_Service                 $settings_service Service used to access application settings.
-     * @param League_Team_Repository_Interface $league_team_repository Repository used to access league team data.
-     * @param Competition_Notification_Service $competition_notification_service Service used to manage competition notifications.
-     * @param Standings_Service                $standings_service Service used to manage standings data.
-     * @param League_Repository_Interface      $league_repository Repository used to access league data.
-     * @param Event_Repository_Interface       $event_repository Repository used to access event data.
-     * @param Team_Repository_Interface        $team_repository Repository used to access team data.
+     * @param Security_Service_Interface          $security_service Security service used for authorization and access checks.
+     * @param Json_Response_Factory_Interface     $response_factory Factory used to create JSON responses.
+     * @param Competition_Service                 $competition_service Service used to manage competition operations.
+     * @param Competition_Entry_Service           $competition_entry_service Service used to manage competition entries.
+     * @param Admin_Notification_Sender_Interface $notification_sender Port for synchronous admin sends.
+     * @param Fixture_Repository_Interface        $fixture_repository Repository used to access fixture data.
+     * @param Settings_Service                    $settings_service Service used to access application settings.
+     * @param League_Team_Repository_Interface    $league_team_repository Repository used to access league team data.
+     * @param Standings_Service                   $standings_service Service used to manage standings data.
+     * @param League_Repository_Interface         $league_repository Repository used to access league data.
+     * @param Event_Repository_Interface          $event_repository Repository used to access event data.
+     * @param Team_Repository_Interface           $team_repository Repository used to access team data.
      *
      * @return void
      */
@@ -64,11 +62,10 @@ class Admin_Ajax_Adapter {
         private readonly Json_Response_Factory_Interface $response_factory,
         private readonly Competition_Service $competition_service,
         private readonly Competition_Entry_Service $competition_entry_service,
-        private readonly Notification_Service $notification_service,
+        private readonly Admin_Notification_Sender_Interface $notification_sender,
         private readonly Fixture_Repository_Interface $fixture_repository,
         private readonly Settings_Service $settings_service,
         private readonly League_Team_Repository_Interface $league_team_repository,
-        private readonly Competition_Notification_Service $competition_notification_service,
         private readonly Standings_Service $standings_service,
         private readonly League_Repository_Interface $league_repository,
         private readonly Event_Repository_Interface $event_repository,
@@ -284,7 +281,7 @@ class Admin_Ajax_Adapter {
         }
 
         $season = $event->current_season;
-        $this->competition_notification_service->send_constitution( $event, $season );
+        $this->notification_sender->send_constitution( $event, $season );
 
         return $this->response_factory->create_success_response( __( 'Constitution emailed', 'racketmanager' ) );
     }
@@ -397,7 +394,7 @@ class Admin_Ajax_Adapter {
         $message_sent = false;
         if ( isset( $request['matchId'] ) ) {
             $match        = $this->fixture_repository->find_by_id( (int) sanitize_text_field( wp_unslash( (string) $request['matchId'] ) ) );
-            $message_sent = $match && $this->notification_service->send_next_fixture_notification( $match );
+            $message_sent = $match && $this->notification_sender->send_next_fixture( $match );
         }
         if ( $message_sent ) {
             $msg = __( 'Teams notified', 'racketmanager' );
@@ -435,7 +432,7 @@ class Admin_Ajax_Adapter {
             return $this->response_factory->create_error_response( __( 'Event not found', 'racketmanager' ), 404 );
         }
 
-        $message_sent = $this->notification_service->send_event_fixtures( $event );
+        $message_sent = $this->notification_sender->send_event_fixtures( $event );
         if ( $message_sent ) {
             return $this->response_factory->create_success_response( [ 'msg' => __( 'Captains emailed', 'racketmanager' ) ] );
         }

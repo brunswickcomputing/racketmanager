@@ -78,7 +78,8 @@ class Championship_Admin_Integration_Test extends TestCase {
                 $fixture_repo,
                 $league_service,
                 $event_repo,
-                $this->createStub( League_Query_Service::class )
+                $this->createStub( League_Query_Service::class ),
+                $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
             ),
             $event_repo,
             $this->createStub( League_Query_Service::class )
@@ -292,7 +293,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $fixture_repository,
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
-            $this->createStub( League_Query_Service::class )
+            $this->createStub( League_Query_Service::class ),
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $admin_service = $this->create_admin_service(
@@ -789,7 +791,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $fixture_repository,
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
-            $league_query_service
+            $league_query_service,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $admin_service = new Championship_Admin_Service(
@@ -864,27 +867,32 @@ class Championship_Admin_Integration_Test extends TestCase {
         $fixture2 = Fixture_Factory::from_object( (object) [ 'id' => 89, 'home_team' => '203', 'away_team' => '204' ] );
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repo->method( 'find_by_id' )->willReturnMap( [
-            [ 88, $fixture1 ],
-            [ 89, $fixture2 ],
-        ] );
+        $fixture_repo->method( 'find_by_id' )->willReturnMap(
+            [
+                [ 88, $fixture1 ],
+                [ 89, $fixture2 ],
+            ]
+        );
 
         $result_service = $this->createMock( Result_Service::class );
         $result_service->expects( $this->exactly( 2 ) )
             ->method( 'apply_to_fixture' )
-            ->willReturnCallback( function ( $fixture ) use ( $fixture1 ) {
-                if ( $fixture === $fixture1 ) {
-                    return;
+            ->willReturnCallback(
+                function ( $fixture ) use ( $fixture1 ) {
+                    if ( $fixture === $fixture1 ) {
+                          return;
+                    }
+                    throw new Database_Operation_Exception( 'Simulated write failure', 0, null, 1 );
                 }
-                throw new Database_Operation_Exception( 'Simulated write failure', 0, null, 1 );
-            } );
+            );
 
         $championship_manager = new Championship_Manager(
             $result_service,
             $fixture_repo,
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
-            $this->createStub( League_Query_Service::class )
+            $this->createStub( League_Query_Service::class ),
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $admin_service = $this->create_admin_service(
@@ -948,7 +956,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $fixture_repo,
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
-            $this->createStub( League_Query_Service::class )
+            $this->createStub( League_Query_Service::class ),
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $admin_service = $this->create_admin_service(
@@ -1040,7 +1049,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $fixture_repository,
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
-            $league_query_service
+            $league_query_service,
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
         );
 
         $admin_service = new Championship_Admin_Service(

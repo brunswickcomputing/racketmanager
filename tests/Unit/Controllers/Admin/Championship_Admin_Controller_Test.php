@@ -43,7 +43,8 @@ final class Championship_Admin_Controller_Test extends TestCase {
 			$this->fixture_repo,
 			$this->createStub( League_Service::class ),
 			$this->createStub( Event_Repository_Interface::class ),
-			$this->createStub( League_Query_Service::class )
+			$this->createStub( League_Query_Service::class ),
+			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
 		);
 		$this->league_service       = $this->createMock( League_Service::class );
 		$this->guard                = $this->createMock( Action_Guard_Interface::class );
@@ -197,7 +198,8 @@ final class Championship_Admin_Controller_Test extends TestCase {
 			$this->fixture_repo,
 			$this->createStub( League_Service::class ),
 			$this->createStub( Event_Repository_Interface::class ),
-			$this->createStub( League_Query_Service::class )
+			$this->createStub( League_Query_Service::class ),
+			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
 		);
 
 		$controller = new Championship_Admin_Controller(

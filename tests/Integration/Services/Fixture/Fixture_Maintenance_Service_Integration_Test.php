@@ -14,7 +14,8 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Chased_Event;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
@@ -36,7 +37,7 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $this->notification_service = $this->createMock( Notification_Service::class );
+        $this->notification_service = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $this->settings_service = $this->createMock( Settings_Service::class );
         $this->fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
@@ -49,9 +50,9 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
             $fixture_repo,
             $this->league_repository,
             $results_report_repo,
-            $this->notification_service,
             $this->settings_service,
-            $this->fixture_result_manager
+            $this->fixture_result_manager,
+            $this->notification_service
         );
     }
 
@@ -73,13 +74,10 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
         $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
 
         $this->notification_service->expects( $this->once() )
-            ->method( 'send_chase_result_notification' )
+            ->method( 'dispatch' )
             ->with(
-                $fixture,
                 $this->callback(
-                    function ( $args ) {
-                        return $args['from_email'] === 'admin@test.com' && $args['time_period'] === '2 days';
-                    }
+                    fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 'admin@test.com' === $e->from_email && '2 days' === $e->time_period
                 )
             );
 

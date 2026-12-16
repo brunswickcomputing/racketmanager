@@ -11,7 +11,7 @@ use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\League_Service;
 
@@ -25,7 +25,7 @@ final class League_Contact_Action_Dispatcher_Test extends TestCase {
         $league_service->expects( self::never() )->method( 'get_league' );
         $competition_service = $this->createMock( Competition_Service::class );
         $competition_service->expects( self::never() )->method( 'get_competition' );
-        $notification_service = $this->createMock( Competition_Notification_Service::class );
+        $notification_service = $this->createMock( Admin_Notification_Sender_Interface::class );
         $notification_service->expects( self::never() )->method( 'contact_teams' );
 
         $guard = $this->createMock( Action_Guard_Interface::class );
@@ -48,7 +48,7 @@ final class League_Contact_Action_Dispatcher_Test extends TestCase {
         $league_service->expects( self::once() )->method( 'get_league' )->with( 5 )->willReturn( $league );
         $competition_service = $this->createMock( Competition_Service::class );
         $competition_service->expects( self::never() )->method( 'get_competition' );
-        $notification_service = $this->createMock( Competition_Notification_Service::class );
+        $notification_service = $this->createMock( Admin_Notification_Sender_Interface::class );
         $notification_service->expects( self::once() )
             ->method( 'contact_league_teams' )
             ->with( $league, '2026', '<p>Hi</p>' )
@@ -67,7 +67,7 @@ final class League_Contact_Action_Dispatcher_Test extends TestCase {
 
     public function test_sends_message_to_competition_teams_when_no_league(): void {
         $competition = $this->createStub( Competition::class );
-        $notification_service = $this->createMock( Competition_Notification_Service::class );
+        $notification_service = $this->createMock( Admin_Notification_Sender_Interface::class );
         $notification_service->expects( self::once() )->method( 'contact_teams' )->with( $competition, '2026', 'Hello' )->willReturn( true );
 
         $league_service = $this->createMock( League_Service::class );
@@ -89,7 +89,7 @@ final class League_Contact_Action_Dispatcher_Test extends TestCase {
         $league_service->expects( self::never() )->method( 'get_league' );
         $competition_service = $this->createMock( Competition_Service::class );
         $competition_service->expects( self::never() )->method( 'get_competition' );
-        $notification_service = $this->createMock( Competition_Notification_Service::class );
+        $notification_service = $this->createMock( Admin_Notification_Sender_Interface::class );
         $notification_service->expects( self::never() )->method( 'contact_teams' );
 
         $result = ( new League_Contact_Action_Dispatcher( $league_service, $competition_service, $this->createStub( Action_Guard_Interface::class ), $notification_service ) )->handle(

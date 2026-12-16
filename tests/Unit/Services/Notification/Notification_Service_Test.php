@@ -343,6 +343,32 @@ class Notification_Service_Test extends TestCase {
         $this->assertContains( 'From: Jane Secretary <secretary@example.com>', (array) $headers );
     }
 
+    public function test_notify_team_withdrawal_uses_supplied_actor_name_in_from_header_without_current_user(): void {
+        $fixture = $this->create_test_fixture();
+        $league  = $this->create_mock_league( 456, 'Division 1', false, 'league' );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->setup_teams_mock();
+
+        $away_league_team          = new stdClass();
+        $away_league_team->captain = 6;
+        $this->league_team_repository->method( 'find_by_team_league_and_season' )->willReturn( League_Team::from_object( $away_league_team ) );
+        $away_captain = $this->createStub( Player::class );
+        $away_captain->method( 'get_email' )->willReturn( 'away-captain@example.com' );
+        $this->player_repository->method( 'find' )->willReturn( $away_captain );
+
+        $this->option_service->method( 'get_confirmation_email' )->willReturn( 'admin@example.com' );
+        $this->option_service->method( 'get_admin_email' )->willReturn( 'secretary@example.com' );
+
+        unset( $GLOBALS['wp_stubs_current_user'] );
+        $GLOBALS['wp_mail_calls'] = array();
+
+        $this->service->notify_team_withdrawal( $fixture, 100, 'Jane Admin' );
+
+        $this->assertCount( 1, $GLOBALS['wp_mail_calls'] );
+        $headers = $GLOBALS['wp_mail_calls'][0]['headers'];
+        $this->assertContains( 'From: Jane Admin <secretary@example.com>', (array) $headers );
+    }
+
     public function test_send_result_notification_admin_email_empty(): void {
         $fixture = $this->createStub( Fixture::class );
         $fixture->method( 'get_league_id' )->willReturn( 1 );

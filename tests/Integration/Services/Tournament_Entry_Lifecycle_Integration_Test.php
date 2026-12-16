@@ -28,7 +28,6 @@ use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Finance_Service;
-use Racketmanager\Services\Notify_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -312,7 +311,7 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
         $league_team_repo = $this->createMock( League_Team_Repository_Interface::class );
         $league_team_repo->method( 'find_player_teams_by_player_for_events' )
             ->willReturnCallback(
-                static function ( int $pid, array $event_ids ) use ( $withdrawing_player_id, $league_team ): array {
+                static function ( int $pid ) use ( $withdrawing_player_id, $league_team ): array {
                     if ( $pid === $withdrawing_player_id ) {
                         return array( $league_team );
                     }
@@ -330,11 +329,7 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
 
         $finance_service = $this->createMock( Finance_Service::class );
         $finance_service->method( 'get_tournament_paid_total_for_player' )
-            ->willReturnCallback(
-                static function ( int $pid ): float {
-                    return 15.0; // Both players paid 15.0 originally
-                }
-            );
+            ->willReturn( 15.0 );
         $finance_service->method( 'get_invoices_by_criteria' )
             ->willReturn( array( (object) array( 'id' => 888 ) ) );
 
@@ -343,11 +338,7 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
 
         $finance_service->expects( self::exactly( 2 ) )
             ->method( 'add_player_invoice_for_tournament' )
-            ->willReturnCallback(
-                static function ( $t, Tournament_Invoice_Details_DTO $dto ) use ( $replacement_partner_invoice ) {
-                    return $replacement_partner_invoice;
-                }
-            );
+            ->willReturn( $replacement_partner_invoice );
 
         $cancelled_players = array();
         $finance_service->method( 'cancel_player_invoices_by_tournament' )
@@ -378,7 +369,6 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             finance_service: $finance_service,
             player_service: $player_service,
             tournament_service: $tournament_service,
-            notify_service: $this->createMock( Notify_Service::class ),
             event_query_service: $this->createMock( \Racketmanager\Services\Competition\Event_Query_Service::class ),
             mailer: $mailer,
             option_service: $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),

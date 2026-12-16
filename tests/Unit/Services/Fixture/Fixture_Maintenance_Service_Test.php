@@ -16,7 +16,9 @@ use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface
 use Racketmanager\Domain\Communication\Results_Report;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Approval_Chased_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Chased_Event;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
@@ -41,7 +43,7 @@ class Fixture_Maintenance_Service_Test extends TestCase {
         $this->club_repository = $this->createStub( Club_Repository_Interface::class );
         $this->team_repository = $this->createStub( Team_Repository_Interface::class );
         $this->results_report_repository = $this->createMock( Results_Report_Repository_Interface::class );
-        $this->notification_service = $this->createMock( Notification_Service::class );
+        $this->notification_service = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $this->settings_service = $this->createStub( Settings_Service::class );
         $this->fixture_result_manager = $this->createStub( Fixture_Result_Manager::class );
 
@@ -49,9 +51,9 @@ class Fixture_Maintenance_Service_Test extends TestCase {
             $this->fixture_repository,
             $this->league_repository,
             $this->results_report_repository,
-            $this->notification_service,
             $this->settings_service,
-            $this->fixture_result_manager
+            $this->fixture_result_manager,
+            $this->notification_service
         );
     }
 
@@ -66,9 +68,13 @@ class Fixture_Maintenance_Service_Test extends TestCase {
         $data = (object) [ 'k' => 'v' ];
         $this->results_report_repository->expects( $this->once() )
             ->method( 'save' )
-            ->with( $this->callback( function ( $report ) use ( $data ) {
-                return $report instanceof Results_Report && $report->match_id === 654 && wp_json_encode( $data ) === $report->result_object;
-            } ) );
+            ->with(
+                $this->callback(
+                    function ( $report ) use ( $data ) {
+                        return $report instanceof Results_Report && 654 === $report->match_id && wp_json_encode( $data ) === $report->result_object;
+                    }
+                )
+            );
         $this->service->save_result_report( 654, $data );
     }
 
@@ -86,13 +92,30 @@ class Fixture_Maintenance_Service_Test extends TestCase {
         $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
 
         $this->notification_service->expects( $this->once() )
-            ->method( 'send_chase_result_notification' )
-            ->with( $fixture, $this->callback( function ( $args ) {
-                return $args['from_email'] === 'admin@test.com';
-            } ) );
+            ->method( 'dispatch' )
+            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 'admin@test.com' === $e->from_email && '2 days' === $e->time_period ) );
 
         $result = $this->service->chase_match_result( $fixture, '2 days' );
         $this->assertTrue( $result );
+    }
+
+    public function test_chase_match_result_with_false_time_period_dispatches_null(): void {
+        $fixture = $this->createStub( Fixture::class );
+        $fixture->method( 'get_id' )->willReturn( 77 );
+        $fixture->method( 'get_league_id' )->willReturn( 1 );
+
+        $league = $this->createStub( League::class );
+        $event = new Event();
+        $event->set_competition( (object) [ 'type' => 'league' ] );
+        League_Test_Factory::set_property( $league, 'event', $event );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
+
+        $this->notification_service->expects( $this->once() )
+            ->method( 'dispatch' )
+            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 77 === $e->fixture_id && null === $e->time_period ) );
+
+        $this->assertTrue( $this->service->chase_match_result( $fixture, false ) );
     }
 
     public function test_chase_match_approval_sends_notification(): void {
@@ -109,10 +132,8 @@ class Fixture_Maintenance_Service_Test extends TestCase {
         $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
 
         $this->notification_service->expects( $this->once() )
-            ->method( 'send_chase_approval_notification' )
-            ->with( $fixture, $this->callback( function ( $args ) {
-                return $args['from_email'] === 'admin@test.com';
-            } ) );
+            ->method( 'dispatch' )
+            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Result_Approval_Chased_Event && 'admin@test.com' === $e->from_email && ! $e->override ) );
 
         $result = $this->service->chase_match_approval( $fixture, '2 days' );
         $this->assertTrue( $result );
@@ -135,6 +156,10 @@ class Fixture_Maintenance_Service_Test extends TestCase {
 
         $response = new Fixture_Update_Response( [ Fixture_Update_Status::TABLE_UPDATED ] );
         $this->fixture_result_manager->method( 'confirm_result' )->willReturn( $response );
+
+        $this->notification_service->expects( $this->once() )
+            ->method( 'dispatch' )
+            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Result_Approval_Chased_Event && true === $e->override && 'admin@test.com' === $e->from_email ) );
 
         $result = $this->service->complete_result( $fixture, 48 );
         $this->assertEquals( 1, $result );

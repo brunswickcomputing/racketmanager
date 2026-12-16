@@ -29,10 +29,9 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
-use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Settings_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 
@@ -41,10 +40,9 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     private Stub|Security_Service_Interface $security_service;
     private Competition_Service|MockObject|Stub $competition_service;
     private Competition_Entry_Service|MockObject|Stub $competition_entry_service;
-    private Notification_Service|MockObject|Stub $notification_service;
+    private Admin_Notification_Sender_Interface|MockObject|Stub $notification_service;
     private Fixture_Repository_Interface|MockObject|Stub $fixture_repository;
     private League_Team_Repository_Interface|MockObject|Stub $league_team_repository;
-    private Competition_Notification_Service|MockObject|Stub $competition_notification_service;
     private Standings_Service|MockObject $standings_service;
     private League_Repository_Interface|Stub $league_repository;
     private Event_Repository_Interface|Stub $event_repository;
@@ -57,10 +55,9 @@ class Admin_Ajax_Adapter_Test extends TestCase {
 
         $this->competition_service       = $this->createStub( Competition_Service::class );
         $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
-        $this->notification_service      = $this->createStub( Notification_Service::class );
+        $this->notification_service      = $this->createStub( Admin_Notification_Sender_Interface::class );
         $this->fixture_repository        = $this->createStub( Fixture_Repository_Interface::class );
         $this->league_team_repository    = $this->createStub( League_Team_Repository_Interface::class );
-        $this->competition_notification_service = $this->createStub( Competition_Notification_Service::class );
         $this->standings_service = $this->createMock( Standings_Service::class );
         $this->league_team_repository->method( 'find_by_id' )->willReturnCallback(
             static fn( int|string|null $id ) => $GLOBALS['wp_stubs_league_teams'][ (int) $id ] ?? null
@@ -116,7 +113,6 @@ class Admin_Ajax_Adapter_Test extends TestCase {
             $this->fixture_repository,
             $settings ?? new Settings_Service( [] ),
             $this->league_team_repository,
-            $this->competition_notification_service,
             $this->standings_service,
             $this->league_repository,
             $this->event_repository,
@@ -160,9 +156,9 @@ class Admin_Ajax_Adapter_Test extends TestCase {
             ->with( $match_id )
             ->willReturn( $match );
 
-        $notif_service = $this->createMock( Notification_Service::class );
+        $notif_service = $this->createMock( Admin_Notification_Sender_Interface::class );
         $notif_service->expects( $this->once() )
-            ->method( 'send_next_fixture_notification' )
+            ->method( 'send_next_fixture' )
             ->with( $match )
             ->willReturn( $notification_result );
 
@@ -441,14 +437,14 @@ class Admin_Ajax_Adapter_Test extends TestCase {
     public function test_email_constitution_success(): void {
         $this->allow_security();
 
-        $this->competition_notification_service = $this->createMock( Competition_Notification_Service::class );
+        $this->notification_service = $this->createMock( Admin_Notification_Sender_Interface::class );
         $this->adapter                          = $this->make_adapter();
 
         $event = new Event();
         $event->set_current_season( [ 'name' => '2026' ] );
         $GLOBALS['wp_stubs_events'] = [ 101 => $event ];
 
-        $this->competition_notification_service->expects( $this->once() )
+        $this->notification_service->expects( $this->once() )
             ->method( 'send_constitution' )
             ->with( $event, [ 'name' => '2026' ] );
 
@@ -783,7 +779,7 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $event->set_competition( (object) [ 'type' => 'league' ] );
         $GLOBALS['wp_stubs_events'] = [ 100 => $event ];
 
-        $this->notification_service = $this->createMock( Notification_Service::class );
+        $this->notification_service = $this->createMock( Admin_Notification_Sender_Interface::class );
         $this->notification_service->expects( $this->once() )
             ->method( 'send_event_fixtures' )
             ->with( $event )
@@ -809,7 +805,7 @@ class Admin_Ajax_Adapter_Test extends TestCase {
         $event->set_competition( (object) [ 'type' => 'league' ] );
         $GLOBALS['wp_stubs_events'] = [ 200 => $event ];
 
-        $this->notification_service = $this->createMock( Notification_Service::class );
+        $this->notification_service = $this->createMock( Admin_Notification_Sender_Interface::class );
         $this->notification_service->expects( $this->once() )
             ->method( 'send_event_fixtures' )
             ->with( $event )

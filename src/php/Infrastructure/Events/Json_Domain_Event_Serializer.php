@@ -30,10 +30,16 @@ final class Json_Domain_Event_Serializer implements Domain_Event_Serializer_Inte
     public function __construct( array $custom_allowed_events = array() ) {
         $defaults = array(
             \Racketmanager\Domain\Club\Events\Club_Player_Registered_Event::class,
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
             \Racketmanager\Domain\Competition\Events\Competition_Season_Cascaded_Event::class,
+            \Racketmanager\Domain\Fixture\Events\Fixture_Date_Changed_Event::class,
+            \Racketmanager\Domain\Fixture\Events\Fixture_Result_Approval_Chased_Event::class,
+            \Racketmanager\Domain\Fixture\Events\Fixture_Result_Chased_Event::class,
+            \Racketmanager\Domain\Fixture\Events\Fixture_Teams_Determined_Event::class,
             \Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event::class,
             \Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event::class,
             \Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event::class,
+            \Racketmanager\Domain\Fixture\Events\Team_Withdrawn_From_Fixture_Event::class,
             \Racketmanager\Domain\Finance\Events\Invoice_Issued_Event::class,
             \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event::class,
             \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event::class,

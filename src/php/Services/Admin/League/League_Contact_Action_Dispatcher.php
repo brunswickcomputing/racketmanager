@@ -14,27 +14,33 @@ use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\League_Service;
 
 /**
  * Handles the "send email to teams" mutation of the league and competition admin screens.
  */
-readonly final class League_Contact_Action_Dispatcher implements League_Contact_Action_Dispatcher_Interface {
+final readonly class League_Contact_Action_Dispatcher implements League_Contact_Action_Dispatcher_Interface {
 
+    /**
+     * @param League_Service                      $league_service       League service.
+     * @param Competition_Service                 $competition_service  Competition service.
+     * @param Action_Guard_Interface              $action_guard         Nonce and capability guard.
+     * @param Admin_Notification_Sender_Interface $notification_sender Synchronous notification port.
+     */
     public function __construct(
         private League_Service $league_service,
         private Competition_Service $competition_service,
         private Action_Guard_Interface $action_guard,
-        private Competition_Notification_Service $competition_notification_service,
+        private Admin_Notification_Sender_Interface $notification_sender,
     ) {
     }
 
     /**
      * Guard (nonce + capability) and send the previewed message to the teams of a league or competition.
      *
-     * @param array $post Typically $_POST
+     * @param array $post Typically $_POST.
      */
     public function handle( array $post ): Action_Result_DTO {
         try {
@@ -56,12 +62,12 @@ readonly final class League_Contact_Action_Dispatcher implements League_Contact_
             if ( $league_id ) {
                 $league = $this->league_service->get_league( $league_id );
                 if ( $league ) {
-                    $sent = $this->competition_notification_service->contact_league_teams( $league, $season, $message );
+                    $sent = $this->notification_sender->contact_league_teams( $league, $season, $message );
                 }
             } elseif ( $competition_id ) {
                 $competition = $this->competition_service->get_competition( $competition_id );
                 if ( $competition ) {
-                    $sent = $this->competition_notification_service->contact_teams( $competition, $season, $message );
+                    $sent = $this->notification_sender->contact_teams( $competition, $season, $message );
                 }
             }
         }

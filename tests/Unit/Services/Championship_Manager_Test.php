@@ -18,7 +18,8 @@ use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Teams_Determined_Event;
 use Racketmanager\Services\Result_Service;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use stdClass;
@@ -27,7 +28,7 @@ use stdClass;
 class Championship_Manager_Test extends TestCase {
 
     private Fixture_Repository_Interface $fixture_repository;
-    private Notification_Service $notification_service;
+    private Domain_Event_Dispatcher_Interface $notification_service;
     private Result_Service $result_service;
     private Championship_Manager $manager;
 
@@ -35,7 +36,7 @@ class Championship_Manager_Test extends TestCase {
         parent::setUp();
 
         $this->fixture_repository   = $this->createMock( Fixture_Repository_Interface::class );
-        $this->notification_service = $this->createMock( Notification_Service::class );
+        $this->notification_service = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $this->result_service       = $this->createMock( Result_Service::class );
 
         $this->manager = new Championship_Manager(
@@ -63,16 +64,25 @@ class Championship_Manager_Test extends TestCase {
         $linked_fixture = Fixture_Factory::from_object( $linked_raw );
 
         $this->fixture_repository->method( 'find_by_id' )
-            ->willReturnMap( [
-                [ 10, $primary_fixture ],
-                [ 20, $linked_fixture ],
-            ] );
+            ->willReturnMap(
+                [
+                    [ 10, $primary_fixture ],
+                    [ 20, $linked_fixture ],
+                ]
+            );
 
         $this->fixture_repository->expects( $this->exactly( 2 ) )
             ->method( 'save' );
 
+        $dispatched_ids = [];
         $this->notification_service->expects( $this->exactly( 2 ) )
-            ->method( 'send_next_fixture_notification' );
+            ->method( 'dispatch' )
+            ->willReturnCallback(
+                function ( $event ) use ( &$dispatched_ids ): void {
+                    $this->assertInstanceOf( Fixture_Teams_Determined_Event::class, $event );
+                    $dispatched_ids[] = $event->fixture_id;
+                }
+            );
 
         $this->manager->set_teams( (object) [ 'id' => 10 ], '101', '202' );
 
@@ -80,6 +90,7 @@ class Championship_Manager_Test extends TestCase {
         $this->assertSame( '202', $primary_fixture->get_away_team() );
         $this->assertSame( '101', $linked_fixture->get_home_team() );
         $this->assertSame( '202', $linked_fixture->get_away_team() );
+        $this->assertSame( [ 10, 20 ], $dispatched_ids );
     }
 
     public function test_set_teams_when_fixture_not_found_does_nothing(): void {
@@ -90,7 +101,7 @@ class Championship_Manager_Test extends TestCase {
         $this->fixture_repository->expects( $this->never() )
             ->method( 'save' );
         $this->notification_service->expects( $this->never() )
-            ->method( 'send_next_fixture_notification' );
+            ->method( 'dispatch' );
 
         $this->manager->set_teams( 999, '100', '200' );
     }
@@ -111,7 +122,7 @@ class Championship_Manager_Test extends TestCase {
             ->with( $primary_fixture );
 
         $this->notification_service->expects( $this->never() )
-            ->method( 'send_next_fixture_notification' );
+            ->method( 'dispatch' );
 
         $this->manager->set_teams( 10, 'Winner Semi 1', 'Winner Semi 2' );
 
@@ -175,15 +186,17 @@ class Championship_Manager_Test extends TestCase {
 
         $this->fixture_repository->expects( $this->exactly( 2 ) )
             ->method( 'find_by_league_and_final' )
-            ->willReturnCallback( function ( $league_id, $season, $final_key, $args = null ) use ( $next_fixture, $fixture ) {
-                if ( 'final' === $final_key ) {
-                    return [ $next_fixture ];
+            ->willReturnCallback(
+                function ( $league_id, $season, $final_key ) use ( $next_fixture, $fixture ) {
+                    if ( 'final' === $final_key ) {
+                          return [ $next_fixture ];
+                    }
+                    if ( 'semi' === $final_key ) {
+                        return [ $fixture ];
+                    }
+                    return [];
                 }
-                if ( 'semi' === $final_key ) {
-                    return [ $fixture ];
-                }
-                return [];
-            } );
+            );
 
         $manager = new Championship_Manager(
             $this->result_service,
@@ -278,20 +291,24 @@ class Championship_Manager_Test extends TestCase {
         $fixture3 = Fixture_Factory::from_object( (object) [ 'id' => 103, 'home_team' => '5', 'away_team' => '6' ] );
 
         $this->fixture_repository->method( 'find_by_id' )
-            ->willReturnMap( [
-                [ 101, $fixture1 ],
-                [ 102, $fixture2 ],
-                [ 103, $fixture3 ],
-            ] );
+            ->willReturnMap(
+                [
+                    [ 101, $fixture1 ],
+                    [ 102, $fixture2 ],
+                    [ 103, $fixture3 ],
+                ]
+            );
 
         $this->result_service->expects( $this->exactly( 2 ) )
             ->method( 'apply_to_fixture' )
-            ->willReturnCallback( function ( $fixture, $result ) {
-                if ( 101 === $fixture->get_id() ) {
-                    return;
+            ->willReturnCallback(
+                function ( $fixture ) {
+                    if ( 101 === $fixture->get_id() ) {
+                          return;
+                    }
+                    throw new Database_Operation_Exception( 'DB failure on fixture 102' );
                 }
-                throw new Database_Operation_Exception( 'DB failure on fixture 102' );
-            } );
+            );
 
         $league = $this->createMock( League::class );
         $league->method( 'get_id' )->willReturn( 10 );
@@ -307,15 +324,17 @@ class Championship_Manager_Test extends TestCase {
 
         $this->fixture_repository->expects( $this->exactly( 2 ) )
             ->method( 'find_by_league_and_final' )
-            ->willReturnCallback( function ( $league_id, $season, $final_key ) use ( $next_fixture, $fixture1 ) {
-                if ( 'final' === $final_key ) {
-                    return [ $next_fixture ];
+            ->willReturnCallback(
+                function ( $league_id, $season, $final_key ) use ( $next_fixture, $fixture1 ) {
+                    if ( 'final' === $final_key ) {
+                          return [ $next_fixture ];
+                    }
+                    if ( 'semi' === $final_key ) {
+                        return [ $fixture1 ];
+                    }
+                    return [];
                 }
-                if ( 'semi' === $final_key ) {
-                    return [ $fixture1 ];
-                }
-                return [];
-            } );
+            );
 
         $manager = new Championship_Manager(
             $this->result_service,
@@ -412,19 +431,23 @@ class Championship_Manager_Test extends TestCase {
         $queried_leagues      = [];
         $league_query_service->expects( $this->exactly( 2 ) )
             ->method( 'get_league_teams' )
-            ->willReturnCallback( function ( object $consolation_league, array $args ) use ( &$queried_leagues ): array {
-                $queried_leagues[] = [ $consolation_league->id, $args ];
-                return [];
-            } );
+            ->willReturnCallback(
+                function ( object $consolation_league, array $args ) use ( &$queried_leagues ): array {
+                    $queried_leagues[] = [ $consolation_league->id, $args ];
+                    return [];
+                }
+            );
 
         $resolved_ids = [];
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( $this->exactly( 2 ) )
             ->method( 'get_league' )
-            ->willReturnCallback( function ( int $league_id ) use ( &$resolved_ids, $consolation_leagues ) {
-                $resolved_ids[] = $league_id;
-                return $consolation_leagues[ $league_id ];
-            } );
+            ->willReturnCallback(
+                function ( int $league_id ) use ( &$resolved_ids, $consolation_leagues ) {
+                    $resolved_ids[] = $league_id;
+                    return $consolation_leagues[ $league_id ];
+                }
+            );
 
         $manager = new Championship_Manager(
             $this->result_service,
@@ -481,12 +504,14 @@ class Championship_Manager_Test extends TestCase {
         $added_team = null;
         $league_query_service = $this->createMock( League_Query_Service::class );
         $league_query_service->method( 'get_league_teams' )
-            ->willReturnCallback( function ( object $league, array $args ) {
-                if ( isset( $args['team_id'] ) ) {
-                    return []; // Team not yet in consolation league
+            ->willReturnCallback(
+                function ( object $league, array $args ) {
+                    if ( isset( $args['team_id'] ) ) {
+                          return []; // Team not yet in consolation league
+                    }
+                    return [];
                 }
-                return [];
-            } );
+            );
         $league_query_service->expects( $this->once() )
             ->method( 'add_team' )
             ->with( $consolation_league, 20, '2026' );

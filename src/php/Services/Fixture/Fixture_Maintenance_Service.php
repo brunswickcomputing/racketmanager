@@ -9,7 +9,8 @@ use InvalidArgumentException;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Approval_Chased_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Chased_Event;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Services\Settings_Service;
@@ -26,24 +27,33 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
  */
 class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Fixture_Repository_Interface        $fixture_repository Fixture repository.
+     * @param League_Repository_Interface         $league_repository League repository.
+     * @param Results_Report_Repository_Interface $results_report_repository Results report repository.
+     * @param Settings_Service                    $settings_service Settings service.
+     * @param Fixture_Result_Manager              $fixture_result_manager Result manager.
+     * @param Domain_Event_Dispatcher_Interface   $event_dispatcher Event dispatcher.
+     */
     public function __construct(
         private readonly Fixture_Repository_Interface $fixture_repository,
         private readonly League_Repository_Interface $league_repository,
         private readonly Results_Report_Repository_Interface $results_report_repository,
-        private readonly Notification_Service $notification_service,
         private readonly Settings_Service $settings_service,
         private readonly Fixture_Result_Manager $fixture_result_manager,
-        private readonly ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
+        private readonly Domain_Event_Dispatcher_Interface $event_dispatcher
     ) {
     }
 
     /**
      * Chase match results for a fixture.
      *
-     * @param Fixture $fixture
-     * @param false|string $time_period
-     * @param string|null $timeout
-     * @param string|null $penalty
+     * @param Fixture      $fixture The fixture.
+     * @param false|string $time_period The time period.
+     * @param string|null  $timeout The timeout.
+     * @param string|null  $penalty The penalty.
      *
      * @return bool
      */
@@ -59,14 +69,15 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
             return false;
         }
 
-        $args = [
-            'time_period' => $time_period,
-            'timeout'     => $timeout,
-            'penalty'     => $penalty,
-            'from_email'  => $admin_email,
-        ];
-
-        $this->notification_service->send_chase_result_notification( $fixture, $args );
+        $this->event_dispatcher->dispatch(
+            new Fixture_Result_Chased_Event(
+                (int) $fixture->get_id(),
+                (string) $admin_email,
+                false === $time_period ? null : $time_period,
+                $timeout,
+                $penalty
+            )
+        );
 
         return true;
     }
@@ -74,8 +85,8 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     /**
      * Complete match result for a fixture.
      *
-     * @param Fixture $fixture
-     * @param int $confirmation_timeout
+     * @param Fixture $fixture The fixture.
+     * @param int     $confirmation_timeout The confirmation timeout.
      *
      * @return int
      */
@@ -98,11 +109,11 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     /**
      * Chase match approval for a fixture.
      *
-     * @param Fixture $fixture
-     * @param false|string $time_period
-     * @param bool $override
-     * @param string|null $timeout
-     * @param string|null $penalty
+     * @param Fixture      $fixture The fixture.
+     * @param false|string $time_period The time period.
+     * @param bool         $override The override.
+     * @param string|null  $timeout The timeout.
+     * @param string|null  $penalty The penalty.
      *
      * @return bool
      */
@@ -118,18 +129,16 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
             return false;
         }
 
-        $args = [
-            'time_period' => $time_period,
-            'timeout'     => $timeout,
-            'penalty'     => $penalty,
-            'from_email'  => $admin_email,
-        ];
-
-        if ( $override ) {
-            $args['msg_end'] = 'complete';
-        }
-
-        $this->notification_service->send_chase_approval_notification( $fixture, $args );
+        $this->event_dispatcher->dispatch(
+            new Fixture_Result_Approval_Chased_Event(
+                (int) $fixture->get_id(),
+                (string) $admin_email,
+                false === $time_period ? null : $time_period,
+                $timeout,
+                $penalty,
+                $override
+            )
+        );
 
         return true;
     }
@@ -137,7 +146,7 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     /**
      * Delete results report for a fixture.
      *
-     * @param int $fixture_id
+     * @param int $fixture_id The fixture id.
      */
     public function delete_result_report( int $fixture_id ): void {
         $this->results_report_repository->delete_by_fixture_id( $fixture_id );
@@ -146,14 +155,16 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     /**
      * Save a results report for a fixture.
      *
-     * @param int $fixture_id
-     * @param object $data
+     * @param int    $fixture_id The fixture id.
+     * @param object $data The data.
      */
     public function save_result_report( int $fixture_id, object $data ): void {
-        $report = Results_Report_Factory::from_array( array(
-            'match_id' => $fixture_id,
-            'data'     => $data,
-        ) );
+        $report = Results_Report_Factory::from_array(
+            array(
+                'match_id' => $fixture_id,
+                'data'     => $data,
+            )
+        );
 
         $this->results_report_repository->save( $report );
     }
@@ -161,7 +172,7 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     /**
      * Delete a fixture.
      *
-     * @param int $id
+     * @param int $id The id.
      * @return bool
      */
     public function delete_fixture( int $id ): bool {
@@ -171,8 +182,8 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     /**
      * Update fixture status.
      *
-     * @param int $id
-     * @param int $status
+     * @param int $id The id.
+     * @param int $status The status.
      * @return bool
      */
     public function update_fixture_status( int $id, int $status ): bool {
@@ -182,9 +193,9 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     /**
      * Update fixture teams.
      *
-     * @param int $id
-     * @param string $home_team
-     * @param string $away_team
+     * @param int    $id The id.
+     * @param string $home_team The home team.
+     * @param string $away_team The away team.
      * @return bool
      */
     public function update_fixture_teams( int $id, string $home_team, string $away_team ): bool {
@@ -194,16 +205,16 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
     /**
      * Update fixture date.
      *
-     * @param int $id
-     * @param string $date
-     * @param string|null $original_date
+     * @param int         $id The id.
+     * @param string      $date The date.
+     * @param string|null $original_date The original date.
      * @return bool
      */
     public function update_fixture_date( int $id, string $date, ?string $original_date = null ): bool {
         $events  = $this->record_schedule_events( $id, $date );
         $updated = $this->fixture_repository->update_date( $id, $date, $original_date );
 
-        if ( $updated && null !== $this->event_dispatcher ) {
+        if ( $updated ) {
             foreach ( $events as $event ) {
                 $this->event_dispatcher->dispatch( $event );
             }
@@ -224,10 +235,6 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
      * @return Domain_Event_Interface[]
      */
     private function record_schedule_events( int $id, string $date ): array {
-        if ( null === $this->event_dispatcher ) {
-            return array();
-        }
-
         $fixture = $this->fixture_repository->find_by_id( $id );
         if ( ! $fixture instanceof Fixture ) {
             return array();

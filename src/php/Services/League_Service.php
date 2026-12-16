@@ -8,6 +8,8 @@ use Exception;
 use InvalidArgumentException;
 use LogicException;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Team_Withdrawn_From_Fixture_Event;
 use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Racketmanager\Application\Fixture\DTO\Fixture_Result_Update_Request;
@@ -33,7 +35,6 @@ use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Application\Common\Match_Status_Lookup;
-use Racketmanager\Services\Notification\Notification_Service;
 use stdClass;
 
 /**
@@ -62,7 +63,7 @@ class League_Service implements League_Service_Interface {
     private Fixture_Repository_Interface|Closure|null $fixture_repository;
     private Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager;
     private Standings_Service_Interface|Closure|null $standings_service;
-    private ?Notification_Service $notification_service;
+    private Domain_Event_Dispatcher_Interface $event_dispatcher;
     private ?Competition_Notification_Service $competition_notification_service;
     private League_Query_Service|Closure|null $league_query_service;
 
@@ -79,10 +80,10 @@ class League_Service implements League_Service_Interface {
      * @param Event_Repository_Interface                    $event_repository Event repository dependency.
      * @param League_Team_Repository_Interface              $league_team_repository League team repository dependency.
      * @param Team_Repository_Interface                     $team_repository Team repository dependency.
+     * @param Domain_Event_Dispatcher_Interface             $event_dispatcher Domain event dispatcher.
      * @param Fixture_Repository_Interface|Closure|null     $fixture_repository Fixture repository instance, deferred provider, or null.
      * @param Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager Fixture result manager instance, deferred provider, or null.
      * @param Standings_Service_Interface|Closure|null      $standings_service Standings service instance, deferred provider, or null.
-     * @param Notification_Service|null                     $notification_service Notification service dependency, or null.
      * @param Competition_Notification_Service|null         $competition_notification_service Competition notification service dependency, or null.
      * @param League_Query_Service|Closure|null             $league_query_service League query service instance, deferred provider, or null.
      *
@@ -95,10 +96,10 @@ class League_Service implements League_Service_Interface {
         Event_Repository_Interface $event_repository,
         League_Team_Repository_Interface $league_team_repository,
         Team_Repository_Interface $team_repository,
+        Domain_Event_Dispatcher_Interface $event_dispatcher,
         Fixture_Repository_Interface|Closure|null $fixture_repository = null,
         Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager = null,
         Standings_Service_Interface|Closure|null $standings_service = null,
-        ?Notification_Service $notification_service = null,
         ?Competition_Notification_Service $competition_notification_service = null,
         League_Query_Service|Closure|null $league_query_service = null
     ) {
@@ -111,7 +112,7 @@ class League_Service implements League_Service_Interface {
         $this->fixture_repository               = $fixture_repository;
         $this->fixture_result_manager           = $fixture_result_manager;
         $this->standings_service                = $standings_service;
-        $this->notification_service             = $notification_service;
+        $this->event_dispatcher                 = $event_dispatcher;
         $this->competition_notification_service = $competition_notification_service;
         $this->league_query_service             = $league_query_service;
     }
@@ -1013,7 +1014,6 @@ class League_Service implements League_Service_Interface {
 
         $fixture_repository     = $this->get_fixture_repository();
         $fixture_result_manager = $this->get_fixture_result_manager();
-        $notification_service   = $this->notification_service;
 
         $match_criteria = array(
             'team_id' => $team_id,
@@ -1053,8 +1053,8 @@ class League_Service implements League_Service_Interface {
                             } else {
                                 $match_status = 'walkover_player1';
                             }
-                            if ( ( empty( $fixture->get_leg() ) || 2 === (int) $fixture->get_leg() ) && $notification_service ) {
-                                $notification_service->notify_team_withdrawal( $fixture, $team_id );
+                            if ( empty( $fixture->get_leg() ) || 2 === (int) $fixture->get_leg() ) {
+                                $this->event_dispatcher->dispatch( new Team_Withdrawn_From_Fixture_Event( (int) $fixture->get_id(), $team_id, (string) wp_get_current_user()->display_name ) );
                             }
 
                             $request = new Fixture_Result_Update_Request( $fixture->get_id(), array(), $match_status, $fixture->get_confirmed() );

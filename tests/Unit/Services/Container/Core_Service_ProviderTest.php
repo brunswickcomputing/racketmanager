@@ -86,7 +86,6 @@ use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Mail\Mail_Filter_Service;
 use Racketmanager\Application\Mail\Ports\Mail_Filter_Service_Interface;
 use Racketmanager\Services\Notification\Notification_Service;
-use Racketmanager\Services\Notify_Service;
 use Racketmanager\Services\Season_Service;
 use Racketmanager\Services\Seo\Page_Title_Service;
 use Racketmanager\Application\Ports\Page_Title_Service_Interface;
@@ -276,8 +275,6 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertTrue( $this->container->has( Finance_Service_Interface::class ) );
         $this->assertTrue( $this->container->has( Finance_Service::class ) );
 
-        $this->assertTrue( $this->container->has( Notify_Service::class ) );
-
         $this->assertTrue( $this->container->has( Notification_Service::class ) );
 
         $this->assertTrue( $this->container->has( Data_Exporter_Interface::class ) );
@@ -430,9 +427,6 @@ class Core_Service_ProviderTest extends TestCase {
 
         $season_service = $this->container->get( Season_Service::class );
         $this->assertSame( $season_service, $this->container->get( Season_Service::class ) );
-
-        $notify_service = $this->container->get( Notify_Service::class );
-        $this->assertSame( $notify_service, $this->container->get( Notify_Service::class ) );
 
         $export_delivery = $this->container->get( Export_Delivery_Adapter::class );
         $this->assertSame( $export_delivery, $this->container->get( Export_Delivery_Adapter::class ) );

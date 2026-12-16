@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Racketmanager\Application\Club\Club_Message_Lookup;
+use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Player\Player;
@@ -62,7 +63,6 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Finance_Service;
-use Racketmanager\Services\Notify_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
@@ -88,17 +88,17 @@ class Competition_Entry_Service_Test extends TestCase {
     private Player_Service|MockObject $player_service;
     /** @var array<string, array<int|string, Player>> players the Validator finds, keyed by search term then value. */
     private array $validator_players = [];
-    private Notify_Service $notify_service;
     private Tournament_Repository $tournament_repository;
     private Tournament_Service $tournament_service;
     private Club_Service $club_service;
     private Finance_Service|MockObject $finance_service;
     private Option_Service|MockObject $option_service;
+    private ?Mailer_Interface $mailer_override = null;
     private \Racketmanager\Application\Ports\View_Renderer_Interface|\PHPUnit\Framework\MockObject\Stub $view_renderer;
     private ?Club $club_to_return;
     private ?Competition $competition_to_return;
     private array $events_to_return = [];
-    private ?Domain_Event_Dispatcher_Interface $event_dispatcher = null;
+    private Domain_Event_Dispatcher_Interface $event_dispatcher;
     private Fixture_Repository_Interface|MockObject $fixture_repository;
 
     protected function setUp(): void {
@@ -143,7 +143,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->club_repository = $this->createMock( Club_Repository::class );
         $this->league_team_repository = $this->createMock( League_Team_Repository::class );
         $this->player_service = $this->createMock( Player_Service::class );
-        $this->notify_service = $this->createStub( Notify_Service::class );
+        $this->event_dispatcher = $this->createStub( Domain_Event_Dispatcher_Interface::class );
         $this->tournament_repository = $this->createStub( Tournament_Repository::class );
         $this->tournament_service = $this->createStub( Tournament_Service::class );
         $this->club_service = $this->createStub( Club_Service::class );
@@ -191,9 +191,8 @@ class Competition_Entry_Service_Test extends TestCase {
             finance_service: $this->finance_service,
             player_service: $this->player_service,
             tournament_service: $this->tournament_service,
-            notify_service: $this->notify_service,
             event_query_service: $this->event_query_service,
-            mailer: $this->createStub( Mailer_Interface::class ),
+            mailer: $this->mailer_override ?? $this->createStub( Mailer_Interface::class ),
             option_service: $this->option_service,
             player_repository: $this->player_repository,
             event_repository: $this->event_repository,
@@ -340,7 +339,6 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->player_service->method( 'update_contact_details' );
         $secretary = Player_Test_Factory::create( display_name: 'Match Secretary', email: 'secretary@test.local' );
         $this->player_service->method( 'get_match_secretary_details' )->willReturn( $secretary );
-        $this->notify_service->method( 'email_entry_form' );
     }
 
     private function create_tournament_entry_request( array $overrides = [] ): Tournament_Entry_Request_DTO {
@@ -4566,7 +4564,7 @@ class Competition_Entry_Service_Test extends TestCase {
             finance_service: $this->finance_service,
             player_service: $this->player_service,
             tournament_service: $this->tournament_service,
-            notify_service: $this->notify_service,
+            event_dispatcher: $this->event_dispatcher,
             event_query_service: $this->event_query_service,
             mailer: $fake_mailer,
             option_service: $this->option_service
@@ -4697,7 +4695,7 @@ class Competition_Entry_Service_Test extends TestCase {
             finance_service: $this->finance_service,
             player_service: $this->player_service,
             tournament_service: $this->tournament_service,
-            notify_service: $this->notify_service,
+            event_dispatcher: $this->event_dispatcher,
             event_query_service: $this->event_query_service,
             mailer: $fake_mailer,
             option_service: $this->option_service
@@ -4838,7 +4836,7 @@ class Competition_Entry_Service_Test extends TestCase {
             finance_service: $this->finance_service,
             player_service: $this->player_service,
             tournament_service: $this->tournament_service,
-            notify_service: $this->notify_service,
+            event_dispatcher: $this->event_dispatcher,
             event_query_service: $this->event_query_service,
             mailer: $fake_mailer,
             option_service: $this->option_service
@@ -4969,7 +4967,7 @@ class Competition_Entry_Service_Test extends TestCase {
      * @param float $fee Event fee.
      * @return object{events: list<object>}
      */
-    private function arrange_club_entry_request( float $fee ): object {
+    private function arrange_club_entry_request( float $fee, ?League_Player_Entry_DTO $existing_team = null ): object {
         $GLOBALS['wp_stubs_get_current_user_id'] = 10;
         $dispatcher             = new Simple_Domain_Event_Dispatcher();
         $this->event_dispatcher = $dispatcher;
@@ -4988,7 +4986,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event ] );
         $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
         $this->player_service->method( 'get_player' )->willReturn( $this->create_tournament_player( 10, 'M', 1990 ) );
-        $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
+        $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( $existing_team );
         $this->team_repository->method( 'find_team_by_players' )->willReturn( 500 );
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => $fee, 'competition' => 0.0 ] );
         $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
@@ -5595,65 +5593,6 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertSame( 0.0, $refund );
         $this->assertCount( 0, $dispatched_events, 'Withdrawing an already withdrawn entry must not emit duplicate withdrawn event' );
-    }
-
-    public function test_service_without_dispatcher_saves_entry_and_withdrawal_without_errors(): void {
-        $GLOBALS['wp_stubs_get_current_user_id'] = 10;
-        $this->event_dispatcher = null;
-        $service = $this->create_competition_entry_service();
-
-        $tournament = $this->create_tournament( 1, '2026', '2026-08-30' );
-        $this->tournament_service->method( 'get_tournament' )->willReturn( $tournament );
-        $event = $this->create_tournament_event( 10, 'MS' );
-        $this->tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event ] );
-        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
-
-        $player = $this->create_tournament_player( 10, 'M', 1990, 'p10@test.local' );
-        $this->player_service->method( 'get_player' )->willReturn( $player );
-        $this->league_team_repository->method( 'player_already_entered_league' )->willReturn( null );
-        $this->team_repository->method( 'find_team_by_players' )->willReturn( 500 );
-
-        $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 15.0, 'competition' => 0.0 ] );
-        $this->finance_service->method( 'get_tournament_paid_total_for_player' )->willReturn( 0.0 );
-
-        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )
-            ->willReturnCallback(
-                function () use ( &$entry ) {
-                    return $entry ?? null;
-                }
-            );
-        $this->tournament_entry_repository->expects( $this->exactly( 2 ) )
-            ->method( 'save' )
-            ->willReturn( 150 );
-
-        $dto = $this->create_tournament_entry_request(
-            [
-                'playerId'         => '10',
-                'clubId'           => '1',
-                'tournamentEvents' => '10',
-                'event'            => [ '10' ],
-            ]
-        );
-
-        $result = $service->request_tournament_entry( $dto );
-        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
-
-        // Withdrawal without dispatcher
-        $entry = Tournament_Entry::from_array(
-            [
-                'id'            => 150,
-                'tournament_id' => 1,
-                'player_id'     => 10,
-                'status'        => 2,
-            ]
-        );
-        $entry_to_withdraw = $this->createMock( League_Team::class );
-        $this->league_team_repository->method( 'find_player_teams_by_player_for_events' )->willReturn( [ $entry_to_withdraw ] );
-        $shortcodes = $this->view_renderer;
-
-        $refund = $service->confirm_tournament_withdrawal( 1, 10 );
-        $this->assertSame( 0.0, $refund );
-        $this->assertSame( Tournament_Entry::STATUS_WITHDRAWN, $entry->get_status() );
     }
 
     public function test_confirm_tournament_withdrawal_refunds_removed_partner_and_preserves_remaining_events(): void {
@@ -6675,6 +6614,249 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertContains(
             'Existing entries cannot be withdrawn after entries close',
             $result->messages
+        );
+    }
+
+    /**
+     * @return array{0: list<\Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event>, 1: array<int, array{0: string, 1: array}>}
+     */
+    private function capture_entry_emails(): array {
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $captured   = new \ArrayObject();
+        $rendered   = new \ArrayObject();
+        $dispatcher->subscribe(
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
+            function ( $event ) use ( $captured ): void {
+                $captured[] = $event;
+            }
+        );
+        $renderer = $this->createMock( \Racketmanager\Application\Ports\View_Renderer_Interface::class );
+        $renderer->method( 'render_to_string' )->willReturnCallback(
+            function ( string $path, $args ) use ( $rendered ): string {
+                $rendered[] = array( $path, $args );
+                return '<p>Entry for ' . ( $args['club'] ?? '' ) . ' – café ✓ ' . ( $args['comments'] ?? '' ) . '</p>';
+            }
+        );
+        $this->view_renderer    = $renderer;
+        $this->event_dispatcher = $dispatcher;
+        $this->service          = $this->create_competition_entry_service();
+        return array( $captured, $rendered );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'entry_form_templates' )]
+    public function test_send_entry_form_dispatches_rendered_snapshot_without_direct_mail( string $template ): void {
+        [ $captured, $rendered ] = $this->capture_entry_emails();
+        $this->player_service->method( 'get_match_secretary_details' )->willReturn( $this->create_tournament_player( 5, 'M', 1980, 'sam@test.local' ) );
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $entry = (object) array( 'season' => 2026, 'competition' => (object) array( 'name' => 'Summer' ), 'club_name' => 'Test Club', 'comments' => 'Need Sunday ✓' );
+        $headers = array( 'From: League <league@test.local>', 'cc: League <league@test.local>' );
+
+        $this->service->send_entry_form( 1, array( 'x' => 1 ), $entry, 'league@test.local', $template, 'Subject Z', $headers );
+
+        $this->assertCount( 1, $captured );
+        $event = $captured[0];
+        $this->assertSame( 'Player 5 <sam@test.local> ', $event->email_to );
+        $this->assertSame( 'Subject Z', $event->email_subject );
+        $this->assertSame( $headers, $event->headers );
+        $this->assertSame( '<p>Entry for Test Club – café ✓ Need Sunday ✓</p>', $event->email_message );
+        $this->assertSame( 'email/' . $template, $rendered[0][0] );
+        $this->assertSame( 'Test Tennis', $rendered[0][1]['organisation'] );
+        $this->assertSame( 'league@test.local', $rendered[0][1]['contact_email'] );
+        $this->assertSame( 2026, $rendered[0][1]['season'] );
+        $this->assertSame( 'Summer', $rendered[0][1]['competition_name'] );
+    }
+
+    public static function entry_form_templates(): array {
+        return array( 'league' => array( 'league-entry' ), 'cup' => array( 'cup-entry' ) );
+    }
+
+    public function test_entry_submitted_event_round_trips_realistic_unicode_html(): void {
+        $html  = '<html><body><style>td{color:#333}</style><a href="https://x.test/a?b=1&c=2">Link</a> café – ✓ 日本 "quoted" ' . str_repeat( '<tr><td>Row ü</td></tr>', 400 ) . '</body></html>';
+        $event = new \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event( 'Zoë <z@test.local> ', 'Sub ✓', $html, array( 'From: A <a@t.local>', 'cc: B <b@t.local>' ) );
+        $serializer = new \Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer();
+        $copy = $serializer->deserialize( $serializer->serialize( $event ) );
+        $this->assertInstanceOf( \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class, $copy );
+        $this->assertSame( $html, $copy->email_message );
+        $this->assertSame( $event->email_to, $copy->email_to );
+        $this->assertSame( $event->headers, $copy->headers );
+    }
+
+    /**
+     * Subscribe a collector for entry emails and capture rendered templates.
+     *
+     * @return object{emails: list<object>, rendered: list<array>}
+     */
+    private function arrange_entry_email_capture(): object {
+        $mailer = $this->createMock( Mailer_Interface::class );
+        $mailer->expects( $this->never() )->method( 'send' );
+        $this->mailer_override = $mailer;
+        $collector             = new \stdClass();
+        $collector->emails     = [];
+        $collector->rendered   = [];
+        $renderer              = $this->createMock( \Racketmanager\Application\Ports\View_Renderer_Interface::class );
+        $renderer->method( 'render_to_string' )->willReturnCallback(
+            function ( string $path, $args ) use ( $collector ): string {
+                $collector->rendered[] = [ $path, $args ];
+                return '<p>' . $path . '</p>';
+            }
+        );
+        $this->view_renderer = $renderer;
+        return $collector;
+    }
+
+    public function test_tournament_entry_dispatches_rendered_confirmation_through_public_flow(): void {
+        $capture = $this->arrange_entry_email_capture();
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $this->option_service->method( 'get_site_url' )->willReturn( 'https://example.com' );
+        $collector = $this->arrange_club_entry_request( 15.50 );
+        $this->event_dispatcher->subscribe(
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
+            function ( object $event ) use ( $capture ): void {
+                $capture->emails[] = $event;
+            }
+        );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )->willReturn( null );
+        $this->tournament_entry_repository->method( 'save' )->willReturn( 77 );
+
+        $this->request_club_entry();
+
+        $this->assertNotEmpty( $collector->events );
+        $this->assertCount( 1, $capture->emails );
+        $email = $capture->emails[0];
+        $this->assertStringStartsWith( 'Player 10 <', $email->email_to );
+        $this->assertStringContainsString( 'Test Tennis - ', $email->email_subject );
+        $this->assertStringContainsString( 'Tournament Entry', $email->email_subject );
+        $this->assertCount( 2, $email->headers );
+        $this->assertStringContainsString( 'Tournament Secretary <league@test.local>', $email->headers[0] );
+        $this->assertStringContainsString( 'Tournament Secretary <league@test.local>', $email->headers[1] );
+        $this->assertSame( '<p>email/tournament-entry</p>', $email->email_message );
+        $this->assertSame( 'email/tournament-entry', $capture->rendered[0][0] );
+        foreach ( [ 'player', 'tournament_entries', 'tournament_link', 'action_url', 'club', 'comments' ] as $key ) {
+            $this->assertArrayHasKey( $key, $capture->rendered[0][1] );
+        }
+        $this->assertSame( 'league@test.local', $capture->rendered[0][1]['contact_email'] );
+    }
+
+    public function test_tournament_entry_without_updates_dispatches_no_entry_email(): void {
+        $capture = $this->arrange_entry_email_capture();
+        $existing_team = new League_Player_Entry_DTO( 500, 600 );
+        $this->arrange_club_entry_request( 15.50, $existing_team );
+        $this->event_dispatcher->subscribe(
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
+            function ( object $event ) use ( $capture ): void {
+                $capture->emails[] = $event;
+            }
+        );
+        $this->tournament_entry_repository->method( 'find_by_tournament_and_player' )->willReturn( null );
+        $this->tournament_entry_repository->method( 'save' )->willReturn( 77 );
+
+        $result = $this->request_club_entry();
+
+        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+        $this->assertSame( 3, $result->status );
+        $this->assertSame( [], $capture->emails );
+        $this->assertSame( [], $capture->rendered );
+    }
+
+    public function test_request_league_entry_dispatches_league_email_through_public_flow(): void {
+        $capture = $this->arrange_entry_email_capture();
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $this->event_dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher->subscribe(
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
+            function ( object $event ) use ( $capture ): void {
+                $capture->emails[] = $event;
+            }
+        );
+        $this->setup_match_secretary_and_notifications();
+        $this->service = $this->create_competition_entry_service();
+        $this->create_competition( [], [ 'entry_events' => [ 10 ] ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $result = $this->call_service( $this->service, 'request_league_entry', Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
+
+        $this->assertTrue( $result );
+        $this->assertCount( 1, $capture->emails );
+        $email = $capture->emails[0];
+        $this->assertSame( 'Match Secretary <secretary@test.local> ', $email->email_to );
+        $this->assertStringStartsWith( 'Test Tennis - ', $email->email_subject );
+        $this->assertStringContainsString( 'League Entry - ', $email->email_subject );
+        $this->assertCount( 2, $email->headers );
+        $this->assertStringContainsString( 'League Secretary <league@test.local>', $email->headers[0] );
+        $this->assertStringContainsString( 'League Secretary <league@test.local>', $email->headers[1] );
+        $this->assertSame( 'email/league-entry', $capture->rendered[0][0] );
+        $this->assertSame( '<p>email/league-entry</p>', $email->email_message );
+        $this->assertArrayHasKey( 'event_entries', $capture->rendered[0][1] );
+    }
+
+    public function test_request_cup_entry_dispatches_cup_email_through_public_flow(): void {
+        $capture = $this->arrange_entry_email_capture();
+        $this->option_service = $this->createMock( Option_Service::class );
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $this->option_service->method( 'get_confirmation_email' )->willReturnMap(
+            [
+                [ 'cup', 'cup@test.local' ],
+                [ 'league', 'league@test.local' ],
+            ]
+        );
+        $this->event_dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher->subscribe(
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
+            function ( object $event ) use ( $capture ): void {
+                $capture->emails[] = $event;
+            }
+        );
+        $this->service = $this->create_competition_entry_service();
+        $competition   = $this->create_competition();
+        $competition->set_is_open( true );
+        $event = $this->create_event( 10 );
+        $event->set_type( 'LD' );
+        $event->set_primary_league( 100 );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_entry_events' )->willReturn( [ $event ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1', 1, 'XD' ) );
+        $this->setup_match_secretary_and_notifications();
+
+        $request = Competition_Entry_Request_Factory::cup(
+            [
+                'competitionId' => '1',
+                'season'        => '2026',
+                'clubId'        => '1',
+                'acceptance'    => '1',
+                'event'         => [ 10 ],
+                'team'          => [ 10 => 101 ],
+                'captain'       => [ 10 => 'Alice' ],
+                'captainId'     => [ 10 => '1' ],
+                'contactno'     => [ 10 => '0123456789' ],
+                'contactemail'  => [ 10 => 'alice@test.local' ],
+                'matchday'      => [ 10 => 1 ],
+                'matchtime'     => [ 10 => '19:00:00' ],
+            ]
+        );
+
+        $this->assertTrue( $this->call_service( $this->service, 'request_cup_entry', $request ) );
+        $this->assertCount( 1, $capture->emails );
+        $email = $capture->emails[0];
+        $this->assertSame( 'email/cup-entry', $capture->rendered[0][0] );
+        $this->assertStringStartsWith( 'Test Tennis - Summer League 2026 Entry - ', $email->email_subject );
+        $this->assertSame( 'Match Secretary <secretary@test.local> ', $email->email_to );
+        $this->assertCount( 2, $email->headers );
+        $this->assertStringContainsString( 'Cup Secretary <cup@test.local>', $email->headers[0] );
+        $this->assertStringContainsString( 'Cup Secretary <cup@test.local>', $email->headers[1] );
+        $this->assertSame( 'cup@test.local', $capture->rendered[0][1]['contact_email'] );
+        $this->assertSame(
+            [
+                'event'        => 'Mens Doubles Event 10',
+                'teamName'     => 'Club Team 1',
+                'captain'      => 'Alice',
+                'contactno'    => '0123456789',
+                'contactemail' => 'alice@test.local',
+                'matchday'     => Match_Day_Lookup::label( 1 ),
+                'matchtime'    => '19:00:00',
+            ],
+            $capture->rendered[0][1]['cup_entries'][0]
         );
     }
 }

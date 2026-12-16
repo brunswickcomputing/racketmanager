@@ -166,7 +166,8 @@ final class Admin_Championship_Test extends TestCase {
 			$fixture_repo,
 			$this->createStub( League_Service::class ),
 			$this->createStub( Event_Repository_Interface::class ),
-			$this->createStub( League_Query_Service::class )
+			$this->createStub( League_Query_Service::class ),
+			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
 		);
 
 		$redirector = $this->createMock( Admin_Redirector_Interface::class );

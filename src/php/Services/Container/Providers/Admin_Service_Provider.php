@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
+use Racketmanager\Infrastructure\Wordpress\Notifications\Legacy_Admin_Notification_Sender;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Primary_League_Interface;
 use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
@@ -423,6 +425,13 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( League_Query_Service_Interface::class )
             )
         );
+        $container->set(
+            Admin_Notification_Sender_Interface::class,
+            fn( Simple_Container $c ) => new Legacy_Admin_Notification_Sender(
+                $c->get( Notification_Service::class ),
+                $c->get( Competition_Notification_Service::class )
+            )
+        );
 
         $container->set(
             League_Contact_Action_Dispatcher::class,
@@ -430,7 +439,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( League_Service_Interface::class ),
                 $c->get( Competition_Service::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( Competition_Notification_Service::class )
+                $c->get( Admin_Notification_Sender_Interface::class )
             )
         );
 
@@ -843,11 +852,10 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Json_Response_Factory_Interface::class ),
                 $c->get( Competition_Service::class ),
                 $c->get( Competition_Entry_Service_Interface::class ),
-                $c->get( Notification_Service::class ),
+                $c->get( Admin_Notification_Sender_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Settings_Service_Interface::class ),
                 $c->get( League_Team_Repository_Interface::class ),
-                $c->get( Competition_Notification_Service::class ),
                 $c->get( Standings_Service_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),

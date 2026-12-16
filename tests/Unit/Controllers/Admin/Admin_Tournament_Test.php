@@ -38,7 +38,7 @@ use Racketmanager\Services\Admin\League\League_Contact_Action_Dispatcher;
 use Racketmanager\Application\League\Ports\League_Team_Admin_Service_Interface;
 use Racketmanager\Services\Admin\Tournament\Tournament_Contact_Action_Dispatcher;
 use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
 use Racketmanager\Services\Competition\Competition_Season_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Competition_Service;
@@ -96,7 +96,7 @@ final class Admin_Tournament_Test extends TestCase {
         $this->contact_tournament_service = $this->createMock( \Racketmanager\Services\Tournament_Service::class );
         $contact_league_service           = $this->createStub( \Racketmanager\Services\League_Service::class );
         $contact_competition_service      = $this->createStub( Competition_Service::class );
-        $contact_notification_service     = $this->createStub( Competition_Notification_Service::class );
+        $contact_notification_service     = $this->createStub( Admin_Notification_Sender_Interface::class );
 
         $tournament_dispatcher = new Tournament_Contact_Action_Dispatcher(
             $this->contact_tournament_service,

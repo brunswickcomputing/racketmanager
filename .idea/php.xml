@@ -90,6 +90,8 @@
     </PhpStan_settings>
   </component>
   <component name="PhpStanOptionsConfiguration">
+    <option name="autoload" value="$PROJECT_DIR$/vendor/bin/phpstan" />
+    <option name="config" value="$PROJECT_DIR$/vendor/bin/phpstan.phar" />
     <option name="transferred" value="true" />
   </component>
   <component name="PhpUnit">

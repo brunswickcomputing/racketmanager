@@ -270,7 +270,7 @@ class Modular_Service_Providers_Test extends TestCase {
     public function test_fixture_service_provider_subscribes_listeners_when_dispatcher_present(): void {
         $dispatcher = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
         $subscribed = [];
-        $dispatcher->expects( $this->exactly( 4 ) )
+        $dispatcher->expects( $this->exactly( 9 ) )
             ->method( 'subscribe' )
             ->willReturnCallback(
                 function ( string $event_class ) use ( &$subscribed ): void {
@@ -291,11 +291,13 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_fixture_service_provider_wires_result_recorded_listener_with_queue_and_registers_handler(): void {
         $queue = $this->createMock( \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface::class );
-        $queue->expects( $this->once() )
+        $registered = [];
+        $queue->expects( $this->exactly( 6 ) )
             ->method( 'register_async_handler' )
-            ->with(
-                $this->equalTo( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event::class ),
-                $this->isCallable()
+            ->willReturnCallback(
+                function ( string $event_class ) use ( &$registered ): void {
+                    $registered[] = $event_class;
+                }
             );
 
         $container = new Simple_Container();
@@ -303,6 +305,13 @@ class Modular_Service_Providers_Test extends TestCase {
 
         $provider = new Fixture_Service_Provider();
         $provider->register( $container );
+
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event::class, $registered );
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Teams_Determined_Event::class, $registered );
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Date_Changed_Event::class, $registered );
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Chased_Event::class, $registered );
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Fixture_Result_Approval_Chased_Event::class, $registered );
+        $this->assertContains( \Racketmanager\Domain\Fixture\Events\Team_Withdrawn_From_Fixture_Event::class, $registered );
 
         $container->set( \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface::class, fn(): \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface => $this->createStub( \Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface::class ) );
         $container->set( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class, fn(): \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface => $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ) );
@@ -343,11 +352,13 @@ class Modular_Service_Providers_Test extends TestCase {
 
     public function test_competition_service_provider_wires_partner_removed_listener_with_queue_and_registers_handler(): void {
         $queue = $this->createMock( \Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface::class );
-        $queue->expects( $this->once() )
+        $registered = array();
+        $queue->expects( $this->exactly( 2 ) )
             ->method( 'register_async_handler' )
-            ->with(
-                $this->equalTo( \Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event::class ),
-                $this->isCallable()
+            ->willReturnCallback(
+                function ( string $event_class ) use ( &$registered ): void {
+                    $registered[] = $event_class;
+                }
             );
 
         $container = new Simple_Container();
@@ -369,12 +380,14 @@ class Modular_Service_Providers_Test extends TestCase {
 
         $listener = $container->get( \Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener::class );
         $this->assertInstanceOf( \Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener::class, $listener );
+        $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event::class, $registered );
+        $this->assertContains( \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class, $registered );
     }
 
     public function test_competition_service_provider_subscribes_tournament_entry_listeners_when_dispatcher_present(): void {
         $dispatcher = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
         $subscribed = [];
-        $dispatcher->expects( $this->exactly( 4 ) )
+        $dispatcher->expects( $this->exactly( 5 ) )
             ->method( 'subscribe' )
             ->willReturnCallback(
                 function ( string $event_class ) use ( &$subscribed ): void {
@@ -392,6 +405,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event::class, $subscribed );
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event::class, $subscribed );
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event::class, $subscribed );
+        $this->assertContains( \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class, $subscribed );
     }
 
     public function test_admin_service_provider_registers_expected_keys(): void {

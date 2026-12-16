@@ -189,6 +189,20 @@ final class Wordpress_Async_Domain_Event_Queue_Test extends TestCase {
         self::assertEquals( $event, $reconstituted );
     }
 
+    public function test_enqueue_falls_back_to_wp_cron_when_action_scheduler_throws(): void {
+        $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
+        $dispatcher->expects( self::never() )->method( 'dispatch' );
+
+        $GLOBALS['wp_stubs_as_enqueue_async_action_callback'] = static function (): int {
+            throw new \RuntimeException( 'args too long' );
+        };
+
+        $queue = new Wordpress_Async_Domain_Event_Queue( $dispatcher, $this->serializer );
+
+        self::assertTrue( $queue->enqueue( new Test_Async_Domain_Event( 'evt-as-throws', 90 ), 0 ) );
+        self::assertCount( 1, $GLOBALS['wp_scheduled_events'] );
+    }
+
     public function test_enqueue_falls_back_to_wp_cron_when_delayed_action_scheduler_scheduling_fails(): void {
         $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $dispatcher->expects( self::never() )->method( 'dispatch' );

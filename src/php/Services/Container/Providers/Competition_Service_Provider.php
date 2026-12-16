@@ -116,6 +116,8 @@ use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Accepted_Lis
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener;
 use Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener;
 use Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener;
+use Racketmanager\Application\Competition\Listeners\Competition_Entry_Notification_Listener;
+use Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
@@ -183,8 +185,6 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Services\Fixture\Fixture_Relation_Lookup;
 use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Notification\Notification_Service;
-use Racketmanager\Services\Notify_Service;
 use Racketmanager\Services\Result_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 use Racketmanager\Services\Tournament_Service;
@@ -270,7 +270,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Tournament_Entry_Repository_Interface::class,
             fn( Simple_Container $c ): Tournament_Entry_Repository_Interface => new Tournament_Entry_Repository(
                 Core_Service_Provider::resolve_wpdb( $c ),
-                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+                $c->get( Domain_Event_Dispatcher_Interface::class )
             )
         );
         $container->alias( Tournament_Entry_Repository::class, Tournament_Entry_Repository_Interface::class );
@@ -458,10 +458,10 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( League_Team_Repository_Interface::class ),
                 $c->get( Team_Repository_Interface::class ),
+                $c->get( Domain_Event_Dispatcher_Interface::class ),
                 fn() => $c->get( Fixture_Repository_Interface::class ),
                 fn() => $c->get( Fixture_Result_Manager_Interface::class ),
                 fn() => $c->get( Standings_Service_Interface::class ),
-                $c->get( Notification_Service::class ),
                 $c->get( Competition_Notification_Service::class ),
                 fn() => $c->get( League_Query_Service_Interface::class )
             )
@@ -487,7 +487,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                null,
                 fn() => $c->get( League_Query_Service_Interface::class )
             )
         );
@@ -554,13 +553,12 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Finance_Service_Interface::class ),
                 $c->get( Player_Service::class ),
                 $c->get( Tournament_Service::class ),
-                $c->get( Notify_Service::class ),
+                $c->get( Domain_Event_Dispatcher_Interface::class ),
                 $c->get( Event_Query_Service::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( Option_Service::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null,
                 $c->has( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null
             )
         );
@@ -598,9 +596,25 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
 
+        $container->set(
+            Competition_Entry_Notification_Listener::class,
+            fn( Simple_Container $c ): Competition_Entry_Notification_Listener => new Competition_Entry_Notification_Listener(
+                $c->get( Mailer_Interface::class ),
+                $c->has( Async_Domain_Event_Queue_Interface::class ) ? $c->get( Async_Domain_Event_Queue_Interface::class ) : null
+            )
+        );
+
         if ( $container->has( Async_Domain_Event_Queue_Interface::class ) ) {
             /** @var Async_Domain_Event_Queue_Interface $queue */
             $queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+            $queue->register_async_handler(
+                Competition_Entry_Submitted_Event::class,
+                function ( Competition_Entry_Submitted_Event $event ) use ( $container ): void {
+                    /** @var Competition_Entry_Notification_Listener $listener */
+                    $listener = $container->get( Competition_Entry_Notification_Listener::class );
+                    $listener->handle( $event );
+                }
+            );
             $queue->register_async_handler(
                 Tournament_Partner_Removed_Event::class,
                 function ( Tournament_Partner_Removed_Event $event ) use ( $container ): void {
@@ -635,6 +649,14 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 function ( Tournament_Entry_Accepted_Event $event ) use ( $container ): void {
                     /** @var Tournament_Entry_Accepted_Listener $listener */
                     $listener = $container->get( Tournament_Entry_Accepted_Listener::class );
+                    $listener( $event );
+                }
+            );
+            $dispatcher->subscribe(
+                Competition_Entry_Submitted_Event::class,
+                function ( Competition_Entry_Submitted_Event $event ) use ( $container ): void {
+                    /** @var Competition_Entry_Notification_Listener $listener */
+                    $listener = $container->get( Competition_Entry_Notification_Listener::class );
                     $listener( $event );
                 }
             );
@@ -994,7 +1016,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Service_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( League_Query_Service_Interface::class ),
-                $c->has( Notification_Service::class ) ? $c->get( Notification_Service::class ) : null
+                $c->get( Domain_Event_Dispatcher_Interface::class )
             )
         );
 

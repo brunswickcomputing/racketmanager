@@ -9,6 +9,14 @@ use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\Fixture\Listeners\Fixture_Notification_Listener;
+use Racketmanager\Application\Fixture\Ports\Fixture_Notifier_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Date_Changed_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Approval_Chased_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Chased_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Teams_Determined_Event;
+use Racketmanager\Domain\Fixture\Events\Team_Withdrawn_From_Fixture_Event;
+use Racketmanager\Infrastructure\Wordpress\Notifications\Notification_Service_Fixture_Notifier;
 use Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener;
 use Racketmanager\Application\Fixture\Listeners\Fixture_Scheduled_Listener;
 use Racketmanager\Application\Fixture\Listeners\Schedule_Fixture_Report_Listener;
@@ -154,7 +162,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 rubber_repository: $c->get( Rubber_Repository_Interface::class ),
                 league_repository: $c->get( League_Repository::class ),
                 team_repository: $c->get( Team_Repository_Interface::class ),
-                dispatcher: $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+                dispatcher: $c->get( Domain_Event_Dispatcher_Interface::class )
             )
         );
         $container->alias( Fixture_Repository::class, Fixture_Repository_Interface::class );
@@ -245,7 +253,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             fn( Simple_Container $c ): Fixture_Service_Interface => new Fixture_Service(
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
-                $c->get( Notification_Service::class ),
+                $c->get( Domain_Event_Dispatcher_Interface::class ),
                 $c->get( Fixture_Permission_Service_Interface::class ),
                 $c->get( Fixture_Detail_Service_Interface::class )
             )
@@ -354,10 +362,9 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                     $c->get( Fixture_Repository_Interface::class ),
                     $c->get( League_Repository_Interface::class ),
                     $c->get( Results_Report_Repository_Interface::class ),
-                    $c->get( Notification_Service::class ),
                     $c->get( Settings_Service_Interface::class ),
                     $result_manager,
-                    $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+                    $c->get( Domain_Event_Dispatcher_Interface::class )
                 );
                 $result_manager->set_fixture_maintenance_service( $maintenance_service );
 
@@ -385,7 +392,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 $c->get( Template_Renderer_Interface::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
-                $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null
+                $c->get( Domain_Event_Dispatcher_Interface::class )
             )
         );
         $container->alias( Fixture_Result_Notifier_Interface::class, Result_Service::class );
@@ -462,6 +469,45 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         }
 
         $container->set(
+            Fixture_Notifier_Interface::class,
+            fn( Simple_Container $c ): Fixture_Notifier_Interface => new Notification_Service_Fixture_Notifier(
+                $c->get( Notification_Service::class )
+            )
+        );
+
+        $container->set(
+            Fixture_Notification_Listener::class,
+            fn( Simple_Container $c ): Fixture_Notification_Listener => new Fixture_Notification_Listener(
+                $c->get( Fixture_Notifier_Interface::class ),
+                $c->get( Fixture_Repository_Interface::class ),
+                $c->has( Async_Domain_Event_Queue_Interface::class ) ? $c->get( Async_Domain_Event_Queue_Interface::class ) : null
+            )
+        );
+
+        $notification_events = array(
+            Fixture_Teams_Determined_Event::class,
+            Fixture_Date_Changed_Event::class,
+            Fixture_Result_Chased_Event::class,
+            Fixture_Result_Approval_Chased_Event::class,
+            Team_Withdrawn_From_Fixture_Event::class,
+        );
+
+        if ( $container->has( Async_Domain_Event_Queue_Interface::class ) ) {
+            /** @var Async_Domain_Event_Queue_Interface $notification_queue */
+            $notification_queue = $container->get( Async_Domain_Event_Queue_Interface::class );
+            foreach ( $notification_events as $notification_event ) {
+                $notification_queue->register_async_handler(
+                    $notification_event,
+                    function ( $event ) use ( $container ): void {
+                        /** @var Fixture_Notification_Listener $listener */
+                        $listener = $container->get( Fixture_Notification_Listener::class );
+                        $listener->handle( $event );
+                    }
+                );
+            }
+        }
+
+        $container->set(
             Update_League_Standings_Listener::class,
             fn( Simple_Container $c ): Update_League_Standings_Listener => new Update_League_Standings_Listener(
                 $c->get( Standings_Service_Interface::class ),
@@ -488,6 +534,16 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                     $listener( $event );
                 }
             );
+            foreach ( $notification_events as $notification_event ) {
+                $dispatcher->subscribe(
+                    $notification_event,
+                    function ( $event ) use ( $container ): void {
+                        /** @var Fixture_Notification_Listener $listener */
+                        $listener = $container->get( Fixture_Notification_Listener::class );
+                        $listener( $event );
+                    }
+                );
+            }
             $dispatcher->subscribe(
                 Fixture_Scheduled_Event::class,
                 function ( Fixture_Scheduled_Event $event ) use ( $container ): void {

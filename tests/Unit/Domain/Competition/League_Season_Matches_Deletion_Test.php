@@ -33,7 +33,6 @@ class League_Season_Matches_Deletion_Test extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->backup_globals();
-		$GLOBALS['wpdb'] = new \wpdb( 'test', 'test', 'test', 'localhost' );
 	}
 
 	protected function tearDown(): void {
@@ -91,6 +90,7 @@ class League_Season_Matches_Deletion_Test extends TestCase {
 			$this->createStub( Event_Repository_Interface::class ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Team_Repository_Interface::class ),
+			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
 			$fixture_repo,
 			$fixture_result_manager,
 			$standings_service

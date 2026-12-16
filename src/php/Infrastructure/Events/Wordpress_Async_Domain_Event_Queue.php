@@ -74,17 +74,34 @@ final class Wordpress_Async_Domain_Event_Queue implements Async_Domain_Event_Que
             return true;
         }
 
-        if ( $this->enqueue_via_action_scheduler( $serialized, $delay ) ) {
+        if ( $this->try_schedule( fn(): bool => $this->enqueue_via_action_scheduler( $serialized, $delay ), $event ) ) {
             return true;
         }
 
-        if ( $this->enqueue_via_wp_cron( $serialized, $delay ) ) {
+        if ( $this->try_schedule( fn(): bool => $this->enqueue_via_wp_cron( $serialized, $delay ), $event ) ) {
             return true;
         }
 
         // Fallback: If no background queue runtime is active, execute directly via registered handler or dispatcher.
         $this->execute_event( $event );
         return true;
+    }
+
+    /**
+     * Run a scheduling attempt, treating exceptions (e.g. oversized args) as a failed attempt.
+     *
+     * @param callable               $attempt Scheduling attempt.
+     * @param Domain_Event_Interface $event   Event being queued.
+     * @return bool True if scheduled.
+     */
+    private function try_schedule( callable $attempt, Domain_Event_Interface $event ): bool {
+        try {
+            return (bool) $attempt();
+        } catch ( Throwable $e ) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Operational logging when scheduling fails.
+            error_log( sprintf( 'Async domain event scheduling failed for "%s": %s', $this->sanitize_log_event_class( $event::class ), $e->getMessage() ) );
+            return false;
+        }
     }
 
     /**

@@ -23,7 +23,8 @@ use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Fixture\Fixture_Detail_Service;
 use Racketmanager\Application\Common\Match_Day_Lookup;
 use Racketmanager\Domain\Shared\Date_Util;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Date_Changed_Event;
 use stdClass;
 
 /**
@@ -31,10 +32,19 @@ use stdClass;
  */
 class Fixture_Service implements Fixture_Service_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Fixture_Repository_Interface      $fixture_repository Fixture repository.
+     * @param Rubber_Repository_Interface       $rubber_repository Rubber repository.
+     * @param Domain_Event_Dispatcher_Interface $event_dispatcher Event dispatcher.
+     * @param Fixture_Permission_Service|null   $permission_service Permission service.
+     * @param Fixture_Detail_Service|null       $detail_service Detail service.
+     */
     public function __construct(
         private readonly Fixture_Repository_Interface $fixture_repository,
         private readonly Rubber_Repository_Interface $rubber_repository,
-        private readonly ?Notification_Service $notification_service = null,
+        private readonly Domain_Event_Dispatcher_Interface $event_dispatcher,
         private readonly ?Fixture_Permission_Service $permission_service = null,
         private readonly ?Fixture_Detail_Service $detail_service = null
     ) {
@@ -53,8 +63,8 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Add a match to a league.
      *
-     * @param object $match
-     * @param object $league
+     * @param object $match The match.
+     * @param object $league The league.
      *
      * @return Fixture
      */
@@ -66,8 +76,8 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Create a new fixture and associated rubbers
      *
-     * @param Fixture $fixture
-     * @param object $league
+     * @param Fixture $fixture The fixture.
+     * @param object  $league The league.
      *
      * @return Fixture
      */
@@ -78,7 +88,7 @@ class Fixture_Service implements Fixture_Service_Interface {
             $this->create_associated_rubbers( $fixture, $league );
         }
 
-        // Handle championship leg logic
+        // Handle championship leg logic.
         if ( Championship_Tie_Policy::requires_second_leg(
             ! empty( $league->is_championship ),
             ! empty( $league->event->current_season['home_away'] ),
@@ -94,8 +104,8 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Create associated rubbers for a fixture
      *
-     * @param Fixture $fixture
-     * @param object $league
+     * @param Fixture $fixture The fixture.
+     * @param object  $league The league.
      */
     private function create_associated_rubbers( Fixture $fixture, object $league ): void {
         $max_rubbers = $this->calculate_max_rubbers( $fixture, $league );
@@ -103,7 +113,7 @@ class Fixture_Service implements Fixture_Service_Interface {
         if ( 'T' === substr( $league->type, 1, 1 ) || 'SD' === $league->type ) {
             $num_singles = (int) ( ( $league->num_rubbers / 3 ) * 2 );
         }
-        for ( $ix = 1; $ix <= $max_rubbers; $ix ++ ) {
+        for ( $ix = 1; $ix <= $max_rubbers; $ix++ ) {
             $rubber_data = new stdClass();
             $type        = $this->determine_rubber_type( $league->type, $ix, $num_singles );
 
@@ -119,9 +129,9 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Determine the rubber type based on league type and index
      *
-     * @param string $league_type
-     * @param int $index
-     * @param int $num_singles
+     * @param string $league_type The league type.
+     * @param int    $index The index.
+     * @param int    $num_singles The num singles.
      * @return string
      */
     private function determine_rubber_type( string $league_type, int $index, int $num_singles = 0 ): string {
@@ -163,12 +173,12 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Handle championship leg logic for a fixture
      *
-     * @param Fixture $fixture
-     * @param object $league
+     * @param Fixture $fixture The fixture.
+     * @param object  $league The league.
      */
     private function handle_championship_legs( Fixture $fixture, object $league ): void {
         if ( ! empty( $fixture->get_leg() ) ) {
-            // Leg is already set, don't create more legs recursively
+            // Leg is already set, don't create more legs recursively.
             return;
         }
 
@@ -180,7 +190,7 @@ class Fixture_Service implements Fixture_Service_Interface {
         $weeks_diff  = empty( $competition_season['home_away_diff'] ) ? 2 : $competition_season['home_away_diff'];
         $new_fixture->set_date( Date_Util::amend_date( $fixture->get_date(), $weeks_diff, '+', 'weeks' ) );
         $new_fixture->set_linked_fixture( $fixture->get_id() );
-        $new_fixture->set_leg( 2 ); // Explicitly setting it to 2
+        $new_fixture->set_leg( 2 ); // Explicitly setting it to 2.
 
         if ( ! empty( $fixture->get_host() ) ) {
             $new_fixture->set_host( Championship_Tie_Policy::invert_host( $fixture->get_host() ) );
@@ -196,8 +206,8 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Calculate maximum rubbers for a fixture
      *
-     * @param Fixture $fixture
-     * @param object $league
+     * @param Fixture $fixture The fixture.
+     * @param object  $league The league.
      *
      * @return int
      */
@@ -210,7 +220,7 @@ class Fixture_Service implements Fixture_Service_Interface {
                 (int) $league->num_rubbers
             )
         ) {
-            ++ $max_rubbers;
+            ++$max_rubbers;
         } elseif (
             Championship_Tie_Policy::requires_tiebreaker_rubber(
                 ! empty( $league->is_championship ),
@@ -219,7 +229,7 @@ class Fixture_Service implements Fixture_Service_Interface {
                 $league->event->scoring ?? null
             )
         ) {
-            ++ $max_rubbers;
+            ++$max_rubbers;
         } elseif ( '1' === $league->event->reverse_rubbers ) {
             $max_rubbers *= 2;
         }
@@ -230,7 +240,7 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Update an existing match and synchronize linked fixtures.
      *
-     * @param object $match
+     * @param object $match The match.
      *
      * @return void
      */
@@ -270,7 +280,7 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Update an existing fixture
      *
-     * @param Fixture $fixture
+     * @param Fixture $fixture The fixture.
      *
      * @return void
      */
@@ -281,10 +291,10 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Set the fixture date based on start date, day, and time
      *
-     * @param Fixture $fixture
-     * @param string $start_date
-     * @param string|null $match_day
-     * @param string|null $match_time
+     * @param Fixture     $fixture The fixture.
+     * @param string      $start_date The start date.
+     * @param string|null $match_day The match day.
+     * @param string|null $match_time The match time.
      */
     public function set_fixture_date( Fixture $fixture, string $start_date, ?string $match_day, ?string $match_time ): void {
         if ( strlen( $start_date ) > 10 ) {
@@ -306,9 +316,9 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Update fixture date and synchronize associated rubbers
      *
-     * @param Fixture $fixture
-     * @param string $new_date
-     * @param string|null $original_date
+     * @param Fixture     $fixture The fixture.
+     * @param string      $new_date The new date.
+     * @param string|null $original_date The original date.
      */
     public function update_fixture_date( Fixture $fixture, string $new_date, ?string $original_date = null ): void {
         if ( empty( $new_date ) ) {
@@ -323,24 +333,24 @@ class Fixture_Service implements Fixture_Service_Interface {
 
         $this->fixture_repository->save( $fixture );
 
-        // Synchronize rubbers
+        // Synchronize rubbers.
         $rubbers = $this->rubber_repository->find_by_fixture_id( $fixture->get_id() );
         foreach ( $rubbers as $rubber ) {
             $rubber->set_date( $new_date );
             $this->rubber_repository->save( $rubber );
         }
 
-        // Notify if date was changed from an original date
-        if ( ! empty( $fixture->get_date_original() ) && $this->notification_service ) {
-            $this->notification_service->send_date_change_notification( $fixture );
+        // Notify if date was changed from an original date.
+        if ( ! empty( $fixture->get_date_original() ) ) {
+            $this->event_dispatcher->dispatch( new Fixture_Date_Changed_Event( (int) $fixture->get_id() ) );
         }
     }
 
     /**
      * Reset the final's fixtures for a tournament
      *
-     * @param int $tournament_id
-     * @param string $fixture_date
+     * @param int    $tournament_id The tournament id.
+     * @param string $fixture_date The fixture date.
      *
      * @return bool
      */
@@ -363,9 +373,9 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Update fixture finals data
      *
-     * @param int $fixture_id
-     * @param string $new_date
-     * @param string $court_name
+     * @param int    $fixture_id The fixture id.
+     * @param string $new_date The new date.
+     * @param string $court_name The court name.
      *
      * @return bool
      */
@@ -386,7 +396,7 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Get a fixture by ID
      *
-     * @param int $fixture_id
+     * @param int $fixture_id The fixture id.
      *
      * @return Fixture|null
      */
@@ -397,7 +407,7 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Find a final's fixtures for a tournament
      *
-     * @param int $tournament_id
+     * @param int $tournament_id The tournament id.
      *
      * @return Fixture[]
      */
@@ -405,13 +415,21 @@ class Fixture_Service implements Fixture_Service_Interface {
         return $this->fixture_repository->find_finals_fixtures_for_tournament( $tournament_id );
     }
 
+    /**
+     * Delete fixtures for a season.
+     *
+     * @param int    $league_id League id.
+     * @param string $season Season.
+     *
+     * @return void
+     */
     public function delete_fixtures_for_season( int $league_id, string $season ): void {
         $this->fixture_repository->delete_by_league_and_season( $league_id, $season );
     }
 
     /**
-     * @param int|null $player_id
-     * @param int|null $tournament_id
+     * @param int|null $player_id The player id.
+     * @param int|null $tournament_id The tournament id.
      *
      * @return Fixture_Details_DTO[]
      */
@@ -419,6 +437,13 @@ class Fixture_Service implements Fixture_Service_Interface {
         return $this->detail_service->get_fixtures_for_player_for_tournament( $player_id, $tournament_id );
     }
 
+    /**
+     * Get a tournament fixture with details.
+     *
+     * @param int|Fixture|null $fixture_id Fixture or id.
+     *
+     * @return Fixture_Details_DTO|null
+     */
     public function get_tournament_fixture_with_details( int|Fixture|null $fixture_id ): ?Fixture_Details_DTO {
         return $this->detail_service->get_tournament_fixture_with_details( $fixture_id );
     }
@@ -426,7 +451,7 @@ class Fixture_Service implements Fixture_Service_Interface {
     /**
      * Check whether match update allowed
      *
-     * @param int|Fixture $fixture_id
+     * @param int|Fixture $fixture_id The fixture id.
      *
      * @return object
      */

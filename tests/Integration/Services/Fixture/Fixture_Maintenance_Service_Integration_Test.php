@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Integration\Services\Fixture;
 
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Event;
@@ -66,20 +67,21 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
         $fixture->method( 'get_league_id' )->willReturn( 1 );
 
         $league = $this->createMock( League::class );
-        $event = new Event();
-        $event->set_competition( (object) array( 'type' => 'league' ) );
+        $event  = new Event();
+        $comp   = (object) [ 'type' => Competition_Type::LEAGUE ];
+        $event->set_competition( $comp );
         League_Test_Factory::set_property( $league, 'event', $event );
 
         $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 1 )->willReturn( $league );
         $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
 
         $this->notification_service->expects( $this->once() )
-            ->method( 'dispatch' )
-            ->with(
-                $this->callback(
-                    fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 'admin@test.com' === $e->from_email && '2 days' === $e->time_period
-                )
-            );
+                                   ->method( 'dispatch' )
+                                ->with(
+                                    $this->callback(
+                                        fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 'admin@test.com' === $e->from_email && '2 days' === $e->time_period
+                                    )
+                                );
 
         $result = $this->service->chase_match_result( $fixture, '2 days' );
         $this->assertTrue( $result );

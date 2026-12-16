@@ -62,7 +62,8 @@ readonly class Fixture_Maintenance_Service implements Fixture_Maintenance_Servic
             return false;
         }
 
-        $category = $league->event->competition->type?->value;
+        $admin_email = null;
+        $category    = $league->event->competition->type?->value;
         if ( $category ) {
             $admin_email = $this->settings_service->get_option( $category, 'resultConfirmationEmail' );
         }
@@ -124,7 +125,8 @@ readonly class Fixture_Maintenance_Service implements Fixture_Maintenance_Servic
             return false;
         }
 
-        $category = $league->event->competition->type?->value;
+        $admin_email = null;
+        $category    = $league->event->competition->type?->value;
         if ( $category ) {
             $admin_email = $this->settings_service->get_option( $category, 'resultConfirmationEmail' );
         }

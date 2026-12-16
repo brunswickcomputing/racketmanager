@@ -8,10 +8,9 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
-use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
-use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use Racketmanager\Domain\Communication\Results_Report;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
@@ -29,8 +28,6 @@ class Fixture_Maintenance_Service_Test extends TestCase {
 
     private $fixture_repository;
     private $league_repository;
-    private $club_repository;
-    private $team_repository;
     private $results_report_repository;
     private $notification_service;
     private $settings_service;
@@ -40,11 +37,9 @@ class Fixture_Maintenance_Service_Test extends TestCase {
     protected function setUp(): void {
         $this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
         $this->league_repository = $this->createMock( League_Repository_Interface::class );
-        $this->club_repository = $this->createStub( Club_Repository_Interface::class );
-        $this->team_repository = $this->createStub( Team_Repository_Interface::class );
         $this->results_report_repository = $this->createMock( Results_Report_Repository_Interface::class );
         $this->notification_service = $this->createMock( Domain_Event_Dispatcher_Interface::class );
-        $this->settings_service = $this->createStub( Settings_Service::class );
+        $this->settings_service = $this->createMock( Settings_Service::class );
         $this->fixture_result_manager = $this->createStub( Fixture_Result_Manager::class );
 
         $this->service = new Fixture_Maintenance_Service(
@@ -80,20 +75,24 @@ class Fixture_Maintenance_Service_Test extends TestCase {
 
     public function test_chase_match_result_sends_notification(): void {
         $fixture = $this->createStub( Fixture::class );
+        $fixture->method( 'get_id' )->willReturn( 77 );
         $fixture->method( 'get_league_id' )->willReturn( 1 );
 
         $league = $this->createStub( League::class );
-        $event = new Event();
-        $comp = (object) [ 'type' => 'league' ];
+        $event  = new Event();
+        $comp   = (object) [ 'type' => Competition_Type::LEAGUE ];
         $event->set_competition( $comp );
         League_Test_Factory::set_property( $league, 'event', $event );
 
         $this->league_repository->method( 'find_by_id' )->willReturn( $league );
-        $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
+        $this->settings_service->expects( $this->once() )
+                               ->method( 'get_option' )
+                               ->with( 'league', 'resultConfirmationEmail' )
+                               ->willReturn( 'admin@test.com' );
 
         $this->notification_service->expects( $this->once() )
-            ->method( 'dispatch' )
-            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 'admin@test.com' === $e->from_email && '2 days' === $e->time_period ) );
+                                   ->method( 'dispatch' )
+                                   ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 77 === $e->fixture_id && 'admin@test.com' === $e->from_email && '2 days' === $e->time_period && null === $e->timeout && null === $e->penalty ) );
 
         $result = $this->service->chase_match_result( $fixture, '2 days' );
         $this->assertTrue( $result );
@@ -106,16 +105,62 @@ class Fixture_Maintenance_Service_Test extends TestCase {
 
         $league = $this->createStub( League::class );
         $event = new Event();
-        $event->set_competition( (object) [ 'type' => 'league' ] );
+        $event->set_competition( (object) [ 'type' => Competition_Type::LEAGUE ] );
         League_Test_Factory::set_property( $league, 'event', $event );
         $this->league_repository->method( 'find_by_id' )->willReturn( $league );
-        $this->settings_service->method( 'get_option' )->willReturn( 'admin@test.com' );
+        $this->settings_service->expects( $this->once() )
+            ->method( 'get_option' )
+            ->with( 'league', 'resultConfirmationEmail' )
+            ->willReturn( 'admin@test.com' );
 
         $this->notification_service->expects( $this->once() )
             ->method( 'dispatch' )
-            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 77 === $e->fixture_id && null === $e->time_period ) );
+            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Result_Chased_Event && 77 === $e->fixture_id && 'admin@test.com' === $e->from_email && null === $e->time_period && null === $e->timeout && null === $e->penalty ) );
 
         $this->assertTrue( $this->service->chase_match_result( $fixture, false ) );
+    }
+
+    public function test_chase_match_result_returns_false_when_league_not_found(): void {
+        $fixture = $this->createStub( Fixture::class );
+        $fixture->method( 'get_league_id' )->willReturn( 1 );
+        $this->league_repository->method( 'find_by_id' )->willReturn( null );
+        $this->settings_service->expects( $this->never() )->method( 'get_option' );
+        $this->notification_service->expects( $this->never() )->method( 'dispatch' );
+
+        $this->assertFalse( $this->service->chase_match_result( $fixture, '2 days' ) );
+    }
+
+    public function test_chase_match_result_returns_false_when_category_is_null(): void {
+        $fixture = $this->createStub( Fixture::class );
+        $fixture->method( 'get_league_id' )->willReturn( 1 );
+
+        $league = $this->createStub( League::class );
+        $event = new Event();
+        $event->set_competition( (object) [ 'type' => null ] );
+        League_Test_Factory::set_property( $league, 'event', $event );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->settings_service->expects( $this->never() )->method( 'get_option' );
+        $this->notification_service->expects( $this->never() )->method( 'dispatch' );
+
+        $this->assertFalse( $this->service->chase_match_result( $fixture, '2 days' ) );
+    }
+
+    public function test_chase_match_result_returns_false_when_email_is_empty(): void {
+        $fixture = $this->createStub( Fixture::class );
+        $fixture->method( 'get_league_id' )->willReturn( 1 );
+
+        $league = $this->createStub( League::class );
+        $event = new Event();
+        $event->set_competition( (object) [ 'type' => Competition_Type::LEAGUE ] );
+        League_Test_Factory::set_property( $league, 'event', $event );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->settings_service->expects( $this->once() )
+            ->method( 'get_option' )
+            ->with( 'league', 'resultConfirmationEmail' )
+            ->willReturn( '' );
+        $this->notification_service->expects( $this->never() )->method( 'dispatch' );
+
+        $this->assertFalse( $this->service->chase_match_result( $fixture, '2 days' ) );
     }
 
     public function test_chase_match_approval_sends_notification(): void {
@@ -124,7 +169,7 @@ class Fixture_Maintenance_Service_Test extends TestCase {
 
         $league = $this->createStub( League::class );
         $event = new Event();
-        $comp = (object) [ 'type' => 'league' ];
+        $comp = (object) [ 'type' => Competition_Type::LEAGUE ];
         $event->set_competition( $comp );
         League_Test_Factory::set_property( $league, 'event', $event );
 
@@ -147,7 +192,7 @@ class Fixture_Maintenance_Service_Test extends TestCase {
 
         $league = $this->createStub( League::class );
         $event = new Event();
-        $comp = (object) [ 'type' => 'league' ];
+        $comp = (object) [ 'type' => Competition_Type::LEAGUE ];
         $event->set_competition( $comp );
         League_Test_Factory::set_property( $league, 'event', $event );
 

@@ -14,9 +14,10 @@ The following canonical documents remain active at the top level of `docs/`:
 |---|---|
 | [`architecture.md`](../architecture.md) | Canonical architectural specification, layer boundaries, and Hexagonal design. |
 | [`public-api.md`](../public-api.md) | Stable public API reference for third-party consumers and extensions. |
-| [`ddd-architecture-audit-2026-12-09.md`](../ddd-architecture-audit-2026-12-09.md) | Active dated architecture audit (9 December 2026): defects, findings by layer, roadmap, and guardrail catalogue. |
-| [`ddd-architecture-audit-2026-12-post-merge.md`](../ddd-architecture-audit-2026-12-post-merge.md) | Previous dated architecture audit (December 2026 post-merge), superseded as active baseline by the 2026-12-09 audit. |
-| [`ddd-architecture-audit-2026-12.md`](../ddd-architecture-audit-2026-12.md) | Previous dated architecture audit (December 2026), superseded as active baseline by the post-merge and 2026-12-09 audits. |
+| [`ddd-architecture-audit-2026-12-16.md`](../ddd-architecture-audit-2026-12-16.md) | Active dated architecture audit (16 December 2026): current status review, verified guardrail snapshot, and prioritised Now / Next plan. |
+| [`ddd-architecture-audit-2026-12-09.md`](../ddd-architecture-audit-2026-12-09.md) | Previous dated architecture audit (9 December 2026), superseded for open-debt tracking by the 2026-12-16 audit; retained as historical finding rationale and status notes. |
+| [`ddd-architecture-audit-2026-12-post-merge.md`](../ddd-architecture-audit-2026-12-post-merge.md) | Previous dated architecture audit (December 2026 post-merge), superseded as active baseline by the 2026-12-09 and 2026-12-16 audits. |
+| [`ddd-architecture-audit-2026-12.md`](../ddd-architecture-audit-2026-12.md) | Previous dated architecture audit (December 2026), superseded as active baseline by the post-merge, 2026-12-09 and 2026-12-16 audits. |
 | [`ddd-architecture-audit-2026-11.md`](../ddd-architecture-audit-2026-11.md) | Previous dated architecture audit (November 2026), superseded as active baseline by the 2026-12 audit. |
 | [`ddd-architecture-audit-2026-10.md`](../ddd-architecture-audit-2026-10.md) | Previous dated architecture audit (October 2026), superseded as active baseline by the 2026-11 and 2026-12 audits. |
 | [`ci-cd.md`](../ci-cd.md) | CI/CD pipeline, automation workflows, and test execution standards. |

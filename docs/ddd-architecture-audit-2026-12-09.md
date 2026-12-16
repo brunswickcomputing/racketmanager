@@ -1,5 +1,7 @@
 # DDD / Hexagonal Architecture Audit — RacketManager (9 December 2026)
 
+> **Superseded on 2026-12-16 by [`ddd-architecture-audit-2026-12-16.md`](ddd-architecture-audit-2026-12-16.md)** for current status and the Now/Next plan. This document is preserved unchanged below as the historical record.
+
 > **Supersedes `docs/ddd-architecture-audit-2026-12-post-merge.md` for the purpose of tracking architectural debt.** The earlier reports (`docs/ddd-architecture-audit-2026-10.md`, `docs/ddd-architecture-audit-2026-11.md`, `docs/ddd-architecture-audit-2026-12.md`, `docs/ddd-architecture-audit-2026-12-post-merge.md`) are fully actioned and remain as the history of those remediation cycles. This report looks at what the guardrail suite does **not** measure.
 
 **Date:** 2026-12-09  

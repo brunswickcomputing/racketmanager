@@ -14,7 +14,6 @@ use Racketmanager\Application\Tournament\Ports\Championship_Manager_Interface;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
-use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
@@ -22,12 +21,11 @@ use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Teams_Determined_Event;
 use Racketmanager\Domain\Result\Result_Factory;
-use Racketmanager\Services\Result_Service;
 
 /**
  * Manages championship progression.
  */
-final class Championship_Manager implements Championship_Manager_Interface {
+final readonly class Championship_Manager implements Championship_Manager_Interface {
 
     /**
      * Constructor.
@@ -101,8 +99,7 @@ final class Championship_Manager implements Championship_Manager_Interface {
         }
 
         if ( $save_error ) {
-            $exception = new Database_Operation_Exception( $save_error->getMessage(), (int) $save_error->getCode(), $save_error, $num_updated );
-            throw $exception;
+            throw new Database_Operation_Exception( $save_error->getMessage(), (int) $save_error->getCode(), $save_error, $num_updated );
         }
 
         return $num_updated;

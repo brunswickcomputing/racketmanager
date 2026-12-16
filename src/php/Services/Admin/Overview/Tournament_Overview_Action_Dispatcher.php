@@ -42,7 +42,7 @@ class Tournament_Overview_Action_Dispatcher implements Tournament_Overview_Actio
      * @phpstan-param Tournament_Overview_Action_Request_DTO $dto
      * @throws \InvalidArgumentException If the request is not a tournament overview action DTO.
      */
-    public function handle( object $dto ): object {
+    public function handle( object $dto ): Action_Result_DTO {
         if ( ! $dto instanceof Tournament_Overview_Action_Request_DTO ) {
             throw new \InvalidArgumentException( 'Expected Tournament_Overview_Action_Request_DTO.' );
         }

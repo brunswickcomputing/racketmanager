@@ -1,6 +1,6 @@
 # DDD / Hexagonal Architecture Audit — RacketManager (9 December 2026)
 
-> **Superseded on 2026-12-16 by [`ddd-architecture-audit-2026-12-16.md`](ddd-architecture-audit-2026-12-16.md)** for current status and the Now/Next plan. This document is preserved unchanged below as the historical record.
+> **Superseded on 2026-12-16 by [`ddd-architecture-audit-2026-12-16.md`](ddd-architecture-audit-2026-12-16.md)** for current status and the Now/Next plan. The 9 December findings and snapshots remain historical; later status notes below are labelled with their dates and point to the current audit.
 
 > **Supersedes `docs/ddd-architecture-audit-2026-12-post-merge.md` for the purpose of tracking architectural debt.** The earlier reports (`docs/ddd-architecture-audit-2026-10.md`, `docs/ddd-architecture-audit-2026-11.md`, `docs/ddd-architecture-audit-2026-12.md`, `docs/ddd-architecture-audit-2026-12-post-merge.md`) are fully actioned and remain as the history of those remediation cycles. This report looks at what the guardrail suite does **not** measure.
 
@@ -34,7 +34,7 @@ What was and was not run:
 
 The layer boundaries the earlier audits set out to enforce are in place:
 
-- All **61 PHP rules** in `tests/Architecture/Rules/Layer_Rules.php` pass (53 strict, 8 ratchet); the 53 strict rules have zero entries and the 8 ratchet rules carry the existing baseline debt in `tests/Architecture/baseline.json` **[A]**. *Dated snapshot, 9 December audit. Current state after P2-5: 62 rules, 58 strict, 4 ratchet, 154 baseline keys / 697 occurrences (see §2 and Appendix B).*
+- All **61 PHP rules** in `tests/Architecture/Rules/Layer_Rules.php` pass (53 strict, 8 ratchet); the 53 strict rules have zero entries and the 8 ratchet rules carry the existing baseline debt in `tests/Architecture/baseline.json` **[A]**. *Dated snapshot, 9 December audit. State after P2-5 (2026-12-14; superseded by N-1): 62 rules, 58 strict, 4 ratchet, 154 baseline keys / 697 occurrences (see §2 and Appendix B). After N-1 (2026-12-16), the current catalogue has 62 rules, 60 strict and 2 ratchet; see `ddd-architecture-audit-2026-12-16.md`.*
 - All **3 JS/template rules** pass; `tests/js/architecture/baseline.json` is `{}` **[J]**.
 - `src/php/` contains no `class_alias`, no `@deprecated` tag, no `TODO` / `FIXME` / `@todo`, no `var_dump` / `print_r` **[M]**. `template-tags.php` and `src/php/aliases.php` no longer exist **[V]**.
 
@@ -52,7 +52,8 @@ The remaining debt sits where the rules do not look:
 | Suite | Rules | Strict | Ratchet | Baseline | Result |
 |---|---|---|---|---|---|
 | PHP `Architecture` (`tests/Architecture/`) | 61 | 53 | 8 | 8 ratchet rules only (see baseline.json, ~1,118 occurrences); strict rules 0 | 467 tests green **[A]** |
-| PHP `Architecture`, live count after P2-5 | 62 | 58 | 4 | 4 ratchet rules; 2 carry baseline debt (154 keys / 697 occurrences, see Appendix B: `application.no_wordpress_functions` 152 keys / 694 occurrences and `application.no_wordpress_classes` 2 keys / 3 occurrences); `repositories.no_global_wpdb` and `all.no_globals_write` are zero-entry ratchets, while `admin.no_concrete_services`, `presentation.no_concrete_services` and `presentation.no_repository_ports` are strict at zero | 472 tests green |
+| PHP `Architecture`, state after P2-5 (2026-12-14; superseded by N-1) | 62 | 58 | 4 | At that point, 2 ratchet rules carried baseline debt (154 keys / 697 occurrences, see Appendix B: `application.no_wordpress_functions` 152 keys / 694 occurrences and `application.no_wordpress_classes` 2 keys / 3 occurrences); `repositories.no_global_wpdb` and `all.no_globals_write` were zero-entry ratchets; `admin.no_concrete_services`, `presentation.no_concrete_services` and `presentation.no_repository_ports` were strict at zero | 472 tests green |
+| PHP `Architecture`, current after N-1 (2026-12-16) | 62 | 60 | 2 | `repositories.no_global_wpdb` and `all.no_globals_write` are strict; 2 ratchet rules carry baseline debt (154 keys / 697 occurrences) | See `ddd-architecture-audit-2026-12-16.md` |
 | Jest ratchet (`tests/js/architecture/`) | 3 | 3 | 0 | `{}` | 41 tests green **[J]** |
 
 Five rules were added since the post-merge report (41 → 46): `domain.no_presentation_dtos`, `domain.no_stdclass`, `repositories.no_php_serialize`, `all.no_test_seams`, `templates.no_do_shortcode`. The full catalogue is in Appendix A.
@@ -301,13 +302,13 @@ Ids are suggestions. All start as ratchets except the first.
 - `templates.no_vars_fallback`: 842 occurrences across 806 distinct keys
 Total historical PHP ratchet debt: 2,231 occurrences across 1,472 keys.
 
-*Live PHP baseline after P2-5 (2026-12-14, `tests/Architecture/baseline.json`):*
-This baseline tracks 4 ratchet rules; 2 carry debt. The rules `repositories.no_global_wpdb` and `all.no_globals_write` are ratchets with zero entries.
+*PHP baseline after P2-5 (snapshot 2026-12-14, `tests/Architecture/baseline.json`; superseded by N-1):*
+At that point, this baseline tracked 4 ratchet rules; 2 carried debt. The rules `repositories.no_global_wpdb` and `all.no_globals_write` were ratchets with zero entries. After N-1 (2026-12-16), these two rules are strict and the current catalogue has 60 strict / 2 ratchet; see `ddd-architecture-audit-2026-12-16.md`.
 - `application.no_wordpress_functions`: 694 occurrences across 152 keys
 - `application.no_wordpress_classes`: 3 occurrences across 2 keys (`Auth_Service` `WP_User` only; `WP_Error` is zero)
 - `repositories.no_global_wpdb`: 0 occurrences across 0 keys
 - `all.no_globals_write`: 0 occurrences across 0 keys
-Total live PHP baseline: 697 occurrences across 154 keys (down from 713 across 170 after P2-3; was 1,118 across 552 after P1-4 and DEL-2/P1-5; the 'after P1-2' figures of 50/32 and 719/171 are superseded).
+Total PHP baseline in the P2-5 snapshot: 697 occurrences across 154 keys (down from 713 across 170 after P2-3; was 1,118 across 552 after P1-4 and DEL-2/P1-5; the 'after P1-2' figures of 50/32 and 719/171 are superseded).
 Jest ratchet debt (`tests/js/architecture/baseline.json`): `templates.no_inline_script`: 0 occurrences (strict, baseline is `{}`).
 
 | Proposed id | What it forbids | Roadmap | Closes | Baseline (historical snapshot, 2026-12-09) |

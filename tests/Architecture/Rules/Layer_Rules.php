@@ -731,7 +731,7 @@ final class Layer_Rules {
                 [ self::REPOSITORIES ],
                 Rule_Kind::FORBIDDEN_GLOBAL,
                 [ 'wpdb' ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'repositories.require_wpdb_injection',
@@ -940,7 +940,7 @@ final class Layer_Rules {
                 [ self::SRC ],
                 Rule_Kind::FORBIDDEN_GLOBALS_WRITE,
                 [],
-                Rule_Mode::RATCHET,
+                Rule_Mode::STRICT,
                 [ self::INFRASTRUCTURE . 'Wordpress/Bootstrap/' ]
             ),
             new Layer_Rule(

@@ -11,7 +11,7 @@ use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Season\Season_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Season_Service;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
@@ -74,15 +74,14 @@ final class Season_Action_Dispatcher_Test extends TestCase {
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
-    public function test_add_season_wp_error(): void {
+    public function test_add_season_validation_failure(): void {
         $season_service = $this->createMock( Season_Service::class );
         $guard          = $this->createStub( Action_Guard_Interface::class );
 
-        $wp_error = new WP_Error( 'season_exists', 'Season already exists' );
         $season_service->expects( self::once() )
             ->method( 'create_season' )
             ->with( '2025' )
-            ->willReturn( $wp_error );
+            ->willThrowException( new Validation_Failed_Exception( array( 'seasonName' => 'Season already exists' ) ) );
 
         $dispatcher = new Season_Action_Dispatcher( $season_service, $guard );
         $result     = $dispatcher->handle(

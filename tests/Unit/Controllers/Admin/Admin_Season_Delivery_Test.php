@@ -145,7 +145,7 @@ final class Admin_Season_Delivery_Test extends TestCase {
         $this->season_service->expects( self::once() )
             ->method( 'create_season' )
             ->with( '2025' )
-            ->willReturn( new \WP_Error( 'seasonName', 'Season already exists' ) );
+            ->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'seasonName' => 'Season already exists' ) ) );
 
         $this->flash_store->expects( self::once() )
             ->method( 'set' )
@@ -178,9 +178,11 @@ final class Admin_Season_Delivery_Test extends TestCase {
             ->method( 'render' )
             ->with(
                 'admin/show-seasons',
-                self::callback( function ( $vm ) use ( $season ) {
-                    return $vm instanceof Seasons_Page_View_Model && $vm->seasons === array( $season );
-                } )
+                self::callback(
+                    function ( $vm ) use ( $season ) {
+                        return $vm instanceof Seasons_Page_View_Model && array( $season ) === $vm->seasons;
+                    }
+                )
             );
 
         $this->screen->display_seasons_page();

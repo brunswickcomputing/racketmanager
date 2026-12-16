@@ -6,7 +6,7 @@ namespace Racketmanager\Services;
 use Racketmanager\Domain\Season\Season;
 use Racketmanager\Domain\Season\Season_Factory;
 use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 /**
  * Provides season management operations backed by a season repository.
@@ -43,16 +43,17 @@ class Season_Service implements \Racketmanager\Application\Competition\Ports\Sea
      *
      * @param string|null $season_name Name of the season to create.
      *
-     * @return bool|int|WP_Error Result of the save operation, or WP_Error if the season name is missing or already exists.
+     * @return bool|int Result of the save operation.
+     * @throws Validation_Failed_Exception If the season name is missing or already exists.
      */
-    public function create_season( ?string $season_name ): bool|int|WP_Error {
+    public function create_season( ?string $season_name ): bool|int {
         $error_field = 'seasonName';
         if ( empty( $season_name ) ) {
-            return new WP_Error( $error_field, __( 'Season must be specified', 'racketmanager' ) );
+            throw new Validation_Failed_Exception( array( $error_field => __( 'Season must be specified', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $season_exists = $this->get_season_by_name( $season_name );
         if ( $season_exists ) {
-            return new WP_Error( $error_field, __( 'Season already exists', 'racketmanager' ) );
+            throw new Validation_Failed_Exception( array( $error_field => __( 'Season already exists', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $season = Season_Factory::from_array( array( 'name' => $season_name ) );
         return $this->season_repository->save( $season );

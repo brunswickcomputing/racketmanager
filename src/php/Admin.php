@@ -24,7 +24,6 @@ use Racketmanager\Application\Player\Rating_Schedule_Outcome;
 use Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception;
 use Racketmanager\Services\Container\Simple_Container;
 use Throwable;
-use WP_Error;
 
 /**
  * RacketManager administration functions
@@ -609,17 +608,14 @@ class Admin {
     /**
      * Schedule player ratings calculation
      *
-     * @return bool|WP_Error True if scheduled successfully, WP_Error if player service is unavailable.
+     * @return bool True if scheduled, false if already scheduled.
+     * @throws Rating_Schedule_Failed_Exception If the player service is unavailable or scheduling fails.
      */
-    public function schedule_player_ratings(): bool|WP_Error {
+    public function schedule_player_ratings(): bool {
         if ( null === $this->player_service ) {
-            return new WP_Error( 'service_unavailable', __( 'Player service is unavailable.', 'racketmanager' ) );
+            throw new Rating_Schedule_Failed_Exception( __( 'Player service is unavailable.', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        try {
-            return Rating_Schedule_Outcome::Scheduled === $this->player_service->schedule_global_player_ratings();
-        } catch ( Rating_Schedule_Failed_Exception $e ) {
-            return new WP_Error( 'schedule_failed', $e->getMessage() );
-        }
+        return Rating_Schedule_Outcome::Scheduled === $this->player_service->schedule_global_player_ratings();
     }
 }

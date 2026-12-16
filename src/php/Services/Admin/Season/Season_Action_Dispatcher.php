@@ -15,6 +15,7 @@ use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Season_Service;
 
@@ -65,27 +66,23 @@ final readonly class Season_Action_Dispatcher implements Season_Action_Dispatche
         $season_name = isset( $post['seasonName'] ) ? sanitize_text_field( wp_unslash( strval( $post['seasonName'] ) ) ) : null;
 
         try {
-            $response = $this->season_service->create_season( $season_name );
-            if ( is_wp_error( $response ) ) {
-                $err_msgs = $response->get_error_messages();
-                $msg      = ! empty( $err_msgs ) ? implode( ' ', $err_msgs ) : __( 'Error adding season', 'racketmanager' );
+            $this->season_service->create_season( $season_name );
 
-                $dto = new Action_Result_DTO(
-                    message: $msg,
-                    message_type: Admin_Message_Type::ERROR,
-                    flash_data: array(
-                        'season_name' => $season_name ?? '',
-                        'errors'      => array( 'seasonName' => $msg ),
-                    ),
-                );
-            } else {
-                $dto = new Action_Result_DTO(
-                    message: __( 'Season added', 'racketmanager' ),
-                    message_type: Admin_Message_Type::SUCCESS,
-                );
-            }
+            return new Action_Result_DTO(
+                message: __( 'Season added', 'racketmanager' ),
+                message_type: Admin_Message_Type::SUCCESS,
+            );
+        } catch ( Validation_Failed_Exception $e ) {
+            $msg = ! empty( $e->messages ) ? implode( ' ', $e->messages ) : __( 'Error adding season', 'racketmanager' );
 
-            return $dto;
+            return new Action_Result_DTO(
+                message: $msg,
+                message_type: Admin_Message_Type::ERROR,
+                flash_data: array(
+                    'season_name' => $season_name ?? '',
+                    'errors'      => array( 'seasonName' => $msg ),
+                ),
+            );
         } catch ( Invalid_Argument_Exception $e ) {
             return new Action_Result_DTO(
                 message: $e->getMessage(),

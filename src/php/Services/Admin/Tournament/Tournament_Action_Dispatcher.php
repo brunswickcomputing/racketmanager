@@ -13,6 +13,7 @@ use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request
 use Racketmanager\Application\Admin\Ports\Tournament_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Admin\DTO\Tournament_Action_Result_DTO;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Updated_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -66,15 +67,16 @@ class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Inter
     private function handle_add( array $post ): Tournament_Action_Result_DTO {
         $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_add-tournament', 'edit_teams' );
 
-        $request  = Tournament_Request_Factory::tournament( $post );
-        $response = $this->tournament_service->add_tournament( $request );
+        $request = Tournament_Request_Factory::tournament( $post );
 
-        if ( is_wp_error( $response ) ) {
+        try {
+            $response = $this->tournament_service->add_tournament( $request );
+        } catch ( Validation_Failed_Exception $e ) {
             return new Tournament_Action_Result_DTO(
                 intent: Tournament_Action_Result_DTO::INTENT_ADD,
                 message: __( 'Unable to add tournament', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
-                raw_error: $response
+                raw_error: $e
             );
         }
 
@@ -103,21 +105,19 @@ class Tournament_Action_Dispatcher implements Tournament_Action_Dispatcher_Inter
         try {
             $response = $this->tournament_service->update_tournament( $request );
 
-            if ( is_wp_error( $response ) ) {
-                return new Tournament_Action_Result_DTO(
-                    intent: Tournament_Action_Result_DTO::INTENT_EDIT,
-                    tournament_id: $tournament_id,
-                    message: $response->get_error_message(),
-                    message_type: Admin_Message_Type::ERROR,
-                    raw_error: $response
-                );
-            }
-
             return new Tournament_Action_Result_DTO(
                 intent: Tournament_Action_Result_DTO::INTENT_EDIT,
                 tournament_id: intval( $tournament_id ?? ( $response->id ?? 0 ) ),
                 message: __( 'Tournament updated', 'racketmanager' ),
                 message_type: Admin_Message_Type::SUCCESS
+            );
+        } catch ( Validation_Failed_Exception $e ) {
+            return new Tournament_Action_Result_DTO(
+                intent: Tournament_Action_Result_DTO::INTENT_EDIT,
+                tournament_id: $tournament_id,
+                message: $e->getMessage(),
+                message_type: Admin_Message_Type::ERROR,
+                raw_error: $e
             );
         } catch ( Tournament_Not_Found_Exception $e ) {
             throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );

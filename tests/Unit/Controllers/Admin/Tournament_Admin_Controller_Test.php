@@ -19,7 +19,7 @@ use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Domain\Tournament\Tournament;
 use RuntimeException;
 use stdClass;
-use WP_Error;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 
 require_once __DIR__ . '/../../../wp-stubs.php';
 
@@ -165,6 +165,54 @@ final class Tournament_Admin_Controller_Test extends TestCase {
         self::assertFalse( $result['message_type'] );
     }
 
+    public function test_post_error_surfaces_every_field_and_message_in_order(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+
+        $dispatcher = $this->createMock( Tournament_Action_Dispatcher::class );
+        $club_service = $this->createMock( Club_Service::class );
+        $competition_service = $this->createMock( Competition_Service::class );
+        $season_service = $this->createMock( Season_Service::class );
+
+        $post_data = [ 'tournamentName' => '' ];
+        $error     = new Validation_Failed_Exception(
+            array(
+                'tournamentName' => 'Name must be specified',
+                'venue'          => 'Venue is required',
+                'grade'          => 'Grade must be specified',
+            ),
+            null,
+            400,
+            array( 'Name must be specified', 'Venue is required', 'Grade must be specified' )
+        );
+        $dispatcher->method( 'handle' )->willReturn(
+            new Tournament_Action_Result_DTO(
+                intent: Tournament_Action_Result_DTO::INTENT_ADD,
+                message: 'Unable to add tournament',
+                message_type: Admin_Message_Type::ERROR,
+                raw_error: $error
+            )
+        );
+        $club_service->method( 'get_clubs' )->willReturn( [] );
+        $competition_service->method( 'get_tournament_competitions' )->willReturn( [] );
+        $season_service->method( 'get_all_seasons' )->willReturn( [] );
+
+        $controller = new Tournament_Admin_Controller(
+            $this->createMock( Tournament_Service::class ),
+            $club_service,
+            $competition_service,
+            $competition_service,
+            $season_service,
+            $dispatcher,
+            $this->createMock( Action_Guard_Interface::class ),
+            new Wp_Http_Request()
+        );
+
+        $result = $controller->modify_page( [], $post_data );
+
+        self::assertSame( [ 'tournamentName', 'venue', 'grade' ], $result['view_model']->err_flds );
+        self::assertSame( [ 'Name must be specified', 'Venue is required', 'Grade must be specified' ], $result['view_model']->err_msgs );
+    }
+
     public function test_post_error_re_renders_form_with_errors(): void {
         $_SERVER['REQUEST_METHOD'] = 'POST';
 
@@ -176,12 +224,12 @@ final class Tournament_Admin_Controller_Test extends TestCase {
         $guard = $this->createMock( Action_Guard_Interface::class );
 
         $post_data = [ 'tournamentName' => 'New Name' ];
-        $wp_error = new WP_Error( 'invalid_name', 'Name is required' );
+        $validation_error = new Validation_Failed_Exception( array( 'invalid_name' => 'Name is required' ) );
         $action_result = new Tournament_Action_Result_DTO(
             intent: Tournament_Action_Result_DTO::INTENT_ADD,
             message: 'Validation failed',
             message_type: Admin_Message_Type::ERROR,
-            raw_error: $wp_error
+            raw_error: $validation_error
         );
 
         $dispatcher->expects( self::once() )
@@ -230,12 +278,12 @@ final class Tournament_Admin_Controller_Test extends TestCase {
             'dateWithdraw'   => '2026-11-15',
             'dateStart'      => '2026-11-20',
         ];
-        $wp_error = new WP_Error( 'invalid_name', 'Invalid' );
+        $validation_error = new Validation_Failed_Exception( array( 'invalid_name' => 'Invalid' ) );
         $action_result = new Tournament_Action_Result_DTO(
             intent: Tournament_Action_Result_DTO::INTENT_ADD,
             message: 'Validation failed',
             message_type: Admin_Message_Type::ERROR,
-            raw_error: $wp_error
+            raw_error: $validation_error
         );
 
         $dispatcher->method( 'handle' )->willReturn( $action_result );
@@ -290,12 +338,12 @@ final class Tournament_Admin_Controller_Test extends TestCase {
             'untrusted_field'  => 'ignored',
         );
 
-        $wp_error      = new WP_Error( 'invalid_name', 'Invalid' );
+        $validation_error      = new Validation_Failed_Exception( array( 'invalid_name' => 'Invalid' ) );
         $action_result = new Tournament_Action_Result_DTO(
             intent: Tournament_Action_Result_DTO::INTENT_ADD,
             message: 'Validation failed',
             message_type: Admin_Message_Type::ERROR,
-            raw_error: $wp_error
+            raw_error: $validation_error
         );
 
         $dispatcher->method( 'handle' )->willReturn( $action_result );
@@ -356,12 +404,12 @@ final class Tournament_Admin_Controller_Test extends TestCase {
             'season'           => '2026',
         );
 
-        $wp_error      = new WP_Error( 'invalid_name', 'Invalid' );
+        $validation_error      = new Validation_Failed_Exception( array( 'invalid_name' => 'Invalid' ) );
         $action_result = new Tournament_Action_Result_DTO(
             intent: Tournament_Action_Result_DTO::INTENT_ADD,
             message: 'Validation failed',
             message_type: Admin_Message_Type::ERROR,
-            raw_error: $wp_error
+            raw_error: $validation_error
         );
 
         $dispatcher->method( 'handle' )->willReturn( $action_result );
@@ -516,12 +564,12 @@ final class Tournament_Admin_Controller_Test extends TestCase {
             'tournament_entry_events'      => array( '101', '102' ),
         );
 
-        $wp_error      = new WP_Error( 'invalid_dates', 'Invalid date range' );
+        $validation_error      = new Validation_Failed_Exception( array( 'invalid_dates' => 'Invalid date range' ) );
         $action_result = new Tournament_Action_Result_DTO(
             intent: Tournament_Action_Result_DTO::INTENT_EDIT,
             message: 'Validation failed',
             message_type: Admin_Message_Type::ERROR,
-            raw_error: $wp_error
+            raw_error: $validation_error
         );
 
         $dispatcher->method( 'handle' )->willReturn( $action_result );

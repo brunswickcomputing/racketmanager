@@ -7,6 +7,7 @@ use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\Tournament_Modify_Page_View_Model;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Admin\DTO\Tournament_Action_Result_DTO;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
@@ -19,7 +20,6 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interfa
 use RuntimeException;
 use stdClass;
 use Throwable;
-use WP_Error;
 
 /**
  * Coordinates the tournament modification workflow for the administration area.
@@ -127,7 +127,7 @@ final readonly class Tournament_Admin_Controller {
         $result['message']      = strval( $action_result->message );
         $result['message_type'] = Admin_Message_Mapper::to_legacy( $action_result->message_type );
 
-        if ( is_wp_error( $action_result->raw_error ) ) {
+        if ( $action_result->raw_error instanceof Validation_Failed_Exception ) {
             $result['view_model'] = $this->apply_error_to_view_model(
                 $result['view_model'],
                 $action_result->raw_error,
@@ -320,7 +320,7 @@ final readonly class Tournament_Admin_Controller {
      * Applies validation errors and submitted form values to a tournament modify page view model.
      *
      * @param Tournament_Modify_Page_View_Model $vm Existing view model to preserve display data from.
-     * @param WP_Error                          $error Validation error object containing error codes and messages.
+     * @param Validation_Failed_Exception       $error Validation failure containing field-keyed errors and messages.
      * @param array                             $post Submitted form values to sanitize and apply.
      *
      * @return Tournament_Modify_Page_View_Model Updated view model containing sanitized form values and error details.
@@ -328,7 +328,7 @@ final readonly class Tournament_Admin_Controller {
      */
     private function apply_error_to_view_model(
         Tournament_Modify_Page_View_Model $vm,
-        WP_Error $error,
+        Validation_Failed_Exception $error,
         array $post = array(),
     ): Tournament_Modify_Page_View_Model {
         return new Tournament_Modify_Page_View_Model(
@@ -341,8 +341,8 @@ final readonly class Tournament_Admin_Controller {
             competitions: $vm->competitions,
             seasons: $vm->seasons,
             form_values: $this->sanitize_form_values( $post ),
-            err_flds: $error->get_error_codes(),
-            err_msgs: $error->get_error_messages(),
+            err_flds: array_keys( $error->errors ),
+            err_msgs: $error->messages,
             available_events: $vm->available_events,
             selected_entry_event_ids: $vm->selected_entry_event_ids,
         );

@@ -58,9 +58,7 @@ final readonly class Tournament_Information_Action_Dispatcher implements Tournam
                 $tournament_information = Tournament_Request_Factory::information( $post );
                 $response               = $this->tournament_service->set_tournament_information( $tournament_id, $tournament_information );
 
-                if ( is_WP_Error( $response ) ) {
-                    $result = new Action_Result_DTO( $response->get_error_message(), Admin_Message_Type::ERROR );
-                } elseif ( $response ) {
+                if ( $response ) {
                     $result = new Action_Result_DTO( __( 'Information updated', 'racketmanager' ), Admin_Message_Type::SUCCESS );
                 } else {
                     $result = new Action_Result_DTO( __( 'No updates', 'racketmanager' ), Admin_Message_Type::WARNING );

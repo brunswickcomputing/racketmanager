@@ -68,7 +68,6 @@ use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Application\Competition\Validators\Plan_Input_Validator;
 use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
 use stdClass;
-use WP_Error;
 
 /**
  * Coordinates tournament operations across repositories and domain services.
@@ -444,10 +443,11 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      *
      * @param Tournament_Request_DTO $tournament_request Data used to create the tournament.
      *
-     * @return Tournament|int|WP_Error Created tournament instance, created tournament identifier, or an error on failure.
+     * @return Tournament|int Created tournament instance or created tournament identifier.
      * @throws DateMalformedStringException Invalid date format.
+     * @throws Validation_Failed_Exception When validation or database persistence fails.
      */
-    public function add_tournament( Tournament_Request_DTO $tournament_request ): Tournament|int|WP_Error {
+    public function add_tournament( Tournament_Request_DTO $tournament_request ): Tournament|int {
         $tournament = new Tournament();
         if ( method_exists( $this->tournament_repository, 'wire_tournament_collaborators' ) ) {
             $this->tournament_repository->wire_tournament_collaborators( $tournament );
@@ -461,15 +461,13 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      * @param Tournament             $tournament Tournament to be updated.
      * @param Tournament_Request_DTO $tournament_request Tournament request data.
      *
-     * @return Tournament|WP_Error Updated tournament on success, or an error when validation or database persistence fails.
+     * @return Tournament Updated tournament.
      *
      * @throws Tournament_Not_Updated_Exception | DateMalformedStringException Invalid date format.
+     * @throws Validation_Failed_Exception When validation or database persistence fails.
      */
-    private function save_tournament( Tournament $tournament, Tournament_Request_DTO $tournament_request ): Tournament|WP_Error {
-        $validator = $this->validate_tournament( $tournament_request );
-        if ( is_wp_error( $validator ) ) {
-            return $validator;
-        }
+    private function save_tournament( Tournament $tournament, Tournament_Request_DTO $tournament_request ): Tournament {
+        $this->validate_tournament( $tournament_request );
         try {
             $tournament->update_from_request( $tournament_request->to_update_dto() );
         } catch ( Tournament_Schedule_Violation $e ) {
@@ -479,20 +477,20 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
                 ucfirst( $e->type ),
                 $e->previous_type
             );
-            return new WP_Error( $e->field, $message );
+            throw new Validation_Failed_Exception( array( $e->field => $message ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         } catch ( Tournament_Date_Format_Violation $e ) {
             $message = sprintf(
                 // translators: %1$s is the date type.
                 __( '%1$s date must be a valid date in Y-m-d format', 'racketmanager' ),
                 ucfirst( $e->type )
             );
-            return new WP_Error( $e->field, $message );
+            throw new Validation_Failed_Exception( array( $e->field => $message ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $charge = $this->set_tournament_fees( $tournament_request );
         try {
             $updates = $this->save_tournament_and_fees( $tournament, $charge );
         } catch ( Database_Operation_Exception $e ) {
-            return new WP_Error( 'database_error', $e->getMessage() );
+            throw new Validation_Failed_Exception( array( 'database_error' => $e->getMessage() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         if ( $updates ) {
             $tournament->set_tournament_info();
@@ -512,9 +510,10 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      *
      * @param Tournament_Request_DTO $tournament Tournament request data to validate.
      *
-     * @return bool|WP_Error True when validation succeeds, or a WP_Error containing validation errors.
+     * @return void
+     * @throws Validation_Failed_Exception When the request contains validation errors.
      */
-    private function validate_tournament( Tournament_Request_DTO $tournament ): bool|WP_Error {
+    private function validate_tournament( Tournament_Request_DTO $tournament ): void {
         $validator = new Tournament_Input_Validator( competition_lookup: $this->competition_service, competition_event: $this->competition_service );
         $validator->name( $tournament->name )
                   ->competition( $tournament->competition_id )
@@ -530,14 +529,8 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
                   ->date( $tournament->date_end, 'end' );
 
         if ( $validator->has_errors() ) {
-            $wp_error = new WP_Error();
-            foreach ( $validator->get_error_fields() as $i => $field ) {
-                $wp_error->add( $field, $validator->get_error_messages()[ $i ] );
-            }
-            return $wp_error;
+            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
-
-        return true;
     }
 
 
@@ -680,10 +673,10 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      *
      * @param Tournament_Request_DTO $tournament_request Tournament update data, including the tournament identifier.
      *
-     * @return Tournament|int|WP_Error Updated tournament entity, saved tournament identifier, or an error on failure.
-     * @throws Tournament_Not_Found_Exception | DateMalformedStringException If the tournament matching the provided identifier cannot be found.
+     * @return Tournament|int Updated tournament entity or saved tournament identifier.
+     * @throws Tournament_Not_Found_Exception | DateMalformedStringException | Validation_Failed_Exception Not-found (unknown identifier), invalid date format, or validation/persistence failure respectively.
      */
-    public function update_tournament( Tournament_Request_DTO $tournament_request ): Tournament|int|WP_Error {
+    public function update_tournament( Tournament_Request_DTO $tournament_request ): Tournament|int {
         $tournament = $this->tournament_repository->find_by_id( $tournament_request->id );
         if ( ! $tournament ) {
             throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_request->id ) ) );
@@ -808,14 +801,11 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      * @param int|null                           $tournament_id Tournament identifier.
      * @param Tournament_Information_Request_DTO $tournament_information_request Tournament information data to apply.
      *
-     * @return bool|WP_Error True on successful save, false on save failure, or WP_Error if the tournament is not found.
+     * @return bool True on successful save, false on save failure.
+     * @throws Tournament_Not_Found_Exception If the tournament is not found.
      */
-    public function set_tournament_information( ?int $tournament_id, Tournament_Information_Request_DTO $tournament_information_request ): bool|WP_Error {
-        try {
-            $tournament = $this->get_tournament( $tournament_id );
-        } catch ( Tournament_Not_Found_Exception $e ) {
-            return new WP_Error( 'tournament_not_found', $e->getMessage() );
-        }
+    public function set_tournament_information( ?int $tournament_id, Tournament_Information_Request_DTO $tournament_information_request ): bool {
+        $tournament = $this->get_tournament( $tournament_id );
         $tournament->set_information( $tournament_information_request );
 
         return $this->tournament_repository->save( $tournament );

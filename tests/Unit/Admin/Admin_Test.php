@@ -25,7 +25,6 @@ use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use Racketmanager\Tests\Support\Test_Lifecycle_Resetter;
 use ReflectionClass;
-use WP_Error;
 
 require_once __DIR__ . '/../../wp-stubs.php';
 require_once __DIR__ . '/../../wp-menu-stubs.php';
@@ -1395,22 +1394,19 @@ final class Admin_Test extends TestCase {
     // Admin::schedule_player_ratings() tests
     // =========================================================================
 
-    public function test_schedule_player_ratings_returns_error_when_container_is_null(): void {
-        $admin  = new Admin();
-        $result = $admin->schedule_player_ratings();
+    public function test_schedule_player_ratings_throws_when_container_is_null(): void {
+        $admin = new Admin();
 
-        self::assertInstanceOf( WP_Error::class, $result );
-        self::assertSame( 'service_unavailable', $result->get_error_code() );
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception::class );
+        $this->expectExceptionMessage( 'Player service is unavailable.' );
+        $admin->schedule_player_ratings();
     }
 
-    public function test_schedule_player_ratings_returns_error_when_player_service_is_missing(): void {
-        $container = new Simple_Container();
+    public function test_schedule_player_ratings_throws_when_player_service_is_missing(): void {
+        $admin = new Admin();
 
-        $admin  = new Admin();
-        $result = $admin->schedule_player_ratings();
-
-        self::assertInstanceOf( WP_Error::class, $result );
-        self::assertSame( 'service_unavailable', $result->get_error_code() );
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception::class );
+        $admin->schedule_player_ratings();
     }
 
     public function test_schedule_player_ratings_delegates_to_injected_player_service(): void {
@@ -1434,17 +1430,16 @@ final class Admin_Test extends TestCase {
         self::assertFalse( $admin->schedule_player_ratings() );
     }
 
-    public function test_schedule_player_ratings_translates_failure_to_wp_error(): void {
+    public function test_schedule_player_ratings_propagates_scheduler_failure(): void {
         $player_service = $this->createMock( Player_Rating_Scheduler_Interface::class );
         $player_service->method( 'schedule_global_player_ratings' )
             ->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception( 'Cannot schedule' ) );
 
-        $admin  = new Admin( null, null, null, null, null, $player_service );
-        $result = $admin->schedule_player_ratings();
+        $admin = new Admin( null, null, null, null, null, $player_service );
 
-        self::assertInstanceOf( WP_Error::class, $result );
-        self::assertSame( 'schedule_failed', $result->get_error_code() );
-        self::assertSame( 'Cannot schedule', $result->get_error_message() );
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception::class );
+        $this->expectExceptionMessage( 'Cannot schedule' );
+        $admin->schedule_player_ratings();
     }
 
     // =========================================================================

@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\DTO;
 
+use Throwable;
+
 /**
  * Represents the outcome of an admin tournament action.
  */
@@ -18,7 +20,7 @@ readonly class Tournament_Action_Result_DTO {
      * @param int|null                $tournament_id The related tournament identifier, if any.
      * @param string|null             $message The message text to display, if any.
      * @param Admin_Message_Type|null $message_type The message type, if any.
-     * @param mixed                   $raw_error The original error payload, if any.
+     * @param Throwable|null          $raw_error The exception that caused the failure, if any.
      *
      * @return void
      */
@@ -27,7 +29,7 @@ readonly class Tournament_Action_Result_DTO {
         public ?int $tournament_id = null,
         public ?string $message = null,
         public ?Admin_Message_Type $message_type = null,
-        public mixed $raw_error = null,
+        public ?Throwable $raw_error = null,
     ) {
     }
 }

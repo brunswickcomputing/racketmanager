@@ -27,7 +27,6 @@ use ReflectionClass;
 use ReflectionProperty;
 use stdClass;
 use TypeError;
-use WP_Error;
 
 require_once __DIR__ . '/../../wp-stubs.php';
 
@@ -211,16 +210,15 @@ final class Admin_Coordinator_Test extends TestCase {
         self::assertTrue( $result );
     }
 
-    public function test_schedule_player_ratings_returns_error_when_player_service_is_not_injected(): void {
+    public function test_schedule_player_ratings_throws_when_player_service_is_not_injected(): void {
         $admin = new Admin(
             $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             null,
             new Asset_Manager( new Wp_Http_Request() )
         );
 
-        $result = $admin->schedule_player_ratings();
-        self::assertInstanceOf( WP_Error::class, $result );
-        self::assertSame( 'service_unavailable', $result->get_error_code() );
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception::class );
+        $admin->schedule_player_ratings();
     }
 
     public function test_plugin_actions_filters_links_array(): void {

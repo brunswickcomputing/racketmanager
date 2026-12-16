@@ -715,6 +715,15 @@ final class Layer_Rules {
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(
+                'services.no_wp_error',
+                'Services must not reference WP_Error (new, type hint, instanceof, use)',
+                'Throw a typed exception (e.g. Domain\Shared\Validation_Failed_Exception) and let the driving adapter catch it (audit 2026-12 N-2, APP-8).',
+                [ self::SERVICES ],
+                Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
+                [ 'WP_Error' ],
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
                 'repositories.no_php_serialize',
                 'Production code across all layers must not use PHP serialization functions (serialize, unserialize, maybe_serialize, maybe_unserialize)',
                 'Persist semi-structured custom table data as JSON (wp_json_encode/json_decode/Json_Column) and domain events using Domain_Event_Serializer; PHP serialization is strictly forbidden in custom persistence, queues, services, and controllers outside dedicated one-time migration services (audit backlog Step 4).',

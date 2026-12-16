@@ -17,7 +17,6 @@ use Racketmanager\Services\Settings_Service;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 
 use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
-use Racketmanager\Domain\Communication\Results_Report;
 use Racketmanager\Domain\Communication\Results_Report_Factory;
 
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -25,7 +24,7 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 /**
  * Service for fixture maintenance tasks like chasing missing results and auto-confirming.
  */
-class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interface {
+readonly class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interface {
 
     /**
      * Constructor.
@@ -38,12 +37,12 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
      * @param Domain_Event_Dispatcher_Interface   $event_dispatcher Event dispatcher.
      */
     public function __construct(
-        private readonly Fixture_Repository_Interface $fixture_repository,
-        private readonly League_Repository_Interface $league_repository,
-        private readonly Results_Report_Repository_Interface $results_report_repository,
-        private readonly Settings_Service $settings_service,
-        private readonly Fixture_Result_Manager $fixture_result_manager,
-        private readonly Domain_Event_Dispatcher_Interface $event_dispatcher
+        private Fixture_Repository_Interface $fixture_repository,
+        private League_Repository_Interface $league_repository,
+        private Results_Report_Repository_Interface $results_report_repository,
+        private Settings_Service $settings_service,
+        private Fixture_Result_Manager $fixture_result_manager,
+        private Domain_Event_Dispatcher_Interface $event_dispatcher
     ) {
     }
 
@@ -63,8 +62,10 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
             return false;
         }
 
-        $competition_type = $league->event->competition->type;
-        $admin_email      = $this->settings_service->get_option( $competition_type, 'resultConfirmationEmail' );
+        $category = $league->event->competition->type?->value;
+        if ( $category ) {
+            $admin_email = $this->settings_service->get_option( $category, 'resultConfirmationEmail' );
+        }
         if ( empty( $admin_email ) ) {
             return false;
         }
@@ -123,8 +124,10 @@ class Fixture_Maintenance_Service implements Fixture_Maintenance_Service_Interfa
             return false;
         }
 
-        $competition_type = $league->event->competition->type;
-        $admin_email      = $this->settings_service->get_option( $competition_type, 'resultConfirmationEmail' );
+        $category = $league->event->competition->type?->value;
+        if ( $category ) {
+            $admin_email = $this->settings_service->get_option( $category, 'resultConfirmationEmail' );
+        }
         if ( empty( $admin_email ) ) {
             return false;
         }

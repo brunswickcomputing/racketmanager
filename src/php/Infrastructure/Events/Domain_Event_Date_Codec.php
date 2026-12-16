@@ -52,6 +52,7 @@ final class Domain_Event_Date_Codec {
         $matches = array();
         $zone    = 1 === preg_match( '/^(.+)\[([^]]+)]\z/', $value, $matches ) ? $matches[2] : null;
         $raw     = null === $zone ? $value : $matches[1];
+        /** @var DateTime|DateTimeImmutable|null $date */
         $date    = null;
         foreach ( self::PARSE_FORMATS as $format ) {
             $date ??= $this->create_from_format( $date_class, $format, $raw );
@@ -72,13 +73,13 @@ final class Domain_Event_Date_Codec {
      * @param class-string<DateTime|DateTimeImmutable> $date_class Date class.
      * @param string                                   $format     Format.
      * @param string                                   $raw        Date string.
-     * @return DateTimeInterface|null
+     * @return DateTime|DateTimeImmutable|null
      */
-    private function create_from_format( string $date_class, string $format, string $raw ): ?DateTimeInterface {
+    private function create_from_format( string $date_class, string $format, string $raw ): DateTime|DateTimeImmutable|null {
         $date   = $date_class::createFromFormat( $format, $raw );
         $errors = DateTime::getLastErrors();
         $clean  = false === $errors || ( 0 === $errors['warning_count'] && 0 === $errors['error_count'] );
 
-        return $date instanceof DateTimeInterface && $clean ? $date : null;
+        return ( $date instanceof DateTime || $date instanceof DateTimeImmutable ) && $clean ? $date : null;
     }
 }

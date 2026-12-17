@@ -54,6 +54,12 @@ use Racketmanager\Application\Ports\Logger_Interface;
 use Racketmanager\Application\Ports\Transaction_Manager_Interface;
 use Racketmanager\Application\Ports\Translator_Interface;
 use Racketmanager\Infrastructure\Wordpress\Wp_Current_User;
+use Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway;
+use Racketmanager\Infrastructure\Wordpress\Auth\Wp_User_Account_Gateway;
+use Racketmanager\Infrastructure\Wordpress\Auth\Wp_User_Capability;
+use Racketmanager\Application\Login\Ports\User_Account_Gateway_Interface;
+use Racketmanager\Application\Ports\Redirect_Gateway_Interface;
+use Racketmanager\Application\Ports\User_Capability_Interface;
 use Racketmanager\Infrastructure\Wordpress\Wp_Logger;
 use Racketmanager\Infrastructure\Wordpress\Wp_Translator;
 use Racketmanager\Infrastructure\Wordpress\Wpdb_Transaction_Manager;
@@ -296,7 +302,10 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             fn( Simple_Container $c ): Auth_Service => new Auth_Service(
                 $c->get( Site_Info_Interface::class ),
                 $c->get( Current_User_Interface::class ),
-                $c->get( Template_Renderer_Interface::class )
+                $c->get( Template_Renderer_Interface::class ),
+                $c->get( User_Account_Gateway_Interface::class ),
+                $c->get( Redirect_Gateway_Interface::class ),
+                $c->get( User_Capability_Interface::class )
             )
         );
 
@@ -348,6 +357,9 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( wpdb::class, static fn(): wpdb => self::current_wpdb() );
         $container->set( Translator_Interface::class, static fn(): Translator_Interface => new Wp_Translator() );
         $container->set( Current_User_Interface::class, static fn(): Current_User_Interface => new Wp_Current_User() );
+        $container->set( User_Account_Gateway_Interface::class, static fn(): User_Account_Gateway_Interface => new Wp_User_Account_Gateway() );
+        $container->set( Redirect_Gateway_Interface::class, static fn(): Redirect_Gateway_Interface => new Wp_Redirect_Gateway() );
+        $container->set( User_Capability_Interface::class, static fn(): User_Capability_Interface => new Wp_User_Capability() );
         $container->set( Current_Post_Interface::class, static fn(): Current_Post_Interface => new Wp_Current_Post() );
         $container->set( Logger_Interface::class, static fn(): Logger_Interface => new Wp_Logger() );
         $container->set( Transaction_Manager_Interface::class, fn( Simple_Container $c ): Transaction_Manager_Interface => new Wpdb_Transaction_Manager( self::resolve_wpdb( $c ) ) );

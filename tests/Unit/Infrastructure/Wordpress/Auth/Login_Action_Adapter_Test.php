@@ -338,13 +338,26 @@ final class Login_Action_Adapter_Test extends TestCase {
 		$user = new WP_User( 1, 'admin', array( 'administrator' ) );
 		$this->auth_service->expects( $this->once() )
 			->method( 'evaluate_redirect_after_login' )
-			->with( 'https://example.com/requested', $user )
+			->with( 'https://example.com/requested', 1 )
 			->willReturn( 'https://example.com/final' );
 
 		$adapter = $this->create_adapter();
 		$this->assertSame(
 			'https://example.com/final',
 			$adapter->redirect_after_login( 'https://example.com/requested', 'https://example.com/requested', $user )
+		);
+	}
+
+	public function test_redirect_after_login_passes_null_for_failed_login(): void {
+		$this->auth_service->expects( $this->once() )
+			->method( 'evaluate_redirect_after_login' )
+			->with( 'https://example.com/requested', null )
+			->willReturn( 'https://example.com/home' );
+
+		$adapter = $this->create_adapter();
+		$this->assertSame(
+			'https://example.com/home',
+			$adapter->redirect_after_login( 'https://example.com/requested', '', new \WP_Error( 'invalid', 'x' ) )
 		);
 	}
 

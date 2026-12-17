@@ -639,7 +639,7 @@ final class Layer_Rules {
                 [ self::APPLICATION ],
                 Rule_Kind::FORBIDDEN_CLASS_REFERENCE,
                 self::WORDPRESS_CLASSES,
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
         ];
     }

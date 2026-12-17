@@ -144,7 +144,7 @@ class Login_Action_Adapter {
      * @SuppressWarnings("php:S1172")
      */
     public function redirect_after_login( string $redirect_to, string $requested_redirect_to, WP_Error|WP_User $user ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
-        return $this->auth_service->evaluate_redirect_after_login( $redirect_to, $user );
+        return $this->auth_service->evaluate_redirect_after_login( $redirect_to, $user instanceof WP_User ? $user->ID : null );
     }
 
     /**

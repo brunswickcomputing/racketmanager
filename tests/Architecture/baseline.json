@@ -1,8 +1,4 @@
 {
-    "application.no_wordpress_classes": {
-        "src/php/Application/Login/Services/Auth_Service.php|import WP_User": 1,
-        "src/php/Application/Login/Services/Auth_Service.php|type WP_User": 2
-    },
     "application.no_wordpress_functions": {
         "src/php/Application/Admin/Commands/Club_Handler.php|__()": 11,
         "src/php/Application/Admin/Commands/Club_Player_Handler.php|__()": 5,
@@ -107,17 +103,6 @@
         "src/php/Application/Login/Queries/Get_Password_Lost_Form_Handler.php|__()": 1,
         "src/php/Application/Login/Queries/Get_Password_Reset_Form_Handler.php|__()": 1,
         "src/php/Application/Login/Services/Auth_Service.php|__()": 2,
-        "src/php/Application/Login/Services/Auth_Service.php|admin_url()": 2,
-        "src/php/Application/Login/Services/Auth_Service.php|email_exists()": 1,
-        "src/php/Application/Login/Services/Auth_Service.php|home_url()": 4,
-        "src/php/Application/Login/Services/Auth_Service.php|is_email()": 1,
-        "src/php/Application/Login/Services/Auth_Service.php|is_wp_error()": 1,
-        "src/php/Application/Login/Services/Auth_Service.php|user_can()": 2,
-        "src/php/Application/Login/Services/Auth_Service.php|username_exists()": 1,
-        "src/php/Application/Login/Services/Auth_Service.php|wp_generate_password()": 1,
-        "src/php/Application/Login/Services/Auth_Service.php|wp_insert_user()": 1,
-        "src/php/Application/Login/Services/Auth_Service.php|wp_new_user_notification()": 1,
-        "src/php/Application/Login/Services/Auth_Service.php|wp_validate_redirect()": 1,
         "src/php/Application/Matches/Queries/Get_Match_Detail_Handler.php|__()": 2,
         "src/php/Application/Matches/Queries/Get_Match_Header_Handler.php|__()": 2,
         "src/php/Application/Matches/Queries/Get_Match_Score_Handler.php|__()": 2,

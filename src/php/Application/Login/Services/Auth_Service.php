@@ -9,13 +9,17 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Login\Services;
 
+use Racketmanager\Application\Login\DTOs\New_User_Data;
+use Racketmanager\Application\Login\Ports\User_Account_Gateway_Interface;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
+use Racketmanager\Domain\Shared\Not_Permitted_Exception;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Application\Ports\Current_User_Interface;
+use Racketmanager\Application\Ports\Redirect_Gateway_Interface;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
-use Racketmanager\Application\Login\Exceptions\Template_Renderer_Missing_Exception;
-use WP_User;
+use Racketmanager\Application\Ports\User_Capability_Interface;
 
 /**
  * Service handling pure authentication, registration, notification formatting,
@@ -25,14 +29,20 @@ readonly class Auth_Service {
     /**
      * Auth_Service constructor.
      *
-     * @param Site_Info_Interface              $site_info         Site information.
-     * @param Current_User_Interface           $current_user      Current user port.
-     * @param Template_Renderer_Interface|null $template_renderer Template renderer.
+     * @param Site_Info_Interface            $site_info         Site information.
+     * @param Current_User_Interface         $current_user      Current user port.
+     * @param Template_Renderer_Interface    $template_renderer Template renderer.
+     * @param User_Account_Gateway_Interface $accounts          User account gateway.
+     * @param Redirect_Gateway_Interface     $redirects         Redirect gateway.
+     * @param User_Capability_Interface      $capabilities      User capability port.
      */
     public function __construct(
         private Site_Info_Interface $site_info,
         private Current_User_Interface $current_user,
-        private ?Template_Renderer_Interface $template_renderer = null
+        private Template_Renderer_Interface $template_renderer,
+        private User_Account_Gateway_Interface $accounts,
+        private Redirect_Gateway_Interface $redirects,
+        private User_Capability_Interface $capabilities
     ) {
     }
 
@@ -51,26 +61,10 @@ readonly class Auth_Service {
         $this->validate_registration_email( $email );
 
         // Generate the password so that the subscriber will have to check email...
-        $password = wp_generate_password( 12, false );
+        $password = $this->accounts->generate_password();
 
-        $user_data = array(
-            'user_login' => $email,
-            'user_email' => $email,
-            'user_pass'  => $password,
-            'first_name' => $firstname,
-            'last_name'  => $last_name,
-            'nickname'   => $firstname,
-        );
-
-        $user_id = wp_insert_user( $user_data );
-        if ( is_wp_error( $user_id ) ) {
-            $code = (string) $user_id->get_error_code();
-            if ( 'db_insert_error' === $code ) {
-                throw new Database_Operation_Exception( $user_id->get_error_message() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            }
-            throw new Validation_Failed_Exception( array( $code => $user_id->get_error_message() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-        }
-        wp_new_user_notification( $user_id, null, 'both' );
+        $user_id = $this->accounts->create_user( new New_User_Data( $email, $email, $password, $firstname, $last_name, $firstname ) );
+        $this->accounts->notify_new_user( $user_id );
 
         return $user_id;
     }
@@ -86,11 +80,11 @@ readonly class Auth_Service {
     private function validate_registration_email( string $email ): void {
         // Email address is used as both username and email. It is also the only
         // parameter we need to validate.
-        if ( ! is_email( $email ) ) {
+        if ( ! $this->accounts->is_valid_email( $email ) ) {
             throw new Validation_Failed_Exception( array( 'email' => __( 'The email address you entered is not valid.', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        if ( username_exists( $email ) || email_exists( $email ) ) {
+        if ( $this->accounts->account_exists( $email ) ) {
             throw new Validation_Failed_Exception( array( 'email_exists' => __( 'An account exists with this email address.', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
     }
@@ -108,16 +102,16 @@ readonly class Auth_Service {
      * Returns new user notification email details for administrator.
      *
      * @param array  $wp_new_user_notification_email Array of email details.
-     * @param object $user                           User object.
+     * @param string $user_login                     New user's login.
      * @param string $blogname                       Site name.
      *
      * @return array New user notification email details.
      */
-    public function format_new_user_notification_email_admin( array $wp_new_user_notification_email, object $user, string $blogname ): array {
-        $user_count = count_users();
+    public function format_new_user_notification_email_admin( array $wp_new_user_notification_email, string $user_login, string $blogname ): array {
+        $user_count = $this->accounts->total_user_count();
 
-        $wp_new_user_notification_email['subject'] = sprintf( '[%s] New user %s registered.', $blogname, $user->user_login );
-        $wp_new_user_notification_email['message'] = sprintf( '%s has registered to %s.', $user->user_login, $blogname ) . "\n\n\r" . sprintf( 'You now have %d users', $user_count['total_users'] );
+        $wp_new_user_notification_email['subject'] = sprintf( '[%s] New user %s registered.', $blogname, $user_login );
+        $wp_new_user_notification_email['message'] = sprintf( '%s has registered to %s.', $user_login, $blogname ) . "\n\n\r" . sprintf( 'You now have %d users', $user_count );
 
         return $wp_new_user_notification_email;
     }
@@ -125,18 +119,23 @@ readonly class Auth_Service {
     /**
      * Returns new user notification email details for subscriber.
      *
-     * @param array   $wp_new_user_notification_email Array of email details.
-     * @param WP_User $user                           User object.
+     * @param array  $wp_new_user_notification_email Array of email details.
+     * @param int    $user_id                        User id.
+     * @param string $user_login                     User login.
+     * @param string $display_name                   User display name.
      *
      * @return array
+     * @throws Invalid_Argument_Exception When the user does not exist.
+     * @throws Not_Permitted_Exception When password reset is not allowed for the user.
+     * @throws Database_Operation_Exception When the reset key cannot be stored.
      */
-    public function format_new_user_notification_email( array $wp_new_user_notification_email, WP_User $user ): array {
-        $key                                       = get_password_reset_key( $user );
+    public function format_new_user_notification_email( array $wp_new_user_notification_email, int $user_id, string $user_login, string $display_name ): array {
+        $key                                       = $this->accounts->create_password_reset_key( $user_id );
         $vars['site_name']                         = $this->site_info->get_site_name();
         $vars['site_url']                          = $this->site_info->get_site_url();
-        $vars['user_login']                        = $user->user_login;
-        $vars['display_name']                      = $user->display_name;
-        $vars['action_url']                        = $this->site_info->get_site_url() . '/member-password-reset/?key=' . $key . '&login=' . rawurlencode( $user->user_login );
+        $vars['user_login']                        = $user_login;
+        $vars['display_name']                      = $display_name;
+        $vars['action_url']                        = $this->site_info->get_site_url() . '/member-password-reset/?key=' . $key . '&login=' . rawurlencode( $user_login );
         $vars['email_link']                        = $this->site_info->get_admin_email();
         $wp_new_user_notification_email['message'] = $this->render_template( 'email-welcome', $vars, 'email' );
         $wp_new_user_notification_email['headers'] = 'Content-Type: text/html; charset=UTF-8';
@@ -158,15 +157,15 @@ readonly class Auth_Service {
      *
      * @param string $key        Security key.
      * @param string $user_login User login.
-     * @param object $user_data  User data object.
+     * @param string $display_name User display name.
      *
      * @return string Formatted email HTML message.
      */
-    public function format_retrieve_password_email( string $key, string $user_login, object $user_data ): string {
+    public function format_retrieve_password_email( string $key, string $user_login, string $display_name ): string {
         $vars['site_name']    = $this->site_info->get_site_name();
         $vars['site_url']     = $this->site_info->get_site_url();
         $vars['user_login']   = $user_login;
-        $vars['display_name'] = $user_data->display_name;
+        $vars['display_name'] = $display_name;
         $vars['action_url']   = $this->site_info->get_site_url() . '/member-password-reset/?key=' . $key . '&login=' . rawurlencode( $user_login );
         return $this->render_template( 'email-password-reset', $vars, 'email' );
     }
@@ -214,53 +213,48 @@ readonly class Auth_Service {
     /**
      * Evaluates the redirect destination URL after login.
      *
-     * @param string $redirect_to Requested redirect URL.
-     * @param object $user        Logged in WP_User, or a WordPress error object when login failed.
+     * @param string   $redirect_to Requested redirect URL.
+     * @param int|null $user_id     Logged in user id, or null when login failed.
      *
      * @return string Target redirect URL.
      */
-    public function evaluate_redirect_after_login( string $redirect_to, object $user ): string {
+    public function evaluate_redirect_after_login( string $redirect_to, ?int $user_id ): string {
         if ( str_contains( $redirect_to, 'password-reset' ) ) {
             $redirect_to = '';
         }
-        $redirect_url = home_url();
-        if ( ! isset( $user->ID ) ) {
-            return $redirect_url;
+        $home_url = $this->redirects->home_url();
+        if ( null === $user_id ) {
+            return $home_url;
         }
 
-        if ( user_can( $user, 'manage_options' ) ) {
-            // Use the redirect_to parameter if one is set, otherwise redirect to admin dashboard.
-            if ( '' === $redirect_to ) {
-                $redirect_url = admin_url();
-            } else {
-                $redirect_url = $redirect_to;
-            }
-        } elseif ( '' === $redirect_to ) { // Use the redirect_to parameter if one is set, otherwise redirect to homepage.
-            $redirect_url = home_url();
-        } else {
+        if ( '' !== $redirect_to ) {
             $redirect_url = $redirect_to;
+        } elseif ( $this->capabilities->user_can( $user_id, 'manage_options' ) ) {
+            $redirect_url = $this->redirects->admin_url();
+        } else {
+            $redirect_url = $home_url;
         }
 
-        return wp_validate_redirect( $redirect_url, home_url() );
+        return $this->redirects->validate_redirect( $redirect_url, $home_url );
     }
 
     /**
      * Evaluates redirect URL for a logged-in user.
      *
-     * @param string|null  $redirect_to Desired redirect target.
-     * @param WP_User|null $user        Current user (or null to resolve via wp_get_current_user).
+     * @param string|null $redirect_to Desired redirect target.
+     * @param int|null    $user_id     User id (or null to use the current user).
      *
      * @return string
      */
-    public function get_logged_in_redirect_url( ?string $redirect_to = null, ?WP_User $user = null ): string {
-        $can_manage = null === $user ? $this->current_user->can( 'manage_options' ) : user_can( $user, 'manage_options' );
+    public function get_logged_in_redirect_url( ?string $redirect_to = null, ?int $user_id = null ): string {
+        $can_manage = null === $user_id ? $this->current_user->can( 'manage_options' ) : $this->capabilities->user_can( $user_id, 'manage_options' );
         if ( $can_manage ) {
             if ( ! empty( $redirect_to ) ) {
                 return $redirect_to;
             }
-            return admin_url();
+            return $this->redirects->admin_url();
         }
-        return home_url();
+        return $this->redirects->home_url();
     }
 
     /**
@@ -271,13 +265,8 @@ readonly class Auth_Service {
      * @param false|string         $template_type Template type.
      *
      * @return string
-     *
-     * @throws Template_Renderer_Missing_Exception If template renderer is missing.
      */
     private function render_template( string $template, array $vars, false|string $template_type = false ): string {
-        if ( null === $this->template_renderer ) {
-            throw new Template_Renderer_Missing_Exception( 'Template renderer is required to render login templates.' );
-        }
 
         return $this->template_renderer->render( $template, $vars, $template_type );
     }

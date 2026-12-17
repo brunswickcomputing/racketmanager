@@ -368,6 +368,7 @@ final class Layer_Rules_Test extends TestCase {
                 'application.no_global_wp',
                 'application.no_request_parsing',
                 'application.no_outer_layer_imports',
+                'application.no_wordpress_classes',
                 'services.no_wpdb',
                 'services.no_global_racketmanager',
                 'services.no_presentation_imports',

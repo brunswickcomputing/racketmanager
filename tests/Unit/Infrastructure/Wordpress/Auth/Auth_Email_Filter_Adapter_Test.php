@@ -91,17 +91,17 @@ final class Auth_Email_Filter_Adapter_Test extends TestCase {
 
 		$this->auth_service->expects( $this->once() )
 			->method( 'format_new_user_notification_email_admin' )
-			->with( array( 'key' => 'val' ), $user, 'My Blog' )
+			->with( array( 'key' => 'val' ), (string) $user->user_login, 'My Blog' )
 			->willReturn( array( 'admin' => 'email' ) );
 
 		$this->auth_service->expects( $this->once() )
 			->method( 'format_new_user_notification_email' )
-			->with( array( 'key' => 'val' ), $user )
+			->with( array( 'key' => 'val' ), (int) $user->ID, (string) $user->user_login, (string) $user->display_name )
 			->willReturn( array( 'user' => 'email' ) );
 
 		$this->auth_service->expects( $this->once() )
 			->method( 'format_retrieve_password_email' )
-			->with( 'key123', 'john', $user )
+			->with( 'key123', 'john', (string) $user->display_name )
 			->willReturn( 'Retrieved message' );
 
 		$this->auth_service->expects( $this->once() )
@@ -192,5 +192,19 @@ final class Auth_Email_Filter_Adapter_Test extends TestCase {
 		$adapter->register_hooks();
 
 		$this->assertSame( 7, $this->count_registrations( $GLOBALS['wp_stubs_added_filters'] ) );
+	}
+
+	public function test_new_user_email_falls_back_when_reset_key_fails(): void {
+		$user               = new WP_User( 5 );
+		$user->ID           = 5;
+		$user->user_login   = 'john';
+		$user->display_name = 'John';
+		$this->auth_service->method( 'format_new_user_notification_email' )
+			->willThrowException( new \Racketmanager\Domain\Shared\Not_Permitted_Exception( 'denied', 'no_password_reset' ) );
+
+		$this->assertSame(
+			array( 'orig' => 'email' ),
+			$this->create_adapter()->my_wp_new_user_notification_email( array( 'orig' => 'email' ), $user, 'Blog' )
+		);
 	}
 }

@@ -10,6 +10,9 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Auth;
 
 use Racketmanager\Application\Login\Services\Auth_Service;
+use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
+use Racketmanager\Domain\Shared\Not_Permitted_Exception;
 use WP_User;
 
 /**
@@ -74,7 +77,7 @@ class Auth_Email_Filter_Adapter {
      * @return array New user notification email details.
      */
     public function my_wp_new_user_notification_email_admin( array $wp_new_user_notification_email, object $user, string $blogname ): array {
-        return $this->auth_service->format_new_user_notification_email_admin( $wp_new_user_notification_email, $user, $blogname );
+        return $this->auth_service->format_new_user_notification_email_admin( $wp_new_user_notification_email, (string) $user->user_login, $blogname );
     }
 
     /**
@@ -89,7 +92,12 @@ class Auth_Email_Filter_Adapter {
      * @SuppressWarnings("php:S1172")
      */
     public function my_wp_new_user_notification_email( array $wp_new_user_notification_email, WP_User $user, string $blogname ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
-        return $this->auth_service->format_new_user_notification_email( $wp_new_user_notification_email, $user );
+        try {
+            return $this->auth_service->format_new_user_notification_email( $wp_new_user_notification_email, (int) $user->ID, (string) $user->user_login, (string) $user->display_name );
+        } catch ( Invalid_Argument_Exception | Not_Permitted_Exception | Database_Operation_Exception ) {
+            // Keep the WordPress default email, which already carries a valid reset link.
+            return $wp_new_user_notification_email;
+        }
     }
 
     /**
@@ -115,7 +123,7 @@ class Auth_Email_Filter_Adapter {
      */
     public function racketmanager_retrieve_password_email( string $message, string $key, string $user_login, object $user_data ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
         add_filter( 'wp_mail_content_type', array( $this, 'racketmanager_wp_email_content_type' ) );
-        return $this->auth_service->format_retrieve_password_email( $key, $user_login, $user_data );
+        return $this->auth_service->format_retrieve_password_email( $key, $user_login, (string) $user_data->display_name );
     }
 
     /**

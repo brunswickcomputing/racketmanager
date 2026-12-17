@@ -13,6 +13,7 @@ use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Application\Login\DTOs\New_User_Data;
 use Racketmanager\Application\Login\Ports\User_Account_Gateway_Interface;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use WP_Error;
 use WP_User;
@@ -68,15 +69,21 @@ final class Auth_Service_Test extends TestCase {
         $this->assertSame( 'email', array_key_first( $result->errors ) );
     }
 
-    public function test_register_user_returns_error_when_email_or_user_exists(): void {
+    public function test_register_user_returns_email_exists_error_when_account_already_exists(): void {
+        $email = 'taken@example.com';
+
         $this->accounts->method( 'is_valid_email' )->willReturn( true );
-        $this->accounts->method( 'account_exists' )->with( 'taken@example.com' )->willReturn( true );
+        $this->accounts->expects( $this->once() )->method( 'account_exists' )->with( $email )->willReturn( true );
         $this->accounts->expects( $this->never() )->method( 'create_user' );
 
-        $result = $this->call_service( $this->service, 'register_user', 'taken@example.com', 'John', 'Doe' );
+        $this->expectException( Validation_Failed_Exception::class );
 
-        $this->assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
-        $this->assertSame( 'email_exists', array_key_first( $result->errors ) );
+        try {
+            $this->service->register_user( $email, 'John', 'Doe' );
+        } catch ( Validation_Failed_Exception $e ) {
+            $this->assertSame( 'email_exists', array_key_first( $e->errors ) );
+            throw $e;
+        }
     }
 
     public function test_register_user_creates_user_and_sends_notification(): void {
@@ -246,7 +253,7 @@ final class Auth_Service_Test extends TestCase {
     }
 
     public function test_evaluate_redirect_after_login_for_administrator(): void {
-        $this->capabilities->method( 'user_can' )->with( 1, 'manage_options' )->willReturn( true );
+        $this->capabilities->expects( $this->atLeastOnce() )->method( 'user_can' )->with( 1, 'manage_options' )->willReturn( true );
 
         $this->assertSame( 'https://club.local/dash', $this->service->evaluate_redirect_after_login( 'https://club.local/dash', 1 ) );
         $this->assertSame( 'https://example.test/wp-admin/', $this->service->evaluate_redirect_after_login( '', 1 ) );
@@ -280,7 +287,7 @@ final class Auth_Service_Test extends TestCase {
     }
 
     public function test_get_logged_in_redirect_url_for_current_user(): void {
-        $this->current_user->method( 'can' )->with( 'manage_options' )->willReturn( true );
+        $this->current_user->expects( $this->atLeastOnce() )->method( 'can' )->with( 'manage_options' )->willReturn( true );
 
         $this->assertSame( 'https://example.test/wp-admin/', $this->service->get_logged_in_redirect_url() );
     }

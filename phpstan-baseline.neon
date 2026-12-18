@@ -1435,12 +1435,6 @@ parameters:
 			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Adapter.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between null and ''competition\-clubs''\|''competition…''\|''competition\-draw''\|''competition\-draws''\|''competition\-events''\|''competition\-matches''\|''competition\-order…''\|''competition\-overview''\|''competition\-players''\|''competition\-teams''\|''competition\-winners''\|''crosstable''\|''event\-clubs''\|''event\-crosstable''\|''event\-draw''\|''event\-events''\|''event\-matches''\|''event\-order_of_play''\|''event\-overview''\|''event\-players''\|''event\-standings''\|''event\-teams''\|''event\-winners''\|''league\-clubs''\|''league\-crosstable''\|''league\-draw''\|''league\-draws''\|''league\-events''\|''league\-matches''\|''league\-order_of_play''\|''league\-overview''\|''league\-players''\|''league\-standings''\|''league\-teams''\|''league\-winners''\|''matches''\|''orderofplay''\|''standings''\|''teams''\|''tournament\-clubs''\|''tournament…''\|''tournament\-draws''\|''tournament\-events''\|''tournament\-matches''\|''tournament\-overview''\|''tournament\-players''\|''tournament\-standings''\|''tournament\-teams''\|''tournament\-winners'' will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: src/php/Infrastructure/Wordpress/Ajax/Frontend_Ajax_Adapter.php
-
-		-
 			message: '#^Variable \$rubbers might not be defined\.$#'
 			identifier: variable.undefined
 			count: 2

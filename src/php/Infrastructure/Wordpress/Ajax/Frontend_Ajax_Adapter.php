@@ -608,7 +608,7 @@ class Frontend_Ajax_Adapter {
                                     throw new Plugin_Exception( 'Unexpected value' );
                             }
 
-                            if ( null !== $tag_name && in_array( $tag_name, array_column( Shortcode_Registrar::SHORTCODE_DEFINITIONS, 0 ), true ) ) {
+                            if ( in_array( $tag_name, array_column( Shortcode_Registrar::SHORTCODE_DEFINITIONS, 0 ), true ) ) {
                                 $output = Template_Tag_Dispatcher::render( $tag_name, $tag_args );
                             } else {
                                 $output = __( 'Tab not valid', 'racketmanager' );

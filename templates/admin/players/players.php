@@ -12,7 +12,7 @@ use Racketmanager\Admin\View_Models\Players_Page_View_Model;
 /** @var Players_Page_View_Model $vm */
 $players        = $vm->players;
 $player         = $vm->player;
-$errors         = $vm->errors;
+$errors         = $vm->errors; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 $form_valid     = $vm->form_valid;
 $error_fields   = array();
 $error_messages = array();
@@ -39,7 +39,7 @@ foreach ( $errors->all() as $err_fld => $err_msg ) {
                 </div>
             </div>
             <div class="col-auto">
-            <button class="btn btn-primary" name="doPlayerSearch" id="doPlayerSearch" data-toggle="tooltip" data-placement="left" title="Tooltip on left" data-html="true"><?php esc_html_e( 'Filter', 'racketmanager' ); ?></button>
+            <button class="btn btn-primary" name="doPlayerSearch" id="doPlayerSearch"><?php esc_html_e( 'Filter', 'racketmanager' ); ?></button>
             </div>
         </div>
     </form>

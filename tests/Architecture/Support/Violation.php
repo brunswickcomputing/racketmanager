@@ -4,8 +4,9 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Architecture\Support;
 
 /**
- * One occurrence of a rule being broken. The baseline key deliberately excludes the line number so
- * that unrelated edits in a file do not churn the baseline.
+ * One finding of a rule being broken. Its `weight` is how much it adds to the baseline value of its
+ * key: 1 for ordinary rules, the counted calls for max-calls rules. The baseline key deliberately
+ * excludes the line number so that unrelated edits in a file do not churn the baseline.
  */
 final readonly class Violation {
     public function __construct(
@@ -13,14 +14,17 @@ final readonly class Violation {
         public string $file,
         public int $line,
         public string $detail,
+        public int $weight = 1,
+        public ?string $key_detail = null,
     ) {
     }
 
     /**
-     * Line-independent key used inside the baseline for this rule: `file|detail`.
+     * Line-independent key used inside the baseline for this rule: `file|key_detail` (or `file|detail`
+     * when no key_detail is set).
      */
     public function key(): string {
-        return $this->file . '|' . $this->detail;
+        return $this->file . '|' . ( $this->key_detail ?? $this->detail );
     }
 
     /**

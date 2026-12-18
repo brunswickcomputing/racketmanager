@@ -651,6 +651,18 @@ final class Layer_Rules {
                 Rule_Mode::RATCHET
             ),
             new Layer_Rule(
+                'application.no_wordpress_heavy_class',
+                'Application classes must not make more than 5 non-translation WordPress function calls',
+                'Route options through Application/Ports/Option_Gateway_Interface, time through Domain/Ports/Clock_Interface and other runtime calls through a port; Auth_Service is removed separately by N-3 (audit 2026-12 N-12, APP-4).',
+                [ self::APPLICATION ],
+                Rule_Kind::MAX_FUNCTION_CALLS_PER_CLASS,
+                self::WORDPRESS_FUNCTIONS,
+                Rule_Mode::RATCHET,
+                [],
+                5,
+                [ '__', '_e', '_n', '_x', 'esc_html__', 'esc_attr__', 'esc_html_e' ]
+            ),
+            new Layer_Rule(
                 'application.no_wordpress_classes',
                 'Application code must not reference WordPress core classes (WP_Error, WP_User, WP_Post, WP_Query)',
                 'Replace WP_Error with exceptions or Result types, and use Domain entities or DTOs instead of WordPress core objects (audit 2026-12 P1, APP-8).',

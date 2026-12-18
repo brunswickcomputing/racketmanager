@@ -8,7 +8,7 @@ namespace Racketmanager\Tests\Architecture\Support;
  * leading backslash. Every fact carries the 1-based line where it occurs.
  *
  * @phpstan-type Import           array{name: string, kind: string, line: int}
- * @phpstan-type Function_Call    array{name: string, fallback: ?string, line: int}
+ * @phpstan-type Function_Call    array{name: string, fallback: ?string, line: int, class?: ?string}
  * @phpstan-type Global_Access    array{name: string, via: string, line: int}
  * @phpstan-type Variable_Use     array{name: string, line: int}
  * @phpstan-type New_Target       array{class: string, line: int}

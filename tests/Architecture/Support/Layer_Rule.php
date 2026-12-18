@@ -18,6 +18,8 @@ final readonly class Layer_Rule {
      * @param array<mixed>     $arguments        Kind-specific arguments (names or patterns).
      * @param Rule_Mode        $mode             Strict or ratchet.
      * @param array<int,string> $exclude_prefixes Path prefixes excluded from the rule, e.g. `['src/php/Domain/DTO/']`.
+     * @param int              $threshold        Maximum allowed count for count-based kinds (violation when count is greater).
+     * @param array<int,string> $excluded_names   Name patterns ignored by count-based kinds.
      */
     public function __construct(
         public string $id,
@@ -28,9 +30,14 @@ final readonly class Layer_Rule {
         public array $arguments,
         public Rule_Mode $mode,
         public array $exclude_prefixes = [],
+        public int $threshold = 0,
+        public array $excluded_names = [],
     ) {
         if ( '' === trim( $id ) ) {
             throw new \InvalidArgumentException( 'Layer_Rule id must not be empty.' );
+        }
+        if ( Rule_Kind::MAX_FUNCTION_CALLS_PER_CLASS === $kind && $threshold < 1 ) {
+            throw new \InvalidArgumentException( 'Layer_Rule threshold must be positive for max-calls rules.' );
         }
     }
 

@@ -110,12 +110,12 @@ abstract class Architecture_Test_Case extends TestCase {
         if ( null !== $diff ) {
             $exceeded = array_filter( $diff->new, static fn( array $entry ): bool => $entry['allowed'] > 0 );
             if ( [] !== $exceeded ) {
-                $lines[] = '  Keys whose occurrence count now exceeds the baseline (every occurrence is listed above):';
+                $lines[] = '  Keys whose summed weight now exceeds the baseline (every violation of these keys is listed above):';
                 foreach ( $exceeded as $key => $entry ) {
                     $lines[] = sprintf( '    %s: %d > %d tolerated', $key, $entry['count'], $entry['allowed'] );
                 }
             }
-            $lines[] = sprintf( '  The baseline covers %d of %d current violation(s) of this rule.', $diff->accepted, $diff->total );
+            $lines[] = sprintf( '  The baseline covers weight %d of %d current for this rule (1 per violation, or the call count for max-calls rules).', $diff->accepted, $diff->total );
         }
 
         $lines[] = '';
@@ -139,7 +139,7 @@ abstract class Architecture_Test_Case extends TestCase {
         }
 
         $message = sprintf(
-            "\n[architecture] rule `%s`: %d stale baseline entr%s (%d occurrence(s) of debt no longer present). Prune with %s=1 vendor/bin/phpunit --testsuite Architecture.\n",
+            "\n[architecture] rule `%s`: %d stale baseline entr%s (weight %d of debt no longer present). Prune with %s=1 vendor/bin/phpunit --testsuite Architecture.\n",
             $rule->id,
             count( $diff->stale ),
             1 === count( $diff->stale ) ? 'y' : 'ies',

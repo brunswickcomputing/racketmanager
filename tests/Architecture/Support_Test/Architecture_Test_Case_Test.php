@@ -147,7 +147,7 @@ final class Architecture_Test_Case_Test extends TestCase {
         } catch ( AssertionFailedError $failure ) {
             $message = $failure->getMessage();
             self::assertStringContainsString( 'has 4 new violation(s)', $message, 'the rule id differs from the baselined one, so every violation is new' );
-            self::assertStringContainsString( 'The baseline covers 0 of 4 current violation(s) of this rule.', $message );
+            self::assertStringContainsString( 'The baseline covers weight 0 of 4 current for this rule', $message );
             self::assertStringContainsString( 'Remediation: Move the query into a repository (backlog item 6).', $message );
             self::assertStringContainsString( 'Fix the code rather than regenerating the baseline', $message );
             self::assertStringContainsString( Baseline::ENV_UPDATE . '=1 vendor/bin/phpunit --testsuite Architecture', $message );
@@ -165,7 +165,7 @@ final class Architecture_Test_Case_Test extends TestCase {
             $message = $failure->getMessage();
             self::assertStringContainsString( 'has 2 new violation(s)', $message );
             self::assertStringContainsString( 'src/php/Services/Team_Service.php|$wpdb: 2 > 1 tolerated', $message );
-            self::assertStringContainsString( 'The baseline covers 1 of 2 current violation(s) of this rule.', $message );
+            self::assertStringContainsString( 'The baseline covers weight 1 of 2 current for this rule', $message );
         }
     }
 
@@ -181,7 +181,7 @@ final class Architecture_Test_Case_Test extends TestCase {
         $harness->run_rule( $this->wpdb_rule( 'services.no_wpdb', Rule_Mode::RATCHET, 'src/php/Services/' ) );
 
         self::assertCount( 1, $harness->warnings );
-        self::assertStringContainsString( 'rule `services.no_wpdb`: 2 stale baseline entries (4 occurrence(s) of debt no longer present)', $harness->warnings[0] );
+        self::assertStringContainsString( 'rule `services.no_wpdb`: 2 stale baseline entries (weight 4 of debt no longer present)', $harness->warnings[0] );
         self::assertStringContainsString( 'src/php/Services/Removed_Service.php|$wpdb', $harness->warnings[0] );
         self::assertStringContainsString( Baseline::ENV_UPDATE . '=1', $harness->warnings[0] );
     }

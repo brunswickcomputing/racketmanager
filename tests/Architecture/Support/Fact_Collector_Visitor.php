@@ -29,7 +29,7 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public bool $strict_types = false;
     /** @var array<int,array{name: string, kind: string, line: int}> */
     public array $imports = [];
-    /** @var array<int,array{name: string, fallback: ?string, line: int}> */
+    /** @var array<int,array{name: string, fallback: ?string, line: int, class: ?string}> */
     public array $function_calls = [];
     /** @var array<int,array{name: string, via: string, line: int}> */
     public array $globals = [];
@@ -377,7 +377,7 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
         $this->record_clock_function( $node, $name );
 
         if ( $name instanceof Name\FullyQualified ) {
-            $this->function_calls[] = [ 'name' => $name->toString(), 'fallback' => null, 'line' => $node->getStartLine() ];
+            $this->function_calls[] = [ 'name' => $name->toString(), 'fallback' => null, 'line' => $node->getStartLine(), 'class' => $this->nearest_named_class() ];
             return;
         }
 
@@ -387,11 +387,12 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
                 'name'     => $namespaced->toString(),
                 'fallback' => $name->isUnqualified() ? $name->toString() : null,
                 'line'     => $node->getStartLine(),
+                'class'    => $this->nearest_named_class(),
             ];
             return;
         }
 
-        $this->function_calls[] = [ 'name' => $name->toString(), 'fallback' => null, 'line' => $node->getStartLine() ];
+        $this->function_calls[] = [ 'name' => $name->toString(), 'fallback' => null, 'line' => $node->getStartLine(), 'class' => $this->nearest_named_class() ];
     }
 
     private function enter_variable( Expr\Variable $node ): void {
@@ -847,6 +848,16 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
 
     private function current_class(): ?string {
         return [] === $this->class_stack ? null : end( $this->class_stack );
+    }
+
+    private function nearest_named_class(): ?string {
+        for ( $i = count( $this->class_stack ) - 1; $i >= 0; $i-- ) {
+            if ( null !== $this->class_stack[ $i ] ) {
+                return $this->class_stack[ $i ];
+            }
+        }
+
+        return null;
     }
 
     private function in_readonly_class(): bool {

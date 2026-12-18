@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Architecture\Support_Test;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Tests\Architecture\Support\Baseline;
 use Racketmanager\Tests\Architecture\Support\Layer_Rule;
 use Racketmanager\Tests\Architecture\Support\Rule_Evaluator;
 use Racketmanager\Tests\Architecture\Support\Rule_Kind;
@@ -840,5 +841,123 @@ PHP;
             ],
             $this->describe( $violations )
         );
+    }
+
+    /**
+     * @param array<int,string> $calls
+     */
+    private function class_body( string $name, array $calls ): string {
+        return 'class ' . $name . " {\n    public function run(): void {\n        " . implode( "\n        ", array_map( static fn( string $c ): string => $c . '();', $calls ) ) . "\n    }\n}\n";
+    }
+
+    /**
+     * @return array<string,int> key => weight
+     */
+    private function heavy_weights( string $code ): array {
+        $file = Source_Scanner::scan_source( "<?php\nnamespace Racketmanager\\Application;\n" . $code, 'src/php/Application/Heavy.php' );
+        $rule = new Layer_Rule(
+            'test.heavy',
+            'heavy',
+            'fix',
+            [],
+            Rule_Kind::MAX_FUNCTION_CALLS_PER_CLASS,
+            [ 'get_option', 'update_option', 'esc_*', '__', '_e' ],
+            Rule_Mode::RATCHET,
+            [],
+            5,
+            [ '__', '_e' ]
+        );
+
+        $weights = [];
+        foreach ( ( new Rule_Evaluator() )->evaluate_file( $rule, $file ) as $violation ) {
+            $weights[ $violation->key() ] = $violation->weight;
+        }
+
+        return $weights;
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    private function heavy( string $code ): array {
+        return array_keys( $this->heavy_weights( $code ) );
+    }
+
+    public function test_max_calls_per_class_allows_five_and_flags_six(): void {
+        self::assertSame( [], $this->heavy( $this->class_body( 'Five', array_fill( 0, 5, 'get_option' ) ) ) );
+        self::assertSame(
+            [ 'src/php/Application/Heavy.php|Racketmanager\Application\Six exceeds 5 calls' ],
+            $this->heavy( $this->class_body( 'Six', array_fill( 0, 6, 'get_option' ) ) )
+        );
+    }
+
+    public function test_max_calls_per_class_matches_namespaced_calls_and_ignores_exclusions(): void {
+        $calls = [ '\get_option', 'get_option', 'update_option', 'esc_html', 'esc_attr', '__', '__', '_e' ];
+
+        self::assertSame( [], $this->heavy( $this->class_body( 'Mixed', $calls ) ) );
+        self::assertCount( 1, $this->heavy( $this->class_body( 'Mixed', [ ...$calls, 'esc_url' ] ) ) );
+    }
+
+    public function test_max_calls_per_class_counts_each_class_independently(): void {
+        $code = $this->class_body( 'A', array_fill( 0, 4, 'get_option' ) ) . $this->class_body( 'B', array_fill( 0, 6, 'get_option' ) ) . $this->class_body( 'C', array_fill( 0, 3, 'get_option' ) );
+
+        self::assertSame( [ 'src/php/Application/Heavy.php|Racketmanager\Application\B exceeds 5 calls' ], $this->heavy( $code ) );
+    }
+
+    public function test_max_calls_key_is_stable_and_weight_is_call_count(): void {
+        $file = Source_Scanner::scan_source( "<?php\nnamespace Racketmanager\\Application;\n" . $this->class_body( 'Six', array_fill( 0, 6, 'get_option' ) ), 'src/php/Application/Heavy.php' );
+        $seven = Source_Scanner::scan_source( "<?php\nnamespace Racketmanager\\Application;\n" . $this->class_body( 'Six', array_fill( 0, 7, 'get_option' ) ), 'src/php/Application/Heavy.php' );
+        $rule  = new Layer_Rule( 'test.heavy', 'd', 'r', [], Rule_Kind::MAX_FUNCTION_CALLS_PER_CLASS, [ 'get_option' ], Rule_Mode::RATCHET, [], 5 );
+        $eval  = new Rule_Evaluator();
+        $six   = $eval->evaluate_file( $rule, $file );
+        $sev   = $eval->evaluate_file( $rule, $seven );
+
+        self::assertSame( $six[0]->key(), $sev[0]->key() );
+        self::assertSame( 6, $six[0]->weight );
+        self::assertSame( 7, $sev[0]->weight );
+
+        $baseline = ( new Baseline( [] ) )->with_rule_violations( 'test.heavy', $six );
+        self::assertSame( 6, $baseline->count_for( 'test.heavy' ) );
+        self::assertFalse( $baseline->compare( 'test.heavy', $six )->has_new_violations() );
+        self::assertTrue( $baseline->compare( 'test.heavy', $sev )->has_new_violations() );
+        self::assertFalse( $baseline->compare( 'test.heavy', [] )->has_new_violations() );
+        $five = $eval->evaluate_file( $rule, Source_Scanner::scan_source( "<?php\nnamespace Racketmanager\\Application;\n" . $this->class_body( 'Six', array_fill( 0, 5, 'get_option' ) ), 'src/php/Application/Heavy.php' ) );
+        self::assertSame( [], $five );
+    }
+
+    public function test_max_calls_fully_qualified_excluded_call_does_not_count_towards_weight(): void {
+        $five = [ '\__', 'get_option', 'get_option', 'get_option', 'get_option', 'get_option' ];
+        self::assertSame( [], $this->heavy( $this->class_body( 'Five', $five ) ) );
+
+        $six = [ '\__', '\_e', 'get_option', 'get_option', 'get_option', 'get_option', 'get_option', 'get_option' ];
+        $key = 'src/php/Application/Heavy.php|Racketmanager\Application\Six exceeds 5 calls';
+        self::assertSame( [ $key => 6 ], $this->heavy_weights( $this->class_body( 'Six', $six ) ) );
+    }
+
+    public function test_max_calls_anonymous_class_calls_credited_to_enclosing_class(): void {
+        $code = "class Outer {\n public function run() {\n \\__('a'); get_option('a'); get_option('b'); get_option('c');\n \$x = new class { public function f() { get_option('d'); get_option('e'); get_option('f'); } };\n }\n}\n";
+
+        self::assertSame( [ 'src/php/Application/Heavy.php|Racketmanager\Application\Outer exceeds 5 calls' => 6 ], $this->heavy_weights( $code ) );
+    }
+
+    public function test_max_calls_debt_reduced_within_flagged_class_is_stale_not_new(): void {
+        $rule  = new Layer_Rule( 'test.heavy', 'd', 'r', [], Rule_Kind::MAX_FUNCTION_CALLS_PER_CLASS, [ 'get_option' ], Rule_Mode::RATCHET, [], 5 );
+        $eval  = new Rule_Evaluator();
+        $seven = $eval->evaluate_file( $rule, Source_Scanner::scan_source( "<?php\nnamespace Racketmanager\\Application;\n" . $this->class_body( 'Six', array_fill( 0, 7, 'get_option' ) ), 'src/php/Application/Heavy.php' ) );
+        $six   = $eval->evaluate_file( $rule, Source_Scanner::scan_source( "<?php\nnamespace Racketmanager\\Application;\n" . $this->class_body( 'Six', array_fill( 0, 6, 'get_option' ) ), 'src/php/Application/Heavy.php' ) );
+        $key   = 'src/php/Application/Heavy.php|Racketmanager\Application\Six exceeds 5 calls';
+
+        $diff = ( new Baseline( [] ) )->with_rule_violations( 'test.heavy', $seven )->compare( 'test.heavy', $six );
+
+        self::assertFalse( $diff->has_new_violations() );
+        self::assertSame( [ $key => [ 'allowed' => 7, 'count' => 6 ] ], $diff->stale );
+        self::assertSame( 6, $diff->accepted );
+        self::assertSame( 6, $diff->total );
+    }
+
+    public function test_max_calls_outside_class_owned_by_file(): void {
+        $keys = $this->heavy( "function f() {\n" . str_repeat( "get_option('a');\n", 6 ) . "}\n" );
+
+        self::assertSame( [ 'src/php/Application/Heavy.php|src/php/Application/Heavy.php exceeds 5 calls' ], $keys );
     }
 }

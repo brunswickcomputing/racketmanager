@@ -60,6 +60,7 @@ final class Rule_Evaluator {
         return match ( $rule->kind ) {
             Rule_Kind::FORBIDDEN_NAMESPACE_IMPORT       => $this->forbidden_imports( $rule, $file ),
             Rule_Kind::FORBIDDEN_FUNCTION_CALL          => $this->forbidden_function_calls( $rule, $file ),
+            Rule_Kind::MAX_FUNCTION_CALLS_PER_CLASS     => $this->max_function_calls_per_class( $rule, $file ),
             Rule_Kind::FORBIDDEN_GLOBAL                 => $this->forbidden_globals( $rule, $file ),
             Rule_Kind::FORBIDDEN_VARIABLE               => $this->forbidden_variables( $rule, $file ),
             Rule_Kind::FORBIDDEN_STATIC_CALL            => $this->forbidden_static_calls( $rule, $file ),
@@ -101,20 +102,72 @@ final class Rule_Evaluator {
     }
 
     /**
+     * One violation per class (or per file when a call is outside any class) whose matching
+     * function-call count exceeds the rule threshold. The key has no line number.
+     *
+     * @return array<int, Violation>
+     */
+    private function max_function_calls_per_class( Layer_Rule $rule, Source_File $file ): array {
+        $patterns = $this->patterns( $rule );
+        $excluded = $this->normalise_patterns( $rule->excluded_names );
+        $counts   = [];
+        $lines    = [];
+        foreach ( $file->function_calls as $call ) {
+            if ( null === $this->matched_call_name( $call, $patterns ) || null !== $this->matched_call_name( $call, $excluded ) ) {
+                continue;
+            }
+            $owner            = $call['class'] ?? $file->path; // Calls outside any class are owned by the file path.
+            $counts[ $owner ] = ( $counts[ $owner ] ?? 0 ) + 1;
+            $lines[ $owner ]  = $lines[ $owner ] ?? $call['line'];
+        }
+        $violations = [];
+        foreach ( $counts as $owner => $count ) {
+            if ( $count > $rule->threshold ) {
+                $violations[] = new Violation(
+                    $rule->id,
+                    $file->path,
+                    $lines[ $owner ],
+                    sprintf( '%s has %d calls (max %d)', $owner, $count, $rule->threshold ),
+                    $count,
+                    $owner . ' exceeds ' . $rule->threshold . ' calls'
+                );
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
      * @return array<int, Violation>
      */
     private function forbidden_function_calls( Layer_Rule $rule, Source_File $file ): array {
         $patterns   = $this->patterns( $rule );
         $violations = [];
         foreach ( $file->function_calls as $call ) {
-            if ( Name_Pattern::matches_any( $patterns, $call['name'] ) ) {
-                $violations[] = $this->violation( $rule, $file, $call['line'], $call['name'] . '()' );
-            } elseif ( null !== $call['fallback'] && Name_Pattern::matches_any( $patterns, $call['fallback'] ) ) {
-                $violations[] = $this->violation( $rule, $file, $call['line'], $call['fallback'] . '()' );
+            $matched = $this->matched_call_name( $call, $patterns );
+            if ( null !== $matched ) {
+                $violations[] = $this->violation( $rule, $file, $call['line'], $matched . '()' );
             }
         }
 
         return $violations;
+    }
+
+    /**
+     * Resolved name first, then the global fallback; null when neither matches.
+     *
+     * @param array{name: string, fallback: ?string, line: int, class?: ?string} $call
+     * @param array<mixed>                                                      $patterns
+     */
+    private function matched_call_name( array $call, array $patterns ): ?string {
+        if ( Name_Pattern::matches_any( $patterns, $call['name'] ) ) {
+            return $call['name'];
+        }
+        if ( null !== $call['fallback'] && Name_Pattern::matches_any( $patterns, $call['fallback'] ) ) {
+            return $call['fallback'];
+        }
+
+        return null;
     }
 
     /**

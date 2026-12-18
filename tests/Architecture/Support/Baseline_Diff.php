@@ -10,12 +10,13 @@ final readonly class Baseline_Diff {
     /**
      * @param string                                                                        $rule_id
      * @param array<string, array{count: int, allowed: int, violations: array<int,Violation>}> $new      Keys whose
-     *        occurrences exceed what the baseline allows (allowed is 0 for keys absent from the baseline).
+     *        summed weight exceeds what the baseline allows (allowed is 0 for keys absent from the baseline).
      * @param array<string, array{allowed: int, count: int}>                                $stale    Keys where the
-     *        baseline allows more occurrences than currently exist (debt that has been removed).
-     * @param int                                                                           $accepted Number of current
-     *        violations covered by the baseline.
-     * @param int                                                                           $total    Number of current violations.
+     *        baseline allows more weight than currently exists (debt that has been removed).
+     * @param int                                                                           $accepted Summed weight of
+     *        current violations covered by the baseline.
+     * @param int                                                                           $total    Summed weight of
+     *        all current violations (call counts for max-calls rules).
      */
     public function __construct(
         public string $rule_id,

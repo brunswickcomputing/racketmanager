@@ -20,9 +20,9 @@ use RuntimeException;
  *       }
  *     }
  *
- * Keys are line-independent (`file|detail`, see Violation::key()); the value is how many occurrences
- * of that key are tolerated. A rule passes while no key exceeds its tolerated count, so removing
- * debt never fails the suite and adding debt always does.
+ * Keys are line-independent (see Violation::key()); the value is the total weight tolerated for that
+ * key: the number of occurrences, or the counted calls for max-calls rules. A rule passes while no key
+ * exceeds its tolerated weight, so removing debt never fails the suite and adding debt always does.
  */
 final class Baseline {
     public const string ENV_UPDATE = 'RM_ARCH_UPDATE_BASELINE';
@@ -99,7 +99,7 @@ final class Baseline {
     }
 
     /**
-     * Compare current violations of one rule with the tolerated entries.
+     * Compare current violations of one rule with the tolerated entries. Weights are summed per key.
      *
      * @param array<int,Violation> $violations
      */
@@ -116,7 +116,7 @@ final class Baseline {
         $stale    = [];
         $accepted = 0;
         foreach ( $grouped as $key => $group ) {
-            $count     = count( $group );
+            $count     = array_sum( array_map( static fn( Violation $v ): int => $v->weight, $group ) );
             $tolerated = $allowed[ $key ] ?? 0;
             if ( $count > $tolerated ) {
                 $new[ $key ] = [ 'count' => $count, 'allowed' => $tolerated, 'violations' => $group ];
@@ -136,7 +136,7 @@ final class Baseline {
         ksort( $new, SORT_STRING );
         ksort( $stale, SORT_STRING );
 
-        return new Baseline_Diff( $rule_id, $new, $stale, $accepted, count( $violations ) );
+        return new Baseline_Diff( $rule_id, $new, $stale, $accepted, array_sum( array_map( static fn( Violation $v ): int => $v->weight, $violations ) ) );
     }
 
     /**
@@ -151,7 +151,7 @@ final class Baseline {
 
         $counts = [];
         foreach ( $violations as $violation ) {
-            $counts[ $violation->key() ] = ( $counts[ $violation->key() ] ?? 0 ) + 1;
+            $counts[ $violation->key() ] = ( $counts[ $violation->key() ] ?? 0 ) + $violation->weight;
         }
         if ( [] !== $counts ) {
             $entries[ $rule_id ] = $counts;

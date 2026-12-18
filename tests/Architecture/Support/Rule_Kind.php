@@ -20,6 +20,11 @@ enum Rule_Kind: string {
      * global fallback name (e.g. `sanitize_text_field` for an unqualified call inside a namespace).
      */
     case FORBIDDEN_FUNCTION_CALL = 'forbidden_function_call';
+    /**
+     * Arguments: function-name patterns to count. Uses the rule's `threshold` (violation when count is greater)
+     * and `excluded_names` (not counted). One weighted violation per class.
+     */
+    case MAX_FUNCTION_CALLS_PER_CLASS = 'max_function_calls_per_class';
 
     /** Arguments: variable names (without `$`) used in `global $x;` statements or `$GLOBALS['x']`. */
     case FORBIDDEN_GLOBAL = 'forbidden_global';

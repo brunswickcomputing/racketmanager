@@ -310,7 +310,7 @@ class Rest_Resources extends WP_REST_Controller {
             '/' . $base,
             array(
                 array(
-                    'methods'             => array( WP_REST_Server::CREATABLE, WP_REST_Server::READABLE ),
+                    'methods'             => WP_REST_Server::CREATABLE,
                     'callback'            => array( $this, 'stripe_event' ),
                     'permission_callback' => array( $this, 'get_item_permissions_check' ),
                 ),

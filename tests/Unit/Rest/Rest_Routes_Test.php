@@ -86,4 +86,14 @@ final class Rest_Routes_Test extends TestCase {
         self::assertArrayHasKey( '/export/results', $registered );
         self::assertArrayHasKey( '/export/fixtures', $registered );
     }
+
+    public function test_stripe_route_accepts_post_only(): void {
+        $routes = new Rest_Routes( $this->container );
+        $routes->register_rest_routes();
+
+        $registered = $GLOBALS['wp_stubs_registered_rest_routes']['racketmanager/v1']['/stripe'] ?? [];
+
+        self::assertCount( 1, $registered );
+        self::assertSame( \WP_REST_Server::CREATABLE, $registered[0]['methods'] );
+    }
 }

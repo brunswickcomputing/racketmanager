@@ -38,6 +38,7 @@ final readonly class Source_File {
      * @param array<int,Variable_Use>       $variables          Every named variable read or written (excluding `$this`).
      * @param array<int,New_Target>         $new_targets        `new Class` targets with a static class name.
      * @param array<int,Static_Call>        $static_calls       `Class::method()` calls with a static class name.
+     * @param array<int,Static_Call>        $dynamic_static_calls `$var::method()` calls with no static class name (class is `{expr}`).
      * @param array<int,Class_Reference>    $class_references   Every static class reference (import, new, static, instanceof, type …).
      * @param array<int,Constructor_Param>  $constructor_params Parameters of every `__construct`, with resolved leaf type names.
      * @param array<int,Include_Target>     $includes           include/require expressions with their literal path fragments.
@@ -69,6 +70,7 @@ final readonly class Source_File {
         public array $variables = [],
         public array $new_targets = [],
         public array $static_calls = [],
+        public array $dynamic_static_calls = [],
         public array $class_references = [],
         public array $constructor_params = [],
         public array $includes = [],

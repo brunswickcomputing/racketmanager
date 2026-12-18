@@ -129,6 +129,11 @@ final class Layer_Rules_Test extends TestCase {
         yield 'templates.no_unresolved_function_calls (unresolved call)' => [ 'templates.no_unresolved_function_calls', 'templates/x.php', "<?php\nnamespace Racketmanager;\nget_currency_amount( 12 );", 'get_currency_amount()' ];
         yield 'templates.no_unresolved_function_calls (fully-qualified missing call)' => [ 'templates.no_unresolved_function_calls', 'templates/x.php', "<?php\nnamespace Racketmanager;\n\\Racketmanager\\missing_function();", 'Racketmanager\missing_function()' ];
         yield 'admin.no_template_require' => [ 'admin.no_template_require', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\n" . 'class Admin_League { function f() { require_once RACKETMANAGER_PATH . "templates/admin/league/show.php"; } }', 'templates/admin/league/show.php' ];
+        yield 'templates.no_path_require (literal)' => [ 'templates.no_path_require', 'templates/x.php', "<?php\nrequire __DIR__ . '/x.php';", 'require /x.php' ];
+        yield 'templates.no_path_require (dynamic target)' => [ 'templates.no_path_require', 'templates/x.php', "<?php\ninclude \$partial;", 'include ' ];
+        yield 'templates.no_path_require (include_once)' => [ 'templates.no_path_require', 'templates/x.php', "<?php\ninclude_once RACKETMANAGER_PATH . 'templates/y.php';", 'include_once templates/y.php' ];
+        yield 'templates.no_static_call (named class)' => [ 'templates.no_static_call', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho Foo::bar();", 'Racketmanager\\Foo::bar()' ];
+        yield 'templates.no_static_call (dynamic class)' => [ 'templates.no_static_call', 'templates/x.php', "<?php\n\$c::bar();", '{expr}::bar()' ];
         yield 'scanner.parse_error' => [ 'scanner.parse_error', 'src/php/Services/Broken.php', "<?php\nnamespace Racketmanager\\Services;\nclass Broken { function f( { }", 'parse error' ];
 
         // November 2026 audit rules (N1–N10).
@@ -226,6 +231,14 @@ final class Layer_Rules_Test extends TestCase {
         $clean_entity = $ns . 'use Racketmanager\Domain\Club\Club_Hydration_DTO;' . "\n"
             . '/** $wpdb in a comment */ class Club { public function __construct( Club_Hydration_DTO $dto ) { $s = \'$_POST $wpdb\'; $this->extract(); } private function extract(): void {} }';
 
+        $clean_template = "<?php\necho esc_html( \$vm->title ); \$vm->render();";
+        foreach ( [ 'templates.no_path_require', 'templates.no_static_call' ] as $id ) {
+            yield "$id ignores clean template" => [ $id, 'templates/x.php', $clean_template ];
+        }
+        yield 'templates.no_path_require ignores src' => [ 'templates.no_path_require', 'src/php/Foo.php', "<?php\nrequire __DIR__ . '/x.php';" ];
+        yield 'templates.no_static_call ignores src' => [ 'templates.no_static_call', 'src/php/Foo.php', "<?php\nFoo::bar();" ];
+        yield 'domain.no_util_static ignores dynamic class' => [ 'domain.no_util_static', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { function f( \$util ) { return \$util::seo_url(); } }" ];
+
         yield 'application.no_translation_calls ignores esc_html' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nclass H { function f( \$s ) { return esc_html( \$s ); } }" ];
         yield 'application.no_translation_calls ignores outer layer' => [ 'application.no_translation_calls', 'src/php/Presentation/Presenters/P.php', "<?php\nnamespace Racketmanager\\Presentation\\Presenters;\nclass P { function f() { return __( 'x', 'racketmanager' ); } }" ];
 
@@ -320,6 +333,18 @@ final class Layer_Rules_Test extends TestCase {
 
         self::assertNull( $file->parse_error, $file->parse_error ?? '' );
         self::assertSame( [], array_map( static fn( Violation $v ): string => $v->describe(), $violations ) );
+    }
+
+    public function test_template_rules_report_exact_counts(): void {
+        $path = 'templates/x.php';
+        $code = "<?php\ninclude 'a.php'; include \$b;\nFoo::bar(); \$c::baz();";
+        $file = Source_Scanner::scan_source( $code, $path );
+        $eval = new Rule_Evaluator();
+
+        self::assertCount( 2, $eval->evaluate( Layer_Rules::get( 'templates.no_path_require' ), [ $path => $file ] ) );
+        self::assertCount( 2, $eval->evaluate( Layer_Rules::get( 'templates.no_static_call' ), [ $path => $file ] ) );
+        self::assertSame( '{expr}', $file->dynamic_static_calls[0]['class'] );
+        self::assertCount( 1, $file->static_calls );
     }
 
     public function test_wordpress_function_patterns_do_not_match_php_built_ins(): void {

@@ -1077,6 +1077,24 @@ final class Layer_Rules {
                 [ 'src/php/Admin/Admin_Screens_Service_Provider.php' ]
             ),
             new Layer_Rule(
+                'templates.no_path_require',
+                'Templates must not include or require other files (one violation per include/require node, literal or dynamic target)',
+                'Render partials through the template renderer instead of include/require (audit N-9, DEL-5; removal tracked as X-5).',
+                [ self::TEMPLATES ],
+                Rule_Kind::FORBIDDEN_INCLUDE,
+                [ '*' ],
+                Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
+                'templates.no_static_call',
+                'Templates must not make static calls (one violation per static call node, any class)',
+                'Put the value on $vm or render through the template renderer instead of calling statics (audit N-9, DEL-5; removal tracked as X-5).',
+                [ self::TEMPLATES ],
+                Rule_Kind::FORBIDDEN_STATIC_CALL,
+                [ 'classes' => [ '*' ] ],
+                Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
                 'scanner.parse_error',
                 'Every scanned PHP file parses with php-parser',
                 'Fix the syntax error; a file that does not parse is invisible to every other guardrail.',

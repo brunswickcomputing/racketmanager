@@ -170,7 +170,11 @@ final class Rule_Evaluator {
         $methods = $this->normalise_patterns( $rule->arguments['methods'] ?? [] );
 
         $violations = [];
-        foreach ( $file->static_calls as $call ) {
+        $calls = $file->static_calls;
+        if ( in_array( '*', $classes, true ) ) {
+            $calls = array_merge( $calls, $file->dynamic_static_calls );
+        }
+        foreach ( $calls as $call ) {
             if ( [] !== $classes && ! Name_Pattern::matches_any( $classes, $call['class'] ) ) {
                 continue;
             }

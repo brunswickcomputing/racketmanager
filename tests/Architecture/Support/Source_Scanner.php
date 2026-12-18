@@ -138,6 +138,7 @@ final class Source_Scanner {
             variables: $collector->variables,
             new_targets: $collector->new_targets,
             static_calls: $collector->static_calls,
+            dynamic_static_calls: $collector->dynamic_static_calls,
             class_references: $collector->class_references,
             constructor_params: $collector->constructor_params,
             includes: $collector->includes,

@@ -39,6 +39,8 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public array $new_targets = [];
     /** @var array<int,array{class: string, method: ?string, line: int}> */
     public array $static_calls = [];
+    /** @var array<int,array{class: string, method: ?string, line: int}> `$var::method()` calls with no static class name. */
+    public array $dynamic_static_calls = [];
     /** @var array<int,array{class: string, context: string, line: int}> */
     public array $class_references = [];
     /** @var array<int,array{class: ?string, param: string, type: ?string, types: array<int,string>, nullable: bool, defaulted: bool, line: int}> */
@@ -625,6 +627,11 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
 
     private function enter_static_call( Expr\StaticCall $node ): void {
         if ( ! $node->class instanceof Name ) {
+            $this->dynamic_static_calls[] = [
+                'class'  => '{expr}',
+                'method' => $node->name instanceof Identifier ? $node->name->toString() : null,
+                'line'   => $node->getStartLine(),
+            ];
             return;
         }
         $class                = $node->class->toString();

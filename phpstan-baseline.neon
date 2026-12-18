@@ -13,12 +13,6 @@ parameters:
 			path: src/php/Activator.php
 
 		-
-			message: '#^Parameter \#4 \$autoload of function add_option expects bool\|null, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/php/Activator.php
-
-		-
 			message: '#^Constant RACKETMANAGER_PLUGIN_BASENAME not found\.$#'
 			identifier: constant.notFound
 			count: 1

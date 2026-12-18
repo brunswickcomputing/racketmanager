@@ -114,6 +114,24 @@ namespace {
         }
     }
 
+    if ( ! function_exists( 'add_option' ) ) {
+        function add_option( $option, $value = '', $deprecated = '', $autoload = null ) {
+            $GLOBALS['wp_stubs_add_option_calls'][] = array(
+                'option'     => $option,
+                'value'      => $value,
+                'deprecated' => $deprecated,
+                'autoload'   => $autoload,
+            );
+            return true;
+        }
+    }
+
+    if ( ! function_exists( 'wp_mkdir_p' ) ) {
+        function wp_mkdir_p( $target ) {
+            return true;
+        }
+    }
+
     if ( ! function_exists( 'get_option' ) ) {
         function get_option( $option, $default = false ) {
             if ( isset( $GLOBALS['wp_stubs_options'] ) && array_key_exists( $option, $GLOBALS['wp_stubs_options'] ) ) {

@@ -11,7 +11,7 @@ namespace Racketmanager;
 use Racketmanager\Infrastructure\Wordpress\Page_Installer;
 use Racketmanager\Infrastructure\Wordpress\Upload_Path;
 
-defined('ABSPATH') || die('Access denied !');
+defined( 'ABSPATH' ) || die( 'Access denied !' );
 
 /**
  * Class for tasks to do during plugin activation and deactivation phases
@@ -21,8 +21,8 @@ class Activator {
      * Activate plugin
      */
     public static function activate(): void {
-        $options = get_option('racketmanager');
-        if (!$options) {
+        $options = get_option( 'racketmanager' );
+        if ( ! $options ) {
             $color_white                  = '#FFFFFF';
             $options                      = array();
             $options['version']           = RACKETMANAGER_VERSION;
@@ -37,40 +37,40 @@ class Activator {
                 'relegate'  => $color_white,
             );
 
-            add_option('racketmanager', $options, '', 'yes');
+            add_option( 'racketmanager', $options, autoload: false );
         }
 
         // create directory.
-        wp_mkdir_p(Upload_Path::get_file_path());
+        wp_mkdir_p( Upload_Path::get_file_path() );
 
         /*
         * Set Capabilities
         */
-        $role = get_role('administrator');
-        if (null !== $role) {
-            $role->add_cap('view_leagues');
-            $role->add_cap('racketmanager_settings');
-            $role->add_cap('edit_leagues');
-            $role->add_cap('edit_league_settings');
-            $role->add_cap('del_leagues');
-            $role->add_cap('edit_seasons');
-            $role->add_cap('del_seasons');
-            $role->add_cap('edit_teams');
-            $role->add_cap('del_teams');
-            $role->add_cap('edit_matches');
-            $role->add_cap('del_matches');
-            $role->add_cap('update_results');
-            $role->add_cap('export_leagues');
-            $role->add_cap('import_leagues');
-            $role->add_cap('manage_racketmanager');
+        $role = get_role( 'administrator' );
+        if ( null !== $role ) {
+            $role->add_cap( 'view_leagues' );
+            $role->add_cap( 'racketmanager_settings' );
+            $role->add_cap( 'edit_leagues' );
+            $role->add_cap( 'edit_league_settings' );
+            $role->add_cap( 'del_leagues' );
+            $role->add_cap( 'edit_seasons' );
+            $role->add_cap( 'del_seasons' );
+            $role->add_cap( 'edit_teams' );
+            $role->add_cap( 'del_teams' );
+            $role->add_cap( 'edit_matches' );
+            $role->add_cap( 'del_matches' );
+            $role->add_cap( 'update_results' );
+            $role->add_cap( 'export_leagues' );
+            $role->add_cap( 'import_leagues' );
+            $role->add_cap( 'manage_racketmanager' );
 
             // old roles.
-            $role->add_cap('racketmanager');
-            $role->add_cap('racket_manager');
+            $role->add_cap( 'racketmanager' );
+            $role->add_cap( 'racket_manager' );
         }
 
-        $role = get_role('editor');
-        $role?->add_cap('racket_manager');
+        $role = get_role( 'editor' );
+        $role?->add_cap( 'racket_manager' );
 
         static::create_login_pages();
         static::create_basic_pages();
@@ -86,22 +86,22 @@ class Activator {
         $no_title         = 'No title';
         $page_definitions = array(
             'member-login'          => array(
-                'title'         => __('Sign In', 'racketmanager'),
+                'title'         => __( 'Sign In', 'racketmanager' ),
                 'page_template' => $no_title,
                 'content'       => '[custom-login-form]',
             ),
             'member-account'        => array(
-                'title'         => __('Your Account', 'racketmanager'),
+                'title'         => __( 'Your Account', 'racketmanager' ),
                 'page_template' => 'Member account',
                 'content'       => '[account-info]',
             ),
             'member-password-lost'  => array(
-                'title'         => __('Forgot Your Password?', 'racketmanager'),
+                'title'         => __( 'Forgot Your Password?', 'racketmanager' ),
                 'page_template' => $no_title,
                 'content'       => '[custom-password-lost-form]',
             ),
             'member-password-reset' => array(
-                'title'         => __('Pick a New Password', 'racketmanager'),
+                'title'         => __( 'Pick a New Password', 'racketmanager' ),
                 'page_template' => $no_title,
                 'content'       => '[custom-password-reset-form]',
             ),
@@ -116,29 +116,29 @@ class Activator {
         $no_title = 'No title';
         $pages    = array(
             'racketmanager-seasons'      => array(
-                'title'         => __('Seasons', 'racketmanager'),
+                'title'         => __( 'Seasons', 'racketmanager' ),
                 'page_template' => $no_title,
-                'content'       => '[seasons]'
+                'content'       => '[seasons]',
             ),
             'racketmanager-competitions' => array(
-                'title'         => __('Competitions', 'racketmanager'),
+                'title'         => __( 'Competitions', 'racketmanager' ),
                 'page_template' => $no_title,
-                'content'       => '[competitions]'
+                'content'       => '[competitions]',
             ),
             'racketmanager-events'       => array(
-                'title'         => __('Events', 'racketmanager'),
+                'title'         => __( 'Events', 'racketmanager' ),
                 'page_template' => $no_title,
-                'content'       => '[events]'
+                'content'       => '[events]',
             ),
             'racketmanager-tournaments'  => array(
-                'title'         => __('Tournaments', 'racketmanager'),
+                'title'         => __( 'Tournaments', 'racketmanager' ),
                 'page_template' => $no_title,
-                'content'       => '[tournaments]'
+                'content'       => '[tournaments]',
             ),
             'racketmanager-clubs'        => array(
-                'title'         => __('Clubs', 'racketmanager'),
+                'title'         => __( 'Clubs', 'racketmanager' ),
                 'page_template' => $no_title,
-                'content'       => '[clubs]'
+                'content'       => '[clubs]',
             ),
         );
         Page_Installer::add_pages( $pages );

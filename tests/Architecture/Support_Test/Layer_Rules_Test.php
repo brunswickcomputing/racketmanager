@@ -74,6 +74,9 @@ final class Layer_Rules_Test extends TestCase {
         yield 'application.no_request_parsing (absint)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Queries/Q.php', $app . 'class Q { function f( $v ) { return absint( $v ); } }', 'absint()' ];
         yield 'application.no_request_parsing (wp_get_referer)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Queries/Q.php', $app . 'class Q { function f() { return wp_get_referer(); } }', 'wp_get_referer()' ];
         yield 'application.no_request_parsing (wp_strip_all_tags)' => [ 'application.no_request_parsing', 'src/php/Application/Club/Queries/Q.php', $app . 'class Q { function f( $s ) { return wp_strip_all_tags( $s ); } }', 'wp_strip_all_tags()' ];
+        yield 'application.no_translation_calls (__)' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { return __( "x", "racketmanager" ); } }', '__()' ];
+        yield 'application.no_translation_calls (_n)' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f( $n ) { return _n( "a", "b", $n, "racketmanager" ); } }', '_n()' ];
+        yield 'application.no_translation_calls (esc_html__)' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { return esc_html__( "x", "racketmanager" ); } }', 'esc_html__()' ];
 
         $svc = "<?php\nnamespace Racketmanager\\Services;\n";
         yield 'services.no_wpdb' => [ 'services.no_wpdb', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { global $wpdb; $wpdb->query( "x" ); } }', '$wpdb' ];
@@ -167,6 +170,11 @@ final class Layer_Rules_Test extends TestCase {
         yield 'application.no_outer_layer_imports (public)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\Public\Shortcodes;' . "\n" . 'class H {}', 'depends on Racketmanager\Public\Shortcodes' ];
         yield 'application.no_outer_layer_imports (god class)' => [ 'application.no_outer_layer_imports', 'src/php/Application/Club/Handlers/H.php', $app . 'use Racketmanager\RacketManager;' . "\n" . 'class H {}', 'depends on Racketmanager\RacketManager' ];
         yield 'application.no_wordpress_functions' => [ 'application.no_wordpress_functions', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { return __( "Save", "racketmanager" ); } }', '__()' ];
+        yield 'application.no_wordpress_functions (esc_html)' => [ 'application.no_wordpress_functions', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { return esc_html( "Save" ); } }', 'esc_html()' ];
+        yield 'application.no_translation_calls (_e)' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { _e( "x" ); } }', '_e()' ];
+        yield 'application.no_translation_calls (_x)' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { _x( "x", "c", "racketmanager" ); } }', '_x()' ];
+        yield 'application.no_translation_calls (esc_attr__)' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { esc_attr__( "x", "racketmanager" ); } }', 'esc_attr__()' ];
+        yield 'application.no_translation_calls (esc_html_e)' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f() { esc_html_e( "x", "racketmanager" ); } }', 'esc_html_e()' ];
         yield 'application.no_wordpress_classes' => [ 'application.no_wordpress_classes', 'src/php/Application/Club/Handlers/H.php', $app . 'class H { function f(): \WP_Error { return new \WP_Error(); } }', 'WP_Error' ];
         yield 'repositories.no_global_wpdb' => [ 'repositories.no_global_wpdb', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nclass Club_Repository { function f() { global \$wpdb; } }", 'global $wpdb' ];
         yield 'repositories.no_wpdb_connection_fallback' => [ 'repositories.no_wpdb_connection_fallback', 'src/php/Repositories/Club_Repository.php', "<?php\nnamespace Racketmanager\\Repositories;\nuse Racketmanager\\Infrastructure\\Wordpress\\Database\\Wpdb_Connection;\nclass Club_Repository {}", 'depends on Racketmanager\Infrastructure\Wordpress\Database\Wpdb_Connection' ];
@@ -214,6 +222,9 @@ final class Layer_Rules_Test extends TestCase {
         $ns = "<?php\ndeclare( strict_types=1 );\nnamespace Racketmanager\\Domain\\Club;\n";
         $clean_entity = $ns . 'use Racketmanager\Domain\Club\Club_Hydration_DTO;' . "\n"
             . '/** $wpdb in a comment */ class Club { public function __construct( Club_Hydration_DTO $dto ) { $s = \'$_POST $wpdb\'; $this->extract(); } private function extract(): void {} }';
+
+        yield 'application.no_translation_calls ignores esc_html' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nclass H { function f( \$s ) { return esc_html( \$s ); } }" ];
+        yield 'application.no_translation_calls ignores outer layer' => [ 'application.no_translation_calls', 'src/php/Presentation/Presenters/P.php', "<?php\nnamespace Racketmanager\\Presentation\\Presenters;\nclass P { function f() { return __( 'x', 'racketmanager' ); } }" ];
 
         foreach ( [ 'domain.no_wpdb', 'domain.no_outer_layer_imports', 'domain.no_superglobals', 'domain.no_wordpress_functions', 'domain.no_util_static', 'domain.no_untyped_constructor', 'domain.no_lenient_from_object', 'domain.no_presentation_dtos', 'domain.no_stdclass', 'application.no_global_racketmanager', 'all.no_alias_class_references', 'all.no_extract', 'all.strict_types', 'all.no_legacy_helper_calls', 'all.no_deprecated_helper_calls' ] as $id ) {
             yield "$id ignores clean entity" => [ $id, 'src/php/Domain/Club/Club.php', $clean_entity ];

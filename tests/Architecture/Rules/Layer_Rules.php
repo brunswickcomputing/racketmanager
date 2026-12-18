@@ -633,6 +633,15 @@ final class Layer_Rules {
                 Rule_Mode::RATCHET
             ),
             new Layer_Rule(
+                'application.no_translation_calls',
+                'Application code must not call WordPress translation functions (__, _e, _n, _x, esc_html__, esc_attr__, esc_html_e)',
+                'Return typed error enums/exceptions and map them to literal __() strings in presenters or mail templates (ADR docs/adr-0001-translation-policy.md, audit 2026-12 N-4/N-6, APP-4).',
+                [ self::APPLICATION ],
+                Rule_Kind::FORBIDDEN_FUNCTION_CALL,
+                [ '__', '_e', '_n', '_x', 'esc_html__', 'esc_attr__', 'esc_html_e' ],
+                Rule_Mode::RATCHET
+            ),
+            new Layer_Rule(
                 'application.no_wordpress_classes',
                 'Application code must not reference WordPress core classes (WP_Error, WP_User, WP_Post, WP_Query)',
                 'Replace WP_Error with exceptions or Result types, and use Domain entities or DTOs instead of WordPress core objects (audit 2026-12 P1, APP-8).',

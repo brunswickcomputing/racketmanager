@@ -1188,6 +1188,9 @@ namespace {
 
     if ( ! function_exists( 'esc_attr' ) ) {
         function esc_attr( $text ) {
+            if ( isset( $GLOBALS['wp_stubs_esc_attr_callback'] ) && is_callable( $GLOBALS['wp_stubs_esc_attr_callback'] ) ) {
+                return ( $GLOBALS['wp_stubs_esc_attr_callback'] )( $text );
+            }
             return $text;
         }
     }

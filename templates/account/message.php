@@ -8,8 +8,8 @@
 namespace Racketmanager;
 
 /** @var \Racketmanager\Presentation\View_Models\Message_View_Model $message_dtl */
-$message_dtl = $message_dtl ?? ( $vm->message_dtl ?? ( ( isset( $vm ) && $vm instanceof \Racketmanager\Presentation\View_Models\Message_View_Model ) ? $vm : null ) );
-if ( ! $message_dtl ) {
+$message_dtl = $vm->message_dtl ?? null;
+if ( ! ( $message_dtl instanceof \Racketmanager\Presentation\View_Models\Message_View_Model ) ) {
     return;
 }
 ?>
@@ -42,6 +42,6 @@ if ( ! $message_dtl ) {
 </div>
 <div class="message_body ratio" style="--bs-aspect-ratio: 100%;">
     <?php $frame_source = $message_dtl->message_object; ?>
-    <iframe title="<?php esc_html_e( 'Message details', 'racketmanager' ); ?>" srcdoc='<?php echo $frame_source; //phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>'></iframe>
+    <iframe title="<?php esc_html_e( 'Message details', 'racketmanager' ); ?>" sandbox="" referrerpolicy="no-referrer" srcdoc="<?php echo esc_attr( $frame_source ); ?>"></iframe>
 </div>
 

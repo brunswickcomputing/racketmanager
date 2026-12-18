@@ -248,11 +248,27 @@ class Account_Ajax_Adapter_Test extends TestCase {
             ->willReturn( Message::from_object( (object) array( 'id' => 10, 'status' => 'unread' ) ) );
         $this->adapter = $this->make_adapter( $message_repo );
 
-        $good = $this->adapter->get_user_message( array( 'security' => 'valid', 'message_id' => 10 ) );
+        $message_adapter = $this->createMock( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter::class );
+        $message_adapter->expects( $this->once() )
+            ->method( 'show_message' )
+            ->with( array( 'id' => '10' ) )
+            ->willReturn( '<div>Message body</div>' );
+        $container = new \Racketmanager\Services\Container\Simple_Container();
+        $container->set( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Message_Shortcode_Adapter::class, $message_adapter );
+        \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::set_container( $container );
+        add_shortcode( 'show-message', array( $message_adapter, 'show_message' ) );
+
+        try {
+            $good = $this->adapter->get_user_message( array( 'security' => 'valid', 'message_id' => 10 ) );
+        } finally {
+            \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::set_container( null );
+            unset( $GLOBALS['shortcode_tags']['show-message'], $GLOBALS['wp_stubs_added_shortcodes']['show-message'] );
+        }
         $this->assertSame( 200, $good->get_status_code() );
         $content = $good->get_content();
         $this->assertSame( 'unread', $content->status );
-        $this->assertStringContainsString( 'message', $content->output );
+        $this->assertSame( '<div>Message body</div>', $content->output );
+        $this->assertStringNotContainsString( '[message', $content->output );
     }
 
     public function test_delete_message_handles_missing_id_not_found_and_success(): void {

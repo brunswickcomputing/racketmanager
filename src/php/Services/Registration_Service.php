@@ -163,7 +163,7 @@ class Registration_Service implements Registration_Service_Interface {
             $headers[]                 = RACKETMANAGER_FROM_EMAIL . $this->option_service->get_site_name() . ' <' . $options['rosterConfirmationEmail'] . '>';
             $headers[]                 = RACKETMANAGER_CC_EMAIL . $this->option_service->get_site_name() . ' <' . $options['rosterConfirmationEmail'] . '>';
             $subject                   = $this->option_service->get_site_name() . ' - ' . $msg . ' - ' . $club->shortcode;
-            $message                   = Template_Tag_Dispatcher::render( 'club-players-notification', $message_args );
+            $message                   = Template_Tag_Dispatcher::render( 'club-player-notification', $message_args );
             $this->mailer->send( $email_to, $subject, $message, $headers );
         }
 

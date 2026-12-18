@@ -227,14 +227,14 @@ class Ajax_Adapter_Test extends TestCase {
             $passed_args = $args;
             return 'league overview content';
         };
-        add_shortcode( 'league-overview', $stub );
+        add_shortcode( 'standings', $stub );
 
         $adapter->tab_data(
             [
                 'security' => 'valid_nonce',
                 'target'   => 'league',
                 'targetId' => 50,
-                'tab'      => 'overview',
+                'tab'      => 'standings',
                 'link_id'  => 'league_link',
                 'season'   => '2026',
             ]
@@ -247,7 +247,7 @@ class Ajax_Adapter_Test extends TestCase {
                 'security' => 'valid_nonce',
                 'target'   => 'league',
                 'targetId' => 50,
-                'tab'      => 'overview',
+                'tab'      => 'standings',
                 'link_id'  => 'league_link',
                 'season'   => '2025',
             ]
@@ -272,7 +272,7 @@ class Ajax_Adapter_Test extends TestCase {
             $passed_args = $args;
             return 'league overview content';
         };
-        add_shortcode( 'league-overview', $stub );
+        add_shortcode( 'standings', $stub );
 
         // Valid season
         $adapter->tab_data(
@@ -280,7 +280,7 @@ class Ajax_Adapter_Test extends TestCase {
                 'security' => 'valid_nonce',
                 'target'   => 'league',
                 'targetId' => 50,
-                'tab'      => 'overview',
+                'tab'      => 'standings',
                 'link_id'  => 'league_link',
                 'season'   => '2026',
             ]
@@ -294,7 +294,7 @@ class Ajax_Adapter_Test extends TestCase {
                 'security' => 'valid_nonce',
                 'target'   => 'league',
                 'targetId' => 50,
-                'tab'      => 'overview',
+                'tab'      => 'standings',
                 'link_id'  => 'league_link',
                 'season'   => 'forged',
             ]
@@ -436,7 +436,18 @@ class Ajax_Adapter_Test extends TestCase {
                 'tab'      => 'order_of_play',
             ]
         );
-        $this->assertStringContainsString( "[orderofplay tournament_id='40']", (string) $res_tourn->get_content() );
+        $this->assertStringContainsString( "[orderofplay id='40']", (string) $res_tourn->get_content() );
+
+        // Competition tab 'order_of_play' maps to orderofplay with competition_id (never id).
+        $res_oop = $adapter->tab_data( [ 'security' => 'valid_nonce', 'target' => 'competition', 'targetId' => 10, 'tab' => 'order_of_play' ] );
+        $oop     = (string) $res_oop->get_content();
+        $this->assertStringContainsString( "[orderofplay competition_id='10']", $oop );
+        $this->assertStringNotContainsString( "id='10'", str_replace( "competition_id='10'", '', $oop ) );
+        $this->assertStringNotContainsString( 'competition-order_of_play', $oop );
+
+        // Combinations that map to no registered shortcode are rejected rather than output as raw text.
+        $res_bad = $adapter->tab_data( [ 'security' => 'valid_nonce', 'target' => 'competition', 'targetId' => 10, 'tab' => 'standings' ] );
+        $this->assertSame( 'Tab not valid', (string) $res_bad->get_content() );
     }
 
     public function test_tournament_ajax_adapter_returns_400_with_season_error(): void {

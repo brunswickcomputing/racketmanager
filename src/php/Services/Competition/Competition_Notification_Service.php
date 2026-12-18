@@ -19,6 +19,16 @@ use LogicException;
  * Service for competition notifications.
  */
 class Competition_Notification_Service {
+    /**
+     * Constructor.
+     *
+     * @param Option_Service                   $option_service      Option service.
+     * @param Club_Repository_Interface        $club_repository     Club repository.
+     * @param Mailer_Interface                 $mailer              Mailer.
+     * @param Event_Repository_Interface|null  $event_repository   Event repository.
+     * @param League_Query_Service|null        $league_query_service League query service.
+     * @param League_Repository_Interface|null $league_repository League repository.
+     */
     public function __construct(
         private Option_Service $option_service,
         private Club_Repository_Interface $club_repository,
@@ -29,6 +39,12 @@ class Competition_Notification_Service {
     ) {
     }
 
+    /**
+     * Get league query service.
+     *
+     * @return League_Query_Service
+     * @throws LogicException If not configured.
+     */
     private function league_query(): League_Query_Service {
         if ( ! $this->league_query_service instanceof League_Query_Service ) {
             throw new LogicException( 'League_Query_Service is required by Competition_Notification_Service but was not configured.' );
@@ -37,6 +53,12 @@ class Competition_Notification_Service {
         return $this->league_query_service;
     }
 
+    /**
+     * Get league repository.
+     *
+     * @return League_Repository_Interface
+     * @throws LogicException If not configured.
+     */
     private function league_repository(): League_Repository_Interface {
         if ( ! $this->league_repository instanceof League_Repository_Interface ) {
             throw new LogicException( 'League_Repository_Interface is required by Competition_Notification_Service but was not configured.' );
@@ -48,10 +70,11 @@ class Competition_Notification_Service {
     /**
      * Contact Competition Teams
      *
-     * @param Competition $competition
-     * @param string $season
-     * @param string $email_message
+     * @param Competition $competition Competition.
+     * @param string      $season      Season.
+     * @param string      $email_message Message.
      * @return bool
+     * @throws LogicException If event repository missing.
      */
     public function contact_teams( Competition $competition, string $season, string $email_message ): bool {
         $email_message = str_replace( '\"', '"', $email_message );
@@ -65,7 +88,7 @@ class Competition_Notification_Service {
         $email_to      = [];
 
         if ( ! $competition->is_player_entry ) {
-            $teams  = [];
+            $teams = [];
             if ( null === $this->event_repository ) {
                 throw new LogicException( 'Event_Repository_Interface is required to contact competition teams.' );
             }
@@ -94,7 +117,7 @@ class Competition_Notification_Service {
                 }
             }
         }
-        
+
         $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
         return true;
     }
@@ -102,9 +125,9 @@ class Competition_Notification_Service {
     /**
      * Contact League Teams
      *
-     * @param League $league
-     * @param string $season
-     * @param string $email_message
+     * @param League $league League.
+     * @param string $season Season.
+     * @param string $email_message Message.
      * @return bool
      */
     public function contact_league_teams( League $league, string $season, string $email_message ): bool {
@@ -143,9 +166,9 @@ class Competition_Notification_Service {
     /**
      * Notify League Teams of Withdrawn Team
      *
-     * @param League $league
-     * @param int $team_id
-     * @param string $season
+     * @param League $league League.
+     * @param int    $team_id Team id.
+     * @param string $season Season.
      * @return bool
      */
     public function notify_withdrawn_team( League $league, int $team_id, string $season ): bool {
@@ -175,14 +198,14 @@ class Competition_Notification_Service {
         }
 
         if ( $message_send ) {
-            $message_args = [
+            $message_args  = [
                 'team'    => $team_id,
                 'season'  => $season,
                 'league'  => $league->id,
                 'subject' => $email_subject,
                 'from'    => $email_from,
             ];
-            $email_message = Template_Tag_Dispatcher::render( 'withdrawn-team-email', $message_args );
+            $email_message = Template_Tag_Dispatcher::render( 'withdrawn-team', $message_args );
             $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
         }
 
@@ -192,8 +215,8 @@ class Competition_Notification_Service {
     /**
      * Send Event Constitution Notification
      *
-     * @param Event $event
-     * @param array $season
+     * @param Event $event Event.
+     * @param array $season Season.
      * @return void
      */
     public function send_constitution( Event $event, array $season ): void {
@@ -208,7 +231,7 @@ class Competition_Notification_Service {
             'emailfrom'     => $email_address,
             'template_type' => 'email',
         ];
-        $email_message = Template_Tag_Dispatcher::render( 'constitution-notification', $message_args );
+        $email_message = Template_Tag_Dispatcher::render( 'event-constitution', $message_args );
         $headers       = [];
         $headers[]     = RACKETMANAGER_FROM_EMAIL . ucfirst( $comp_type ) . ' Secretary <' . $email_address . '>';
         $headers[]     = RACKETMANAGER_CC_EMAIL . ucfirst( $comp_type ) . ' Secretary <' . $email_address . '>';

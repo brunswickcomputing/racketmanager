@@ -59,13 +59,19 @@ $competition_header   = $competition_header ?? $vm->competition_header ?? null;
                         <?php
                         if ( $option['selected'] ) {
                             $tag_name = 'competition-' . $option['name'];
-                            echo Template_Tag_Dispatcher::render(
-                                $tag_name,
-                                [
-                                    'id'     => $competition->id,
-                                    'season' => $competition->current_season['name'],
-                                ]
-                            );
+                            $tag_args = [
+                                'id'     => (int) $competition->id,
+                                'season' => $competition->current_season['name'],
+                            ];
+                            if ( 'order_of_play' === $option['name'] ) {
+                                $tag_name = 'orderofplay';
+                                $tag_args = [
+                                    'competition_id' => (int) $competition->id,
+                                    'season'         => $competition->current_season['name'],
+                                ];
+                            }
+                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dispatcher returns HTML escaped at render time.
+                            echo Template_Tag_Dispatcher::render( $tag_name, $tag_args );
                         }
                         ?>
                     </div>

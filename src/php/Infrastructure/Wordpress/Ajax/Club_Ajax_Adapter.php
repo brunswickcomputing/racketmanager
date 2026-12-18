@@ -259,7 +259,7 @@ class Club_Ajax_Adapter {
         $club_role_id = isset( $request['clubRoleId'] ) ? intval( $request['clubRoleId'] ) : null;
         $modal        = isset( $request['modal'] ) ? sanitize_text_field( wp_unslash( $request['modal'] ) ) : null;
         $output       = Template_Tag_Dispatcher::render(
-            'club-role',
+            'club-role-modal',
             [
                 'id'    => (int) $club_role_id,
                 'modal' => $modal,

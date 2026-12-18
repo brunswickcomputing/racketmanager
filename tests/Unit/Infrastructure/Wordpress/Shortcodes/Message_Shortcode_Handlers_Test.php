@@ -267,7 +267,64 @@ class Message_Shortcode_Handlers_Test extends TestCase {
         $this->assertStringContainsString( 'data-msg-id="42"', $output );
         $this->assertStringContainsString( '12-10-2026 9:30:00', $output );
         $this->assertStringContainsString( 'Tennis Admin [<a href="mailto:admin@example.com">admin@example.com</a>]', $output );
-        $this->assertStringContainsString( "srcdoc='<p>New court booking details</p>'", $output );
+        $this->assertStringContainsString( 'srcdoc="<p>New court booking details</p>"', $output );
+        $this->assertStringContainsString( 'sandbox=""', $output );
+        $this->assertStringContainsString( 'referrerpolicy="no-referrer"', $output );
+    }
+
+    public function test_message_template_escapes_hostile_message_body(): void {
+        $message = Message_Factory::from_array(
+            [
+                'id'             => 42,
+                'userid'         => 101,
+                'status'         => '0',
+                'sender'         => 'Tennis Admin <admin@example.com>',
+                'subject'        => 'Court booking update',
+                'date'           => '2026-10-12 09:30:00',
+                'message_object' => "<script>alert('x')</script><b onclick=\"y\">hi</b>",
+            ]
+        );
+
+        $message_repository = $this->createStub( Message_Repository_Interface::class );
+        $message_repository->method( 'find' )->willReturn( $message );
+
+        $handler = new Get_Message_Handler( $message_repository );
+        $adapter = new Message_Shortcode_Adapter(
+            new Shortcode_View_Presenter(
+                new Shortcode_Template_Renderer(
+                    new Php_View_Renderer( dirname( __DIR__, 5 ) . '/templates/' ),
+                    new Club_Presenter(),
+                    new Player_Presenter()
+                )
+            ),
+            $this->createStub( Get_Messages_Handler::class ),
+            $handler,
+            new Message_Presenter(),
+            request: new Wp_Http_Request(),
+            security_service: new class() implements \Racketmanager\Application\Ports\Security_Service_Interface {
+                public function is_user_logged_in(): bool {
+                    return true; }
+                public function get_current_user_id(): int {
+                    return 101; }
+                public function verify_nonce( string $nonce, string $nonce_action ): bool {
+                    return true; }
+                public function current_user_can( string $capability ): bool {
+                    return true; }
+            }
+        );
+
+        $GLOBALS['wp_stubs_esc_attr_callback'] = static fn( $text ) => htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
+        try {
+            $output = $adapter->show_message( [ 'id' => 42 ] );
+        } finally {
+            unset( $GLOBALS['wp_stubs_esc_attr_callback'] );
+        }
+
+        $this->assertStringNotContainsString( '<script>', $output );
+        $this->assertStringNotContainsString( '<b onclick', $output );
+        $this->assertStringContainsString( 'srcdoc="&lt;script&gt;alert(&#039;x&#039;)&lt;/script&gt;&lt;b onclick=&quot;y&quot;&gt;hi&lt;/b&gt;"', $output );
+        $this->assertStringContainsString( 'sandbox=""', $output );
+        $this->assertStringContainsString( 'referrerpolicy="no-referrer"', $output );
     }
 
     public function test_messages_handler_renders_real_list_template(): void {

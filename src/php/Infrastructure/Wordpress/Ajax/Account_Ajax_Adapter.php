@@ -172,7 +172,7 @@ class Account_Ajax_Adapter {
         $message_dtl       = $message_id ? $this->message_repository->find_by_id( $message_id ) : null;
         $validator         = new stdClass();
         $validator->status = $message_dtl?->status;
-        $validator->output = Template_Tag_Dispatcher::render( 'message', [ 'id' => $message_id ] );
+        $validator->output = Template_Tag_Dispatcher::render( 'show-message', [ 'id' => $message_id ] );
 
         return $this->response_factory->create_success_response( $validator );
     }

@@ -243,6 +243,54 @@ class Parent_Page_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'data-name="knockout-cup"', $output );
     }
 
+    public function test_competition_page_render_order_of_play_tab_uses_orderofplay_tag(): void {
+        $competition = new Competition(
+            name: 'Knockout Cup',
+            type: Competition_Type::CUP,
+            age_group: 'seniors',
+            seasons: [
+                '2026' => [
+                    'name'        => '2026',
+                    'venue'       => 2,
+                    'orderofplay' => true,
+                    'date_start'  => '2026-06-01',
+                    'date_end'    => '2026-07-01',
+                ],
+            ],
+            id: 22
+        );
+        $competition->set_is_cup( true );
+
+        $club = Club::from_object(
+            (object) [
+                'id'        => 2,
+                'name'      => 'Memorial Ground',
+                'shortcode' => 'Memorial Ground',
+            ]
+        );
+
+        $comp_service = $this->createStub( Competition_Service::class );
+        $comp_service->method( 'get_by_id' )->willReturn( $competition );
+        $club_service = $this->createStub( Club_Service::class );
+        $club_service->method( 'get_club' )->willReturn( $club );
+
+        $handler = new Get_Competition_Handler(
+            $comp_service,
+            $club_service,
+            $this->createStub( Player_Service::class ),
+            $this->createStub( Security_Service_Interface::class ),
+            $this->createStub( Settings_Service::class ),
+            $this->competition_season_service( [ 2 => 'Memorial Ground' ] )
+        );
+
+        $vm     = $handler->handle( new Get_Competition_Query( competition_id: 22, season: '2026', tab: 'order_of_play' ) );
+        $output = $this->competition_presenter->render( $vm );
+
+        $this->assertStringContainsString( "[orderofplay competition_id='22'", $output );
+        $this->assertStringNotContainsString( 'competition-order_of_play', $output );
+        $this->assertStringNotContainsString( " id='22'", $output );
+    }
+
     public function test_competition_handler_regression_season_selector_pagename(): void {
         $competition = new Competition(
             name: 'Summer League',
@@ -557,6 +605,41 @@ class Parent_Page_Templates_Test extends TestCase {
         $tournament->set_end_date( gmdate( 'Y-m-d', strtotime( '-2 days' ) ) );
         $vm6 = $adapter->present_tournament( $handler->handle( new Get_Tournament_Query( tournament: 88 ) ) );
         $this->assertFalse( $vm6->vars['menu_options']['order_of_play']['available'] );
+    }
+
+    public function test_tournament_page_render_order_of_play_tab_uses_orderofplay_tag(): void {
+        $tournament = new Tournament();
+        $tournament->set_id( 88 );
+        $tournament->set_name( 'Autumn Trophy' );
+        $tournament->set_competition_id( 7 );
+        $tournament->set_season( '2026' );
+        $tournament->set_start_date( '2026-11-01' );
+        $tournament->set_end_date( gmdate( 'Y-m-d', strtotime( '+30 days' ) ) );
+        $tournament->set_order_of_play( '1' );
+
+        $competition = new Competition(
+            name: 'Autumn Trophy',
+            type: Competition_Type::TOURNAMENT,
+            age_group: 'seniors',
+            id: 7
+        );
+        $details = new Tournament_Details_DTO(
+            tournament: $tournament,
+            competition: $competition,
+            club: new Club()
+        );
+
+        $tournament_service = $this->createStub( Tournament_Service::class );
+        $tournament_service->method( 'get_tournament_with_details' )->willReturn( $details );
+        $tournament_service->method( 'get_tournaments' )->willReturn( [ $details ] );
+
+        $handler = new Get_Tournament_Handler( $tournament_service, $tournament_service, new \Racketmanager\Tests\Support\Null_Current_Post() );
+        $adapter = new Tournament_Shortcode_Adapter( tournament_presenter: $this->tournament_presenter, player_presenter: new Player_Presenter(), request: new Wp_Http_Request() );
+        $vm      = $adapter->present_tournament( $handler->handle( new Get_Tournament_Query( tournament: 88, tab: 'order_of_play' ) ) );
+        $output  = $this->view_presenter->render( $vm );
+
+        $this->assertStringContainsString( "[orderofplay id='88'", $output );
+        $this->assertStringNotContainsString( 'tournament-order_of_play', $output );
     }
 
     public function test_query_tab_precedence_and_sanitization(): void {

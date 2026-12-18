@@ -42,6 +42,7 @@ use Racketmanager\Services\Team_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator;
 use Racketmanager\Application\Player\Validators\Player_Input_Validator;
+use Racketmanager\Infrastructure\Wordpress\Shortcodes\Shortcode_Registrar;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Public_Api;
 use stdClass;
@@ -568,8 +569,13 @@ class Frontend_Ajax_Adapter {
                             $tag_args               = $args;
                             switch ( $target_ref ) {
                                 case 'competition':
-                                    $tag_name       = 'competition-' . $tab_name;
-                                    $tag_args['id'] = $target_id_for_function;
+                                    if ( 'order_of_play' === $tab_name ) {
+                                        $tag_name                   = 'orderofplay';
+                                        $tag_args['competition_id'] = $target_id_for_function;
+                                    } else {
+                                        $tag_name       = 'competition-' . $tab_name;
+                                        $tag_args['id'] = $target_id_for_function;
+                                    }
                                     break;
                                 case 'event':
                                     $tag_name       = ( 'draw' === $tab_name || 'draws' === $tab_name ) ? 'event-draw' : 'event-' . $tab_name;
@@ -577,8 +583,8 @@ class Frontend_Ajax_Adapter {
                                     break;
                                 case 'tournament':
                                     if ( 'order_of_play' === $tab_name ) {
-                                        $tag_name                  = 'orderofplay';
-                                        $tag_args['tournament_id'] = $target_id_for_function;
+                                        $tag_name       = 'orderofplay';
+                                        $tag_args['id'] = $target_id_for_function;
                                     } elseif ( 'draw' === $tab_name || 'draws' === $tab_name ) {
                                         $tag_name       = 'tournament-draws';
                                         $tag_args['id'] = $target_id_for_function;
@@ -602,7 +608,7 @@ class Frontend_Ajax_Adapter {
                                     throw new Plugin_Exception( 'Unexpected value' );
                             }
 
-                            if ( null !== $tag_name ) {
+                            if ( null !== $tag_name && in_array( $tag_name, array_column( Shortcode_Registrar::SHORTCODE_DEFINITIONS, 0 ), true ) ) {
                                 $output = Template_Tag_Dispatcher::render( $tag_name, $tag_args );
                             } else {
                                 $output = __( 'Tab not valid', 'racketmanager' );

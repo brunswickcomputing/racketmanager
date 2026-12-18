@@ -9,7 +9,6 @@
  *  $tournament_details: Tournament_Details_DTO
  *  $tournament_header: Tournament_Header_View_Model
  *  $menu_options: array of menu options
- *  $post_id: int|string
  *  $tournament_seo_name: string
  */
 
@@ -21,19 +20,17 @@ use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 /** @var Tournament_Details_DTO $tournament_details */
 /** @var array $tournaments */
 /** @var array $menu_options */
-/** @var string|int $post_id */
 /** @var string $tournament_seo_name */
 $tournament_details = $tournament_details ?? $vm->tournament_details ?? null;
 if ( ! $tournament_details instanceof Tournament_Details_DTO ) {
     return;
 }
-$tournaments = $tournaments ?? $vm->tournaments ?? array();
+$tournaments  = $tournaments ?? $vm->tournaments ?? array();
 $menu_options = $menu_options ?? $vm->menu_options ?? array();
 
 $tournament          = $tournament_details->tournament;
 $competition         = $tournament_details->competition;
 $entry_option        = true;
-$post_id             = $post_id ?? $vm->post_id ?? '';
 $tournament_seo_name = $tournament_seo_name ?? $vm->tournament_seo_name ?? '';
 ?>
 <div id="tournament-<?php echo esc_html( $tournament->id ); ?>" class="tournament">
@@ -77,13 +74,9 @@ $tournament_seo_name = $tournament_seo_name ?? $vm->tournament_seo_name ?? '';
                     <div class="tab-pane <?php echo $option['selected'] ? 'active' : 'fade'; ?>" id="<?php echo esc_attr( $option['name'] ); ?>" role="tabpanel" aria-labelledby="<?php echo esc_attr( $option['name'] ); ?>-tab">
                         <?php
                         if ( $option['selected'] ) {
-                            $tag_name = 'tournament-' . $option['name'];
-                            echo Template_Tag_Dispatcher::render(
-                                $tag_name,
-                                [
-                                    'id' => $tournament->id,
-                                ]
-                            );
+                            $tag_name = 'order_of_play' === $option['name'] ? 'orderofplay' : 'tournament-' . $option['name'];
+                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dispatcher returns HTML escaped at render time.
+                            echo Template_Tag_Dispatcher::render( $tag_name, [ 'id' => (int) $tournament->id ] );
                         }
                         ?>
                     </div>

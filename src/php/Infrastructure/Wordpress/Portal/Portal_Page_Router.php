@@ -100,9 +100,7 @@ readonly class Portal_Page_Router {
         if ( 'competitions' === $normalized ) {
             $passthrough_args = $this->extract_passthrough_query_args();
             $target_url       = $this->url_resolver->get_url( 'leagues', '', $passthrough_args );
-            if ( function_exists( 'wp_redirect' ) ) {
-                wp_redirect( $target_url, 302 );
-            }
+            wp_safe_redirect( $target_url, 302 );
             $this->terminate();
             return;
         }
@@ -141,9 +139,7 @@ readonly class Portal_Page_Router {
             $passthrough_args = $this->extract_passthrough_query_args();
             $admin_url        = $this->url_resolver->get_admin_url( $config->slug, $view_name, $passthrough_args );
 
-            if ( function_exists( 'wp_redirect' ) ) {
-                wp_redirect( $admin_url, 302 );
-            }
+            wp_safe_redirect( $admin_url, 302 );
             $this->terminate();
             return;
         }

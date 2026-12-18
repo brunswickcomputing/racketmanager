@@ -4,12 +4,14 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Portal;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Auth_Guard;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Page_Router;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Section_Config;
 use Racketmanager\Infrastructure\Wordpress\Portal\Portal_Section_Registry;
+use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
@@ -172,17 +174,98 @@ final class Portal_Page_Router_Test extends TestCase {
 
         $presenter = $this->createStub( Portal_Screen_Presenter::class );
 
-        $router = $this->create_router( $query_vars, $auth_guard, $presenter );
+        unset( $GLOBALS['wp_stubs_last_safe_redirect'], $GLOBALS['wp_stubs_last_redirect'] );
+        $terminations = new \ArrayObject();
+        $router       = $this->create_counting_router( $query_vars, $auth_guard, $presenter, $terminations );
         $router->handle_template_redirect();
 
         $expected_redirect = admin_url( 'admin.php?page=racketmanager-seasons&view=seasons&season_id=42' );
         $this->assertSame(
             $expected_redirect,
-            $GLOBALS['wp_stubs_last_redirect']['location'] ?? null
+            $GLOBALS['wp_stubs_last_safe_redirect']['location'] ?? null
         );
-        $this->assertSame( 302, $GLOBALS['wp_stubs_last_redirect']['status'] ?? null );
+        $this->assertSame( 302, $GLOBALS['wp_stubs_last_safe_redirect']['status'] ?? null );
+        $this->assertArrayNotHasKey( 'wp_stubs_last_redirect', $GLOBALS );
+        $this->assertCount( 1, $terminations );
 
         unset( $_GET['season_id'] );
+    }
+
+    public function test_safely_redirects_competitions_to_leagues_and_terminates(): void {
+        $query_vars = $this->createStub( Query_Vars_Interface::class );
+        $query_vars->method( 'get' )->willReturnCallback(
+            fn( string $key ) => match ( $key ) {
+                'rm_manage'  => '1',
+                'rm_section' => 'competitions',
+                default      => '',
+            }
+        );
+
+        $auth_guard = $this->createStub( Portal_Auth_Guard::class );
+        $auth_guard->method( 'is_authenticated' )->willReturn( true );
+        $presenter = $this->createStub( Portal_Screen_Presenter::class );
+
+        unset( $GLOBALS['wp_stubs_last_safe_redirect'], $GLOBALS['wp_stubs_last_redirect'] );
+        $terminations = new \ArrayObject();
+        $router       = $this->create_counting_router( $query_vars, $auth_guard, $presenter, $terminations );
+        $router->handle_template_redirect();
+
+        $expected = $this->url_resolver->get_url( 'leagues', '', [] );
+        $this->assertSame( $expected, $GLOBALS['wp_stubs_last_safe_redirect']['location'] ?? null );
+        $this->assertSame( 302, $GLOBALS['wp_stubs_last_safe_redirect']['status'] ?? null );
+        $this->assertArrayNotHasKey( 'wp_stubs_last_redirect', $GLOBALS );
+        $this->assertCount( 1, $terminations );
+    }
+
+    private function create_counting_router(
+        Query_Vars_Interface $query_vars,
+        Portal_Auth_Guard $auth_guard,
+        Portal_Screen_Presenter $screen_presenter,
+        \ArrayObject $terminations,
+    ): Portal_Page_Router {
+        $router_class = new readonly class(
+            $this->container,
+            $this->registry,
+            $this->route_mapper,
+            $this->url_resolver,
+            $auth_guard,
+            $screen_presenter,
+            $query_vars,
+            new Wp_Http_Request(),
+            false,
+            $terminations
+        ) extends Portal_Page_Router {
+            public function __construct(
+                Simple_Container $container,
+                Portal_Section_Registry $section_registry,
+                Manage_Route_Mapper $route_mapper,
+                Manage_Url_Resolver_Interface $url_resolver,
+                Portal_Auth_Guard $auth_guard,
+                Portal_Screen_Presenter $screen_presenter,
+                Query_Vars_Interface $query_vars,
+                Http_Request_Interface $request,
+                bool $auto_terminate,
+                private \ArrayObject $terminations,
+            ) {
+                parent::__construct(
+                    $container,
+                    $section_registry,
+                    $route_mapper,
+                    $url_resolver,
+                    $auth_guard,
+                    $screen_presenter,
+                    $query_vars,
+                    $request,
+                    $auto_terminate,
+                );
+            }
+
+            protected function terminate(): void {
+                $this->terminations->append( true );
+            }
+        };
+
+        return $router_class;
     }
 
     public function test_dispatches_ported_section_to_screen(): void {

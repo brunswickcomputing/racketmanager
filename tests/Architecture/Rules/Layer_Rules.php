@@ -912,6 +912,15 @@ final class Layer_Rules {
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(
+                'all.no_wp_redirect',
+                'Production code must not call wp_redirect(); redirects go through wp_safe_redirect()',
+                'Use wp_safe_redirect( $url, 302 ) followed by termination (exit / terminate()); wp_redirect() accepts any host and enables open redirects (audit 2026-12-16 N-11).',
+                [ self::SRC ],
+                Rule_Kind::FORBIDDEN_FUNCTION_CALL,
+                [ 'wp_redirect' ],
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
                 'all.no_fallback_construction',
                 'Collaborators (services, repositories, presenters, handlers, adapters, factories, gateways, …) must be injected, not constructed as a `?? new` / `??= new` fallback',
                 'Backlog 2026-11 P2-8: make the constructor parameter required and let Simple_Container autowire it; delete the nullable default and the fallback (audit 2026-11, N2).',

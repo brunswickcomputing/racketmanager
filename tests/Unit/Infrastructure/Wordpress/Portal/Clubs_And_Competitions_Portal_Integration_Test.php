@@ -37,6 +37,7 @@ final class Clubs_And_Competitions_Portal_Integration_Test extends TestCase {
 
         unset(
             $GLOBALS['wp_stubs_last_redirect'],
+            $GLOBALS['wp_stubs_last_safe_redirect'],
             $GLOBALS['wp_stubs_last_status_header'],
             $GLOBALS['wp_stubs_last_template']
         );
@@ -46,6 +47,7 @@ final class Clubs_And_Competitions_Portal_Integration_Test extends TestCase {
         Admin_Redirect_Url_Builder::set_resolver( null );
         unset(
             $GLOBALS['wp_stubs_last_redirect'],
+            $GLOBALS['wp_stubs_last_safe_redirect'],
             $GLOBALS['wp_stubs_last_status_header'],
             $GLOBALS['wp_stubs_last_template']
         );
@@ -155,8 +157,8 @@ final class Clubs_And_Competitions_Portal_Integration_Test extends TestCase {
         $router = $this->create_router( $query_vars, $auth_guard, $presenter );
         $router->handle_template_redirect();
 
-        $this->assertSame( home_url( '/manage/leagues' ), $GLOBALS['wp_stubs_last_redirect']['location'] ?? null );
-        $this->assertSame( 302, $GLOBALS['wp_stubs_last_redirect']['status'] ?? null );
+        $this->assertSame( home_url( '/manage/leagues' ), $GLOBALS['wp_stubs_last_safe_redirect']['location'] ?? null );
+        $this->assertSame( 302, $GLOBALS['wp_stubs_last_safe_redirect']['status'] ?? null );
     }
 
     public function test_dispatches_overview_screen_by_default(): void {

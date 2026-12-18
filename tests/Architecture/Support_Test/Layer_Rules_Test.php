@@ -143,6 +143,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'all.strict_types' => [ 'all.strict_types', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service {}", 'missing declare(strict_types=1)' ];
         yield 'all.no_extract' => [ 'all.no_extract', 'src/php/Services/View/Php_View_Renderer.php', "<?php\nnamespace Racketmanager\\Services\\View;\n" . 'class R { function f( array $a ) { extract( $a ); } }', 'extract()' ];
         yield 'all.no_literal_resolve_service' => [ 'all.no_literal_resolve_service', 'src/php/Services/Team_Service.php', $svc . 'class Team_Service { function f() { return $this->resolve_service( "literal_key" ); } }', "->resolve_service('literal_key')" ];
+        yield 'all.no_wp_redirect' => [ 'all.no_wp_redirect', 'src/php/Infrastructure/Wordpress/Portal/Portal_Page_Router.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Portal;\n" . 'class R { function f( string $u ) { wp_redirect( $u, 302 ); } }', 'wp_redirect()' ];
         yield 'all.no_test_seams' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', $ns . 'class Club { /** @internal For test isolation only */ public function reset_state(): void {} }', 'test seam' ];
         yield 'all.no_test_seams (undocumented singleton reset)' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', $ns . 'class Club { private static ?self $instance = null; public static function forget(): void { self::$instance = null; } }', 'resets static state' ];
         yield 'all.no_test_seams (public instance method resetting static state)' => [ 'all.no_test_seams', 'src/php/Domain/Club/Club.php', $ns . 'class Club { private static array $container = [ 1 ]; public function clear_static(): void { static::$container = []; } }', 'resets static state' ];
@@ -355,6 +356,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'repositories.require_wpdb_injection allows required wpdb in migration' => [ 'repositories.require_wpdb_injection', 'src/php/Infrastructure/Migration/Serialized_Data_Migration_Service.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Migration;\nclass Serialized_Data_Migration_Service { public function __construct( private \\wpdb \$wpdb ) {} }" ];
         yield 'templates.no_vars_fallback allows vm and this' => [ 'templates.no_vars_fallback', 'templates/league.php', "<?php\nnamespace Racketmanager;\n\$x = \$vm->name ?? \$vm->default ?? '';" ];
         yield 'services.no_direct_notification_calls ignores dispatch, definitions and other methods' => [ 'services.no_direct_notification_calls', 'src/php/Services/Fixture_Result_Manager.php', "<?php\nnamespace Racketmanager\\Services;\nclass Fixture_Result_Manager { function f( \$e ) { \$this->events->dispatch( \$e ); \$this->notify(); } function send_result_notification() {} }" ];
+        yield 'all.no_wp_redirect ignores wp_safe_redirect, methods and strings' => [ 'all.no_wp_redirect', 'src/php/Infrastructure/Wordpress/Portal/Portal_Page_Router.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Portal;\nclass R { function f( \$o, string \$u ) { \$s = 'wp_redirect'; wp_safe_redirect( \$u, 302 ); \$o->wp_redirect( \$u ); return \$s; } }" ];
         yield 'services.no_direct_notification_calls does not apply outside Services' => [ 'services.no_direct_notification_calls', 'src/php/Infrastructure/Wordpress/Notifications/Notifier.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Notifications;\nclass Notifier { function f() { \$this->svc->notify_withdrawn_team( 1, 2, '3' ); } }" ];
     }
 
@@ -468,6 +470,7 @@ final class Layer_Rules_Test extends TestCase {
                 'all.no_alias_class_references',
                 'all.strict_types',
                 'all.no_extract',
+                'all.no_wp_redirect',
                 'all.no_fallback_construction',
                 'all.no_literal_container_keys',
                 'all.no_literal_resolve_service',

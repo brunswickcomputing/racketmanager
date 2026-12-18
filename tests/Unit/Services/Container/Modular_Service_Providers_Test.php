@@ -270,7 +270,7 @@ class Modular_Service_Providers_Test extends TestCase {
     public function test_fixture_service_provider_subscribes_listeners_when_dispatcher_present(): void {
         $dispatcher = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
         $subscribed = [];
-        $dispatcher->expects( $this->exactly( 9 ) )
+        $dispatcher->expects( $this->exactly( 11 ) )
             ->method( 'subscribe' )
             ->willReturnCallback(
                 function ( string $event_class ) use ( &$subscribed ): void {
@@ -389,11 +389,13 @@ class Modular_Service_Providers_Test extends TestCase {
     public function test_competition_service_provider_subscribes_tournament_entry_listeners_when_dispatcher_present(): void {
         $dispatcher = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
         $subscribed = [];
-        $dispatcher->expects( $this->exactly( 5 ) )
+        $callbacks  = [];
+        $dispatcher->expects( $this->exactly( 6 ) )
             ->method( 'subscribe' )
             ->willReturnCallback(
-                function ( string $event_class ) use ( &$subscribed ): void {
+                function ( string $event_class, callable $listener ) use ( &$subscribed, &$callbacks ): void {
                     $subscribed[] = $event_class;
+                    $callbacks[ $event_class ] = $listener;
                 }
             );
 
@@ -408,6 +410,23 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event::class, $subscribed );
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event::class, $subscribed );
         $this->assertContains( \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class, $subscribed );
+        $this->assertContains( \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event::class, $subscribed );
+
+        $league = $this->createStub( \Racketmanager\Domain\Competition\League::class );
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
+        $league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 5 )->willReturn( $league );
+        $notification_service = $this->createMock( \Racketmanager\Services\Competition\Competition_Notification_Service::class );
+        $notification_service->expects( $this->once() )
+            ->method( 'notify_withdrawn_team' )
+            ->with( $league, 50, '2026' )
+            ->willReturn( true );
+        $container->set( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class, $league_repository );
+        $container->set( \Racketmanager\Services\Competition\Competition_Notification_Service::class, $notification_service );
+
+        $this->assertArrayHasKey( \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event::class, $callbacks );
+        $callbacks[ \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event::class ](
+            new \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event( 5, 50, '2026' )
+        );
     }
 
     public function test_admin_service_provider_registers_expected_keys(): void {

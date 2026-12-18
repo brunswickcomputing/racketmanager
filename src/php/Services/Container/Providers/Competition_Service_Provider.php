@@ -88,8 +88,10 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Schedule_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Notifier_Interface;
 use Racketmanager\Application\League\Ports\Promotion_Relegation_Service_Interface;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
+use Racketmanager\Application\League\Listeners\League_Team_Withdrawn_Listener;
 use Racketmanager\Application\League\Queries\Get_League_Archive_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Championship_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Crosstable_Handler;
@@ -129,6 +131,7 @@ use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Withdrawn_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
+use Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event;
 use Racketmanager\Application\Tournament\Queries\Get_Latest_Tournament_Handler;
 use Racketmanager\Application\Tournament\Queries\Get_Order_Of_Play_Handler;
 use Racketmanager\Application\Tournament\Queries\Get_Tournament_Draws_Handler;
@@ -173,6 +176,7 @@ use Racketmanager\Services\Admin\Championship_Admin_Service;
 use Racketmanager\Application\Tournament\Ports\Championship_Manager_Interface;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Infrastructure\Wordpress\Notifications\Competition_Notification_Service_League_Notifier;
 use Racketmanager\Services\Competition\Competition_Schedule_Service;
 use Racketmanager\Services\Competition\Competition_Season_Service;
 use Racketmanager\Services\Competition\Event_Query_Service;
@@ -440,6 +444,21 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         );
 
         $container->set(
+            League_Notifier_Interface::class,
+            fn( Simple_Container $c ): League_Notifier_Interface => new Competition_Notification_Service_League_Notifier(
+                $c->get( Competition_Notification_Service::class )
+            )
+        );
+
+        $container->set(
+            League_Team_Withdrawn_Listener::class,
+            fn( Simple_Container $c ): League_Team_Withdrawn_Listener => new League_Team_Withdrawn_Listener(
+                $c->get( League_Notifier_Interface::class ),
+                $c->get( League_Repository_Interface::class )
+            )
+        );
+
+        $container->set(
             Promotion_Relegation_Service_Interface::class,
             fn( Simple_Container $c ): Promotion_Relegation_Service_Interface => new Promotion_Relegation_Service(
                 $c->get( League_Team_Repository_Interface::class ),
@@ -463,7 +482,6 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 fn() => $c->get( Fixture_Repository_Interface::class ),
                 fn() => $c->get( Fixture_Result_Manager_Interface::class ),
                 fn() => $c->get( Standings_Service_Interface::class ),
-                $c->get( Competition_Notification_Service::class ),
                 fn() => $c->get( League_Query_Service_Interface::class )
             )
         );
@@ -630,6 +648,14 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         if ( $container->has( Domain_Event_Dispatcher_Interface::class ) ) {
             /** @var Domain_Event_Dispatcher_Interface $dispatcher */
             $dispatcher = $container->get( Domain_Event_Dispatcher_Interface::class );
+            $dispatcher->subscribe(
+                League_Team_Withdrawn_Event::class,
+                function ( League_Team_Withdrawn_Event $event ) use ( $container ): void {
+                    /** @var League_Team_Withdrawn_Listener $listener */
+                    $listener = $container->get( League_Team_Withdrawn_Listener::class );
+                    $listener( $event );
+                }
+            );
             $dispatcher->subscribe(
                 Tournament_Entry_Submitted_Event::class,
                 function ( Tournament_Entry_Submitted_Event $event ) use ( $container ): void {

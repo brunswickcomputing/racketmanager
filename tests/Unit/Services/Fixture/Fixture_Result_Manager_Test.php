@@ -39,12 +39,12 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Services\Competition_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Services\Fixture\Fixture_Permission_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
 use Racketmanager\Services\League_Service;
-use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Registration_Service;
 use Racketmanager\Services\Result\Result_Reporting_Service;
@@ -78,7 +78,7 @@ class Fixture_Result_Manager_Test extends TestCase {
     private Settings_Service|MockObject $settings_service;
     private Registration_Service|MockObject $registration_service;
     private Player_Validation_Service|MockObject $player_validator;
-    private Notification_Service|MockObject $notification_service;
+    private Domain_Event_Dispatcher_Interface|MockObject $event_dispatcher;
     private Rubber_Result_Manager|MockObject $rubber_manager;
     private \Racketmanager\Application\League\Ports\Standings_Service_Interface|MockObject $standings_service;
     private Fixture_Result_Manager $manager;
@@ -257,7 +257,7 @@ class Fixture_Result_Manager_Test extends TestCase {
         $this->settings_service            = $this->createStub( Settings_Service::class );
         $this->registration_service        = $this->createStub( Registration_Service::class );
         $this->player_validator            = $this->createStub( Player_Validation_Service::class );
-        $this->notification_service        = $this->createStub( Notification_Service::class );
+        $this->event_dispatcher        = $this->createStub( Domain_Event_Dispatcher_Interface::class );
         $this->rubber_manager              = $this->createMock( Rubber_Result_Manager::class );
         $this->standings_service           = $this->createMock( \Racketmanager\Application\League\Ports\Standings_Service_Interface::class );
 
@@ -275,7 +275,7 @@ class Fixture_Result_Manager_Test extends TestCase {
             'settings_service'           => $this->settings_service,
             'registration_service'       => $this->registration_service,
             'player_validator'           => $this->player_validator,
-            'notification_service'       => $this->notification_service,
+            'event_dispatcher'        => $this->event_dispatcher,
             'team_repository'            => $this->team_repository,
             'league_team_repository'     => $this->league_team_repository,
             'league_repository'          => $this->league_repository,
@@ -299,7 +299,7 @@ class Fixture_Result_Manager_Test extends TestCase {
             settings_service: $args['settings_service'],
             registration_service: $args['registration_service'],
             player_validator: $args['player_validator'],
-            notification_service: $args['notification_service'],
+            event_dispatcher: $args['event_dispatcher'],
             team_repository: $args['team_repository'],
             league_team_repository: $args['league_team_repository'],
             league_repository: $args['league_repository'],
@@ -395,7 +395,7 @@ class Fixture_Result_Manager_Test extends TestCase {
                     $this->settings_service,
                     $this->registration_service,
                     $this->player_validator,
-                    $this->notification_service,
+                    $this->event_dispatcher,
                     $this->team_repository,
                     $this->league_team_repository,
                     $this->league_repository,
@@ -452,7 +452,7 @@ class Fixture_Result_Manager_Test extends TestCase {
                     $this->settings_service,
                     $this->registration_service,
                     $this->player_validator,
-                    $this->notification_service,
+                    $this->event_dispatcher,
                     $this->team_repository,
                     $this->league_team_repository,
                     $this->league_repository,
@@ -666,9 +666,9 @@ class Fixture_Result_Manager_Test extends TestCase {
             ->willThrowException( new Database_Operation_Exception( 'Unable to save result' ) );
         $this->finalization_service->expects( $this->never() )->method( 'finalize' );
 
-        $notification = $this->createMock( Notification_Service::class );
-        $notification->expects( $this->never() )->method( 'send_result_notification' );
-        $this->manager = $this->create_manager( [ 'notification_service' => $notification ] );
+        $notification = $this->createMock( Domain_Event_Dispatcher_Interface::class );
+        $notification->expects( $this->never() )->method( 'dispatch' );
+        $this->manager = $this->create_manager( [ 'event_dispatcher' => $notification ] );
 
         $request = new Team_Result_Update_Request(
             match_id: 123,
@@ -727,9 +727,9 @@ class Fixture_Result_Manager_Test extends TestCase {
         $this->result_service->method( 'apply_to_fixture' )
             ->willThrowException( new Database_Operation_Exception( 'Unable to save confirmation' ) );
 
-        $notification = $this->createMock( Notification_Service::class );
-        $notification->expects( $this->never() )->method( 'send_result_notification' );
-        $this->manager = $this->create_manager( [ 'notification_service' => $notification ] );
+        $notification = $this->createMock( Domain_Event_Dispatcher_Interface::class );
+        $notification->expects( $this->never() )->method( 'dispatch' );
+        $this->manager = $this->create_manager( [ 'event_dispatcher' => $notification ] );
 
         $request = new Team_Result_Confirmation_Request(
             match_id: 123,
@@ -774,7 +774,7 @@ class Fixture_Result_Manager_Test extends TestCase {
                     $this->settings_service,
                     $this->registration_service,
                     $this->player_validator,
-                    $this->notification_service,
+                    $this->event_dispatcher,
                     $this->team_repository,
                     $this->league_team_repository,
                     $this->league_repository,
@@ -912,6 +912,14 @@ class Fixture_Result_Manager_Test extends TestCase {
         $this->result_service->expects( $this->once() )->method( 'apply_to_fixture' );
         $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 10 )->willReturn( $league );
 
+        $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
+        $dispatcher->expects( $this->once() )->method( 'dispatch' )->with(
+            $this->callback(
+                fn( $e ) => $e instanceof \Racketmanager\Domain\Fixture\Events\Fixture_Result_Notification_Requested_Event && 101 === $e->fixture_id && 'P' === $e->status && 'Result saved' === $e->message && '' === $e->actioned_by
+            )
+        );
+        $this->manager = $this->create_manager( [ 'event_dispatcher' => $dispatcher ] );
+
         $response = $this->manager->handle_team_result_update( $fixture, $request );
         $this->assertInstanceOf( \Racketmanager\Domain\DTO\Fixture\Team_Result_Response::class, $response );
     }
@@ -950,7 +958,13 @@ class Fixture_Result_Manager_Test extends TestCase {
         $settings_service->method( 'get_option' )->willReturn( 'auto' );
         $settings_service->method( 'get_all_options' )->willReturn( [] );
 
-        $manager = $this->create_manager( [ 'settings_service' => $settings_service ] );
+        $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
+        $dispatcher->expects( $this->once() )->method( 'dispatch' )->with(
+            $this->callback(
+                fn( $e ) => $e instanceof \Racketmanager\Domain\Fixture\Events\Fixture_Result_Notification_Requested_Event && 102 === $e->fixture_id && 'Y' === $e->status && '' === $e->actioned_by
+            )
+        );
+        $manager = $this->create_manager( [ 'settings_service' => $settings_service, 'event_dispatcher' => $dispatcher ] );
 
         $response = $manager->handle_team_result_confirmation( $fixture, $request );
         $this->assertInstanceOf( \Racketmanager\Domain\DTO\Fixture\Team_Result_Response::class, $response );

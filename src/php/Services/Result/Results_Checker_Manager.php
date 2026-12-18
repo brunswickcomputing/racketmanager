@@ -12,35 +12,27 @@ use Racketmanager\Services\Fixture\Fixture_Result_Manager;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Fixture\Fixture;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Result_Error_Detected_Event;
 
 /**
  * Manager for Result Checker workflows
  */
 class Results_Checker_Manager implements Results_Checker_Manager_Interface {
-    private ?Notification_Service $notification_service = null;
-
     /**
      * @param Results_Checker_Repository_Interface $repository         Repository.
      * @param Fixture_Result_Manager               $result_manager     Result manager.
      * @param League_Repository_Interface          $league_repository  League repository.
      * @param Fixture_Repository_Interface         $fixture_repository Fixture repository.
+     * @param Domain_Event_Dispatcher_Interface    $event_dispatcher   Event dispatcher.
      */
     public function __construct(
         private readonly Results_Checker_Repository_Interface $repository,
         private readonly Fixture_Result_Manager $result_manager,
         private readonly League_Repository_Interface $league_repository,
-        private readonly Fixture_Repository_Interface $fixture_repository
+        private readonly Fixture_Repository_Interface $fixture_repository,
+        private readonly Domain_Event_Dispatcher_Interface $event_dispatcher
     ) {}
-
-    /**
-     * Set the notification service.
-     *
-     * @param Notification_Service $notification_service Notification service.
-     */
-    public function set_notification_service( Notification_Service $notification_service ): void {
-        $this->notification_service = $notification_service;
-    }
 
     /**
      * Approve a result checker entry
@@ -96,7 +88,7 @@ class Results_Checker_Manager implements Results_Checker_Manager_Interface {
             );
             $this->result_manager->update_result( $match, $result, $match->get_confirmed() );
 
-            $this->notification_service?->send_result_error_notification( $checker, $match, $penalty );
+            $this->event_dispatcher->dispatch( new Result_Error_Detected_Event( $checker->id, $match->get_id(), $penalty ) );
         }
 
         $checker->handle( get_current_user_id() );
@@ -151,7 +143,7 @@ class Results_Checker_Manager implements Results_Checker_Manager_Interface {
             );
             $this->result_manager->update_result( $match, $result, $match->get_confirmed() );
 
-            $this->notification_service?->send_result_error_notification( $checker, $match, $penalty );
+            $this->event_dispatcher->dispatch( new Result_Error_Detected_Event( $checker->id, $match->get_id(), $penalty ) );
         }
 
         $checker->handle( get_current_user_id() );

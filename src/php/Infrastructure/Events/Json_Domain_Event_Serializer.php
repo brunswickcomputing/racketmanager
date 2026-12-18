@@ -17,6 +17,9 @@ use Racketmanager\Domain\Fixture\Events\Fixture_Date_Changed_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Approval_Chased_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Chased_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Finalized_Event;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Notification_Requested_Event;
+use Racketmanager\Domain\Fixture\Events\Result_Error_Detected_Event;
+use Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Teams_Determined_Event;
@@ -102,6 +105,9 @@ final class Json_Domain_Event_Serializer implements Domain_Event_Serializer_Inte
             Fixture_Result_Chased_Event::class,
             Fixture_Teams_Determined_Event::class,
             Fixture_Result_Finalized_Event::class,
+            Fixture_Result_Notification_Requested_Event::class,
+            Result_Error_Detected_Event::class,
+            League_Team_Withdrawn_Event::class,
             Fixture_Result_Recorded_Event::class,
             Fixture_Scheduled_Event::class,
             Team_Withdrawn_From_Fixture_Event::class,

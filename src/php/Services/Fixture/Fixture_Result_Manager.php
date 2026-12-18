@@ -19,7 +19,8 @@ use Racketmanager\Domain\DTO\Player\Player_Warnings_Response;
 use Racketmanager\Domain\DTO\Rubber\Rubber_Update_Request;
 use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Services\Result\Rubber_Result_Manager;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Fixture_Result_Notification_Requested_Event;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Enums\Fixture_Reset_Status;
 use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
@@ -67,7 +68,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      * @param Settings_Service_Interface           $settings_service Parameter value.
      * @param Registration_Service_Interface       $registration_service Parameter value.
      * @param Player_Validation_Service            $player_validator Parameter value.
-     * @param Notification_Service                 $notification_service Parameter value.
+     * @param Domain_Event_Dispatcher_Interface    $event_dispatcher Parameter value.
      * @param Team_Repository_Interface            $team_repository Parameter value.
      * @param League_Team_Repository_Interface     $league_team_repository Parameter value.
      * @param League_Repository_Interface          $league_repository Parameter value.
@@ -90,7 +91,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         private readonly Settings_Service_Interface $settings_service,
         private readonly Registration_Service_Interface $registration_service,
         private readonly Player_Validation_Service $player_validator,
-        private readonly Notification_Service $notification_service,
+        private readonly Domain_Event_Dispatcher_Interface $event_dispatcher,
         private readonly Team_Repository_Interface $team_repository,
         private readonly League_Team_Repository_Interface $league_team_repository,
         private readonly League_Repository_Interface $league_repository,
@@ -309,7 +310,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         $this->player_validator->run_fixture_checks( $fixture, $league, $rubber_info['updated_rubbers'], $this->settings_service->get_all_options() );
 
-        $this->notification_service?->send_result_notification( $fixture, $confirmed ? : 'P', __( 'Result saved', 'racketmanager' ) );
+        $this->event_dispatcher->dispatch( new Fixture_Result_Notification_Requested_Event( (int) $fixture->get_id(), $confirmed ? : 'P', __( 'Result saved', 'racketmanager' ) ) );
 
         return $this->build_team_result_response( $fixture, $rubber_info['updated_rubbers'] );
     }
@@ -655,8 +656,8 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             $match_msg = __( 'Result Challenged', 'racketmanager' );
         }
 
-        // Handle notifications (via notification service).
-        $this->notification_service?->send_result_notification( $fixture, $final_status, $match_msg ?: '', $actioned_by ?: false );
+        // Handle notifications (via domain event).
+        $this->event_dispatcher->dispatch( new Fixture_Result_Notification_Requested_Event( (int) $fixture->get_id(), $final_status, $match_msg ?: '', $actioned_by ) );
 
         $response = new Team_Result_Response(
             [

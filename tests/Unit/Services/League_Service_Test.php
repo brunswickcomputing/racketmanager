@@ -24,7 +24,6 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Standings\Standings_Service;
@@ -589,7 +588,7 @@ final class League_Service_Test extends TestCase {
         $fixture_repo           = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
         $standings_service      = $this->createMock( Standings_Service::class );
-        $notification_service   = $this->createMock( Competition_Notification_Service::class );
+        $dispatcher             = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
 
         $service = new League_Service(
             $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
@@ -598,11 +597,10 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            $dispatcher,
             $fixture_repo,
             $fixture_result_manager,
-            $standings_service,
-            $notification_service
+            $standings_service
         );
 
         $league = $this->createMock( League::class );
@@ -652,9 +650,9 @@ final class League_Service_Test extends TestCase {
             ->method( 'update_standings' )
             ->with( $league, '2026' );
 
-        $notification_service->expects( self::once() )
-            ->method( 'notify_withdrawn_team' )
-            ->with( $league, 50, '2026' );
+        $dispatcher->expects( self::once() )
+            ->method( 'dispatch' )
+            ->with( self::callback( static fn( object $e ): bool => $e instanceof \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event && 5 === $e->league_id && 50 === $e->team_id && '2026' === $e->season ) );
 
         $service->withdraw_team( 5, 50, '2026' );
     }
@@ -756,7 +754,7 @@ final class League_Service_Test extends TestCase {
         $fixture_repo           = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_result_manager = $this->createMock( Fixture_Result_Manager::class );
         $standings_service      = $this->createMock( Standings_Service::class );
-        $notification_service   = $this->createMock( Competition_Notification_Service::class );
+        $dispatcher             = $this->createMock( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
 
         $service = new League_Service(
             $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
@@ -765,11 +763,10 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            $dispatcher,
             $fixture_repo,
             $fixture_result_manager,
-            $standings_service,
-            $notification_service
+            $standings_service
         );
 
         $league = $this->createMock( League::class );
@@ -831,8 +828,8 @@ final class League_Service_Test extends TestCase {
         $this->league_repository->expects( self::never() )
             ->method( 'withdraw_team' );
 
-        $notification_service->expects( self::never() )
-            ->method( 'notify_withdrawn_team' );
+        $dispatcher->expects( self::never() )
+            ->method( 'dispatch' );
 
         $this->expectException( Database_Operation_Exception::class );
         $this->expectExceptionMessage( 'Simulated confirm failure' );

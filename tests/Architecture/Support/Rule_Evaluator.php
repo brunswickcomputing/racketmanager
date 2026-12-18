@@ -79,6 +79,7 @@ final class Rule_Evaluator {
             Rule_Kind::UNRESOLVED_FUNCTION_CALL         => $this->unresolved_function_calls( $rule, $file ),
             Rule_Kind::FORBIDDEN_GLOBALS_WRITE          => $this->forbidden_globals_writes( $rule, $file ),
             Rule_Kind::FORBIDDEN_COALESCE_FALLBACK      => $this->forbidden_coalesce_fallbacks( $rule, $file ),
+            Rule_Kind::FORBIDDEN_METHOD_CALL            => $this->forbidden_method_calls( $rule, $file ),
         };
     }
 
@@ -140,6 +141,21 @@ final class Rule_Evaluator {
         foreach ( $file->variables as $variable ) {
             if ( Name_Pattern::matches_any( $names, $variable['name'] ) ) {
                 $violations[] = $this->violation( $rule, $file, $variable['line'], '$' . $variable['name'] );
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return array<int, Violation>
+     */
+    private function forbidden_method_calls( Layer_Rule $rule, Source_File $file ): array {
+        $patterns   = $this->patterns( $rule );
+        $violations = [];
+        foreach ( $file->method_calls as $call ) {
+            if ( Name_Pattern::matches_any( $patterns, $call['method'] ) ) {
+                $violations[] = $this->violation( $rule, $file, $call['line'], '->' . $call['method'] . '()' );
             }
         }
 
@@ -442,10 +458,10 @@ final class Rule_Evaluator {
         return $violations;
     }
 
-    private static function short_name( string $class ): string {
-        $position = strrpos( $class, '\\' );
+    private static function short_name( string $fqcn ): string {
+        $position = strrpos( $fqcn, '\\' );
 
-        return false === $position ? $class : substr( $class, $position + 1 );
+        return false === $position ? $fqcn : substr( $fqcn, $position + 1 );
     }
 
     private function violation( Layer_Rule $rule, Source_File $file, int $line, string $detail ): Violation {

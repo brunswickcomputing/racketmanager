@@ -196,6 +196,9 @@ final class Layer_Rules_Test extends TestCase {
         yield 'admin.no_superglobals' => [ 'admin.no_superglobals', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\nclass Admin_League { function f() { return \$_GET['id']; } }", '$_GET' ];
         yield 'admin.no_concrete_services' => [ 'admin.no_concrete_services', 'src/php/Admin/Admin_League.php', "<?php\nnamespace Racketmanager\\Admin;\nuse Racketmanager\\Services\\League_Service;\nclass Admin_League {}", 'depends on Racketmanager\Services\League_Service' ];
         yield 'templates.no_vars_fallback' => [ 'templates.no_vars_fallback', 'templates/league.php', "<?php\nnamespace Racketmanager;\n\$x = \$vars['name'] ?? \$league;", '?? $league' ];
+        yield 'services.no_direct_notification_calls (result)' => [ 'services.no_direct_notification_calls', 'src/php/Services/Fixture_Result_Manager.php', $svc . 'class Fixture_Result_Manager { function f() { $this->notification_service->send_result_notification( 1, "P", "m", 2 ); } }', '->send_result_notification()' ];
+        yield 'services.no_direct_notification_calls (nullsafe error)' => [ 'services.no_direct_notification_calls', 'src/php/Services/Result/Results_Checker_Manager.php', $svc . 'class Results_Checker_Manager { function f() { $this->svc?->send_result_error_notification( 1, 2, 3 ); } }', '->send_result_error_notification()' ];
+        yield 'services.no_direct_notification_calls (withdrawn)' => [ 'services.no_direct_notification_calls', 'src/php/Services/League_Service.php', $svc . 'class League_Service { function f() { $this->svc->notify_withdrawn_team( $l, 1, "2026" ); } }', '->notify_withdrawn_team()' ];
     }
 
     #[DataProvider( 'positive_cases' )]
@@ -305,6 +308,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'all.no_globals_rendering_state ignores other globals and locals' => [ 'all.no_globals_rendering_state', 'src/php/Services/X.php', "<?php\nnamespace Racketmanager\\Services;\nclass X { function f( \$league ) { return [ \$GLOBALS['shortcode_tags'], \$league, \$GLOBALS['wpdb'] ]; } }" ];
         yield 'repositories.require_wpdb_injection allows required wpdb in migration' => [ 'repositories.require_wpdb_injection', 'src/php/Infrastructure/Migration/Serialized_Data_Migration_Service.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Migration;\nclass Serialized_Data_Migration_Service { public function __construct( private \\wpdb \$wpdb ) {} }" ];
         yield 'templates.no_vars_fallback allows vm and this' => [ 'templates.no_vars_fallback', 'templates/league.php', "<?php\nnamespace Racketmanager;\n\$x = \$vm->name ?? \$vm->default ?? '';" ];
+        yield 'services.no_direct_notification_calls ignores dispatch, definitions and other methods' => [ 'services.no_direct_notification_calls', 'src/php/Services/Fixture_Result_Manager.php', "<?php\nnamespace Racketmanager\\Services;\nclass Fixture_Result_Manager { function f( \$e ) { \$this->events->dispatch( \$e ); \$this->notify(); } function send_result_notification() {} }" ];
+        yield 'services.no_direct_notification_calls does not apply outside Services' => [ 'services.no_direct_notification_calls', 'src/php/Infrastructure/Wordpress/Notifications/Notifier.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Wordpress\\Notifications;\nclass Notifier { function f() { \$this->svc->notify_withdrawn_team( 1, 2, '3' ); } }" ];
     }
 
     #[DataProvider( 'negative_cases' )]
@@ -388,6 +393,7 @@ final class Layer_Rules_Test extends TestCase {
                 'services.no_superglobals',
                 'services.no_wordpress_hooks',
                 'services.no_wp_error',
+                'services.no_direct_notification_calls',
                 'repositories.no_php_serialize',
                 'repositories.no_global_wpdb',
                 'repositories.require_wpdb_injection',

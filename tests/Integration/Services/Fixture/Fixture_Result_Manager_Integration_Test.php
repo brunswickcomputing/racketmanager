@@ -38,6 +38,7 @@ use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
 use Racketmanager\Services\Fixture\Fixture_Maintenance_Service;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
@@ -45,7 +46,6 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Result\Rubber_Result_Manager;
 use Racketmanager\Services\Validator\Player_Details_Validator;
 use Racketmanager\Services\Validator\Player_Validation_Service;
-use Racketmanager\Services\Notification\Notification_Service;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 use Racketmanager\Domain\Competition\Competition_Type;
@@ -90,7 +90,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         $this->score_validator = $this->createMock( Score_Validation_Service::class );
         $this->rubber_manager = $this->createMock( Rubber_Result_Manager::class );
         $this->player_validator = $this->createMock( Player_Validation_Service::class );
-        $notification_service = $this->createMock( Notification_Service::class );
+        $event_dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $settings_service = $this->createMock( Settings_Service::class );
         $settings_service->method( 'get_all_options' )->willReturn( [] );
         $this->league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
@@ -156,7 +156,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
             settings_service: $settings_service,
             registration_service: $reg_service,
             player_validator: $this->player_validator,
-            notification_service: $notification_service,
+            event_dispatcher: $event_dispatcher,
             team_repository: $team_repository,
             league_team_repository: $this->league_team_repository,
             league_repository: $this->league_repository_repo,
@@ -670,7 +670,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         $settings_service->method( 'get_all_options' )->willReturn( [] );
         $reg_service = $this->createMock( Registration_Service::class );
         $reg_service->method( 'get_dummy_players' )->willReturn( [] );
-        $notification_service = $this->createMock( Notification_Service::class );
+        $event_dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $team_repository = $this->createMock( Team_Repository_Interface::class );
 
         return new Fixture_Result_Manager(
@@ -683,7 +683,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
             settings_service: $settings_service,
             registration_service: $reg_service,
             player_validator: $this->player_validator,
-            notification_service: $notification_service,
+            event_dispatcher: $event_dispatcher,
             team_repository: $team_repository,
             league_team_repository: $this->league_team_repository,
             league_repository: $this->league_repository_repo,

@@ -733,6 +733,15 @@ final class Layer_Rules {
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(
+                'services.no_direct_notification_calls',
+                'Services must not call notification services directly (send_result_notification, send_result_error_notification, notify_withdrawn_team)',
+                'Dispatch a domain event through Domain_Event_Dispatcher_Interface and let an Application listener send the notification (audit 2026-12 N-8, APP-10).',
+                [ self::SERVICES ],
+                Rule_Kind::FORBIDDEN_METHOD_CALL,
+                [ 'send_result_notification', 'send_result_error_notification', 'notify_withdrawn_team' ],
+                Rule_Mode::STRICT
+            ),
+            new Layer_Rule(
                 'repositories.no_php_serialize',
                 'Production code across all layers must not use PHP serialization functions (serialize, unserialize, maybe_serialize, maybe_unserialize)',
                 'Persist semi-structured custom table data as JSON (wp_json_encode/json_decode/Json_Column) and domain events using Domain_Event_Serializer; PHP serialization is strictly forbidden in custom persistence, queues, services, and controllers outside dedicated one-time migration services (audit backlog Step 4).',

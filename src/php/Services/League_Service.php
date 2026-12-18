@@ -32,7 +32,7 @@ use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
-use Racketmanager\Services\Competition\Competition_Notification_Service;
+use Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use stdClass;
@@ -64,7 +64,6 @@ class League_Service implements League_Service_Interface {
     private Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager;
     private Standings_Service_Interface|Closure|null $standings_service;
     private Domain_Event_Dispatcher_Interface $event_dispatcher;
-    private ?Competition_Notification_Service $competition_notification_service;
     private League_Query_Service|Closure|null $league_query_service;
 
     /**
@@ -84,7 +83,6 @@ class League_Service implements League_Service_Interface {
      * @param Fixture_Repository_Interface|Closure|null     $fixture_repository Fixture repository instance, deferred provider, or null.
      * @param Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager Fixture result manager instance, deferred provider, or null.
      * @param Standings_Service_Interface|Closure|null      $standings_service Standings service instance, deferred provider, or null.
-     * @param Competition_Notification_Service|null         $competition_notification_service Competition notification service dependency, or null.
      * @param League_Query_Service|Closure|null             $league_query_service League query service instance, deferred provider, or null.
      *
      * @return void
@@ -100,21 +98,19 @@ class League_Service implements League_Service_Interface {
         Fixture_Repository_Interface|Closure|null $fixture_repository = null,
         Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager = null,
         Standings_Service_Interface|Closure|null $standings_service = null,
-        ?Competition_Notification_Service $competition_notification_service = null,
         League_Query_Service|Closure|null $league_query_service = null
     ) {
-        $this->view_renderer                    = $view_renderer;
-        $this->option_service                   = $option_service;
-        $this->league_repository                = $league_repository;
-        $this->event_repository                 = $event_repository;
-        $this->league_team_repository           = $league_team_repository;
-        $this->team_repository                  = $team_repository;
-        $this->fixture_repository               = $fixture_repository;
-        $this->fixture_result_manager           = $fixture_result_manager;
-        $this->standings_service                = $standings_service;
-        $this->event_dispatcher                 = $event_dispatcher;
-        $this->competition_notification_service = $competition_notification_service;
-        $this->league_query_service             = $league_query_service;
+        $this->view_renderer          = $view_renderer;
+        $this->option_service         = $option_service;
+        $this->league_repository      = $league_repository;
+        $this->event_repository       = $event_repository;
+        $this->league_team_repository = $league_team_repository;
+        $this->team_repository        = $team_repository;
+        $this->fixture_repository     = $fixture_repository;
+        $this->fixture_result_manager = $fixture_result_manager;
+        $this->standings_service      = $standings_service;
+        $this->event_dispatcher       = $event_dispatcher;
+        $this->league_query_service   = $league_query_service;
     }
 
     /**
@@ -1091,7 +1087,7 @@ class League_Service implements League_Service_Interface {
         wp_cache_delete( $league_id, 'leaguetable' );
 
         if ( empty( $league_obj->is_championship ) ) {
-            $this->competition_notification_service?->notify_withdrawn_team( $league_obj, $team_id, (string) $season );
+            $this->event_dispatcher->dispatch( new League_Team_Withdrawn_Event( (int) $league_id, $team_id, (string) $season ) );
         }
     }
 

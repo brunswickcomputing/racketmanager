@@ -57,6 +57,8 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public array $public_properties = [];
     /** @var array<int,array{receiver: string, method: string, key: string, line: int}> */
     public array $literal_key_method_calls = [];
+    /** @var array<int,array{receiver: string, method: string, line: int}> */
+    public array $method_calls = [];
     /** @var array<int,array{class: ?string, name: string, visibility: string, static: bool, docblock: ?string, resets_static_state: bool, has_test_docblock: bool, line: int}> */
     public array $declared_methods = [];
     /** @var array<int,array{name: string, line: int}> */
@@ -101,6 +103,7 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
             $node instanceof Param              => $this->enter_param( $node ),
             $node instanceof Stmt\Property      => $this->enter_property( $node ),
             $node instanceof Expr\Closure,
+            // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- php-parser API property name.
             $node instanceof Expr\ArrowFunction => $this->add_type_references( $node->returnType ),
             default                             => null,
         };
@@ -176,14 +179,17 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     }
 
     private function enter_function( Stmt\Function_ $node ): void {
+        // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- php-parser API property name.
         $resolved                   = $node->namespacedName ?? $node->name;
         $this->declared_functions[] = $resolved->toString();
+        // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- php-parser API property name.
         $this->add_type_references( $node->returnType );
     }
 
     private function enter_class_like( Stmt\ClassLike $node ): void {
         $name = null;
         if ( null !== $node->name ) {
+            // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- php-parser API property name.
             $resolved = $node->namespacedName ?? $node->name;
             $name     = $resolved->toString();
 
@@ -208,6 +214,7 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     }
 
     private function enter_class_method( Stmt\ClassMethod $node ): void {
+        // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- php-parser API property name.
         $this->add_type_references( $node->returnType );
 
         $class      = $this->current_class();
@@ -598,6 +605,11 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
         if ( ! $node->name instanceof Identifier ) {
             return;
         }
+        $this->method_calls[] = [
+            'receiver' => self::render_receiver( $node->var ),
+            'method'   => $node->name->toString(),
+            'line'     => $node->getStartLine(),
+        ];
         $first = $node->args[0] ?? null;
         if ( ! $first instanceof Node\Arg || ! $first->value instanceof Scalar\String_ ) {
             return;

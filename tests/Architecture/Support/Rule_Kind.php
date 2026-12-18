@@ -129,4 +129,11 @@ enum Rule_Kind: string {
      * Detail: `?? $vars['x']` or `?? $league`.
      */
     case FORBIDDEN_COALESCE_FALLBACK = 'forbidden_coalesce_fallback';
+
+    /**
+     * Arguments: method-name patterns matched against instance method calls (`$x->name()`, `$x?->name()`),
+     * whatever the receiver. Declarations of a method with the same name are not flagged.
+     * Detail: `->send_result_notification()`.
+     */
+    case FORBIDDEN_METHOD_CALL = 'forbidden_method_call';
 }

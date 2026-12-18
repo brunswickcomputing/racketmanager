@@ -14,7 +14,8 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Services\Fixture\Fixture_Result_Manager;
-use Racketmanager\Services\Notification\Notification_Service;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Fixture\Events\Result_Error_Detected_Event;
 use Racketmanager\Services\Result\Results_Checker_Manager;
 
 final class Results_Checker_Manager_Test extends TestCase {
@@ -37,7 +38,8 @@ final class Results_Checker_Manager_Test extends TestCase {
             $this->repository,
             $this->result_manager,
             $this->league_repository,
-            $this->fixture_repository
+            $this->fixture_repository,
+            $this->createStub( Domain_Event_Dispatcher_Interface::class )
         );
     }
 
@@ -64,7 +66,8 @@ final class Results_Checker_Manager_Test extends TestCase {
             $this->repository,
             $this->result_manager,
             $league_repository,
-            $this->fixture_repository
+            $this->fixture_repository,
+            $this->createStub( Domain_Event_Dispatcher_Interface::class )
         );
 
         $checker = new Results_Checker( new Results_Checker_Data( id: 2, league_id: 5, match_id: 15 ) );
@@ -83,11 +86,13 @@ final class Results_Checker_Manager_Test extends TestCase {
         $result_manager     = $this->createMock( Fixture_Result_Manager::class );
         $league_repository  = $this->createMock( League_Repository_Interface::class );
         $fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
+        $dispatcher         = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $manager            = new Results_Checker_Manager(
             $this->repository,
             $result_manager,
             $league_repository,
-            $fixture_repository
+            $fixture_repository,
+            $dispatcher
         );
 
         $checker = new Results_Checker( new Results_Checker_Data( id: 3, league_id: 5, match_id: 20 ) );
@@ -118,12 +123,16 @@ final class Results_Checker_Manager_Test extends TestCase {
         $result_manager->expects( $this->once() )
             ->method( 'update_result' );
 
-        $notification = $this->createMock( Notification_Service::class );
-        $notification->expects( $this->once() )
-            ->method( 'send_result_error_notification' )
-            ->with( $checker, $fixture, 2.0 );
-
-        $manager->set_notification_service( $notification );
+        $dispatcher->expects( $this->once() )
+            ->method( 'dispatch' )
+            ->with(
+                $this->callback(
+                    static fn( $event ): bool => $event instanceof Result_Error_Detected_Event
+                        && $event->checker_id === $checker->id
+                        && $event->fixture_id === $fixture->get_id()
+                        && 2.0 === $event->penalty
+                )
+            );
 
         $this->repository->expects( $this->once() )
             ->method( 'save' )
@@ -144,11 +153,13 @@ final class Results_Checker_Manager_Test extends TestCase {
         $result_manager     = $this->createMock( Fixture_Result_Manager::class );
         $league_repository  = $this->createStub( League_Repository_Interface::class );
         $fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
+        $dispatcher         = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $manager            = new Results_Checker_Manager(
             $this->repository,
             $result_manager,
             $league_repository,
-            $fixture_repository
+            $fixture_repository,
+            $dispatcher
         );
         $checker = new Results_Checker( new Results_Checker_Data( id: 8, league_id: 7, match_id: 30, player_id: $player_id ) );
         $league  = $this->createStub( League::class );
@@ -172,11 +183,16 @@ final class Results_Checker_Manager_Test extends TestCase {
             );
         $result_manager->expects( $this->once() )->method( 'update_result' );
 
-        $notification = $this->createMock( Notification_Service::class );
-        $notification->expects( $this->once() )
-            ->method( 'send_result_error_notification' )
-            ->with( $checker, $fixture, 0.5 );
-        $manager->set_notification_service( $notification );
+        $dispatcher->expects( $this->once() )
+            ->method( 'dispatch' )
+            ->with(
+                $this->callback(
+                    static fn( $event ): bool => $event instanceof Result_Error_Detected_Event
+                        && $event->checker_id === $checker->id
+                        && $event->fixture_id === $fixture->get_id()
+                        && 0.5 === $event->penalty
+                )
+            );
 
         $this->repository->expects( $this->once() )
             ->method( 'save' )
@@ -200,11 +216,13 @@ final class Results_Checker_Manager_Test extends TestCase {
         $result_manager     = $this->createMock( Fixture_Result_Manager::class );
         $league_repository  = $this->createMock( League_Repository_Interface::class );
         $fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
+        $dispatcher         = $this->createMock( Domain_Event_Dispatcher_Interface::class );
         $manager            = new Results_Checker_Manager(
             $this->repository,
             $result_manager,
             $league_repository,
-            $fixture_repository
+            $fixture_repository,
+            $dispatcher
         );
 
         $checker = new Results_Checker( new Results_Checker_Data( id: 4, league_id: 6, match_id: 25, player_id: 99 ) );
@@ -235,6 +253,10 @@ final class Results_Checker_Manager_Test extends TestCase {
 
         $result_manager->expects( $this->once() )
             ->method( 'update_result' );
+
+        $dispatcher->expects( $this->once() )
+            ->method( 'dispatch' )
+            ->with( $this->isInstanceOf( Result_Error_Detected_Event::class ) );
 
         $this->repository->expects( $this->once() )
             ->method( 'save' )

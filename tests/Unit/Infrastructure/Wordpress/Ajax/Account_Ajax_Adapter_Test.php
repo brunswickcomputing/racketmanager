@@ -50,7 +50,8 @@ class Account_Ajax_Adapter_Test extends TestCase {
     private function make_adapter(
         ?Message_Repository_Interface $message_repo = null,
         ?User_Repository_Interface $user_repo = null,
-        ?Option_Service $option_service = null
+        ?Option_Service $option_service = null,
+        ?\Racketmanager\Domain\Ports\Clock_Interface $clock = null
     ): Account_Ajax_Adapter {
         $response_factory = $this->createStub( Json_Response_Factory_Interface::class );
         $response_factory->method( 'create_success_response' )->willReturnCallback(
@@ -69,6 +70,7 @@ class Account_Ajax_Adapter_Test extends TestCase {
             $response_factory,
             $message_repo ?? $this->createStub( Message_Repository_Interface::class ),
             $user_repo ?? $this->createStub( User_Repository_Interface::class ),
+            $clock ?? new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             $option_service
         );
     }
@@ -588,5 +590,36 @@ class Account_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 401, $response->get_status_code() );
         $this->assertTrue( $response->get_content()->error );
         $this->assertContains( 'btm', $response->get_content()->err_flds );
+    }
+
+    public function test_update_account_derives_age_from_utc_year_of_clock(): void {
+        $this->security_service = $this->createStub( Security_Service_Interface::class );
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $GLOBALS['wp_stubs_current_user_id'] = 5;
+
+        $user      = User_Factory::from_array( array( 'id' => 5 ) );
+        $user_repo = $this->createStub( User_Repository_Interface::class );
+        $user_repo->method( 'find' )->willReturn( $user );
+        $user_repo->method( 'save' )->willReturn( true );
+
+        $adapter = $this->make_adapter(
+            null,
+            $user_repo,
+            null,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2027-01-01 00:30:00', 'Europe/Paris' )
+        );
+        $adapter->update_account(
+            array(
+                'racketmanager_nonce' => 'n',
+                'username'            => 'a@example.com',
+                'firstname'           => 'A',
+                'lastname'            => 'B',
+                'gender'              => 'M',
+                'btm'                 => '123',
+                'year_of_birth'       => '1995',
+            )
+        );
+
+        $this->assertSame( 31, $user->age );
     }
 }

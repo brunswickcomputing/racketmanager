@@ -32,7 +32,8 @@ final class Concrete_Domain_Events_Test extends TestCase {
             club_id: 5,
             player_id: 25,
             registered_by_user_id: 2,
-            status: 'approved'
+            status: 'approved',
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertSame( 5, $event->club_id );
@@ -50,7 +51,8 @@ final class Concrete_Domain_Events_Test extends TestCase {
             season: '2026',
             competition_type: 'LTA',
             standings_update_requested: true,
-            league: $league
+            league: $league,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertSame( 77, $event->fixture_id );
@@ -63,7 +65,11 @@ final class Concrete_Domain_Events_Test extends TestCase {
         $default_event = new Fixture_Result_Finalized_Event(
             fixture_id: 78,
             league_id: null,
-            season: '2026'
+            season: '2026',
+            competition_type: null,
+            standings_update_requested: false,
+            league: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
         $this->assertFalse( $default_event->standings_update_requested );
         $this->assertNull( $default_event->league );

@@ -589,7 +589,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             registration_service: $reg_service,
             competition_entry_service: $comp_entry_service,
             finance_service: $finance_service,
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $competition = Competition_Test_Factory::create(
@@ -851,7 +852,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             registration_service: $registration_service,
             competition_entry_service: $comp_entry_service,
             finance_service: $finance_service,
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $today        = new \DateTimeImmutable( 'today', new \DateTimeZone( 'UTC' ) );
@@ -1667,7 +1669,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     public function test_competition_players_list_and_detail_handle_integer_season_without_type_error(): void {
         $competition = $this->make_competition_stub();
         $competition->set_seasons( [ '2024' => [ 'name' => '2024', 'config' => [] ] ] );
-        $competition->apply_current_season( [ 'name' => 2024 ] );
+        $competition->apply_current_season( [ 'name' => 2024 ], new \DateTimeImmutable( '2026-06-01' ) );
 
         $player = Player_Test_Factory::create( 51, 'Roger Federer', null, 'Roger', 'Federer' );
 
@@ -1745,7 +1747,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     public function test_event_single_player_handles_integer_season_without_type_error(): void {
         $competition = $this->make_competition_stub();
         $competition->set_seasons( [ '2024' => [ 'name' => '2024', 'config' => [] ] ] );
-        $competition->apply_current_season( [ 'name' => 2024 ] );
+        $competition->apply_current_season( [ 'name' => 2024 ], new \DateTimeImmutable( '2026-06-01' ) );
         $event                 = $this->make_event_stub( $competition );
         $event->set_current_season( [ 'name' => 2024 ] );
         $event->set_seasons( [ '2024' => [ 'name' => 2024 ] ] );
@@ -1814,7 +1816,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     public function test_get_event_handler_header_handles_integer_season_without_type_error(): void {
         $competition = $this->make_competition_stub();
         $competition->set_seasons( [ '2024' => [ 'name' => '2024', 'config' => [] ] ] );
-        $competition->apply_current_season( [ 'name' => 2024 ] );
+        $competition->apply_current_season( [ 'name' => 2024 ], new \DateTimeImmutable( '2026-06-01' ) );
         $event                 = $this->make_event_stub( $competition );
         $event->set_current_season( [ 'name' => 2024 ] );
         $event->set_seasons( [ '2024' => [ 'name' => 2024 ] ] );
@@ -1840,7 +1842,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
     public function test_get_competition_clubs_detail_with_players_handles_integer_season_without_type_error(): void {
         $competition = $this->make_competition_stub();
         $competition->set_seasons( [ '2024' => [ 'name' => '2024', 'config' => [] ] ] );
-        $competition->apply_current_season( [ 'name' => 2024 ] );
+        $competition->apply_current_season( [ 'name' => 2024 ], new \DateTimeImmutable( '2026-06-01' ) );
 
         $club   = Club_Test_Factory::create( 3, 'Westcliff Tennis Club', 'Westcliff TC' );
         $player = Player_Test_Factory::create( 51, 'Roger Federer', null, 'Roger', 'Federer' );

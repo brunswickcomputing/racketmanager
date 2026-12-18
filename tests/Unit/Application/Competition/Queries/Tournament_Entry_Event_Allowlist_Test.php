@@ -172,7 +172,8 @@ class Tournament_Entry_Event_Allowlist_Test extends TestCase {
             registration_service: $this->createStub( Registration_Service::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service::class ),
             finance_service: $this->createStub( Finance_Service::class ),
-            event_query_service: $this->createStub( Event_Club_Team_Query_Interface::class )
+            event_query_service: $this->createStub( Event_Club_Team_Query_Interface::class ),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 }

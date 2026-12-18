@@ -82,7 +82,7 @@ final class Tournament_Test_Factory {
                 array_key_exists( 'date_start', $overrides ) ? $overrides['date_start'] : $tournament->date_start,
                 array_key_exists( 'date_end', $overrides ) ? $overrides['date_end'] : $tournament->date_end
             );
-            $tournament->set_tournament_info();
+            $tournament->set_tournament_info( new \DateTimeImmutable( '2026-06-01 12:00:00', new \DateTimeZone( 'UTC' ) ) );
         }
 
         foreach ( $overrides as $key => $value ) {

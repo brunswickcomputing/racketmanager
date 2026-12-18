@@ -425,7 +425,7 @@ class Modular_Service_Providers_Test extends TestCase {
 
         $this->assertArrayHasKey( \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event::class, $callbacks );
         $callbacks[ \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event::class ](
-            new \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event( 5, 50, '2026' )
+            new \Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event( 5, 50, '2026', new \DateTimeImmutable( '2026-01-15 10:00:00' ) )
         );
     }
 

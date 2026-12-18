@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Shared\Utc_Year;
 use Exception;
 use Racketmanager\Application\Player\Player_Message_Lookup;
 use Racketmanager\Application\Player\Rating_Schedule_Outcome;
@@ -40,6 +41,7 @@ use Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception;
 use Racketmanager\Domain\Club\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Domain\Player\Exceptions\WTN_Error_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -94,6 +96,7 @@ class Player_Service implements
      * @param Club_Repository_Interface         $club_repository Club repository.
      * @param Registration_Repository_Interface $registration_repository Registration repository.
      * @param Mailer_Interface                  $mailer Mailer service.
+     * @param Clock_Interface                   $clock Clock port.
      * @param Player_Details_Validator|null     $player_details_validator Optional player details validator.
      *
      * @return void
@@ -109,6 +112,7 @@ class Player_Service implements
         Club_Repository_Interface $club_repository,
         Registration_Repository_Interface $registration_repository,
         Mailer_Interface $mailer,
+        private readonly Clock_Interface $clock,
         ?Player_Details_Validator $player_details_validator = null
     ) {
         $this->view_renderer            = $view_renderer;
@@ -228,6 +232,7 @@ class Player_Service implements
             $player->user_pass       = $user_pass;
             $player                  = Player_Factory::from_object( $player );
         }
+        $player->calculate_age( Utc_Year::of( $this->clock->now() ) );
         $this->player_repository->add( $player );
 
         return $player;
@@ -409,7 +414,7 @@ class Player_Service implements
             $updates['contactno'] = true;
         }
         if ( $updated_player->year_of_birth !== $player->year_of_birth ) {
-            $player->set_year_of_birth( $updated_player->year_of_birth );
+            $player->set_year_of_birth( $updated_player->year_of_birth, Utc_Year::of( $this->clock->now() ) );
             $updates['dob'] = true;
         }
         if ( $updated_player->locked !== $player->locked ) {

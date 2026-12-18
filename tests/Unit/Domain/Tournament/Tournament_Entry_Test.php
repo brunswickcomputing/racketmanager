@@ -176,7 +176,7 @@ class Tournament_Entry_Test extends TestCase {
         $this->assertTrue( $entry->is_confirmed() );
         $this->assertFalse( $entry->is_withdrawn() );
 
-        $entry->withdraw();
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $this->assertFalse( $entry->is_pending() );
         $this->assertFalse( $entry->is_confirmed() );
         $this->assertTrue( $entry->is_withdrawn() );
@@ -190,7 +190,7 @@ class Tournament_Entry_Test extends TestCase {
         $this->assertFalse( $entry->has_domain_events() );
 
         $money = Money::from_cents( 1800, Currency::GBP );
-        $res   = $entry->submit( fee: $money, club_id: 15 );
+        $res   = $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: $money, club_id: 15 );
 
         $this->assertSame( $entry, $res );
         $this->assertSame( 2, $entry->get_status() );
@@ -218,7 +218,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry = Tournament_Entry::create( 25, 35, 0 );
         $entry->set_id( 102 );
 
-        $entry->submit( fee: 12, status: 0 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: 12, status: 0 );
 
         $this->assertSame( 0, $entry->get_status() );
         $this->assertTrue( $entry->is_pending() );
@@ -239,7 +239,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_id( 103 );
 
         // Status 1 (payment due) or status 4 (invoice pending) from real workflow
-        $entry->submit( fee: 25, status: 1 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: 25, status: 1 );
         $this->assertSame( 1, $entry->get_status() );
 
         $events = $entry->pull_domain_events();
@@ -254,7 +254,7 @@ class Tournament_Entry_Test extends TestCase {
             $this->assertFalse( $entry->has_domain_events() );
 
             $entry->set_id( 77 );
-            $entry->submit();
+            $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
             $this->assertFalse( $entry->is_pending_submission() );
             $this->assertSame( $status, $entry->get_status() );
@@ -265,7 +265,7 @@ class Tournament_Entry_Test extends TestCase {
             $this->assertSame( 7, $events[0]->club_id );
             $this->assertSame( 1500, $events[0]->fee_cents );
 
-            $entry->submit();
+            $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
             $this->assertFalse( $entry->has_domain_events() );
         }
     }
@@ -283,8 +283,8 @@ class Tournament_Entry_Test extends TestCase {
             );
             $this->assertFalse( $entry->is_pending_submission() );
 
-            $entry->submit();
-            $entry->submit( fee: 20, club_id: 3, status: $status );
+            $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+            $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: 20, club_id: 3, status: $status );
 
             $this->assertFalse( $entry->has_domain_events() );
             $this->assertSame( 20, $entry->get_fee() );
@@ -302,7 +302,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry = Tournament_Entry::create( 1, 2, 0 );
 
         try {
-            $entry->submit();
+            $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
             $this->fail( 'Expected DomainException.' );
         } catch ( DomainException ) {
             $this->assertTrue( $entry->is_pending_submission() );
@@ -314,17 +314,17 @@ class Tournament_Entry_Test extends TestCase {
         $entry = Tournament_Entry::create( 27, 37, 0 );
         $entry->set_id( 104 );
 
-        $entry->submit( fee: 15, club_id: 5 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: 15, club_id: 5 );
         $this->assertCount( 1, $entry->pull_domain_events() );
 
         // Calling submit again (with or without arguments) while active should not record new events
-        $entry->submit();
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $this->assertFalse( $entry->has_domain_events() );
 
-        $entry->submit( status: 2 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), status: 2 );
         $this->assertFalse( $entry->has_domain_events() );
 
-        $entry->submit( fee: 20 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: 20 );
         $this->assertSame( 20, $entry->get_fee() );
         $this->assertFalse( $entry->has_domain_events() );
     }
@@ -338,7 +338,7 @@ class Tournament_Entry_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Invalid tournament entry submission status 3.' );
 
-        $entry->submit( status: 3 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), status: 3 );
     }
 
     public function test_submit_rejects_unknown_status(): void {
@@ -350,20 +350,20 @@ class Tournament_Entry_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Invalid tournament entry submission status 99.' );
 
-        $entry->submit( status: 99 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), status: 99 );
     }
 
     public function test_resubmit_withdrawn_entry_resets_status_and_records_event(): void {
         $entry = Tournament_Entry::create( 28, 38, 0 );
         $entry->set_id( 105 );
 
-        $entry->submit( fee: 15 );
-        $entry->withdraw();
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: 15 );
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $this->assertTrue( $entry->is_withdrawn() );
         $entry->pull_domain_events(); // Clear events
 
         // Resubmit
-        $entry->submit( club_id: 10 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), club_id: 10 );
         $this->assertFalse( $entry->is_withdrawn() );
         $this->assertSame( 2, $entry->get_status() );
         $events = $entry->pull_domain_events();
@@ -371,9 +371,9 @@ class Tournament_Entry_Test extends TestCase {
         $this->assertInstanceOf( Tournament_Entry_Submitted_Event::class, $events[0] );
 
         // Resubmit withdrawn entry with explicit status 1
-        $entry->withdraw();
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $entry->pull_domain_events();
-        $entry->submit( status: 1 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), status: 1 );
         $this->assertSame( 1, $entry->get_status() );
         $this->assertCount( 1, $entry->pull_domain_events() );
     }
@@ -386,7 +386,7 @@ class Tournament_Entry_Test extends TestCase {
         $this->expectException( DomainException::class );
         $this->expectExceptionMessage( 'Cannot submit an incomplete or unpersisted tournament entry without ID, tournament_id, and player_id.' );
 
-        $entry->submit();
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 
     public function test_withdraw_records_event_with_reason(): void {
@@ -396,7 +396,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_player_id( 88 );
         $entry->set_status( 2 );
 
-        $entry->withdraw( 'Injured shoulder' );
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ), 'Injured shoulder' );
 
         $this->assertSame( 3, $entry->get_status() );
         $this->assertTrue( $entry->is_withdrawn() );
@@ -421,11 +421,11 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_player_id( 89 );
         $entry->set_status( 2 );
 
-        $entry->withdraw( 'First withdrawal' );
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ), 'First withdrawal' );
         $this->assertCount( 1, $entry->pull_domain_events() );
 
         // Second withdrawal call should be a no-op
-        $entry->withdraw( 'Duplicate call' );
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ), 'Duplicate call' );
         $this->assertFalse( $entry->has_domain_events() );
     }
 
@@ -438,15 +438,15 @@ class Tournament_Entry_Test extends TestCase {
         $this->expectException( DomainException::class );
         $this->expectExceptionMessage( 'Cannot withdraw an incomplete or unpersisted tournament entry without ID, tournament_id, and player_id.' );
 
-        $entry->withdraw();
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 
     public function test_pull_domain_events_clears_buffer(): void {
         $entry = Tournament_Entry::create( 2, 3, 0 );
         $entry->set_id( 1 );
 
-        $entry->submit();
-        $entry->withdraw( 'Changed mind' );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ), 'Changed mind' );
 
         $this->assertTrue( $entry->has_domain_events() );
         $events = $entry->pull_domain_events();
@@ -468,7 +468,7 @@ class Tournament_Entry_Test extends TestCase {
         self::assertFalse( $entry->has_domain_events() );
         self::assertFalse( $entry->is_confirmed() );
 
-        $result = $entry->accept();
+        $result = $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         self::assertSame( $entry, $result );
         self::assertTrue( $entry->is_confirmed() );
@@ -494,7 +494,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_player_id( 78 );
         $entry->set_status( Tournament_Entry::STATUS_UNPAID );
 
-        $entry->accept( club_id: 14 );
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ), club_id: 14 );
 
         self::assertSame( 14, $entry->get_club_id() );
         self::assertTrue( $entry->is_confirmed() );
@@ -511,7 +511,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_player_id( 79 );
         $entry->set_status( Tournament_Entry::STATUS_PENDING );
 
-        $result = $entry->confirm( club_id: 22 );
+        $result = $entry->confirm( new \DateTimeImmutable( '2026-01-15 10:00:00' ), club_id: 22 );
 
         self::assertSame( $entry, $result );
         self::assertSame( 22, $entry->get_club_id() );
@@ -529,13 +529,13 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_player_id( 80 );
         $entry->set_status( Tournament_Entry::STATUS_PENDING );
 
-        $entry->accept( club_id: 15 );
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ), club_id: 15 );
         self::assertSame( 15, $entry->get_club_id() );
         self::assertTrue( $entry->has_domain_events() );
         $entry->pull_domain_events();
 
         // Second accept() with different club_id should be an idempotent no-op, not mutate club_id, and not record a second event
-        $result = $entry->accept( club_id: 99 );
+        $result = $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ), club_id: 99 );
         self::assertSame( $entry, $result );
         self::assertSame( 15, $entry->get_club_id() );
         self::assertFalse( $entry->has_domain_events() );
@@ -553,7 +553,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_id( 306 );
 
         // Accept first
-        $entry->accept();
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         self::assertTrue( $entry->is_confirmed() );
         self::assertTrue( $entry->is_pending_submission() );
 
@@ -562,7 +562,7 @@ class Tournament_Entry_Test extends TestCase {
         self::assertInstanceOf( Tournament_Entry_Accepted_Event::class, $events[0] );
 
         // Submit afterwards: pending_submission must still be honoured and emit Tournament_Entry_Submitted_Event
-        $entry->submit();
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         self::assertFalse( $entry->is_pending_submission() );
 
         $submit_events = $entry->pull_domain_events();
@@ -581,8 +581,8 @@ class Tournament_Entry_Test extends TestCase {
         );
         $entry->set_id( 307 );
 
-        $entry->submit();
-        $entry->accept( club_id: 12 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ), club_id: 12 );
 
         $events = $entry->pull_domain_events();
         self::assertCount( 2, $events );
@@ -600,7 +600,7 @@ class Tournament_Entry_Test extends TestCase {
 
         self::assertTrue( $entry->is_withdrawn() );
 
-        $entry->accept();
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         self::assertFalse( $entry->is_withdrawn() );
         self::assertTrue( $entry->is_confirmed() );
@@ -620,15 +620,15 @@ class Tournament_Entry_Test extends TestCase {
         $this->expectException( DomainException::class );
         $this->expectExceptionMessage( 'Cannot accept an incomplete or unpersisted tournament entry without ID, tournament_id, and player_id.' );
 
-        $entry->accept();
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 
     public function test_entry_created_confirmed_records_accepted_event_once_on_accept(): void {
         $entry = Tournament_Entry::create( 55, 81, Tournament_Entry::STATUS_CONFIRMED, null, 16 );
         $entry->set_id( 305 );
 
-        $entry->submit();
-        $entry->accept( club_id: 16 );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ), club_id: 16 );
 
         self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $entry->get_status() );
         $events = $entry->pull_domain_events();
@@ -636,7 +636,7 @@ class Tournament_Entry_Test extends TestCase {
         self::assertInstanceOf( Tournament_Entry_Submitted_Event::class, $events[0] );
         self::assertInstanceOf( Tournament_Entry_Accepted_Event::class, $events[1] );
 
-        $entry->accept( club_id: 16 );
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ), club_id: 16 );
         self::assertFalse( $entry->has_domain_events(), 'A second accept() must not record another event' );
     }
 
@@ -644,9 +644,9 @@ class Tournament_Entry_Test extends TestCase {
         $entry = Tournament_Entry::create( 55, 82, Tournament_Entry::STATUS_PENDING );
         $entry->set_id( 306 );
 
-        $entry->accept();
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         self::assertCount( 1, $entry->pull_domain_events() );
-        $entry->accept();
+        $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         self::assertFalse( $entry->has_domain_events() );
     }
 
@@ -699,7 +699,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_id( 101 );
 
         self::assertFalse( $entry->is_confirmed() );
-        $entry->confirm( 5 );
+        $entry->confirm( new \DateTimeImmutable( '2026-01-15 10:00:00' ), 5 );
 
         self::assertTrue( $entry->is_confirmed() );
         self::assertSame( 5, $entry->club_id );
@@ -866,7 +866,7 @@ class Tournament_Entry_Test extends TestCase {
         $entry->set_id( 99 );
 
         $money = Money::from_cents( 3500, Currency::GBP );
-        $entry->submit( fee: $money );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: $money );
 
         self::assertSame( 35, $entry->fee );
         self::assertSame( $money, $entry->fee_money );
@@ -874,19 +874,19 @@ class Tournament_Entry_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Tournament entry fee currency must be GBP, got EUR.' );
 
-        $entry->submit( fee: Money::from_cents( 1000, Currency::EUR ) );
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ), fee: Money::from_cents( 1000, Currency::EUR ) );
     }
 
     public function test_assert_persisted_guards_all_lifecycle_actions(): void {
         $actions = array(
             'accept'   => function ( Tournament_Entry $entry ) {
-                $entry->accept();
+                $entry->accept( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
             },
             'withdraw' => function ( Tournament_Entry $entry ) {
-                $entry->withdraw();
+                $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
             },
             'submit'   => function ( Tournament_Entry $entry ) {
-                $entry->submit();
+                $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
             },
         );
 
@@ -942,12 +942,12 @@ class Tournament_Entry_Test extends TestCase {
         // Resubmitting withdrawn entry with club resolves to STATUS_CONFIRMED
         $entry_with_club = Tournament_Entry::create( 10, 20, Tournament_Entry::STATUS_PENDING, club_id: 8 );
         $entry_with_club->set_id( 101 );
-        $entry_with_club->submit();
-        $entry_with_club->withdraw();
+        $entry_with_club->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $entry_with_club->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $entry_with_club->pull_domain_events();
 
         self::assertTrue( $entry_with_club->is_withdrawn() );
-        $entry_with_club->submit(); // Resubmit without explicit status
+        $entry_with_club->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) ); // Resubmit without explicit status
         self::assertTrue( $entry_with_club->is_confirmed() );
         self::assertSame( Tournament_Entry::STATUS_CONFIRMED, $entry_with_club->status );
 
@@ -960,12 +960,12 @@ class Tournament_Entry_Test extends TestCase {
         // Resubmitting withdrawn entry without club resolves to STATUS_PENDING
         $entry_without_club = Tournament_Entry::create( 10, 20, Tournament_Entry::STATUS_CONFIRMED );
         $entry_without_club->set_id( 102 );
-        $entry_without_club->submit();
-        $entry_without_club->withdraw();
+        $entry_without_club->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $entry_without_club->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $entry_without_club->pull_domain_events();
 
         self::assertTrue( $entry_without_club->is_withdrawn() );
-        $entry_without_club->submit(); // Resubmit without explicit status
+        $entry_without_club->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) ); // Resubmit without explicit status
         self::assertTrue( $entry_without_club->is_pending() );
         self::assertSame( Tournament_Entry::STATUS_PENDING, $entry_without_club->status );
 
@@ -980,14 +980,14 @@ class Tournament_Entry_Test extends TestCase {
         // Non-positive club_id (e.g. -1 or 0) fails has_club() invariant and defaults to STATUS_PENDING on resubmission
         $entry = Tournament_Entry::create( 10, 20, Tournament_Entry::STATUS_PENDING, club_id: -1 );
         $entry->set_id( 103 );
-        $entry->submit();
-        $entry->withdraw();
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $entry->withdraw( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $entry->pull_domain_events();
 
         self::assertFalse( $entry->has_club() );
         self::assertTrue( $entry->is_withdrawn() );
 
-        $entry->submit();
+        $entry->submit( new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         self::assertTrue( $entry->is_pending() );
         self::assertSame( Tournament_Entry::STATUS_PENDING, $entry->status );
@@ -997,5 +997,28 @@ class Tournament_Entry_Test extends TestCase {
         self::assertInstanceOf( Tournament_Entry_Submitted_Event::class, $events[0] );
         self::assertSame( 103, $events[0]->entry_id );
         self::assertSame( -1, $events[0]->club_id );
+    }
+
+    public function test_submit_accept_withdraw_put_given_time_on_events(): void {
+        $t1    = new \DateTimeImmutable( '2031-02-03 04:05:06' );
+        $t2    = new \DateTimeImmutable( '2031-03-04 05:06:07' );
+        $t3    = new \DateTimeImmutable( '2031-04-05 06:07:08' );
+        $entry = Tournament_Entry::create( 22, 33, 2 );
+        $entry->set_id( 101 );
+
+        $entry->submit( $t1, club_id: 15 );
+        $events = $entry->pull_domain_events();
+        $this->assertNotEmpty( $events );
+        $this->assertSame( $t1, $events[0]->get_occurred_on() );
+
+        $entry->accept( $t2 );
+        foreach ( $entry->pull_domain_events() as $event ) {
+            $this->assertSame( $t2, $event->get_occurred_on() );
+        }
+
+        $entry->withdraw( $t3 );
+        $events = $entry->pull_domain_events();
+        $this->assertNotEmpty( $events );
+        $this->assertSame( $t3, $events[0]->get_occurred_on() );
     }
 }

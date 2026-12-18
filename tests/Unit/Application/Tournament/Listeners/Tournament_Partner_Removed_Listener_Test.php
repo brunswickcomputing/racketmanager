@@ -37,7 +37,7 @@ final class Tournament_Partner_Removed_Listener_Test extends TestCase {
             ->with( 3 )
             ->willReturn( null );
         $handler = $this->create_handler( $player_repository );
-        $event   = new Tournament_Partner_Removed_Event( 1, 2, 3, [ 'Mens Doubles' ], 10.0 );
+        $event   = new Tournament_Partner_Removed_Event( 1, 2, 3, [ 'Mens Doubles' ], 10.0, array(), null, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $action_fired = false;
         $GLOBALS['wp_stubs_do_action_callback'] = function ( string $hook, ...$args ) use ( &$action_fired ): void {
@@ -58,7 +58,7 @@ final class Tournament_Partner_Removed_Listener_Test extends TestCase {
             ->method( 'find_by_id' );
         $handler = $this->create_handler( $player_repository );
         $queue   = $this->createMock( Async_Domain_Event_Queue_Interface::class );
-        $event   = new Tournament_Partner_Removed_Event( 1, 2, 3, [ 'Mens Doubles' ], 10.0 );
+        $event   = new Tournament_Partner_Removed_Event( 1, 2, 3, [ 'Mens Doubles' ], 10.0, array(), null, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $queue->expects( $this->once() )
             ->method( 'enqueue' )

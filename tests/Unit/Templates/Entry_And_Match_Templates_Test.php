@@ -151,7 +151,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
             registration_service: $registration_service,
             competition_entry_service: $comp_entry_service,
             finance_service: $finance_service,
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $event = new class() extends Event {
@@ -278,7 +279,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
             registration_service: $registration_service,
             competition_entry_service: $comp_entry_service,
             finance_service: $finance_service,
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $event = new class() extends Event {
@@ -356,7 +358,7 @@ class Entry_And_Match_Templates_Test extends TestCase {
         $this->assertStringContainsString( 'Men Cup Event', $output );
 
         $competition->set_seasons( [ '2026' => [ 'name' => '2026' ] ] );
-        $competition->apply_current_season( [ 'name' => '2026' ] );
+        $competition->apply_current_season( [ 'name' => '2026' ], new \DateTimeImmutable( '2026-06-01' ) );
         $missing_date_vm             = $this->present_entry( $handler, $query );
         $missing_date_warnings       = [];
         $missing_date_output         = $this->render_and_capture_warnings(
@@ -397,7 +399,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
             registration_service: $registration_service,
             competition_entry_service: $comp_entry_service,
             finance_service: $finance_service,
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $today        = new \DateTimeImmutable( 'today', new \DateTimeZone( 'UTC' ) );
@@ -1209,7 +1212,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
             registration_service: $registration_service,
             competition_entry_service: $comp_entry_service,
             finance_service: $finance_service,
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $event = new class() extends Event {

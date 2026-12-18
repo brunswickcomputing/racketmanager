@@ -36,7 +36,7 @@ final readonly class Custom_Test_Event extends Abstract_Domain_Event {
         public string $name,
         ?DateTimeImmutable $occurred_on = null,
     ) {
-        parent::__construct( $occurred_on );
+        parent::__construct( $occurred_on ?? new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 }
 
@@ -45,7 +45,7 @@ final readonly class Non_Registered_Event extends Abstract_Domain_Event {
         public string $test = 'val',
         ?DateTimeImmutable $occurred_on = null,
     ) {
-        parent::__construct( $occurred_on );
+        parent::__construct( $occurred_on ?? new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 }
 
@@ -54,7 +54,7 @@ final readonly class Invalid_Float_Event extends Abstract_Domain_Event {
         public float $number,
         ?DateTimeImmutable $occurred_on = null,
     ) {
-        parent::__construct( $occurred_on );
+        parent::__construct( $occurred_on ?? new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 }
 
@@ -66,7 +66,7 @@ final readonly class Float_Round_Trip_Event extends Abstract_Domain_Event {
         public int|float $union_number,
         ?DateTimeImmutable $occurred_on = null,
     ) {
-        parent::__construct( $occurred_on );
+        parent::__construct( $occurred_on ?? new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 }
 
@@ -95,7 +95,7 @@ final readonly class Casting_Test_Event extends Abstract_Domain_Event {
         public ?int $optional = null,
         ?DateTimeImmutable $occurred_on = null,
     ) {
-        parent::__construct( $occurred_on );
+        parent::__construct( $occurred_on ?? new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 }
 
@@ -105,7 +105,7 @@ final readonly class Ambiguous_Union_Event extends Abstract_Domain_Event {
         public Money|array $price,
         ?DateTimeImmutable $occurred_on = null,
     ) {
-        parent::__construct( $occurred_on );
+        parent::__construct( $occurred_on ?? new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 }
 
@@ -143,7 +143,7 @@ final readonly class Throwing_Constructor_Event extends Abstract_Domain_Event {
         public int $id,
         ?DateTimeImmutable $occurred_on = null,
     ) {
-        parent::__construct( $occurred_on );
+        parent::__construct( $occurred_on ?? new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         if ( $id < 0 ) {
             throw new \InvalidArgumentException( 'id must not be negative' );
         }
@@ -174,6 +174,8 @@ final class Json_Domain_Event_Serializer_Test extends TestCase {
             partner_id: 30,
             event_names: [ 'Mixed Doubles', 'Men\'s Doubles' ],
             refund_amount: 15.5,
+            remaining_events: [],
+            entry_id: null,
             occurred_on: $occurred_on
         );
 
@@ -206,7 +208,7 @@ final class Json_Domain_Event_Serializer_Test extends TestCase {
         $events = [
             new Club_Player_Registered_Event( 1, 2, 3, 'approved', $now ),
             new Competition_Season_Cascaded_Event( 4, '2026-Summer', $now ),
-            new Fixture_Result_Finalized_Event( 5, 6, '2026-Summer', 'league', $now ),
+            new Fixture_Result_Finalized_Event( 5, 6, '2026-Summer', 'league', false, null, $now ),
             new Fixture_Result_Recorded_Event( 8, 9, '2026-Summer', 4.0, 2.0, 80, 90, false, [ 'set1' => '6-2' ], 80, 90, $now ),
             new Fixture_Scheduled_Event( 11, 12, 13, 14, '2026-12-15', '14:00', 'Court 1', 1, $now ),
             new Invoice_Issued_Event( 15, 1001, 16, 'club', '99.95', 'EUR', $now ),
@@ -354,7 +356,7 @@ final class Json_Domain_Event_Serializer_Test extends TestCase {
     public function test_invalid_utf8_is_substituted_and_deserialized(): void {
         // Invalid UTF-8 byte sequence \xB1 should be substituted via JSON_INVALID_UTF8_SUBSTITUTE without throwing.
         $bad_utf8 = "bad\xB1utf8";
-        $event    = new Tournament_Entry_Withdrawn_Event( 1, 2, 3, $bad_utf8 );
+        $event    = new Tournament_Entry_Withdrawn_Event( 1, 2, 3, $bad_utf8, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $json = $this->serializer->serialize( $event );
         $this->assertJson( $json );
@@ -618,7 +620,7 @@ final class Json_Domain_Event_Serializer_Test extends TestCase {
             'result approval chased'       => [ new Fixture_Result_Approval_Chased_Event( 6, 'x@y.test', '24', '48', '2', true, $at ), [ 'fixture_id' => 6, 'timeout' => '48', 'override' => true ] ],
             'result chased'                => [ new Fixture_Result_Chased_Event( 7, 'x@y.test', null, '48', null, $at ), [ 'fixture_id' => 7, 'time_period' => null, 'timeout' => '48' ] ],
             'fixture teams determined'     => [ new Fixture_Teams_Determined_Event( 8, $at ), [ 'fixture_id' => 8 ] ],
-            'result finalized'             => [ new Fixture_Result_Finalized_Event( 9, null, '2026', 'cup', $at, true ), [ 'league_id' => null, 'standings_update_requested' => true, 'league' => null ] ],
+            'result finalized'             => [ new Fixture_Result_Finalized_Event( 9, null, '2026', 'cup', true, null, $at ), [ 'league_id' => null, 'standings_update_requested' => true, 'league' => null ] ],
             'result recorded'              => [ new Fixture_Result_Recorded_Event( 10, 11, null, 4.0, 2.5, 80, 90, true, [ 'set1' => '6-2', 'tb' => [ 7, 5 ] ], 80, 90, $at ), [ 'home_points' => 4.0, 'away_points' => 2.5, 'is_walkover' => true, 'sets' => [ 'set1' => '6-2', 'tb' => [ 7, 5 ] ] ] ],
             'fixture scheduled'            => [ new Fixture_Scheduled_Event( 12, 13, null, 15, '2026-12-15', '14:00', 'Court 1', 3, $at ), [ 'home_team_id' => null, 'match_date' => '2026-12-15', 'match_day' => 3 ] ],
             'team withdrawn'               => [ new Team_Withdrawn_From_Fixture_Event( 16, 17, 'Admin', $at ), [ 'team_id' => 17, 'actor_name' => 'Admin' ] ],
@@ -684,7 +686,7 @@ final class Json_Domain_Event_Serializer_Test extends TestCase {
     }
 
     public function test_event_version_is_checked(): void {
-        $envelope = json_decode( $this->serializer->serialize( new Fixture_Date_Changed_Event( 1 ) ), true );
+        $envelope = json_decode( $this->serializer->serialize( new Fixture_Date_Changed_Event( 1, new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) ), true );
 
         unset( $envelope['event_version'] );
         $this->assertInstanceOf( Fixture_Date_Changed_Event::class, $this->serializer->deserialize( $envelope ), 'legacy envelope without version' );

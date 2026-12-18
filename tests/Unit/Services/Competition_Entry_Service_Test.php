@@ -194,6 +194,7 @@ class Competition_Entry_Service_Test extends TestCase {
             event_query_service: $this->event_query_service,
             mailer: $this->mailer_override ?? $this->createStub( Mailer_Interface::class ),
             option_service: $this->option_service,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             player_repository: $this->player_repository,
             event_repository: $this->event_repository,
             event_dispatcher: $this->event_dispatcher,
@@ -219,10 +220,10 @@ class Competition_Entry_Service_Test extends TestCase {
                 '2026',
                 array_merge(
                     [
-                        'date_open'    => gmdate( 'Y-m-d', strtotime( '-7 days' ) ),
-                        'date_closing' => gmdate( 'Y-m-d', strtotime( '+30 days' ) ),
-                        'date_start'   => gmdate( 'Y-m-d', strtotime( '+60 days' ) ),
-                        'date_end'     => gmdate( 'Y-m-d', strtotime( '+180 days' ) ),
+                        'date_open'    => '2026-05-25',
+                        'date_closing' => '2026-07-01',
+                        'date_start'   => '2026-07-31',
+                        'date_end'     => '2026-11-28',
                     ],
                     $season_overrides
                 )
@@ -1617,9 +1618,9 @@ class Competition_Entry_Service_Test extends TestCase {
         $raw->id = $id;
         $raw->name = 'Summer Tournament';
         $raw->season = $season;
-        $raw->date_open = gmdate( 'Y-m-d', strtotime( '-7 days' ) );
-        $raw->date_closing = gmdate( 'Y-m-d', strtotime( '+30 days' ) );
-        $raw->date_start = gmdate( 'Y-m-d', strtotime( '+60 days' ) );
+        $raw->date_open = '2026-05-25';
+        $raw->date_closing = '2026-07-01';
+        $raw->date_start = '2026-07-31';
         $raw->date_end = $end_date;
         $raw->competition_id = 1;
         $raw->num_entries = 4;
@@ -4567,7 +4568,8 @@ class Competition_Entry_Service_Test extends TestCase {
             event_dispatcher: $this->event_dispatcher,
             event_query_service: $this->event_query_service,
             mailer: $fake_mailer,
-            option_service: $this->option_service
+            option_service: $this->option_service,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $competition = Competition_Test_Factory::create(
@@ -4698,7 +4700,8 @@ class Competition_Entry_Service_Test extends TestCase {
             event_dispatcher: $this->event_dispatcher,
             event_query_service: $this->event_query_service,
             mailer: $fake_mailer,
-            option_service: $this->option_service
+            option_service: $this->option_service,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $competition = Competition_Test_Factory::create(
@@ -4839,7 +4842,8 @@ class Competition_Entry_Service_Test extends TestCase {
             event_dispatcher: $this->event_dispatcher,
             event_query_service: $this->event_query_service,
             mailer: $fake_mailer,
-            option_service: $this->option_service
+            option_service: $this->option_service,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $club = new Club();
@@ -5349,7 +5353,9 @@ class Competition_Entry_Service_Test extends TestCase {
             tournament_id: 2,
             player_id: 15,
             club_id: 3,
-            fee: Money::from_cents( 2500 )
+            fee: Money::from_cents( 2500 ),
+            currency: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
         $audit_listener( $submitted_event );
 
@@ -5363,7 +5369,8 @@ class Competition_Entry_Service_Test extends TestCase {
             entry_id: 101,
             tournament_id: 2,
             player_id: 15,
-            reason: 'Injury'
+            reason: 'Injury',
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
         $withdrawn_listener( $withdrawn_event );
 
@@ -6672,7 +6679,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
     public function test_entry_submitted_event_round_trips_realistic_unicode_html(): void {
         $html  = '<html><body><style>td{color:#333}</style><a href="https://x.test/a?b=1&c=2">Link</a> café – ✓ 日本 "quoted" ' . str_repeat( '<tr><td>Row ü</td></tr>', 400 ) . '</body></html>';
-        $event = new \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event( 'Zoë <z@test.local> ', 'Sub ✓', $html, array( 'From: A <a@t.local>', 'cc: B <b@t.local>' ) );
+        $event = new \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event( 'Zoë <z@test.local> ', 'Sub ✓', $html, array( 'From: A <a@t.local>', 'cc: B <b@t.local>' ), new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $serializer = new \Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer();
         $copy = $serializer->deserialize( $serializer->serialize( $event ) );
         $this->assertInstanceOf( \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class, $copy );

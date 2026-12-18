@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Fixture;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Common\Match_Status_Lookup;
 use Racketmanager\Application\Fixture\Fixture_Message_Lookup;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
@@ -78,6 +79,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
      * @param Rubber_Result_Manager                $rubber_manager Parameter value.
      * @param Fixture_Permission_Service_Interface $permission_service Parameter value.
      * @param Standings_Service_Interface          $standings_service Parameter value.
+     * @param Clock_Interface                      $clock Clock.
      * @param ?Fixture_Maintenance_Service         $fixture_maintenance_service Parameter value.
      * @param Result_Calculator                    $result_calculator Parameter value.
      */
@@ -101,6 +103,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         private readonly Rubber_Result_Manager $rubber_manager,
         private readonly Fixture_Permission_Service_Interface $permission_service,
         private readonly Standings_Service_Interface $standings_service,
+        private Clock_Interface $clock,
         private ?Fixture_Maintenance_Service $fixture_maintenance_service = null,
         private readonly Result_Calculator $result_calculator = new Result_Calculator()
     ) {
@@ -310,7 +313,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         $this->player_validator->run_fixture_checks( $fixture, $league, $rubber_info['updated_rubbers'], $this->settings_service->get_all_options() );
 
-        $this->event_dispatcher->dispatch( new Fixture_Result_Notification_Requested_Event( (int) $fixture->get_id(), $confirmed ? : 'P', __( 'Result saved', 'racketmanager' ) ) );
+        $this->event_dispatcher->dispatch( new Fixture_Result_Notification_Requested_Event( (int) $fixture->get_id(), $confirmed ? : 'P', __( 'Result saved', 'racketmanager' ), '', $this->clock->now() ) );
 
         return $this->build_team_result_response( $fixture, $rubber_info['updated_rubbers'] );
     }
@@ -657,7 +660,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         }
 
         // Handle notifications (via domain event).
-        $this->event_dispatcher->dispatch( new Fixture_Result_Notification_Requested_Event( (int) $fixture->get_id(), $final_status, $match_msg ?: '', $actioned_by ) );
+        $this->event_dispatcher->dispatch( new Fixture_Result_Notification_Requested_Event( (int) $fixture->get_id(), $final_status, $match_msg ?: '', $actioned_by, $this->clock->now() ) );
 
         $response = new Team_Result_Response(
             [
@@ -773,7 +776,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         }
 
         if ( 'Y' === $confirmed ) {
-            $finalization_outcomes = $this->finalization_service->finalize( $fixture, $league, $result, true, $this->league_repository );
+            $finalization_outcomes = $this->finalization_service->finalize( $fixture, $league, $result, true );
             $outcomes              = array_merge( $outcomes, $finalization_outcomes );
         }
 

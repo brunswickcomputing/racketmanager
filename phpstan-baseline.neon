@@ -1267,12 +1267,6 @@ parameters:
 			path: src/php/Domain/Match/Match_Day.php
 
 		-
-			message: '#^Binary operation "\-" between string and int\<min, \-1\>\|int\<1, max\> results in an error\.$#'
-			identifier: binaryOp.invalid
-			count: 1
-			path: src/php/Domain/Player/Player.php
-
-		-
 			message: '#^Get hook for non\-virtual property Racketmanager\\Domain\\Player\\Player\:\:\$ID does not read its value\.$#'
 			identifier: propertyGetHook.noRead
 			count: 1
@@ -2112,12 +2106,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: src/php/Repositories/Club_Role_Repository.php
-
-		-
-			message: '#^Call to method Racketmanager\\Repositories\\Competition_Repository\:\:hydrate_competition\(\) on a separate line has no effect\.$#'
-			identifier: method.resultUnused
-			count: 1
-			path: src/php/Repositories/Competition_Repository.php
 
 		-
 			message: '#^Call to function method_exists\(\) with wpdb and ''delete'' will always evaluate to true\.$#'

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Tournament;
 
+use DateTimeImmutable;
 use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
 
 /**
@@ -41,11 +42,12 @@ class Championship_Rating {
     /**
      * Calculate championship rating for a match and team.
      *
-     * @param object $match   Match object.
-     * @param int    $team_id Team identifier.
+     * @param object            $match   Match object.
+     * @param int               $team_id Team identifier.
+     * @param DateTimeImmutable $now Current time.
      * @return int Points calculated.
      */
-    public static function calculate( object $match, int $team_id ): int {
+    public static function calculate( object $match, int $team_id, DateTimeImmutable $now ): int {
         $points       = 0;
         $event_points = self::event_points( $match->league->event->age_limit ?? null );
 
@@ -55,7 +57,7 @@ class Championship_Rating {
             $loser_col     = Championship_Tie_Policy::get_progression_column( $is_two_legged, false );
             $winner_id     = $match->{$winner_col};
             $loser_id      = $match->{$loser_col};
-            $first_round = $match->league->championship->get_final_keys( 1 );
+            $first_round   = $match->league->championship->get_final_keys( 1 );
             switch ( $match->final_round ) {
                 case 'final':
                     if ( $winner_id === $team_id ) {
@@ -125,7 +127,7 @@ class Championship_Rating {
                 $base_points = 0;
             }
             if ( ! empty( $base_points ) ) {
-                $last_year    = gmdate( 'Y-m-d H:i:s', strtotime( '-1 year' ) );
+                $last_year    = $now->setTimezone( new \DateTimeZone( 'UTC' ) )->modify( '-1 year' )->format( 'Y-m-d H:i:s' );
                 $point_adjust = 1.0;
                 if ( $match->date < $last_year ) {
                     $point_adjust = 0.5;

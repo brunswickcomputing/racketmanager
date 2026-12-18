@@ -525,6 +525,15 @@ final class Layer_Rules {
                     self::DOMAIN . 'Scoring/Set_Normalizer.php',
                 ]
             ),
+            new Layer_Rule(
+                'domain.no_clock_reads',
+                'Domain code must not read the current time (new DateTime* without a fixed argument, time(), date()/gmdate() without a timestamp, relative strtotime(), current_time())',
+                'Take the time as a DateTimeImmutable parameter supplied by the Application layer from Domain\\Ports\\Clock_Interface (audit 2026-12 N-10, DOM-7).',
+                [ self::DOMAIN ],
+                Rule_Kind::CLOCK_READ,
+                [],
+                Rule_Mode::STRICT
+            ),
         ];
     }
 

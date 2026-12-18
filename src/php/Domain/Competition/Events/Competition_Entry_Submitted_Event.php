@@ -21,18 +21,18 @@ use Racketmanager\Domain\Events\Abstract_Domain_Event;
 final readonly class Competition_Entry_Submitted_Event extends Abstract_Domain_Event {
 
     /**
-     * @param string                 $email_to      Recipient.
-     * @param string                 $email_subject Subject.
-     * @param string                 $email_message Rendered message body.
-     * @param array<int, string>     $headers       Email headers.
-     * @param DateTimeImmutable|null $occurred_on   Timestamp when event occurred.
+     * @param string             $email_to      Recipient.
+     * @param string             $email_subject Subject.
+     * @param string             $email_message Rendered message body.
+     * @param array<int, string> $headers       Email headers.
+     * @param DateTimeImmutable  $occurred_on   Timestamp when event occurred.
      */
     public function __construct(
         public string $email_to,
         public string $email_subject,
         public string $email_message,
-        public array $headers = array(),
-        ?DateTimeImmutable $occurred_on = null,
+        public array $headers,
+        DateTimeImmutable $occurred_on,
     ) {
         parent::__construct( $occurred_on );
     }

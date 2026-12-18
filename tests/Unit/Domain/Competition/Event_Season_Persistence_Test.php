@@ -277,6 +277,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			->willReturn( true );
 
 		$comp_service = new Competition_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
 			$this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
 			$this->createStub( Competition_Repository_Interface::class ),
@@ -555,7 +556,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			)
 			->willReturn( true );
 
-		$service = new Competition_Season_Service( $league_team_repo, $club_repo, $event_repo, $this->createStub( League_Repository_Interface::class ) );
+		$service = new Competition_Season_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $league_team_repo, $club_repo, $event_repo, $this->createStub( League_Repository_Interface::class ) );
 		$season  = (object) array(
 			'name'           => '2026',
 			'home_away'      => true,
@@ -606,7 +607,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			)
 			->willReturn( true );
 
-		$season_service = new Competition_Season_Service( $league_team_repo, $club_repo, $event_repo, $this->createStub( League_Repository_Interface::class ) );
+		$season_service = new Competition_Season_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $league_team_repo, $club_repo, $event_repo, $this->createStub( League_Repository_Interface::class ) );
 		$dispatcher     = new Competition_Season_Action_Dispatcher(
 			$comp_service,
 			$finance_service,
@@ -696,7 +697,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			)
 			->willReturn( true );
 
-		$season_service = new Competition_Season_Service( $league_team_repo, $club_repo, $event_repo, $this->createStub( League_Repository_Interface::class ) );
+		$season_service = new Competition_Season_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $league_team_repo, $club_repo, $event_repo, $this->createStub( League_Repository_Interface::class ) );
 		$dispatcher     = new Competition_Season_Action_Dispatcher(
 			$comp_service,
 			$finance_service,
@@ -926,6 +927,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 		$event_repo->expects( $this->once() )->method( 'update_seasons' )->with( 40, array( 2025 => array( 'name' => '2025' ) ) )->willReturn( true );
 
 		$comp_service = new Competition_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
 			$this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
 			$comp_repo,

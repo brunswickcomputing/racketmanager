@@ -46,7 +46,8 @@ final class Player_Service_Validation_Test extends TestCase {
             $league_team_repository,
             $club_repository,
             $registration_repository,
-            $mailer
+            $mailer,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $_POST    = [];
@@ -197,7 +198,8 @@ final class Player_Service_Validation_Test extends TestCase {
             $this->createStub( League_Team_Repository::class ),
             $this->createStub( Club_Repository::class ),
             $this->createStub( Registration_Repository_Interface::class ),
-            $this->createStub( Mailer_Interface::class )
+            $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $request = [
@@ -262,7 +264,8 @@ final class Player_Service_Validation_Test extends TestCase {
             $this->createStub( League_Team_Repository::class ),
             $this->createStub( Club_Repository::class ),
             $this->createStub( Registration_Repository_Interface::class ),
-            $this->createStub( Mailer_Interface::class )
+            $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $this->expectException( Player_Not_Updated_Exception::class );
@@ -310,7 +313,8 @@ final class Player_Service_Validation_Test extends TestCase {
             $this->createStub( League_Team_Repository::class ),
             $this->createStub( Club_Repository::class ),
             $this->createStub( Registration_Repository_Interface::class ),
-            $this->createStub( Mailer_Interface::class )
+            $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $input = Player_Test_Factory::create_sparse(
@@ -351,7 +355,8 @@ final class Player_Service_Validation_Test extends TestCase {
             $this->createStub( League_Team_Repository::class ),
             $this->createStub( Club_Repository::class ),
             $this->createStub( Registration_Repository_Interface::class ),
-            $this->createStub( Mailer_Interface::class )
+            $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $input            = new stdClass();
@@ -410,7 +415,8 @@ final class Player_Service_Validation_Test extends TestCase {
             $this->createStub( League_Team_Repository::class ),
             $this->createStub( Club_Repository::class ),
             $this->createStub( Registration_Repository_Interface::class ),
-            $this->createStub( Mailer_Interface::class )
+            $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $update_data            = new stdClass();

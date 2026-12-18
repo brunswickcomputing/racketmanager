@@ -136,4 +136,11 @@ enum Rule_Kind: string {
      * Detail: `->send_result_notification()`.
      */
     case FORBIDDEN_METHOD_CALL = 'forbidden_method_call';
+
+    /**
+     * No arguments (the rule scope does the work): flags every read of the current time — `new DateTime*()`
+     * with no argument or a relative string, `time()`, `current_time()`, `date`/`gmdate` without a timestamp
+     * and `strtotime` with no base and a relative or empty string. Detail: `new DateTime()`, `gmdate()`.
+     */
+    case CLOCK_READ = 'clock_read';
 }

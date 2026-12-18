@@ -45,6 +45,7 @@ class Competition_Service_Test extends TestCase {
         $this->league_team_repository = $this->createMock( League_Team_Repository_Interface::class );
 
         $this->service = new Competition_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->competition_repository,
@@ -80,6 +81,20 @@ class Competition_Service_Test extends TestCase {
         $this->service->get_competition();
     }
 
+    public function test_get_competition_from_object_applies_current_season(): void {
+        $data           = new stdClass();
+        $data->id       = 124;
+        $data->name     = 'Seasoned Comp';
+        $data->type     = 'league';
+        $data->seasons  = json_encode( [ '2026' => [ 'name' => '2026', 'date_open' => '2026-05-01', 'date_closing' => '2026-06-30', 'date_start' => '2026-07-01', 'date_end' => '2026-08-30' ] ] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
+        $data->settings = json_encode( [] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
+
+        $result = $this->service->get_competition( $data );
+
+        $this->assertSame( '2026', $result->current_season['name'] ?? null );
+        $this->assertTrue( $result->is_open );
+    }
+
     public function test_get_competition_hydrates_from_stdclass() {
         $data = new stdClass();
         $data->id = 123;
@@ -93,6 +108,8 @@ class Competition_Service_Test extends TestCase {
         $this->assertInstanceOf( Competition::class, $result );
         $this->assertEquals( 123, $result->id );
         $this->assertEquals( 'Test Comp', $result->name );
+        $this->assertNull( $result->current_phase );
+        $this->assertFalse( $result->is_complete );
     }
 
     public function test_get_competition_finds_by_id() {

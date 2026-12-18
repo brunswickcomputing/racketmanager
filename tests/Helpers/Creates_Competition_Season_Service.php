@@ -32,6 +32,7 @@ trait Creates_Competition_Season_Service {
         );
 
         return new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             $this->createStub( League_Team_Repository_Interface::class ),
             $club_repository,
             $this->createStub( Event_Repository_Interface::class ),

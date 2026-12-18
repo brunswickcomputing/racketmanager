@@ -63,7 +63,8 @@ final class League_Service_Test extends TestCase {
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             standings_service: $this->standings_service,
-            league_query_service: $this->league_query_service( $this->league_repository, null, $this->fixture_repository )
+            league_query_service: $this->league_query_service( $this->league_repository, null, $this->fixture_repository ),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
     }
 
@@ -305,6 +306,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo
         );
 
@@ -358,7 +360,8 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $this->league_repository->expects( self::once() )
@@ -385,7 +388,8 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $this->league_repository->expects( self::once() )
@@ -412,6 +416,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo
         );
 
@@ -448,6 +453,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo
         );
 
@@ -486,6 +492,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo
         );
 
@@ -516,6 +523,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo
         );
 
@@ -547,7 +555,8 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $this->expectException( RuntimeException::class );
@@ -566,6 +575,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo
         );
 
@@ -598,6 +608,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $dispatcher,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo,
             $fixture_result_manager,
             $standings_service
@@ -671,9 +682,10 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $dispatcher,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo,
             $fixture_result_manager,
-            $standings_service,
+            $standings_service
         );
 
         $league = $this->createMock( League::class );
@@ -764,6 +776,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $dispatcher,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo,
             $fixture_result_manager,
             $standings_service
@@ -849,9 +862,10 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo,
             $fixture_result_manager,
-            $standings_service,
+            $standings_service
         );
 
         $league = $this->createMock( League::class );
@@ -933,6 +947,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $fixture_repo,
             null,
             $standings_service
@@ -969,7 +984,8 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $this->league_repository->expects( self::once() )
@@ -995,6 +1011,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $this->createMock( Fixture_Repository_Interface::class ),
             $this->createMock( Fixture_Result_Manager::class ),
             null
@@ -1030,6 +1047,7 @@ final class League_Service_Test extends TestCase {
             $this->league_team_repository,
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             null,
             $fixture_result_manager,
             $standings_service
@@ -1165,7 +1183,8 @@ final class League_Service_Test extends TestCase {
             $this->event_repository,
             $this->league_team_repository,
             $this->team_repository,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $created = $service->add_league_to_event( 10, 'Ladies Doubles Premier' );
@@ -1257,7 +1276,8 @@ final class League_Service_Test extends TestCase {
             $this->team_repository,
             $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
             standings_service: $this->standings_service,
-            league_query_service: $league_query
+            league_query_service: $league_query,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $teams = $service->get_consolation_teams( $consolation_league, 2026 );

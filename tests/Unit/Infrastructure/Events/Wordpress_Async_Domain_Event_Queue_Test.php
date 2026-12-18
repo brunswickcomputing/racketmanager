@@ -35,7 +35,7 @@ final readonly class Test_Async_Domain_Event extends Abstract_Domain_Event {
         public int $value,
         ?\DateTimeImmutable $occurred_on = null,
     ) {
-        parent::__construct( $occurred_on );
+        parent::__construct( $occurred_on ?? new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 }
 

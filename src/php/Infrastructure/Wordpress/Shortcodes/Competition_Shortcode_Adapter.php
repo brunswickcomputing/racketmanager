@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use BackedEnum;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
@@ -108,6 +109,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
      * @param Get_Competition_Entry_Handler|null    $entry_handler Get competition entry handler.
      * @param Event_Query_Service|null              $event_query_service Event query service.
      * @param Query_Vars_Interface|null             $query_vars Query vars.
+     * @param Clock_Interface|null                  $clock Clock port.
      */
     public function __construct(
         private Competition_Shortcode_Presenter $competition_shortcode_presenter,
@@ -139,11 +141,12 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         private ?Club_Entry_Selection_Service $club_entry_selection = null,
         ?Get_Competition_Entry_Handler $entry_handler = null,
         private ?Event_Query_Service $event_query_service = null,
-        private ?Query_Vars_Interface $query_vars = null
+        private ?Query_Vars_Interface $query_vars = null,
+        private ?Clock_Interface $clock = null
     ) {
         $this->view_presenter     = $view_presenter ?? ( $template_renderer ? new Shortcode_View_Presenter( $template_renderer ) : null );
         $selection_service        = $club_entry_selection ?? ( ( $club_service && $player_service ) ? new Club_Entry_Selection_Service( $club_service, $player_service ) : null );
-        $entry_services_available = $selection_service && $competition_service && $tournament_service && $player_service && $club_service && $team_service && $registration_service && $competition_entry_service && $finance_service && $this->event_query_service;
+        $entry_services_available = $selection_service && $competition_service && $tournament_service && $player_service && $club_service && $team_service && $registration_service && $competition_entry_service && $finance_service && $this->event_query_service && $this->clock;
         $this->entry_handler      = $entry_handler ?? ( $entry_services_available ? new Get_Competition_Entry_Handler(
             club_entry_selection: $selection_service,
             competition_service: $competition_service,
@@ -157,7 +160,8 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             registration_service: $registration_service,
             competition_entry_service: $competition_entry_service,
             finance_service: $finance_service,
-            event_query_service: $this->event_query_service
+            event_query_service: $this->event_query_service,
+            clock: $this->clock
         ) : null );
     }
 

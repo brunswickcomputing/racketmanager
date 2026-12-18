@@ -52,7 +52,7 @@ final class Fixture_Test extends TestCase {
             custom: [ 'some' => 'data' ]
         );
 
-        $fixture->set_result( $result );
+        $fixture->set_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( '3', $fixture->get_home_points() );
         $this->assertSame( '1', $fixture->get_away_points() );
@@ -71,13 +71,13 @@ final class Fixture_Test extends TestCase {
 
         // Test Shared status
         $result = new Result( home_points: 2, away_points: 2, status: 3 );
-        $fixture->set_result( $result );
+        $fixture->set_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $this->assertTrue( $fixture->is_shared() );
         $this->assertFalse( $fixture->is_walkover() );
 
         // Test Cancelled status
         $result = new Result( home_points: 0, away_points: 0, status: 8 );
-        $fixture->set_result( $result );
+        $fixture->set_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $this->assertTrue( $fixture->is_cancelled() );
         $this->assertFalse( $fixture->is_shared() );
     }
@@ -93,7 +93,7 @@ final class Fixture_Test extends TestCase {
         $this->assertFalse( $fixture->is_pending() );
 
         $result = new Result( home_points: 3, away_points: 0, winner_id: 456 );
-        $fixture->set_result( $result );
+        $fixture->set_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $this->assertFalse( $fixture->is_pending() );
 
         $fixture->reset_result();
@@ -533,7 +533,7 @@ final class Fixture_Test extends TestCase {
             custom: [ 'notes' => 'Match completed under walkover rule' ]
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( '4.5', $fixture->home_points );
         $this->assertSame( '2.5', $fixture->away_points );
@@ -633,7 +633,7 @@ final class Fixture_Test extends TestCase {
             custom: [ 'notes' => 'No sets recorded' ]
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( '3', $fixture->home_points );
         $this->assertSame( '1', $fixture->away_points );
@@ -656,7 +656,7 @@ final class Fixture_Test extends TestCase {
             sets: [ [ 'p1' => 6, 'p2' => 0 ] ],
             custom: [ 'walkover' => true ]
         );
-        $fixture->record_result( $result_walkover );
+        $fixture->record_result( $result_walkover, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertTrue( $fixture->is_walkover );
         $this->assertSame( '4', $fixture->home_points );
@@ -672,7 +672,7 @@ final class Fixture_Test extends TestCase {
             sets: [ [ 'p1' => 4, 'p2' => 6 ], [ 'p1' => 2, 'p2' => 6 ] ],
             custom: []
         );
-        $fixture->record_result( $result_complete );
+        $fixture->record_result( $result_complete, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertFalse( $fixture->is_walkover );
         $this->assertSame( '2', $fixture->home_points );
@@ -738,6 +738,10 @@ final class Fixture_Test extends TestCase {
             home_team_id: null,
             away_team_id: null,
             match_date: '2026-06-15',
+            match_time: null,
+            location: null,
+            match_day: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $fixture->record_event( $event );
@@ -756,7 +760,7 @@ final class Fixture_Test extends TestCase {
         $this->expectException( DomainException::class );
         $this->expectExceptionMessage( 'Cannot schedule an unpersisted fixture without an ID.' );
 
-        $fixture->schedule( '2026-06-15' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15' );
     }
 
     public function test_schedule_throws_when_match_date_is_empty(): void {
@@ -765,7 +769,7 @@ final class Fixture_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Match date cannot be empty.' );
 
-        $fixture->schedule( '   ' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '   ' );
     }
 
     public function test_schedule_throws_when_match_date_is_invalid(): void {
@@ -774,7 +778,7 @@ final class Fixture_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Invalid match date: "invalid-date".' );
 
-        $fixture->schedule( 'invalid-date' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), 'invalid-date' );
     }
 
     public function test_schedule_throws_when_match_time_is_invalid(): void {
@@ -783,7 +787,7 @@ final class Fixture_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Invalid fixture start time: "25:99". Expected format HH:MM or HH:MM:SS.' );
 
-        $fixture->schedule( '2026-06-15', '25:99' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15', '25:99' );
     }
 
     public function test_schedule_throws_when_match_day_is_negative(): void {
@@ -792,7 +796,7 @@ final class Fixture_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Invalid match day -1. Match day must be a non-negative integer between 0 and 127.' );
 
-        $fixture->schedule( '2026-06-15', null, null, -1 );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15', null, null, -1 );
     }
 
     public function test_schedule_throws_when_match_day_exceeds_tinyint_range(): void {
@@ -801,12 +805,12 @@ final class Fixture_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Invalid match day 128. Match day must be a non-negative integer between 0 and 127.' );
 
-        $fixture->schedule( '2026-06-15', null, null, 128 );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15', null, null, 128 );
     }
 
     public function test_schedule_accepts_max_match_day_127(): void {
         $fixture = Fixture_Factory::from_object( (object) array( 'id' => 10 ) );
-        $fixture->schedule( '2026-06-15', null, null, 127 );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15', null, null, 127 );
 
         $this->assertSame( 127, $fixture->match_day );
     }
@@ -817,7 +821,7 @@ final class Fixture_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Match date cannot be a zero date.' );
 
-        $fixture->schedule( '0000-00-00' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '0000-00-00' );
     }
 
     public function test_schedule_throws_when_timezone_offset_is_supplied(): void {
@@ -826,7 +830,7 @@ final class Fixture_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Timezone offsets are not supported for fixture scheduling' );
 
-        $fixture->schedule( '2026-06-15T19:30:00+01:00' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15T19:30:00+01:00' );
     }
 
     public function test_schedule_throws_when_utc_timezone_designator_is_supplied(): void {
@@ -835,7 +839,7 @@ final class Fixture_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Timezone offsets are not supported for fixture scheduling' );
 
-        $fixture->schedule( '2026-06-15T19:30:00Z' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15T19:30:00Z' );
     }
 
     public function test_schedule_atomicity_leaves_state_and_events_unchanged_on_failure_and_allows_retry(): void {
@@ -853,7 +857,7 @@ final class Fixture_Test extends TestCase {
         $this->assertSame( 1, $fixture->match_day );
 
         try {
-            $fixture->schedule( '2026-06-15', 'invalid-time', 'New Venue', 2 );
+            $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15', 'invalid-time', 'New Venue', 2 );
             $this->fail( 'Expected InvalidArgumentException for invalid start time' );
         } catch ( InvalidArgumentException $e ) {
             $this->assertStringContainsString( 'Invalid fixture start time', $e->getMessage() );
@@ -866,7 +870,7 @@ final class Fixture_Test extends TestCase {
         $this->assertFalse( $fixture->has_domain_events() );
 
         // Subsequent call with valid parameters succeeds
-        $fixture->schedule( '2026-06-15', '14:00', 'New Venue', 2 );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15', '14:00', 'New Venue', 2 );
 
         $this->assertSame( '2026-06-15 14:00:00', $fixture->date );
         $this->assertSame( '14:00', $fixture->get_start_time() );
@@ -886,7 +890,7 @@ final class Fixture_Test extends TestCase {
 
     public function test_schedule_with_string_date_only(): void {
         $fixture = Fixture_Factory::from_object( (object) array( 'id' => 12 ) );
-        $result  = $fixture->schedule( '2026-06-15' );
+        $result  = $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15' );
 
         $this->assertSame( $fixture, $result );
         $this->assertSame( '2026-06-15', $fixture->date );
@@ -903,7 +907,7 @@ final class Fixture_Test extends TestCase {
 
     public function test_schedule_with_datetime_string_extracts_time(): void {
         $fixture = Fixture_Factory::from_object( (object) array( 'id' => 15 ) );
-        $fixture->schedule( '2026-06-15 18:30:00' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-06-15 18:30:00' );
 
         $this->assertSame( '2026-06-15 18:30:00', $fixture->date );
         $this->assertSame( '18:30', $fixture->get_start_time() );
@@ -919,7 +923,7 @@ final class Fixture_Test extends TestCase {
     public function test_schedule_with_datetime_immutable(): void {
         $fixture = Fixture_Factory::from_object( (object) array( 'id' => 20 ) );
         $dt      = new DateTimeImmutable( '2026-07-10 11:15:00' );
-        $fixture->schedule( $dt );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), $dt );
 
         $this->assertSame( '2026-07-10 11:15:00', $fixture->date );
         $this->assertSame( '11:15', $fixture->get_start_time() );
@@ -942,7 +946,7 @@ final class Fixture_Test extends TestCase {
             )
         );
 
-        $fixture->schedule( '2026-08-05', '19:00', 'Court 2', 4 );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-08-05', '19:00', 'Court 2', 4 );
 
         $this->assertSame( '2026-08-05 19:00:00', $fixture->date );
         $this->assertSame( '19:00', $fixture->get_start_time() );
@@ -965,12 +969,12 @@ final class Fixture_Test extends TestCase {
 
     public function test_schedule_is_idempotent_when_called_with_identical_data(): void {
         $fixture = Fixture_Factory::from_object( (object) array( 'id' => 40 ) );
-        $fixture->schedule( '2026-09-01', '14:00', 'Centre Court', 1 );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-09-01', '14:00', 'Centre Court', 1 );
 
         $this->assertCount( 1, $fixture->pull_domain_events() );
 
         // Second call with exact same parameters
-        $fixture->schedule( '2026-09-01', '14:00', 'Centre Court', 1 );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-09-01', '14:00', 'Centre Court', 1 );
 
         // No new event recorded
         $this->assertFalse( $fixture->has_domain_events() );
@@ -979,11 +983,11 @@ final class Fixture_Test extends TestCase {
 
     public function test_schedule_records_event_when_rescheduling(): void {
         $fixture = Fixture_Factory::from_object( (object) array( 'id' => 50 ) );
-        $fixture->schedule( '2026-09-01', '14:00', 'Court 1' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-09-01', '14:00', 'Court 1' );
         $this->assertCount( 1, $fixture->pull_domain_events() );
 
         // Reschedule to a new date
-        $fixture->schedule( '2026-09-08', '15:00', 'Court 2' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-09-08', '15:00', 'Court 2' );
 
         $events = $fixture->pull_domain_events();
         $this->assertCount( 1, $events );
@@ -1004,7 +1008,7 @@ final class Fixture_Test extends TestCase {
             status: 0,
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( '3', $fixture->home_points );
         $this->assertSame( '1', $fixture->away_points );
@@ -1021,7 +1025,7 @@ final class Fixture_Test extends TestCase {
             custom: array(),
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertTrue( $result->is_reset() );
         $this->assertFalse( $fixture->has_domain_events() );
@@ -1046,7 +1050,7 @@ final class Fixture_Test extends TestCase {
             sets: $sets,
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertTrue( $fixture->has_domain_events() );
         $events = $fixture->pull_domain_events();
@@ -1075,11 +1079,11 @@ final class Fixture_Test extends TestCase {
             status: 0,
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $this->assertCount( 1, $fixture->pull_domain_events() );
 
         // Second call with exact same result
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         // No new event recorded
         $this->assertFalse( $fixture->has_domain_events() );
@@ -1096,7 +1100,7 @@ final class Fixture_Test extends TestCase {
             loser_id: 22,
             status: 1, // Walkover
         );
-        $fixture->record_result( $result1 );
+        $fixture->record_result( $result1, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $events1 = $fixture->pull_domain_events();
         $this->assertCount( 1, $events1 );
@@ -1109,7 +1113,7 @@ final class Fixture_Test extends TestCase {
             loser_id: 11,
             status: 0, // Complete
         );
-        $fixture->record_result( $result2 );
+        $fixture->record_result( $result2, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $events2 = $fixture->pull_domain_events();
         $this->assertCount( 1, $events2 );
@@ -1127,7 +1131,7 @@ final class Fixture_Test extends TestCase {
             )
         );
 
-        $fixture->schedule( '2026-09-10', null, 'Court 1' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-09-10', null, 'Court 1' );
 
         $this->assertSame( '2026-09-10 00:00:00', $fixture->date );
         $this->assertFalse( $fixture->has_domain_events() );
@@ -1143,7 +1147,7 @@ final class Fixture_Test extends TestCase {
             )
         );
 
-        $fixture->schedule( '2026-09-10', '19:30', 'Court 2' );
+        $fixture->schedule( new \DateTimeImmutable( '2026-01-15 10:00:00' ), '2026-09-10', '19:30', 'Court 2' );
 
         $this->assertSame( '2026-09-10 19:30:00', $fixture->date );
         $this->assertSame( '19:30', $fixture->get_start_time() );
@@ -1173,7 +1177,7 @@ final class Fixture_Test extends TestCase {
             sets: $sets,
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertFalse( $fixture->has_domain_events() );
     }
@@ -1192,7 +1196,7 @@ final class Fixture_Test extends TestCase {
             custom: array( 'sets' => $sets ),
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $events = $fixture->pull_domain_events();
         $this->assertCount( 1, $events );
@@ -1226,5 +1230,30 @@ final class Fixture_Test extends TestCase {
         $away_team_id = $fixture->get_away_team_id();
         $this->assertNotNull( $away_team_id );
         $this->assertSame( 20, $away_team_id->value() );
+    }
+
+    public function test_record_result_puts_given_time_on_event(): void {
+        $now     = new \DateTimeImmutable( '2031-02-03 04:05:06' );
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 1 ] );
+        $result  = new Result( home_points: 4.5, away_points: 2.5, winner_id: 11, loser_id: 22, status: 1, sets: [ [ 'p1' => 6, 'p2' => 0 ] ], custom: [] );
+
+        $fixture->record_result( $result, $now );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertNotEmpty( $events );
+        foreach ( $events as $event ) {
+            $this->assertSame( $now, $event->get_occurred_on() );
+        }
+    }
+
+    public function test_schedule_puts_given_time_on_event(): void {
+        $now     = new \DateTimeImmutable( '2031-02-03 04:05:06' );
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 1 ] );
+
+        $fixture->schedule( $now, '2031-06-15' );
+
+        $events = $fixture->pull_domain_events();
+        $this->assertCount( 1, $events );
+        $this->assertSame( $now, $events[0]->get_occurred_on() );
     }
 }

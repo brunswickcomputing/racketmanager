@@ -213,13 +213,13 @@ final class Player_Test extends TestCase {
 
 	public function test_year_of_birth_calculates_age(): void {
 		$player = new Player();
-		$player->set_year_of_birth( 2003 );
+		$player->set_year_of_birth( 2003, 2026 );
 
-		$expected_age = (int) gmdate( 'Y' ) - 2003;
+		$expected_age = 23;
 		$this->assertSame( 2003, $player->year_of_birth );
 		$this->assertSame( $expected_age, $player->age );
 
-		$player->set_year_of_birth( null );
+		$player->set_year_of_birth( null, 2026 );
 		$this->assertNull( $player->year_of_birth );
 		$this->assertSame( 0, $player->age );
 	}

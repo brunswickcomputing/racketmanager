@@ -31,8 +31,10 @@ final class Update_League_Standings_Listener_Test extends TestCase {
             fixture_id: 101,
             league_id: 5,
             season: '2026',
+            competition_type: null,
             standings_update_requested: true,
-            league: $league
+            league: $league,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -57,8 +59,10 @@ final class Update_League_Standings_Listener_Test extends TestCase {
             fixture_id: 102,
             league_id: 5,
             season: '2026',
+            competition_type: null,
             standings_update_requested: true,
-            league: null
+            league: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -74,8 +78,10 @@ final class Update_League_Standings_Listener_Test extends TestCase {
             fixture_id: 103,
             league_id: 5,
             season: '2026',
+            competition_type: null,
             standings_update_requested: false,
-            league: $this->createMock( League::class )
+            league: $this->createMock( League::class ),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -87,8 +93,10 @@ final class Update_League_Standings_Listener_Test extends TestCase {
             fixture_id: 104,
             league_id: 5,
             season: '2026',
+            competition_type: null,
             standings_update_requested: true,
-            league: $this->createMock( League::class )
+            league: $this->createMock( League::class ),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->expectException( LogicException::class );
@@ -113,8 +121,10 @@ final class Update_League_Standings_Listener_Test extends TestCase {
             fixture_id: 105,
             league_id: 999,
             season: '2026',
+            competition_type: null,
             standings_update_requested: true,
-            league: null
+            league: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );

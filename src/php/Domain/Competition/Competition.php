@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Competition;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Competition\Competition_Hydration_DTO;
 use Racketmanager\Domain\Shared\Date_Util;
@@ -561,7 +563,7 @@ class Competition {
      * @var object|null
      */
     public private(set) ?object $config = null;
-    private bool $has_explicit_finals                 = false;
+    private bool $has_explicit_finals   = false;
 
     /**
      * Create competition instance.
@@ -629,10 +631,6 @@ class Competition {
         }
         $this->num_seasons = $this->seasons->count();
 
-        // Set current season and date-related derived fields using effective seasons.
-        if ( $this->num_seasons > 0 ) {
-            $this->set_current_season();
-        }
         // Handle competition flags and cup finals using new Enum and Policy.
         $this->apply_type_flags();
     }
@@ -798,12 +796,13 @@ class Competition {
     /**
      * Set current season.
      *
-     * @param string|int $season Season name or identifier.
+     * @param DateTimeImmutable $now    Current time.
+     * @param string|int        $season Season name or identifier.
      * @return void
      */
-    public function set_current_season( string|int $season = '' ): void {
-        $data = $this->resolve_season_data( $season );
-        $this->apply_current_season( $data );
+    public function set_current_season( DateTimeImmutable $now, string|int $season = '' ): void {
+        $data = $this->resolve_season_data( $now, $season );
+        $this->apply_current_season( $data, $now );
     }
 
     /**
@@ -811,12 +810,13 @@ class Competition {
      *
      * Explicitly transitions aggregate lifecycle state, overriding calendar date calculations.
      *
-     * @param string|int $season Season name or identifier.
-     * @param string     $phase  Target phase ('open', 'close', 'start', 'complete').
+     * @param DateTimeImmutable $now    Current time.
+     * @param string|int        $season Season name or identifier.
+     * @param string            $phase  Target phase ('open', 'close', 'start', 'complete').
      * @return void
      * @throws InvalidArgumentException If competition has no seasons or requested season is unknown.
      */
-    private function transition_season( string|int $season, string $phase ): void {
+    private function transition_season( DateTimeImmutable $now, string|int $season, string $phase ): void {
         if ( 0 === $this->seasons->count() ) {
             throw new InvalidArgumentException( 'Cannot transition season: competition has no seasons configured.' );
         }
@@ -826,7 +826,7 @@ class Competition {
             throw new InvalidArgumentException( sprintf( 'Cannot transition unknown season "%s".', $season ) );
         }
 
-        $data = $this->resolve_season_data( $season );
+        $data = $this->resolve_season_data( $now, $season );
         if ( empty( $data ) ) {
             throw new InvalidArgumentException( 'Cannot transition season: unable to resolve target season.' );
         }
@@ -837,45 +837,49 @@ class Competition {
     /**
      * Transition the competition season to 'open' phase.
      *
-     * @param string|int $season Season name or identifier.
+     * @param DateTimeImmutable $now    Current time.
+     * @param string|int        $season Season name or identifier.
      * @return void
      * @throws InvalidArgumentException If the competition has no seasons or the season does not exist.
      */
-    public function open_season( string|int $season = '' ): void {
-        $this->transition_season( $season, 'open' );
+    public function open_season( DateTimeImmutable $now, string|int $season = '' ): void {
+        $this->transition_season( $now, $season, 'open' );
     }
 
     /**
      * Transition the competition season to 'close' phase.
      *
-     * @param string|int $season Season name or identifier.
+     * @param DateTimeImmutable $now    Current time.
+     * @param string|int        $season Season name or identifier.
      * @return void
      * @throws InvalidArgumentException If the competition has no seasons or the season does not exist.
      */
-    public function close_season( string|int $season = '' ): void {
-        $this->transition_season( $season, 'close' );
+    public function close_season( DateTimeImmutable $now, string|int $season = '' ): void {
+        $this->transition_season( $now, $season, 'close' );
     }
 
     /**
      * Transition the competition season to 'start' phase.
      *
-     * @param string|int $season Season name or identifier.
+     * @param DateTimeImmutable $now    Current time.
+     * @param string|int        $season Season name or identifier.
      * @return void
      * @throws InvalidArgumentException If the competition has no seasons or the season does not exist.
      */
-    public function start_season( string|int $season = '' ): void {
-        $this->transition_season( $season, 'start' );
+    public function start_season( DateTimeImmutable $now, string|int $season = '' ): void {
+        $this->transition_season( $now, $season, 'start' );
     }
 
     /**
      * Transition the competition season to 'complete' phase.
      *
-     * @param string|int $season Season name or identifier.
+     * @param DateTimeImmutable $now    Current time.
+     * @param string|int        $season Season name or identifier.
      * @return void
      * @throws InvalidArgumentException If the competition has no seasons or the season does not exist.
      */
-    public function complete_season( string|int $season = '' ): void {
-        $this->transition_season( $season, 'complete' );
+    public function complete_season( DateTimeImmutable $now, string|int $season = '' ): void {
+        $this->transition_season( $now, $season, 'complete' );
     }
 
     /**
@@ -1226,6 +1230,7 @@ class Competition {
      */
     public function set_num_matches_per_page( int $num ): void {
         if ( $num < 0 ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new InvalidArgumentException( sprintf( 'Number of matches per page cannot be negative (%d).', $num ) );
         }
         $this->num_matches_per_page = $num;
@@ -1240,6 +1245,7 @@ class Competition {
      */
     public function set_num_match_days( int $num ): void {
         if ( $num < 0 ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new InvalidArgumentException( sprintf( 'Number of match days cannot be negative (%d).', $num ) );
         }
         $this->num_match_days = $num;
@@ -1254,6 +1260,7 @@ class Competition {
      */
     public function set_num_seasons( int $num ): void {
         if ( $num < 0 ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new InvalidArgumentException( sprintf( 'Number of seasons cannot be negative (%d).', $num ) );
         }
         $this->num_seasons = $num;
@@ -1268,6 +1275,7 @@ class Competition {
      */
     public function set_num_entries( int $num ): void {
         if ( $num < 0 ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new InvalidArgumentException( sprintf( 'Number of entries cannot be negative (%d).', $num ) );
         }
         $this->num_entries = $num;
@@ -1282,6 +1290,7 @@ class Competition {
      */
     public function set_num_players( int $num ): void {
         if ( $num < 0 ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new InvalidArgumentException( sprintf( 'Number of players cannot be negative (%d).', $num ) );
         }
         $this->num_players = $num;
@@ -1296,6 +1305,7 @@ class Competition {
      */
     public function set_num_rubbers( ?int $num ): void {
         if ( null !== $num && $num < 0 ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new InvalidArgumentException( sprintf( 'Number of rubbers cannot be negative (%d).', $num ) );
         }
         $this->num_rubbers = $num;
@@ -1310,6 +1320,7 @@ class Competition {
      */
     public function set_num_sets( int $num ): void {
         if ( $num < 0 ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new InvalidArgumentException( sprintf( 'Number of sets cannot be negative (%d).', $num ) );
         }
         $this->num_sets = $num;
@@ -1679,10 +1690,11 @@ class Competition {
     /**
      * Apply resolved season data and update phase flags.
      *
-     * @param array $data Resolved season data.
+     * @param array             $data Resolved season data.
+     * @param DateTimeImmutable $now  Current time.
      */
-    public function apply_current_season( array $data ): void {
-        $this->apply_season_data( $data, self::calculate_phase( $data ) );
+    public function apply_current_season( array $data, DateTimeImmutable $now ): void {
+        $this->apply_season_data( $data, self::calculate_phase( $data, $now ) );
     }
 
     /**
@@ -1701,10 +1713,11 @@ class Competition {
     /**
      * Pure domain helper to resolve season data.
      *
-     * @param string|int $season Season name or identifier.
+     * @param DateTimeImmutable $now    Current time.
+     * @param string|int        $season Season name or identifier.
      * @return array
      */
-    public function resolve_season_data( string|int $season = '' ): array {
+    public function resolve_season_data( DateTimeImmutable $now, string|int $season = '' ): array {
         $seasons = $this->seasons;
         $data    = null;
 
@@ -1715,7 +1728,7 @@ class Competition {
 
         // 2. Fallback to active or latest season if not resolved.
         if ( ! isset( $data ) || false === $data ) {
-            $today = gmdate( 'Y-m-d' );
+            $today = $now->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d' );
             foreach ( $seasons->reverse() as $season_item ) {
                 $date_active = empty( $season_item['date_closing'] ) ? null : Date_Util::amend_date( (string) $season_item['date_closing'], 7 );
                 if ( ! empty( $date_active ) && $date_active <= $today ) {
@@ -1744,11 +1757,12 @@ class Competition {
     /**
      * Pure domain helper to calculate season phase.
      *
-     * @param array $season_data Season data.
+     * @param array             $season_data Season data.
+     * @param DateTimeImmutable $now         Current time.
      * @return string
      */
-    public static function calculate_phase( array $season_data ): string {
-        $today = gmdate( 'Y-m-d' );
+    public static function calculate_phase( array $season_data, DateTimeImmutable $now ): string {
+        $today = $now->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d' );
 
         if ( ! empty( $season_data['date_end'] ) && $today > $season_data['date_end'] ) {
             return 'end';

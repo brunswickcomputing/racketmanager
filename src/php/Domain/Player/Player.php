@@ -415,9 +415,6 @@ class Player {
         $this->entry            = $dto->entry;
         $this->tournament_entry = $dto->tournament_entry;
 
-        if ( null === $this->age ) {
-            $this->calculate_age();
-        }
         if ( empty( $this->locked_user_name ) ) {
             $this->locked_user_name = '';
         }
@@ -526,12 +523,13 @@ class Player {
      * Set the year of birth and recalculate the age.
      *
      * @param int|string|null $year_of_birth Year of birth value, or null/empty string to clear it.
+     * @param int             $as_of_year Year used to calculate age.
      *
      * @return void
      */
-    public function set_year_of_birth( int|string|null $year_of_birth ): void {
+    public function set_year_of_birth( int|string|null $year_of_birth, int $as_of_year ): void {
         $this->year_of_birth = null !== $year_of_birth && '' !== $year_of_birth ? (int) $year_of_birth : null;
-        $this->calculate_age();
+        $this->calculate_age( $as_of_year );
     }
 
     /**
@@ -870,11 +868,13 @@ class Player {
     /**
      * Calculate player age function
      *
+     * @param int $as_of_year Year used to calculate age.
+     *
      * @return void
      */
-    private function calculate_age(): void {
+    public function calculate_age( int $as_of_year ): void {
         if ( $this->year_of_birth ) {
-            $this->age = gmdate( 'Y' ) - intval( $this->year_of_birth );
+            $this->age = $as_of_year - intval( $this->year_of_birth );
         } else {
             $this->age = 0;
         }

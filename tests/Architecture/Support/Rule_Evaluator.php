@@ -80,6 +80,7 @@ final class Rule_Evaluator {
             Rule_Kind::FORBIDDEN_GLOBALS_WRITE          => $this->forbidden_globals_writes( $rule, $file ),
             Rule_Kind::FORBIDDEN_COALESCE_FALLBACK      => $this->forbidden_coalesce_fallbacks( $rule, $file ),
             Rule_Kind::FORBIDDEN_METHOD_CALL            => $this->forbidden_method_calls( $rule, $file ),
+            Rule_Kind::CLOCK_READ                       => $this->clock_reads( $rule, $file ),
         };
     }
 
@@ -142,6 +143,18 @@ final class Rule_Evaluator {
             if ( Name_Pattern::matches_any( $names, $variable['name'] ) ) {
                 $violations[] = $this->violation( $rule, $file, $variable['line'], '$' . $variable['name'] );
             }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return array<int, Violation>
+     */
+    private function clock_reads( Layer_Rule $rule, Source_File $file ): array {
+        $violations = [];
+        foreach ( $file->clock_reads as $read ) {
+            $violations[] = $this->violation( $rule, $file, $read['line'], $read['detail'] );
         }
 
         return $violations;

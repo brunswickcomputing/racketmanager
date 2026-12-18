@@ -34,7 +34,8 @@ final class Tournament_Entry_Accepted_Listener_Test extends TestCase {
             entry_id: 501,
             tournament_id: 10,
             player_id: 42,
-            club_id: 7
+            club_id: 7,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -57,7 +58,8 @@ final class Tournament_Entry_Accepted_Listener_Test extends TestCase {
                 entry_id: 502,
                 tournament_id: 12,
                 player_id: 88,
-                club_id: null
+                club_id: null,
+                occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
             )
         );
 

@@ -36,7 +36,10 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
             fixture_id: 42,
             league_id: 10,
             season: '2026',
-            competition_type: 'LTA'
+            competition_type: 'LTA',
+            standings_update_requested: false,
+            league: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -52,7 +55,10 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
             fixture_id: 42,
             league_id: 10,
             season: '2026',
-            competition_type: 'LTA'
+            competition_type: 'LTA',
+            standings_update_requested: false,
+            league: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -68,7 +74,10 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
             fixture_id: 43,
             league_id: 10,
             season: '2026',
-            competition_type: null
+            competition_type: null,
+            standings_update_requested: false,
+            league: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
         $listener( $null_type_event );
 
@@ -76,7 +85,10 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
             fixture_id: 44,
             league_id: 10,
             season: '2026',
-            competition_type: ''
+            competition_type: '',
+            standings_update_requested: false,
+            league: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
         $listener( $empty_type_event );
 
@@ -95,7 +107,10 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
                 fixture_id: 99,
                 league_id: 1,
                 season: '2026',
-                competition_type: 'tournament'
+                competition_type: 'tournament',
+                standings_update_requested: false,
+                league: null,
+                occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
             )
         );
 
@@ -116,7 +131,10 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
                 fixture_id: 777,
                 league_id: 10,
                 season: '2026',
-                competition_type: 'league'
+                competition_type: 'league',
+                standings_update_requested: false,
+                league: null,
+                occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
             )
         );
 
@@ -142,7 +160,10 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
                 fixture_id: 1,
                 league_id: 1,
                 season: '2026',
-                competition_type: 'league'
+                competition_type: 'league',
+                standings_update_requested: false,
+                league: null,
+                occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
             )
         );
     }
@@ -153,16 +174,16 @@ final class Schedule_Fixture_Report_Listener_Test extends TestCase {
             ->method( 'schedule_single_event' )
             ->with( $this->isInt(), 'racketmanager_report_fixture_result', [ 42, 'LTA' ] );
         $listener = new Schedule_Fixture_Report_Listener( $scheduler, $this->createStub( Result_Reporting_Service_Interface::class ) );
-        $listener( new Fixture_Result_Finalized_Event( fixture_id: 42, league_id: 10, season: '2026', competition_type: 'LTA' ) );
+        $listener( new Fixture_Result_Finalized_Event( fixture_id: 42, league_id: 10, season: '2026', competition_type: 'LTA', standings_update_requested: false, league: null, occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 
     public function test_listener_never_calls_scheduler_for_null_service_or_empty_type(): void {
         $scheduler = $this->createMock( \Racketmanager\Application\Ports\Scheduler_Interface::class );
         $scheduler->expects( $this->never() )->method( 'schedule_single_event' );
         $null_service = new Schedule_Fixture_Report_Listener( $scheduler, null );
-        $null_service( new Fixture_Result_Finalized_Event( fixture_id: 1, league_id: 10, season: '2026', competition_type: 'LTA' ) );
+        $null_service( new Fixture_Result_Finalized_Event( fixture_id: 1, league_id: 10, season: '2026', competition_type: 'LTA', standings_update_requested: false, league: null, occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
         $listener = new Schedule_Fixture_Report_Listener( $scheduler, $this->createStub( Result_Reporting_Service_Interface::class ) );
-        $listener( new Fixture_Result_Finalized_Event( fixture_id: 2, league_id: 10, season: '2026', competition_type: '' ) );
-        $listener( new Fixture_Result_Finalized_Event( fixture_id: 3, league_id: 10, season: '2026', competition_type: null ) );
+        $listener( new Fixture_Result_Finalized_Event( fixture_id: 2, league_id: 10, season: '2026', competition_type: '', standings_update_requested: false, league: null, occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
+        $listener( new Fixture_Result_Finalized_Event( fixture_id: 3, league_id: 10, season: '2026', competition_type: null, standings_update_requested: false, league: null, occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 }

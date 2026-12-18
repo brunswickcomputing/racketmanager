@@ -166,6 +166,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 
         $repo = new Tournament_Repository(
             db: \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             competition_repository: $competition_repository
 		);
 
@@ -240,6 +241,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 
         $repo = new Tournament_Repository(
             db: $wpdb,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             competition_repository: $competition_repository
         );
 
@@ -282,6 +284,7 @@ final class Tournament_Collaborator_Wiring_Test extends TestCase {
 
 		$repo = new Tournament_Repository(
 			db: $wpdb,
+			clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			competition_repository: $competition_repository
 		);
 

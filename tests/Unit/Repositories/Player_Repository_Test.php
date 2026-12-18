@@ -43,7 +43,8 @@ final class Player_Repository_Test extends TestCase {
         $parameters = $constructor->getParameters();
         $this->assertSame( 'wpdb', (string) $parameters[0]->getType(), 'First constructor parameter must be the required wpdb connection.' );
         $this->assertFalse( $parameters[0]->isOptional(), 'The wpdb connection must be required.' );
-        foreach ( array_slice( $parameters, 1 ) as $parameter ) {
+        $this->assertFalse( $parameters[1]->isOptional(), 'The clock must be required.' );
+        foreach ( array_slice( $parameters, 2 ) as $parameter ) {
             $this->assertTrue( $parameter->isOptional(), sprintf( 'Constructor parameter $%s must be optional.', $parameter->getName() ) );
         }
     }
@@ -97,7 +98,7 @@ final class Player_Repository_Test extends TestCase {
             'display_name' => 'Admin User 17',
         ];
 
-        $repo   = new Player_Repository( $wpdb );
+        $repo   = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $player = $repo->find_by_id( 50 );
 
         $this->assertInstanceOf( Player::class, $player );
@@ -106,13 +107,56 @@ final class Player_Repository_Test extends TestCase {
         $this->assertSame( 'Admin User 17', $player->locked_user_name );
     }
 
+    public function test_find_by_id_derives_age_from_utc_year_of_clock(): void {
+        $this->stub_user_with_meta( 61, array( 'year_of_birth' => array( '2000' ) ) );
+        $repo   = $this->repository_with_clock( new \Racketmanager\Tests\Support\Fixed_Clock( '2027-01-01 00:30:00', 'Europe/Paris' ) );
+        $player = $repo->find_by_id( 61 );
+
+        $this->assertInstanceOf( Player::class, $player );
+        $this->assertSame( 26, $player->age );
+    }
+
+    public function test_find_by_id_age_is_zero_without_year_of_birth(): void {
+        $this->stub_user_with_meta( 62, array() );
+        $repo   = $this->repository_with_clock( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
+        $player = $repo->find_by_id( 62 );
+
+        $this->assertInstanceOf( Player::class, $player );
+        $this->assertSame( 0, $player->age );
+    }
+
+    private function stub_user_with_meta( int $id, array $meta ): void {
+        $GLOBALS['wp_stubs_userdata'][ $id ] = (object) array(
+            'data'         => (object) array(
+                'ID'           => $id,
+                'user_login'   => 'u' . $id,
+                'user_email'   => 'u' . $id . '@example.com',
+                'display_name' => 'User ' . $id,
+            ),
+            'ID'           => $id,
+            'user_login'   => 'u' . $id,
+            'user_email'   => 'u' . $id . '@example.com',
+            'display_name' => 'User ' . $id,
+        );
+        $GLOBALS['wp_stubs_user_meta'][ $id ] = $meta;
+    }
+
+    private function repository_with_clock( \Racketmanager\Domain\Ports\Clock_Interface $clock ): Player_Repository {
+        $wpdb = new class( 'test', 'test', 'test', 'localhost' ) extends wpdb {
+            public $prefix      = 'wp_';
+            public $base_prefix = 'wp_';
+        };
+
+        return new Player_Repository( $wpdb, $clock );
+    }
+
     public function test_find_registered_player_autocomplete_short_term_returns_empty(): void {
         $wpdb = new class( 'test', 'test', 'test', 'localhost' ) extends wpdb {
             public $prefix = 'wp_';
             public $base_prefix = 'wp_';
         };
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $this->assertSame( [], $repo->find_registered_player_autocomplete( '' ) );
         $this->assertSame( [], $repo->find_registered_player_autocomplete( ' ' ) );
@@ -149,7 +193,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo   = new Player_Repository( $wpdb );
+        $repo   = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $result = $repo->find_registered_player_autocomplete( 'Smith', 'name' );
 
         $this->assertCount( 1, $result );
@@ -197,7 +241,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo   = new Player_Repository( $wpdb );
+        $repo   = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $result = $repo->find_registered_player_autocomplete( '987654', 'btm' );
 
         $this->assertCount( 1, $result );
@@ -223,7 +267,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $repo->find_registered_player_autocomplete(
             term: 'jo',
             type: 'name',
@@ -251,7 +295,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $repo->find_registered_player_autocomplete( "test%' OR '1'='1" );
 
         // Verifies esc_like and prepare escaped wildcards and quotes
@@ -272,7 +316,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $repo->find_registered_player_autocomplete( 'test', limit: 500 );
 
         $this->assertStringContainsString( 'LIMIT 100', $captured_query );
@@ -297,7 +341,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $repo->find_registered_player_autocomplete( 'test', limit: 0 );
         $this->assertSame( 1, $captured_params[ count( $captured_params ) - 1 ] );
         $this->assertMatchesRegularExpression( '/LIMIT 1\s*$/', $captured_query );
@@ -326,7 +370,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $repo->find_registered_player_autocomplete(
             term: '556677',
             type: 'btm',
@@ -384,7 +428,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo   = new Player_Repository( $wpdb );
+        $repo   = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $result = $repo->find_registered_player_autocomplete( 'Player' );
 
         $this->assertCount( 3, $result );
@@ -431,7 +475,7 @@ final class Player_Repository_Test extends TestCase {
             }
         };
 
-        $repo   = new Player_Repository( $wpdb );
+        $repo   = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $result = $repo->find_registered_player_autocomplete( 'test' );
 
         $this->assertSame( [], $result );
@@ -443,7 +487,7 @@ final class Player_Repository_Test extends TestCase {
             public $base_prefix = 'wp_';
         };
 
-        return new Player_Repository( $wpdb );
+        return new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
     }
 
     private function create_user_object( int $id, string $login = 'john.doe', string $email = 'john@example.com', string $display_name = 'John Doe' ): \WP_User {
@@ -861,7 +905,7 @@ final class Player_Repository_Test extends TestCase {
             public $base_prefix = 'wp_';
         };
 
-        $repo   = new Player_Repository( $wpdb, $hydrator_mock );
+        $repo   = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $hydrator_mock );
         $player = $repo->find( 88 );
 
         $this->assertInstanceOf( Player::class, $player );
@@ -895,7 +939,7 @@ final class Player_Repository_Test extends TestCase {
             public $base_prefix = 'wp_';
         };
 
-        $repo   = new Player_Repository( db: $wpdb, autocomplete_query: $autocomplete_mock );
+        $repo   = new Player_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), autocomplete_query: $autocomplete_mock );
         $result = $repo->find_registered_player_autocomplete( 'Mock', 'name', 'M', 77, 10 );
 
         $this->assertSame( $expected_result, $result );
@@ -913,7 +957,7 @@ final class Player_Repository_Test extends TestCase {
             public $base_prefix = 'wp_';
         };
 
-        $repo   = new Player_Repository( db: $wpdb, user_resolver: $user_resolver_mock );
+        $repo   = new Player_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), user_resolver: $user_resolver_mock );
         $player = $repo->find( 'custom_btm_val', 'btm' );
 
         $this->assertInstanceOf( Player::class, $player );
@@ -935,7 +979,7 @@ final class Player_Repository_Test extends TestCase {
             public $base_prefix = 'wp_';
         };
 
-        $repo = new Player_Repository( db: $wpdb, user_resolver: $user_resolver_mock );
+        $repo = new Player_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), user_resolver: $user_resolver_mock );
 
         $this->assertSame( $expected_user, $repo->find_by_btm( '998877' ) );
     }
@@ -954,7 +998,7 @@ final class Player_Repository_Test extends TestCase {
             public $base_prefix = 'wp_';
         };
 
-        $repo = new Player_Repository( db: $wpdb, user_resolver: $user_resolver_mock );
+        $repo = new Player_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), user_resolver: $user_resolver_mock );
 
         $this->assertSame( $expected_user, $repo->find_by_email( 'user14@example.com' ) );
     }
@@ -980,7 +1024,7 @@ final class Player_Repository_Test extends TestCase {
             public $base_prefix = 'wp_';
         };
 
-        $repo = new Player_Repository( db: $wpdb, summary_query: $summary_query_mock );
+        $repo = new Player_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), summary_query: $summary_query_mock );
 
         $this->assertSame( $expected_results, $repo->find_players_summary( [ 'active' => true ] ) );
     }
@@ -1003,7 +1047,7 @@ final class Player_Repository_Test extends TestCase {
             public $base_prefix = 'wp_';
         };
 
-        $repo = new Player_Repository( db: $wpdb, titles_query: $titles_query_mock );
+        $repo = new Player_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), titles_query: $titles_query_mock );
 
         $this->assertSame( $expected_titles, $repo->get_titles( 42 ) );
     }

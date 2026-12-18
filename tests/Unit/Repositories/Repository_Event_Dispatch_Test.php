@@ -721,20 +721,20 @@ class Repository_Event_Dispatch_Test extends TestCase {
         $entry->set_tournament_id( 10 );
         $entry->set_player_id( 20 );
         $entry->set_status( 1 );
-        $entry->record_event( new Tournament_Entry_Accepted_Event( 0, 10, 20 ) );
+        $entry->record_event( new Tournament_Entry_Accepted_Event( 0, 10, 20, null, new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
 
         $invoice = new Invoice();
         $invoice->set_charge_id( 1 );
         $invoice->set_billable_id( 2 );
         $invoice->set_billable_type( 'club' );
-        $invoice->record_event( new Invoice_Issued_Event( 0, 1001, 2, 'club' ) );
+        $invoice->record_event( new Invoice_Issued_Event( 0, 1001, 2, 'club', null, null, new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
 
         $fixture = Fixture_Factory::from_object(
             (object) array(
                 'id' => 308,
             )
         );
-        $fixture->record_event( new Fixture_Scheduled_Event( 308, 1, 1, 2, '2026-01-01' ) );
+        $fixture->record_event( new Fixture_Scheduled_Event( 308, 1, 1, 2, '2026-01-01', null, null, null, new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
 
         $this->wpdb->insert_id = 991;
         $this->wpdb->expects( $this->exactly( 2 ) )
@@ -767,8 +767,8 @@ class Repository_Event_Dispatch_Test extends TestCase {
         $entry->set_player_id( 2 );
         $entry->set_status( 1 );
 
-        $event1 = new Tournament_Entry_Accepted_Event( 0, 1, 2 );
-        $event2 = new Tournament_Entry_Withdrawn_Event( 0, 1, 2, 'withdrawn' );
+        $event1 = new Tournament_Entry_Accepted_Event( 0, 1, 2, null, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $event2 = new Tournament_Entry_Withdrawn_Event( 0, 1, 2, 'withdrawn', new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
         $entry->record_event( $event1 );
         $entry->record_event( $event2 );
 

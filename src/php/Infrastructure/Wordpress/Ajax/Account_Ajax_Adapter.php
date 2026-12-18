@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Ajax;
 
+use Racketmanager\Domain\Shared\Utc_Year;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Ports\Json_Result;
 use Racketmanager\Application\Auth\Auth_Error_Lookup;
 use Racketmanager\Application\Common\Email_Opt_In_Lookup;
@@ -36,6 +38,7 @@ class Account_Ajax_Adapter {
      * @param Json_Response_Factory_Interface $response_factory Factory used to create JSON responses.
      * @param Message_Repository_Interface    $message_repository Repository used to access message data.
      * @param User_Repository_Interface       $user_repository Repository used to access user data.
+     * @param Clock_Interface                 $clock Clock port.
      * @param Option_Service|null             $option_service Optional service used to retrieve configuration options.
      *
      * @return void
@@ -45,6 +48,7 @@ class Account_Ajax_Adapter {
         private readonly Json_Response_Factory_Interface $response_factory,
         private readonly Message_Repository_Interface $message_repository,
         private readonly User_Repository_Interface $user_repository,
+        private readonly Clock_Interface $clock,
         private readonly ?Option_Service $option_service = null
     ) {
     }
@@ -400,6 +404,7 @@ class Account_Ajax_Adapter {
             $command->gender,
             $command->btm,
             $command->year_of_birth,
+            Utc_Year::of( $this->clock->now() ),
             $command->password ?? '',
             $command->re_password ?? '',
             $this->normalize_opt_ins( $command->opt_ins )

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Services\Competition_Service;
@@ -259,6 +260,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
                 $c->get( Domain_Event_Dispatcher_Interface::class ),
+                $c->get( Clock_Interface::class ),
                 $c->get( Fixture_Permission_Service_Interface::class ),
                 $c->get( Fixture_Detail_Service_Interface::class )
             )
@@ -318,6 +320,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Fixture_Finalization_Service::class,
             fn( Simple_Container $c ): Fixture_Finalization_Service => new Fixture_Finalization_Service(
+                $c->get( Clock_Interface::class ),
                 $c->get( Standings_Service_Interface::class ),
                 $c->get( Knockout_Progression_Service::class ),
                 $c->get( Domain_Event_Dispatcher_Interface::class )
@@ -359,6 +362,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                     $c->get( Rubber_Result_Manager::class ),
                     $c->get( Fixture_Permission_Service_Interface::class ),
                     $c->get( Standings_Service_Interface::class ),
+                    $c->get( Clock_Interface::class ),
                     null,
                     $c->get( Result_Calculator::class )
                 );
@@ -369,7 +373,8 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                     $c->get( Results_Report_Repository_Interface::class ),
                     $c->get( Settings_Service_Interface::class ),
                     $result_manager,
-                    $c->get( Domain_Event_Dispatcher_Interface::class )
+                    $c->get( Domain_Event_Dispatcher_Interface::class ),
+                    $c->get( Clock_Interface::class )
                 );
                 $result_manager->set_fixture_maintenance_service( $maintenance_service );
 
@@ -396,6 +401,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                 $c->get( Option_Service::class ),
                 $c->get( Template_Renderer_Interface::class ),
                 $c->get( Mailer_Interface::class ),
+                $c->get( Clock_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Domain_Event_Dispatcher_Interface::class )
             )
@@ -412,7 +418,8 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
                     $c->get( Fixture_Result_Manager_Interface::class ),
                     $c->get( League_Repository_Interface::class ),
                     $c->get( Fixture_Repository_Interface::class ),
-                    $c->get( Domain_Event_Dispatcher_Interface::class )
+                    $c->get( Domain_Event_Dispatcher_Interface::class ),
+                    $c->get( Clock_Interface::class )
                 );
             }
         );

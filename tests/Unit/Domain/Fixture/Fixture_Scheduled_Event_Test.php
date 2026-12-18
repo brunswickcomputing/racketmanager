@@ -24,6 +24,7 @@ final class Fixture_Scheduled_Event_Test extends TestCase {
             match_time: '19:30',
             location: 'Court 1',
             match_day: 3,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertInstanceOf( Domain_Event_Interface::class, $event );
@@ -71,6 +72,10 @@ final class Fixture_Scheduled_Event_Test extends TestCase {
             home_team_id: 10,
             away_team_id: 20,
             match_date: '2026-06-15',
+            match_time: null,
+            location: null,
+            match_day: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->expectException( Error::class );

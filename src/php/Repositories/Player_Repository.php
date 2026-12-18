@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use Racketmanager\Domain\Shared\Utc_Year;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\DTO\Player\Players_List_DTO;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Player_Factory;
@@ -69,7 +71,8 @@ class Player_Repository implements Player_Repository_Interface {
      *
      * Uses the provided database object when supplied, otherwise falls back to the global WordPress database instance.
      *
-     * @param wpdb                      $db                 WordPress database connection.
+     * @param wpdb                           $db                 WordPress database connection.
+     * @param Clock_Interface                $clock              Clock used to derive player age.
      * @param Player_Metadata_Hydrator|null  $hydrator           Optional player metadata hydrator collaborator.
      * @param Player_User_Resolver|null      $user_resolver      Optional player user resolver collaborator.
      * @param Player_Autocomplete_Query|null $autocomplete_query Optional player autocomplete query collaborator.
@@ -80,6 +83,7 @@ class Player_Repository implements Player_Repository_Interface {
      */
     public function __construct(
         wpdb $db,
+        private readonly Clock_Interface $clock,
         ?Player_Metadata_Hydrator $hydrator = null,
         ?Player_User_Resolver $user_resolver = null,
         ?Player_Autocomplete_Query $autocomplete_query = null,
@@ -376,6 +380,9 @@ class Player_Repository implements Player_Repository_Interface {
         $player = Player_Factory::from_object(
             $user->data
         );
+        if ( null === $player->age ) {
+            $player->calculate_age( Utc_Year::of( $this->clock->now() ) );
+        }
         wp_cache_set( $player_id, $player, 'players' );
 
         return $player;

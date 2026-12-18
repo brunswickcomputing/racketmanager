@@ -36,9 +36,9 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 	/**
 	 * Install a wpdb double returning the given rows for get_results and the given scalar for get_var.
 	 */
-	private function install_wpdb( array $rows, mixed $var = 0 ): wpdb {
-		return $GLOBALS['wpdb'] = new class( $rows, $var ) extends wpdb {
-			public function __construct( private readonly array $rows, private readonly mixed $var ) {
+	private function install_wpdb( array $rows, mixed $value = 0 ): wpdb {
+		$wpdb = new class( $rows, $value ) extends wpdb {
+			public function __construct( private readonly array $rows, private readonly mixed $value ) {
 				$this->prefix = 'wp_';
 			}
 
@@ -47,13 +47,15 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 			}
 
 			public function get_var( $query = null, $x = 0, $y = 0 ): mixed {
-				return $this->var;
+				return $this->value;
 			}
 
 			public function prepare( $query, ...$args ): string {
 				return $query;
 			}
 		};
+		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test installs a wpdb fixture.
+		return $wpdb;
 	}
 
 	public function test_resolvers_are_not_invoked_at_construction(): void {
@@ -64,7 +66,7 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 			return $this->createStub( Club_Repository_Interface::class );
 		};
 
-		$repository = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ), null, $spy, $spy, $spy );
+		$repository = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ), null, $spy, $spy, $spy );
 
 		$this->assertInstanceOf( Competition_Repository::class, $repository );
 		$this->assertSame( 0, $calls );
@@ -82,7 +84,9 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 			->willReturnCallback( static fn( int|string $id ): ?Player => 7 === $id ? $player_7 : ( 8 === $id ? $player_8 : null ) );
 
 		$resolver_calls = 0;
-		$repository     = new Competition_Repository( $wpdb,
+		$repository     = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( Fixture_Repository_Interface::class ),
 			null,
 			null,
@@ -104,7 +108,7 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 		$player_repository = $this->createMock( Player_Repository_Interface::class );
 		$player_repository->expects( $this->never() )->method( 'find' );
 
-		$repository = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ), null, null, static fn() => $player_repository );
+		$repository = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ), null, null, static fn() => $player_repository );
 
 		$this->assertSame( [ null, null, null ], $repository->find_players( 5 ) );
 	}
@@ -115,7 +119,7 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 		$player_repository = $this->createMock( Player_Repository_Interface::class );
 		$player_repository->expects( $this->never() )->method( 'find' );
 
-		$repository = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ), null, null, static fn() => $player_repository );
+		$repository = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ), null, null, static fn() => $player_repository );
 
 		$this->assertSame( 12, $repository->find_players( 5, [ 'count' => true ] ) );
 	}
@@ -131,7 +135,7 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 			->with( 10 )
 			->willReturn( $event );
 
-		$repository = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ), null, null, null, static fn() => $event_repository );
+		$repository = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ), null, null, null, static fn() => $event_repository );
 
 		$events = $repository->find_events( 5, [ 'season' => '2026' ] );
 
@@ -186,7 +190,7 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 			->with( 4 )
 			->willReturn( $club );
 
-		$repository = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ), null, static fn() => $club_repository );
+		$repository = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ), null, static fn() => $club_repository );
 
 		$teams = $repository->find_teams( 5, [ 'season' => '2026' ] );
 
@@ -202,7 +206,7 @@ final class Competition_Repository_Resolver_Hydration_Test extends TestCase {
 	public function test_resolver_returning_wrong_type_falls_back_without_error(): void {
 		$wpdb = $this->install_wpdb( [ (object) [ 'id' => 0 ] ] );
 
-		$repository = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ), null, null, static fn() => new \stdClass() );
+		$repository = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ), null, null, static fn() => new \stdClass() );
 
 		// A zero id never reaches the repository, so the fallback is only ever resolved lazily.
 		$this->assertSame( [ null ], $repository->find_players( 5 ) );

@@ -44,8 +44,9 @@ final class Championship_Admin_Controller_Test extends TestCase {
 			$this->createStub( League_Service::class ),
 			$this->createStub( Event_Repository_Interface::class ),
 			$this->createStub( League_Query_Service::class ),
-			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
-		);
+			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+			new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
+        );
 		$this->league_service       = $this->createMock( League_Service::class );
 		$this->guard                = $this->createMock( Action_Guard_Interface::class );
 
@@ -199,8 +200,9 @@ final class Championship_Admin_Controller_Test extends TestCase {
 			$this->createStub( League_Service::class ),
 			$this->createStub( Event_Repository_Interface::class ),
 			$this->createStub( League_Query_Service::class ),
-			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
-		);
+			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+			new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
+        );
 
 		$controller = new Championship_Admin_Controller(
 			$championship_manager,

@@ -36,7 +36,8 @@ final class Invoice_Issued_Listener_Test extends TestCase {
             billable_id: 15,
             billable_type: 'club',
             amount: '125.50',
-            currency: 'GBP'
+            currency: 'GBP',
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -61,7 +62,8 @@ final class Invoice_Issued_Listener_Test extends TestCase {
                 billable_id: 25,
                 billable_type: 'player',
                 amount: '40.00',
-                currency: 'USD'
+                currency: 'USD',
+                occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
             )
         );
 

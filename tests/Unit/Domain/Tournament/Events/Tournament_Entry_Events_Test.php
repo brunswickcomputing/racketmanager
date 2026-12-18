@@ -24,7 +24,11 @@ final class Tournament_Entry_Events_Test extends TestCase {
         $event = new Tournament_Entry_Submitted_Event(
             entry_id: 1,
             tournament_id: 10,
-            player_id: 20
+            player_id: 20,
+            club_id: null,
+            fee: null,
+            currency: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertInstanceOf( Domain_Event_Interface::class, $event );
@@ -49,6 +53,7 @@ final class Tournament_Entry_Events_Test extends TestCase {
             player_id: 300,
             club_id: 5,
             fee: $money,
+            currency: null,
             occurred_on: $now
         );
 
@@ -70,7 +75,9 @@ final class Tournament_Entry_Events_Test extends TestCase {
             tournament_id: 50,
             player_id: 300,
             fee: $money,
-            currency: 'EUR'
+            currency: 'EUR',
+            club_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertSame( Currency::EUR, $event->currency );
@@ -88,7 +95,9 @@ final class Tournament_Entry_Events_Test extends TestCase {
             tournament_id: 50,
             player_id: 300,
             fee: $money,
-            currency: Currency::USD
+            currency: Currency::USD,
+            club_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
     }
 
@@ -99,7 +108,8 @@ final class Tournament_Entry_Events_Test extends TestCase {
             player_id: 301,
             club_id: 12,
             fee: 1500,
-            currency: 'USD'
+            currency: 'USD',
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertSame( 1500, $event->fee_cents );
@@ -114,7 +124,10 @@ final class Tournament_Entry_Events_Test extends TestCase {
             entry_id: 103,
             tournament_id: 50,
             player_id: 302,
-            fee: 3000
+            fee: 3000,
+            club_id: null,
+            currency: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertSame( 3000, $event->fee_cents );
@@ -129,7 +142,10 @@ final class Tournament_Entry_Events_Test extends TestCase {
             entry_id: 104,
             tournament_id: 50,
             player_id: 303,
-            currency: Currency::EUR
+            currency: Currency::EUR,
+            club_id: null,
+            fee: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertNull( $event->fee );
@@ -145,7 +161,9 @@ final class Tournament_Entry_Events_Test extends TestCase {
             tournament_id: 50,
             player_id: 304,
             fee: 1000,
-            currency: 'INVALID_CURRENCY'
+            currency: 'INVALID_CURRENCY',
+            club_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
     }
 
@@ -153,7 +171,11 @@ final class Tournament_Entry_Events_Test extends TestCase {
         $event = new Tournament_Entry_Submitted_Event(
             entry_id: 1,
             tournament_id: 10,
-            player_id: 20
+            player_id: 20,
+            club_id: null,
+            fee: null,
+            currency: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->expectException( Error::class );
@@ -167,7 +189,9 @@ final class Tournament_Entry_Events_Test extends TestCase {
         $event = new Tournament_Entry_Withdrawn_Event(
             entry_id: 5,
             tournament_id: 15,
-            player_id: 42
+            player_id: 42,
+            reason: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertInstanceOf( Domain_Event_Interface::class, $event );
@@ -201,7 +225,8 @@ final class Tournament_Entry_Events_Test extends TestCase {
             entry_id: 8,
             tournament_id: 15,
             player_id: 99,
-            reason: 'Injury'
+            reason: 'Injury',
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->expectException( Error::class );
@@ -216,6 +241,8 @@ final class Tournament_Entry_Events_Test extends TestCase {
             entry_id: 15,
             tournament_id: 100,
             player_id: 42,
+            club_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertInstanceOf( Domain_Event_Interface::class, $event );
@@ -249,6 +276,8 @@ final class Tournament_Entry_Events_Test extends TestCase {
             entry_id: 15,
             tournament_id: 100,
             player_id: 42,
+            club_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->expectException( Error::class );

@@ -24,6 +24,7 @@ final class Competition_Deletion_Service_Test extends TestCase {
 
     private function service( Competition_Repository_Interface $competitions, Event_Repository_Interface $events, League_Service $leagues ): Competition_Service {
         return new Competition_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $competitions,
@@ -82,6 +83,7 @@ final class Competition_Deletion_Service_Test extends TestCase {
         $events->method( 'query_leagues' )->willReturn( array() );
         $events->expects( self::once() )->method( 'delete' )->with( 55 )->willReturn( true );
         $service = new Competition_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->createStub( Competition_Repository_Interface::class ),

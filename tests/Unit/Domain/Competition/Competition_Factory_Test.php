@@ -16,18 +16,19 @@ class Competition_Factory_Test extends TestCase {
 			name: 'Test Competition',
 			type: Competition_Type::LEAGUE,
 			age_group: 'Adults',
-			seasons: ['2026' => ['name' => '2026', 'num_match_days' => 10]],
-			settings: ['mode' => 'default']
+			seasons: [ '2026' => [ 'name' => '2026', 'num_match_days' => 10 ] ],
+			settings: [ 'mode' => 'default' ]
 		);
 
 		$competition = Competition_Factory::create_from_dto( $dto );
+		$competition->set_current_season( new \DateTimeImmutable( '2026-06-01', new \DateTimeZone( 'UTC' ) ) );
 
 		$this->assertInstanceOf( Competition::class, $competition );
 		$this->assertEquals( 123, $competition->get_id() );
 		$this->assertEquals( 'Test Competition', $competition->get_name() );
 		$this->assertEquals( 'league', $competition->get_type() );
 		$this->assertEquals( 'Adults', $competition->get_age_group() );
-		$this->assertEquals( ['2026' => ['name' => '2026', 'num_match_days' => 10]], $competition->get_seasons() );
+		$this->assertEquals( [ '2026' => [ 'name' => '2026', 'num_match_days' => 10 ] ], $competition->get_seasons() );
 		$this->assertEquals( 10, $competition->num_match_days );
 	}
 
@@ -37,15 +38,16 @@ class Competition_Factory_Test extends TestCase {
 			'name'      => 'JSON Comp',
 			'type'      => 'cup',
 			'age_group' => 'Juniors',
-			'seasons'   => json_encode( ['2027' => ['name' => '2027', 'num_match_days' => 5]] ),
-			'settings'  => json_encode( ['mode' => 'championship'] ),
+			'seasons'   => wp_json_encode( [ '2027' => [ 'name' => '2027', 'num_match_days' => 5 ] ] ),
+			'settings'  => wp_json_encode( [ 'mode' => 'championship' ] ),
 		];
 
 		$competition = Competition_Factory::from_object( $row );
+		$competition->set_current_season( new \DateTimeImmutable( '2026-06-01', new \DateTimeZone( 'UTC' ) ) );
 
 		$this->assertInstanceOf( Competition::class, $competition );
 		$this->assertEquals( 456, $competition->get_id() );
-		$this->assertEquals( ['2027' => ['name' => '2027', 'num_match_days' => 5]], $competition->get_seasons() );
+		$this->assertEquals( [ '2027' => [ 'name' => '2027', 'num_match_days' => 5 ] ], $competition->get_seasons() );
 		$this->assertEquals( 5, $competition->num_match_days );
 		$this->assertTrue( $competition->is_championship );
 	}

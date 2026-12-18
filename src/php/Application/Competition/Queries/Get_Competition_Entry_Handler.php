@@ -3,7 +3,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Player\Player_Age;
+use Racketmanager\Domain\Shared\Utc_Year;
 use BackedEnum;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -73,6 +75,7 @@ final readonly class Get_Competition_Entry_Handler {
      * @param Competition_Entry_Service_Interface $competition_entry_service Service for competition entry operations.
      * @param Finance_Service_Interface           $finance_service Service for finance operations.
      * @param Event_Club_Team_Query_Interface     $event_query_service Service for event query operations.
+     * @param Clock_Interface                     $clock Clock port.
      *
      * @return void
      */
@@ -89,7 +92,8 @@ final readonly class Get_Competition_Entry_Handler {
         private Registration_Service_Interface $registration_service,
         private Competition_Entry_Service_Interface $competition_entry_service,
         private Finance_Service_Interface $finance_service,
-        private Event_Club_Team_Query_Interface $event_query_service
+        private Event_Club_Team_Query_Interface $event_query_service,
+        private Clock_Interface $clock
     ) {
     }
 
@@ -242,7 +246,7 @@ final readonly class Get_Competition_Entry_Handler {
             return Competition_Entry_Result::error( __( 'Season not found', 'racketmanager' ) );
         }
 
-        $competition->set_current_season( $season );
+        $competition->set_current_season( $this->clock->now(), $season );
 
         if ( ! empty( $competition_season['venue'] ) ) {
             try {
@@ -677,7 +681,8 @@ final readonly class Get_Competition_Entry_Handler {
      * Calculates a player's age as of the tournament end year.
      *
      * @param Player|null $player Player entering the tournament.
-     * @param string      $tournament_end_date Tournament end date in Y-m-d format.
+     * @param string      $tournament_end_date Tournament end date in Y-m-d format; when it has no 4-digit year
+     *                                         (e.g. empty), the current UTC year from the clock is used.
      *
      * @return int Player's age or 0 if player or birth year is missing.
      */
@@ -685,6 +690,9 @@ final readonly class Get_Competition_Entry_Handler {
         $year_of_birth = $player?->year_of_birth;
         if ( empty( $year_of_birth ) ) {
             $year_of_birth = null;
+        }
+        if ( 1 !== preg_match( '/^\d{4}/', $tournament_end_date ) ) {
+            $tournament_end_date = (string) Utc_Year::of( $this->clock->now() );
         }
         return Player_Age::calculate( $year_of_birth, $tournament_end_date );
     }

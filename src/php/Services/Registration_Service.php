@@ -172,7 +172,8 @@ class Registration_Service implements Registration_Service_Interface {
                 club_id: $club_id,
                 player_id: $player->id,
                 registered_by_user_id: $registered_by_user_id,
-                status: $status
+                status: $status,
+                occurred_on: $this->clock->now(),
             )
         );
 

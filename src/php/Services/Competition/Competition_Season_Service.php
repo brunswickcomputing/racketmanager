@@ -6,6 +6,7 @@ namespace Racketmanager\Services\Competition;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\Events\Competition_Season_Cascaded_Event;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
@@ -19,7 +20,19 @@ use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
  * Service for managing competition seasons and their lifecycle states.
  */
 class Competition_Season_Service implements Competition_Season_Service_Interface {
+    /**
+     * Create the service.
+     *
+     * @param Clock_Interface                        $clock                  Clock.
+     * @param League_Team_Repository_Interface       $league_team_repository League team repository.
+     * @param Club_Repository_Interface              $club_repository        Club repository.
+     * @param Event_Repository_Interface             $event_repository       Event repository.
+     * @param League_Repository_Interface            $league_repository      League repository.
+     * @param Domain_Event_Dispatcher_Interface|null $event_dispatcher      Event dispatcher.
+     * @param Query_Vars_Interface|null              $query_vars             Request query vars.
+     */
     public function __construct(
+        private Clock_Interface $clock,
         private League_Team_Repository_Interface $league_team_repository,
         private Club_Repository_Interface $club_repository,
         private Event_Repository_Interface $event_repository,
@@ -55,16 +68,18 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
             $season_name = $season;
         }
 
-        $data               = $competition->resolve_season_data( $season_name );
+        $data               = $competition->resolve_season_data( $this->clock->now(), $season_name );
         $data['venue_name'] = $this->get_venue_name( $data['venue'] ?? null );
 
-        $competition->apply_current_season( $data );
+        $competition->apply_current_season( $data, $this->clock->now() );
 
         return $data;
     }
 
     /**
      * Season selected by the current request, if any.
+     *
+     * @param Competition $competition Competition.
      */
     private function get_request_season( Competition $competition ): ?string {
         return Competition_Request::season( (int) $competition->get_id(), false, $this->query_vars );
@@ -72,6 +87,8 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
 
     /**
      * Shortcode of the venue club, or null when there is no venue or the club does not exist.
+     *
+     * @param mixed $venue Venue club id.
      */
     private function get_venue_name( mixed $venue ): ?string {
         if ( empty( $venue ) ) {
@@ -89,7 +106,7 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
      * @return string The phase name.
      */
     public function calculate_phase( array $season_data ): string {
-        return Competition::calculate_phase( $season_data );
+        return Competition::calculate_phase( $season_data, $this->clock->now() );
     }
 
     /**
@@ -123,7 +140,7 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
         }
 
         $this->event_dispatcher?->dispatch(
-            new Competition_Season_Cascaded_Event( (int) $competition->get_id(), (string) $season->name )
+            new Competition_Season_Cascaded_Event( (int) $competition->get_id(), (string) $season->name, $this->clock->now() )
         );
     }
 
@@ -199,7 +216,7 @@ class Competition_Season_Service implements Competition_Season_Service_Interface
     /**
      * Build constitution array for an event.
      *
-     * @param int $event_id Event ID.
+     * @param int   $event_id Event ID.
      * @param array $args Query arguments.
      * @return array
      */

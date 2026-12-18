@@ -573,12 +573,12 @@ class Invoice implements Records_Events_Interface {
      * and that the current status allows issuance (draft or new).
      * If the invoice is already issued, returns idempotently without recording duplicate events.
      *
-     * @param DateTimeImmutable|null $date Optional explicit issuance date (defaults to current date).
+     * @param DateTimeImmutable $date Issuance date.
      * @return self
      *
      * @throws DomainException If unpersisted, incomplete, or currently in an unissuable status.
      */
-    public function issue( ?DateTimeImmutable $date = null ): self {
+    public function issue( DateTimeImmutable $date ): self {
         if ( $this->is_issued() ) {
             return $this;
         }
@@ -596,7 +596,7 @@ class Invoice implements Records_Events_Interface {
             // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        $issue_date = $date ?? new DateTimeImmutable();
+        $issue_date = $date;
         $currency   = $this->get_money()?->get_currency()->value;
 
         $this->date   = $issue_date->format( 'Y-m-d' );

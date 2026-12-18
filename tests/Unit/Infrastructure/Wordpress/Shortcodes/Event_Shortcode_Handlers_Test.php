@@ -254,7 +254,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         ?array $allowed_entry_events = null,
         Competition_Type $type = Competition_Type::LEAGUE
     ): Competition {
-        return Competition_Factory::create_from_dto(
+        $competition = Competition_Factory::create_from_dto(
             new Competition_Hydration_DTO(
                 id: $id,
                 name: 'Test Competition ' . $id,
@@ -273,6 +273,8 @@ class Event_Shortcode_Handlers_Test extends TestCase {
                 settings: []
             )
         );
+        $competition->set_current_season( new \DateTimeImmutable( '2026-06-01 12:00:00', new \DateTimeZone( 'UTC' ) ) );
+        return $competition;
     }
 
     private function attach_test_competition( Event $event, ?Competition $competition = null ): Event {
@@ -1432,7 +1434,8 @@ class Event_Shortcode_Handlers_Test extends TestCase {
                     'name'       => '2026',
                     'date_start' => '2026-06-01',
                     'date_end'   => '2026-06-07',
-                ]
+                ],
+                new \DateTimeImmutable( '2026-06-01' )
             );
             $event       = $this->create_test_event( 101, 10, $competition );
             $event->set_name( 'Mens Singles' );

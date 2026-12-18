@@ -24,7 +24,7 @@ final class Result_Error_Detected_Listener_Test extends TestCase {
         $notifier = $this->createMock( Fixture_Notifier_Interface::class );
         $notifier->expects( $this->once() )->method( 'send_result_error' )->with( $checker, $fixture, 0.5 );
 
-        ( new Result_Error_Detected_Listener( $notifier, $fixtures, $checkers ) )( new Result_Error_Detected_Event( 1, 2, 0.5 ) );
+        ( new Result_Error_Detected_Listener( $notifier, $fixtures, $checkers ) )( new Result_Error_Detected_Event( 1, 2, 0.5, new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 
     public function test_sends_nothing_when_fixture_missing(): void {
@@ -35,7 +35,7 @@ final class Result_Error_Detected_Listener_Test extends TestCase {
         $notifier = $this->createMock( Fixture_Notifier_Interface::class );
         $notifier->expects( $this->never() )->method( 'send_result_error' );
 
-        ( new Result_Error_Detected_Listener( $notifier, $fixtures, $checkers ) )( new Result_Error_Detected_Event( 1, 2, 1.0 ) );
+        ( new Result_Error_Detected_Listener( $notifier, $fixtures, $checkers ) )( new Result_Error_Detected_Event( 1, 2, 1.0, new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 
     public function test_sends_nothing_when_checker_missing(): void {
@@ -46,6 +46,6 @@ final class Result_Error_Detected_Listener_Test extends TestCase {
         $notifier = $this->createMock( Fixture_Notifier_Interface::class );
         $notifier->expects( $this->never() )->method( 'send_result_error' );
 
-        ( new Result_Error_Detected_Listener( $notifier, $fixtures, $checkers ) )( new Result_Error_Detected_Event( 1, 2, 1.0 ) );
+        ( new Result_Error_Detected_Listener( $notifier, $fixtures, $checkers ) )( new Result_Error_Detected_Event( 1, 2, 1.0, new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 }

@@ -79,7 +79,8 @@ class Championship_Admin_Integration_Test extends TestCase {
                 $league_service,
                 $event_repo,
                 $this->createStub( League_Query_Service::class ),
-                $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+                $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+                new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
             ),
             $event_repo,
             $this->createStub( League_Query_Service::class )
@@ -294,7 +295,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( League_Query_Service::class ),
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $admin_service = $this->create_admin_service(
@@ -792,7 +794,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
             $league_query_service,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $admin_service = new Championship_Admin_Service(
@@ -892,7 +895,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( League_Query_Service::class ),
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $admin_service = $this->create_admin_service(
@@ -957,7 +961,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( League_Query_Service::class ),
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $admin_service = $this->create_admin_service(
@@ -1050,7 +1055,8 @@ class Championship_Admin_Integration_Test extends TestCase {
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
             $league_query_service,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $admin_service = new Championship_Admin_Service(

@@ -32,6 +32,7 @@ class Competition_Service_Plan_Test extends TestCase {
         $this->fixture_repository     = $this->createMock( Fixture_Repository_Interface::class );
 
         $this->service = new Competition_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
             $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             $this->competition_repository,
@@ -118,8 +119,8 @@ class Competition_Service_Plan_Test extends TestCase {
                         $orderofplay = $seasons[ $season ]['orderofplay'] ?? null;
                         return is_array( $orderofplay )
                             && count( $orderofplay ) === 2
-                            && $orderofplay[0]['court'] === 'Court 1'
-                            && $orderofplay[1]['court'] === 'Court 2';
+                            && 'Court 1' === $orderofplay[0]['court']
+                            && 'Court 2' === $orderofplay[1]['court'];
                     }
                 )
             );

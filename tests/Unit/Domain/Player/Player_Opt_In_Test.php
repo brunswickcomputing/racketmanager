@@ -92,7 +92,7 @@ class Player_Opt_In_Test extends TestCase {
     }
 
     public function test_player_repository_save_opt_in_guards_and_idempotence(): void {
-        $repo = new Player_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() );
+        $repo = new Player_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         // Invalid inputs
         $this->assertFalse( $repo->save_opt_in( 0, '1' ) );
@@ -119,7 +119,8 @@ class Player_Opt_In_Test extends TestCase {
             $this->createStub( League_Team_Repository::class ),
             $this->createStub( Club_Repository::class ),
             $this->createStub( Registration_Repository_Interface::class ),
-            $this->createStub( Mailer_Interface::class )
+            $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 }

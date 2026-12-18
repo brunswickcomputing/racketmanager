@@ -50,7 +50,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
             return $this->createStub( League_Repository_Interface::class );
         };
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), $spy, $spy, $spy, $spy, $spy );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $spy, $spy, $spy, $spy, $spy );
 
         $this->assertInstanceOf( User_Repository::class, $repository );
         $this->assertSame( 0, $calls );
@@ -65,10 +65,14 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
             ->willReturnCallback( fn( int $id ) => League_Test_Factory::from_object( (object) [ 'id' => $id, 'title' => 'Division ' . $id ] ) );
 
         $calls      = 0;
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), function () use ( &$calls, $league_repository ) {
-            ++$calls;
-            return $league_repository;
-        } );
+        $repository = new User_Repository(
+            \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
+            function () use ( &$calls, $league_repository ) {
+                ++$calls;
+                return $league_repository;
+            }
+        );
 
         $this->assertSame( 0, $calls );
 
@@ -92,7 +96,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
             ->willReturn( League_Test_Factory::from_object( (object) [ 'id' => 9, 'title' => 'Division 1' ] ) );
         $league_repository->expects( $this->never() )->method( 'find_by_name' );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), fn() => $league_repository );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), fn() => $league_repository );
         $favourites = $repository->get_favourites( $this->user(), 'league' );
 
         $this->assertSame( 'Division 1', $favourites[0]->name );
@@ -109,7 +113,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
             ->willReturn( League_Test_Factory::from_object( (object) [ 'id' => 3, 'title' => 'Mens Division 1' ] ) );
         $league_repository->expects( $this->never() )->method( 'find_by_id' );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), fn() => $league_repository );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), fn() => $league_repository );
         $favourites = $repository->get_favourites( $this->user(), 'league' );
 
         $this->assertSame( 'Mens Division 1', $favourites[0]->name );
@@ -122,7 +126,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
         $league_repository = $this->createStub( League_Repository_Interface::class );
         $league_repository->method( 'find_by_id' )->willReturn( null );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), fn() => $league_repository );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), fn() => $league_repository );
         $favourites = $repository->get_favourites( $this->user(), 'league' );
 
         $this->assertSame( '', $favourites[0]->name );
@@ -139,7 +143,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
         $club_repository = $this->createMock( Club_Repository_Interface::class );
         $club_repository->expects( $this->once() )->method( 'find_by_id' )->with( 4 )->willReturn( $club );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), null, fn() => $club_repository );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), null, fn() => $club_repository );
         $favourites = $repository->get_favourites( $this->user(), 'club' );
 
         $this->assertSame( 'Leigh', $favourites[0]->name );
@@ -155,7 +159,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
             ->with( 10 )
             ->willReturn( Event::from_object( (object) [ 'id' => 10, 'name' => 'Mens Singles', 'type' => 'singles', 'competition_id' => 1 ] ) );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), null, null, fn() => $event_repository );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), null, null, fn() => $event_repository );
         $favourites = $repository->get_favourites( $this->user(), 'competition' );
 
         $this->assertSame( 'Mens Singles', $favourites[0]->name );
@@ -171,7 +175,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
             ->with( 7 )
             ->willReturn( new Player( new Player_Hydration_DTO( id: 7, display_name: 'Jane Doe' ) ) );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), null, null, null, fn() => $player_repository );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), null, null, null, fn() => $player_repository );
         $favourites = $repository->get_favourites( $this->user(), 'player' );
 
         $this->assertSame( 'Jane Doe', $favourites[0]->name );
@@ -187,7 +191,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
         $team_repository = $this->createMock( Team_Repository_Interface::class );
         $team_repository->expects( $this->once() )->method( 'find_by_id' )->with( 12 )->willReturn( $team );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), null, null, null, null, fn() => $team_repository );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), null, null, null, null, fn() => $team_repository );
         $favourites = $repository->get_favourites( $this->user(), 'team' );
 
         $this->assertSame( 'Leigh A', $favourites[0]->name );
@@ -203,7 +207,7 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
         $team_repository = $this->createMock( Team_Repository_Interface::class );
         $team_repository->expects( $this->never() )->method( 'find_by_id' );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), null, fn() => $club_repository, null, null, fn() => $team_repository );
+        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), null, fn() => $club_repository, null, null, fn() => $team_repository );
 
         $clubs = $repository->get_favourites( $this->user(), 'club' );
         $teams = $repository->get_favourites( $this->user(), 'team' );
@@ -237,7 +241,9 @@ final class User_Repository_Favourites_Resolver_Test extends TestCase {
         $team_repository = $this->createStub( Team_Repository_Interface::class );
         $team_repository->method( 'find_by_id' )->willReturn( $team );
 
-        $repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(),
+        $repository = new User_Repository(
+            \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             fn() => $league_repository,
             fn() => $club_repository,
             fn() => $event_repository,

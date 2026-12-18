@@ -304,7 +304,8 @@ final class Finance_Entities_Test extends TestCase {
             $this->createStub( Mailer_Interface::class ),
             $plugin,
             $this->createStub( \Racketmanager\Application\Ports\Locale_Currency_Interface::class ),
-            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class )
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         self::assertSame( Currency::EUR, $finance_svc->get_currency() );
@@ -366,7 +367,8 @@ final class Finance_Entities_Test extends TestCase {
             $this->createStub( Mailer_Interface::class ),
             $plugin,
             $this->createStub( \Racketmanager\Application\Ports\Locale_Currency_Interface::class ),
-            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class )
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $charge = new Charge();

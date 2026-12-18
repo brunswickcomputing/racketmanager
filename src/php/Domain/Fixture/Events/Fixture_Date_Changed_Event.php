@@ -12,12 +12,12 @@ use Racketmanager\Domain\Events\Abstract_Domain_Event;
 final readonly class Fixture_Date_Changed_Event extends Abstract_Domain_Event {
 
     /**
-     * @param int                    $fixture_id  Fixture ID.
-     * @param DateTimeImmutable|null $occurred_on Timestamp when event occurred.
+     * @param int               $fixture_id  Fixture ID.
+     * @param DateTimeImmutable $occurred_on Timestamp when event occurred.
      */
     public function __construct(
         public int $fixture_id,
-        ?DateTimeImmutable $occurred_on = null,
+        DateTimeImmutable $occurred_on,
     ) {
         parent::__construct( $occurred_on );
     }

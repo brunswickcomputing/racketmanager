@@ -26,7 +26,7 @@ interface Domain_Event_Dispatcher_Interface {
     /**
      * Register an event listener callback for a specific event class or name.
      *
-     * @param string $event_class FQCN or name of the domain event.
+     * @param string   $event_class FQCN or name of the domain event.
      * @param callable $listener Callback receiving the event object.
      * @return void
      */

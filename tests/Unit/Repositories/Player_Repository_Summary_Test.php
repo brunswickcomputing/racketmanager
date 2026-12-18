@@ -76,20 +76,22 @@ final class Player_Repository_Summary_Test extends TestCase {
     }
 
     public function test_find_players_summary_text_search_sql_shape_and_escaping(): void {
-        $wpdb = $this->create_recording_wpdb( [
-            (object) [
-                'player_id'     => 101,
-                'display_name'  => 'John Smi_th',
-                'user_nicename' => 'johnsmith',
-                'email'         => 'john@example.com',
-                'firstName'     => 'John',
-                'surname'       => 'Smith',
-                'btm'           => '555',
-                'gender'        => 'M',
-            ],
-        ] );
+        $wpdb = $this->create_recording_wpdb(
+            [
+                (object) [
+                    'player_id'     => 101,
+                    'display_name'  => 'John Smi_th',
+                    'user_nicename' => 'johnsmith',
+                    'email'         => 'john@example.com',
+                    'firstName'     => 'John',
+                    'surname'       => 'Smith',
+                    'btm'           => '555',
+                    'gender'        => 'M',
+                ],
+            ]
+        );
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $results = $repo->find_players_summary( [ 'name' => 'Smi_th' ] );
 
         $this->assertCount( 1, $results );
@@ -117,20 +119,22 @@ final class Player_Repository_Summary_Test extends TestCase {
     }
 
     public function test_find_players_summary_numeric_search_filters_btm_without_gender(): void {
-        $wpdb = $this->create_recording_wpdb( [
-            (object) [
-                'player_id'     => 202,
-                'display_name'  => 'Numeric Player',
-                'user_nicename' => 'numplayer',
-                'email'         => 'num@example.com',
-                'firstName'     => 'Num',
-                'surname'       => 'Player',
-                'btm'           => '88888',
-                'gender'        => null,
-            ],
-        ] );
+        $wpdb = $this->create_recording_wpdb(
+            [
+                (object) [
+                    'player_id'     => 202,
+                    'display_name'  => 'Numeric Player',
+                    'user_nicename' => 'numplayer',
+                    'email'         => 'num@example.com',
+                    'firstName'     => 'Num',
+                    'surname'       => 'Player',
+                    'btm'           => '88888',
+                    'gender'        => null,
+                ],
+            ]
+        );
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $results = $repo->find_players_summary( [ 'name' => '88888' ] );
 
         $this->assertCount( 1, $results );
@@ -145,7 +149,7 @@ final class Player_Repository_Summary_Test extends TestCase {
 
     public function test_find_players_summary_empty_search_applies_gender_filter_only(): void {
         $wpdb = $this->create_recording_wpdb();
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $results = $repo->find_players_summary();
 
         $this->assertSame( [], $results );
@@ -157,7 +161,7 @@ final class Player_Repository_Summary_Test extends TestCase {
 
     public function test_find_players_summary_active_flag_adds_subquery(): void {
         $wpdb = $this->create_recording_wpdb();
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $results = $repo->find_players_summary( [ 'active' => true ] );
 
         $this->assertSame( [], $results );
@@ -166,7 +170,7 @@ final class Player_Repository_Summary_Test extends TestCase {
 
     public function test_find_players_summary_active_flag_overrides_name_and_gender_filters(): void {
         $wpdb = $this->create_recording_wpdb();
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $results = $repo->find_players_summary( [ 'active' => true, 'name' => 'John' ] );
 
         $this->assertSame( [], $results );
@@ -174,30 +178,32 @@ final class Player_Repository_Summary_Test extends TestCase {
     }
 
     public function test_find_players_summary_group_by_maps_distinct_dto_records(): void {
-        $wpdb = $this->create_recording_wpdb( [
-            (object) [
-                'player_id'     => 1,
-                'display_name'  => 'Player One',
-                'user_nicename' => 'player-one',
-                'email'         => 'one@example.com',
-                'firstName'     => 'Player',
-                'surname'       => 'One',
-                'btm'           => '11111',
-                'gender'        => 'M',
-            ],
-            (object) [
-                'player_id'     => 2,
-                'display_name'  => 'Player Two',
-                'user_nicename' => 'player-two',
-                'email'         => 'two@example.com',
-                'firstName'     => 'Player',
-                'surname'       => 'Two',
-                'btm'           => '22222',
-                'gender'        => 'F',
-            ],
-        ] );
+        $wpdb = $this->create_recording_wpdb(
+            [
+                (object) [
+                    'player_id'     => 1,
+                    'display_name'  => 'Player One',
+                    'user_nicename' => 'player-one',
+                    'email'         => 'one@example.com',
+                    'firstName'     => 'Player',
+                    'surname'       => 'One',
+                    'btm'           => '11111',
+                    'gender'        => 'M',
+                ],
+                (object) [
+                    'player_id'     => 2,
+                    'display_name'  => 'Player Two',
+                    'user_nicename' => 'player-two',
+                    'email'         => 'two@example.com',
+                    'firstName'     => 'Player',
+                    'surname'       => 'Two',
+                    'btm'           => '22222',
+                    'gender'        => 'F',
+                ],
+            ]
+        );
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $results = $repo->find_players_summary();
 
         $this->assertCount( 2, $results );
@@ -210,11 +216,13 @@ final class Player_Repository_Summary_Test extends TestCase {
     public function test_find_players_summary_uses_cache(): void {
         $GLOBALS['wp_stubs_cache_enabled'] = true;
 
-        $wpdb = $this->create_recording_wpdb( [
-            (object) [ 'player_id' => 1, 'display_name' => 'Cached Player' ],
-        ] );
+        $wpdb = $this->create_recording_wpdb(
+            [
+                (object) [ 'player_id' => 1, 'display_name' => 'Cached Player' ],
+            ]
+        );
 
-        $repo = new Player_Repository( $wpdb );
+        $repo = new Player_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $res1 = $repo->find_players_summary( [ 'name' => 'Cached' ] );
         $this->assertCount( 1, $res1 );
         $this->assertCount( 1, $wpdb->queries );

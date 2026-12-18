@@ -145,7 +145,7 @@ class Fixture_Result_Manager_Test extends TestCase {
         $this->result_service->expects( $this->once() )->method( 'apply_to_fixture' )->with( $fixture, $result, 'Y' );
 
         $this->finalization_service->expects( $this->once() )->method( 'finalize' )
-            ->with( $fixture, $league, $result, true, $this->league_repository )
+            ->with( $fixture, $league, $result, true )
             ->willReturn( [ Fixture_Update_Status::TABLE_UPDATED ] );
 
         $response = $this->manager->update_result( $fixture, $result, 'Y' );
@@ -171,7 +171,7 @@ class Fixture_Result_Manager_Test extends TestCase {
         $this->result_service->expects( $this->once() )->method( 'apply_to_fixture' )->with( $fixture, $result, 'Y' );
 
         $this->finalization_service->expects( $this->once() )->method( 'finalize' )
-            ->with( $fixture, $league, $result, true, $this->league_repository )
+            ->with( $fixture, $league, $result, true )
             ->willReturn( [ Fixture_Update_Status::PROGRESSED ] );
 
         $response = $this->manager->update_result( $fixture, $result, 'Y' );
@@ -310,6 +310,7 @@ class Fixture_Result_Manager_Test extends TestCase {
             permission_service: $args['permission_service'],
             standings_service: $args['standings_service'],
             fixture_maintenance_service: $args['fixture_maintenance_service'],
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
     }
 
@@ -405,6 +406,7 @@ class Fixture_Result_Manager_Test extends TestCase {
                     $this->rubber_manager,
                     $this->permission_service,
                     $standings,
+                    new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
                     $this->fixture_maintenance_service,
                 ]
             )
@@ -462,6 +464,7 @@ class Fixture_Result_Manager_Test extends TestCase {
                     $this->rubber_manager,
                     $this->permission_service,
                     $this->standings_service,
+                    new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
                     $this->fixture_maintenance_service,
                 ]
             )
@@ -784,6 +787,7 @@ class Fixture_Result_Manager_Test extends TestCase {
                     $this->rubber_manager,
                     $this->permission_service,
                     $standings,
+                    new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
                     $this->fixture_maintenance_service,
                 ]
             )
@@ -871,7 +875,7 @@ class Fixture_Result_Manager_Test extends TestCase {
         $this->result_service->expects( $this->once() )->method( 'apply_to_fixture' )->with( $fixture, $result, 'Y' );
         $this->finalization_service->expects( $this->once() )
             ->method( 'finalize' )
-            ->with( $fixture, $league, $result, true, $this->league_repository )
+            ->with( $fixture, $league, $result, true )
             ->willReturn( [ Fixture_Update_Status::TABLE_UPDATED ] );
 
         $response = $this->manager->update_result( $fixture, $result, 'Y' );
@@ -939,7 +943,7 @@ class Fixture_Result_Manager_Test extends TestCase {
 
         $this->finalization_service->expects( $this->once() )
             ->method( 'finalize' )
-            ->with( $fixture, $league, $this->isInstanceOf( Result::class ), true, $this->league_repository )
+            ->with( $fixture, $league, $this->isInstanceOf( Result::class ), true )
             ->willReturn( [ Fixture_Update_Status::TABLE_UPDATED ] );
 
         $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );

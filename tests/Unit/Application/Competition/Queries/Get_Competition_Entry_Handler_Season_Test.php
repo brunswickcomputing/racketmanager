@@ -58,10 +58,10 @@ class Get_Competition_Entry_Handler_Season_Test extends TestCase {
     private function make_season( string $name, int $open_days, int $closing_days, int $start_days, int $end_days ): array {
         return [
             'name'         => $name,
-            'date_open'    => gmdate( 'Y-m-d', time() + ( $open_days * 86400 ) ),
-            'date_closing' => gmdate( 'Y-m-d', time() + ( $closing_days * 86400 ) ),
-            'date_start'   => gmdate( 'Y-m-d', time() + ( $start_days * 86400 ) ),
-            'date_end'     => gmdate( 'Y-m-d', time() + ( $end_days * 86400 ) ),
+            'date_open'    => gmdate( 'Y-m-d', strtotime( '2026-06-01 +' . $open_days . ' days' ) ),
+            'date_closing' => gmdate( 'Y-m-d', strtotime( '2026-06-01 +' . $closing_days . ' days' ) ),
+            'date_start'   => gmdate( 'Y-m-d', strtotime( '2026-06-01 +' . $start_days . ' days' ) ),
+            'date_end'     => gmdate( 'Y-m-d', strtotime( '2026-06-01 +' . $end_days . ' days' ) ),
         ];
     }
 
@@ -97,7 +97,8 @@ class Get_Competition_Entry_Handler_Season_Test extends TestCase {
             registration_service: $this->createStub( Registration_Service_Interface::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service_Interface::class ),
             finance_service: $this->createStub( Finance_Service_Interface::class ),
-            event_query_service: $event_query
+            event_query_service: $event_query,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 

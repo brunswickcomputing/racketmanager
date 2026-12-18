@@ -152,6 +152,7 @@ final class Source_Scanner {
             globals_writes: $collector->globals_writes,
             coalesce_fallbacks: $collector->coalesce_fallbacks,
             method_calls: $collector->method_calls,
+            clock_reads: $collector->clock_reads,
         );
     }
 

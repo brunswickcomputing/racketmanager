@@ -18,13 +18,13 @@ final readonly class Tournament_Entry_Submitted_Event extends Abstract_Domain_Ev
     public ?Currency $currency;
 
     /**
-     * @param int                    $entry_id      Entry identifier.
-     * @param int                    $tournament_id Tournament identifier.
-     * @param int                    $player_id     Player identifier.
-     * @param int|null               $club_id       Club identifier.
-     * @param Money|int|null         $fee           Monetary fee VO or fee in minor units (cents/pence).
-     * @param Currency|string|null   $currency      Currency enum or ISO code/symbol (defaults to GBP if fee is int; ignored when fee is null).
-     * @param DateTimeImmutable|null $occurred_on   Timestamp when the event occurred.
+     * @param int                  $entry_id      Entry identifier.
+     * @param int                  $tournament_id Tournament identifier.
+     * @param int                  $player_id     Player identifier.
+     * @param int|null             $club_id       Club identifier.
+     * @param Money|int|null       $fee           Monetary fee VO or fee in minor units (cents/pence).
+     * @param Currency|string|null $currency      Currency enum or ISO code/symbol (defaults to GBP if fee is int; ignored when fee is null).
+     * @param DateTimeImmutable    $occurred_on   Timestamp when the event occurred.
      *
      * @throws InvalidArgumentException When explicit currency conflicts with a Money fee.
      * Currency::from_symbol_or_code() also throws ValueError for an unrecognised currency string.
@@ -33,10 +33,10 @@ final readonly class Tournament_Entry_Submitted_Event extends Abstract_Domain_Ev
         public int $entry_id,
         public int $tournament_id,
         public int $player_id,
-        public ?int $club_id = null,
-        Money|int|null $fee = null,
-        Currency|string|null $currency = null,
-        ?DateTimeImmutable $occurred_on = null,
+        public ?int $club_id,
+        Money|int|null $fee,
+        Currency|string|null $currency,
+        DateTimeImmutable $occurred_on,
     ) {
         parent::__construct( $occurred_on );
 

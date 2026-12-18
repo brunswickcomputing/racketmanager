@@ -50,7 +50,7 @@ final class Wp_Hook_Adapters_Test extends TestCase {
             ->with( 'racketmanager_invoice_issued', 7, 70, 3, 'tournament', '12.50', 'GBP' );
 
         ( new Invoice_Issued_Listener( $dispatcher ) )(
-            new Invoice_Issued_Event( 7, 70, 3, 'tournament', '12.50', 'GBP' )
+            new Invoice_Issued_Event( 7, 70, 3, 'tournament', '12.50', 'GBP', new \DateTimeImmutable( '2026-01-15 10:00:00' ) )
         );
     }
 

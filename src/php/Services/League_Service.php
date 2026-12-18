@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Closure;
 use Exception;
 use InvalidArgumentException;
@@ -64,6 +65,7 @@ class League_Service implements League_Service_Interface {
     private Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager;
     private Standings_Service_Interface|Closure|null $standings_service;
     private Domain_Event_Dispatcher_Interface $event_dispatcher;
+    private Clock_Interface $clock;
     private League_Query_Service|Closure|null $league_query_service;
 
     /**
@@ -80,6 +82,7 @@ class League_Service implements League_Service_Interface {
      * @param League_Team_Repository_Interface              $league_team_repository League team repository dependency.
      * @param Team_Repository_Interface                     $team_repository Team repository dependency.
      * @param Domain_Event_Dispatcher_Interface             $event_dispatcher Domain event dispatcher.
+     * @param Clock_Interface                               $clock Clock.
      * @param Fixture_Repository_Interface|Closure|null     $fixture_repository Fixture repository instance, deferred provider, or null.
      * @param Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager Fixture result manager instance, deferred provider, or null.
      * @param Standings_Service_Interface|Closure|null      $standings_service Standings service instance, deferred provider, or null.
@@ -95,6 +98,7 @@ class League_Service implements League_Service_Interface {
         League_Team_Repository_Interface $league_team_repository,
         Team_Repository_Interface $team_repository,
         Domain_Event_Dispatcher_Interface $event_dispatcher,
+        Clock_Interface $clock,
         Fixture_Repository_Interface|Closure|null $fixture_repository = null,
         Fixture_Result_Manager_Interface|Closure|null $fixture_result_manager = null,
         Standings_Service_Interface|Closure|null $standings_service = null,
@@ -110,6 +114,7 @@ class League_Service implements League_Service_Interface {
         $this->fixture_result_manager = $fixture_result_manager;
         $this->standings_service      = $standings_service;
         $this->event_dispatcher       = $event_dispatcher;
+        $this->clock                  = $clock;
         $this->league_query_service   = $league_query_service;
     }
 
@@ -1050,7 +1055,7 @@ class League_Service implements League_Service_Interface {
                                 $match_status = 'walkover_player1';
                             }
                             if ( empty( $fixture->get_leg() ) || 2 === (int) $fixture->get_leg() ) {
-                                $this->event_dispatcher->dispatch( new Team_Withdrawn_From_Fixture_Event( (int) $fixture->get_id(), $team_id, (string) wp_get_current_user()->display_name ) );
+                                $this->event_dispatcher->dispatch( new Team_Withdrawn_From_Fixture_Event( (int) $fixture->get_id(), $team_id, (string) wp_get_current_user()->display_name, $this->clock->now() ) );
                             }
 
                             $request = new Fixture_Result_Update_Request( $fixture->get_id(), array(), $match_status, $fixture->get_confirmed() );
@@ -1087,7 +1092,7 @@ class League_Service implements League_Service_Interface {
         wp_cache_delete( $league_id, 'leaguetable' );
 
         if ( empty( $league_obj->is_championship ) ) {
-            $this->event_dispatcher->dispatch( new League_Team_Withdrawn_Event( (int) $league_id, $team_id, (string) $season ) );
+            $this->event_dispatcher->dispatch( new League_Team_Withdrawn_Event( (int) $league_id, $team_id, (string) $season, $this->clock->now() ) );
         }
     }
 

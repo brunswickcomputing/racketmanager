@@ -159,6 +159,7 @@ final class Event_Repository_Hydration_Test extends TestCase {
 
 		$repository = new Tournament_Repository(
 			db: $wpdb,
+			clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			competition_repository: $competition_repository
 		);
 		$event = $repository->find_event_for_tournament( 12, 9106 );

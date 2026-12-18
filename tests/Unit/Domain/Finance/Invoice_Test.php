@@ -471,13 +471,13 @@ final class Invoice_Test extends TestCase {
         self::assertFalse( $invoice->has_domain_events() );
         self::assertFalse( $invoice->is_issued() );
 
-        $result = $invoice->issue();
+        $result = $invoice->issue( new DateTimeImmutable( '2026-06-15' ) );
 
         self::assertSame( $invoice, $result );
         self::assertTrue( $invoice->is_issued() );
         self::assertSame( 'issued', $invoice->get_status() );
         self::assertSame( Invoice_Status::ISSUED, $invoice->get_status_enum() );
-        self::assertSame( ( new DateTimeImmutable() )->format( 'Y-m-d' ), $invoice->get_date() );
+        self::assertSame( '2026-06-15', $invoice->get_date() );
         self::assertTrue( $invoice->has_domain_events() );
 
         $events = $invoice->pull_domain_events();
@@ -521,12 +521,12 @@ final class Invoice_Test extends TestCase {
         $invoice->set_billable_id( 50 );
         $invoice->set_billable_type( 'club' );
 
-        $invoice->issue();
+        $invoice->issue( new DateTimeImmutable( '2026-06-15' ) );
         self::assertTrue( $invoice->has_domain_events() );
         $invoice->pull_domain_events();
 
         // Second issue() should be a no-op and record no extra event
-        $result = $invoice->issue();
+        $result = $invoice->issue( new DateTimeImmutable( '2026-06-15' ) );
         self::assertSame( $invoice, $result );
         self::assertFalse( $invoice->has_domain_events() );
         self::assertEmpty( $invoice->pull_domain_events() );
@@ -541,7 +541,7 @@ final class Invoice_Test extends TestCase {
         $this->expectException( DomainException::class );
         $this->expectExceptionMessage( 'Cannot issue an incomplete or unpersisted invoice without ID, billable_id, and billable_type.' );
 
-        $invoice->issue();
+        $invoice->issue( new DateTimeImmutable( '2026-06-15' ) );
     }
 
     #[DataProvider( 'unissuable_statuses_provider' )]
@@ -554,7 +554,7 @@ final class Invoice_Test extends TestCase {
         $invoice->set_date( '2026-01-15' );
 
         try {
-            $invoice->issue();
+            $invoice->issue( new DateTimeImmutable( '2026-06-15' ) );
             self::fail( 'Expected DomainException when issuing an unissuable invoice.' );
         } catch ( DomainException $e ) {
             self::assertStringContainsString( sprintf( 'Cannot issue an invoice with status "%s"', $expected_status_string ), $e->getMessage() );
@@ -594,7 +594,7 @@ final class Invoice_Test extends TestCase {
         $invoice1->set_billable_id( 15 );
         $invoice1->set_billable_type( 'club' );
         $invoice1->set_amount( null );
-        $invoice1->issue();
+        $invoice1->issue( new DateTimeImmutable( '2026-06-15' ) );
 
         $events1 = $invoice1->pull_domain_events();
         self::assertCount( 1, $events1 );
@@ -607,7 +607,7 @@ final class Invoice_Test extends TestCase {
         $invoice2->set_billable_id( 16 );
         $invoice2->set_billable_type( 'player' );
         $invoice2->set_amount( '' );
-        $invoice2->issue();
+        $invoice2->issue( new DateTimeImmutable( '2026-06-15' ) );
 
         $events2 = $invoice2->pull_domain_events();
         self::assertCount( 1, $events2 );
@@ -620,7 +620,7 @@ final class Invoice_Test extends TestCase {
         $invoice3->set_billable_id( 17 );
         $invoice3->set_billable_type( 'club' );
         $invoice3->set_amount( '€85.00' );
-        $invoice3->issue();
+        $invoice3->issue( new DateTimeImmutable( '2026-06-15' ) );
 
         $events3 = $invoice3->pull_domain_events();
         self::assertCount( 1, $events3 );
@@ -633,7 +633,7 @@ final class Invoice_Test extends TestCase {
         $invoice4->set_billable_id( 18 );
         $invoice4->set_billable_type( 'player' );
         $invoice4->set_money( Money::from_cents( 12000, Currency::USD ) );
-        $invoice4->issue();
+        $invoice4->issue( new DateTimeImmutable( '2026-06-15' ) );
 
         $events4 = $invoice4->pull_domain_events();
         self::assertCount( 1, $events4 );
@@ -646,7 +646,7 @@ final class Invoice_Test extends TestCase {
         $invoice5->set_billable_id( 19 );
         $invoice5->set_billable_type( 'club' );
         $invoice5->set_amount( '45.00' );
-        $invoice5->issue();
+        $invoice5->issue( new DateTimeImmutable( '2026-06-15' ) );
 
         $events5 = $invoice5->pull_domain_events();
         self::assertCount( 1, $events5 );
@@ -663,7 +663,7 @@ final class Invoice_Test extends TestCase {
         $invoice->set_date( '2026-01-15' );
 
         try {
-            $invoice->issue();
+            $invoice->issue( new DateTimeImmutable( '2026-06-15' ) );
             self::fail( 'Expected InvalidArgumentException when issuing an invoice with a malformed amount.' );
         } catch ( \InvalidArgumentException $e ) {
             self::assertNotSame( '', $e->getMessage() );
@@ -676,7 +676,7 @@ final class Invoice_Test extends TestCase {
         self::assertEmpty( $invoice->pull_domain_events() );
 
         $invoice->set_amount( '45.00' );
-        $invoice->issue();
+        $invoice->issue( new DateTimeImmutable( '2026-06-15' ) );
 
         self::assertSame( 'issued', $invoice->get_status() );
         $events = $invoice->pull_domain_events();
@@ -694,7 +694,7 @@ final class Invoice_Test extends TestCase {
         self::assertFalse( $invoice->has_domain_events() );
         self::assertEmpty( $invoice->pull_domain_events() );
 
-        $invoice->issue();
+        $invoice->issue( new DateTimeImmutable( '2026-06-15' ) );
         self::assertTrue( $invoice->has_domain_events() );
 
         $events = $invoice->pull_domain_events();

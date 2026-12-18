@@ -58,6 +58,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
             competition_entry_service: $stubs['competition_entry_service'] ?? $this->createStub( Competition_Entry_Service_Interface::class ),
             finance_service: $stubs['finance_service'] ?? $this->createStub( Finance_Service_Interface::class ),
             event_query_service: $stubs['event_query_service'] ?? $this->createStub( Event_Club_Team_Query_Interface::class ),
+            clock: $stubs['clock'] ?? new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
         );
     }
 
@@ -633,6 +634,109 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
             'Missing player returns error'                      => [ null, null, 'MS', 'open', null, null ],
             'Player with no year of birth treated as age 0'     => [ 'M', null, 'MD', 35, null, true ],
             'Invalid gender'                                    => [ 'X', 1990, 'XD', 'open', null, false ],
+        ];
+    }
+
+    /**
+     * A tournament without an end date measures age against the current UTC year taken from the
+     * injected clock. The clock is 2027-01-01 05:00 in Auckland, i.e. 2026-12-31 16:00 UTC, so the
+     * age year must be 2026 (not the local 2027, and never year 0 giving a negative age).
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'empty_end_date_scenarios' )]
+    public function test_tournament_without_end_date_uses_utc_year_from_clock( string $date_end, int $birth_year, string $event_type, int $age_limit, bool $expected_eligible ): void {
+        $today = new \DateTimeImmutable( 'today', new \DateTimeZone( 'UTC' ) );
+
+        $event = \Racketmanager\Tests\Helpers\Event_Test_Factory::create(
+            id: 301,
+            name: 'Age Event',
+            type: $event_type,
+            seasons: [ '2026' => [ 'name' => '2026' ] ],
+            competition_id: 10
+        );
+        $event->set_age_limit( (string) $age_limit );
+
+        $competition = Competition_Test_Factory::create(
+            id: 10,
+            name: 'Summer Open',
+            type: Competition_Type::TOURNAMENT,
+            seasons: [
+                '2026' => [
+                    'name'         => '2026',
+                    'date_closing' => $today->modify( '+10 days' )->format( 'Y-m-d' ),
+                    'events'       => [ 301 ],
+                ],
+            ],
+            current_season: [
+                'name'         => '2026',
+                'date_closing' => $today->modify( '+10 days' )->format( 'Y-m-d' ),
+            ],
+        );
+        $competition->set_events( [ $event ] );
+        $competition->set_is_open( true );
+
+        $tournament = Tournament::from_object(
+            (object) [
+                'id'             => 10,
+                'competition_id' => 10,
+                'name'           => 'Summer Open',
+                'season'         => '2026',
+                'date_open'      => $today->modify( '-20 days' )->format( 'Y-m-d' ),
+                'date_start'     => $today->modify( '+30 days' )->format( 'Y-m-d' ),
+                'date_end'       => $date_end,
+                'date_closing'   => $today->modify( '+10 days' )->format( 'Y-m-d' ),
+                'fees'           => (object) [ 'competition' => 5, 'event' => 10 ],
+            ]
+        );
+        $tournament->set_competition( $competition );
+        $this->assertSame( $date_end, $tournament->date_end );
+
+        $player = Player_Test_Factory::create(
+            id: 1,
+            display_name: 'Test Player',
+            gender: 'M',
+            overrides: [ 'year_of_birth' => $birth_year ]
+        );
+
+        $tournament_service = $this->createStubForIntersectionOfInterfaces( array( Tournament_Event_Query_Interface::class, Tournament_Lookup_Interface::class, Tournament_Overview_Query_Interface::class, Tournament_Player_Query_Interface::class ) );
+        $tournament_service->method( 'get_tournament_by_name' )->willReturn( $tournament );
+        $tournament_service->method( 'get_fees' )->willReturn( (object) [ 'competition' => 5, 'event' => 10 ] );
+        $tournament_service->method( 'get_events_for_tournament' )->willReturn( [ $event ] );
+        $tournament_service->method( 'get_player_entry_for_event' )->willReturn( null );
+
+        $comp_service = $this->createStub( Competition_Event_Lookup_Interface::class );
+        $comp_service->method( 'get_by_id' )->willReturn( $competition );
+
+        $player_service = $this->createStub( Player_Reader_Interface::class );
+        $player_service->method( 'get_player' )->willReturn( $player );
+
+        $handler = $this->build_handler(
+            [
+                'competition_service' => $comp_service,
+                'tournament_service'  => $tournament_service,
+                'player_service'      => $player_service,
+                'clock'               => new \Racketmanager\Tests\Support\Fixed_Clock( '2027-01-01 05:00:00', 'Pacific/Auckland' ),
+            ]
+        );
+
+        $result = $handler->handle(
+            new Get_Competition_Entry_Query(
+                tournament_name: 'Summer Open',
+                user_id: 1
+            )
+        );
+
+        $this->assertFalse( $result->is_error() );
+        $event_ids = array_map( static fn( object $e ): int => (int) $e->id, $result->events );
+        $this->assertSame( $expected_eligible ? [ 301 ] : [], $event_ids );
+    }
+
+    public static function empty_end_date_scenarios(): array {
+        return [
+            'Junior aged 16 in UTC 2026 is eligible for U16'      => [ '', 2010, 'BS', 16, true ],
+            'Junior aged 17 in UTC 2026 is not eligible for U16'  => [ '', 2009, 'BS', 16, false ],
+            'Veteran aged 35 in UTC 2026 is eligible for 35+'     => [ '', 1991, 'MD', 35, true ],
+            'Veteran aged 34 in UTC 2026 is not eligible for 35+' => [ '', 1992, 'MD', 35, false ],
+            'Malformed end date also falls back to UTC year'      => [ 'tbc', 1992, 'MD', 35, false ],
         ];
     }
 }

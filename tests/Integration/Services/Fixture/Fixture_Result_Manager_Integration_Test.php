@@ -107,6 +107,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         $reg_service->method( 'get_dummy_players' )->willReturn( [] );
 
         $fixture_finalization_service = new Fixture_Finalization_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $this->standings_service,
             $this->progression_service
         );
@@ -166,7 +167,8 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
             rubber_manager: $this->rubber_manager,
             permission_service: $this->permission_service,
             standings_service: $this->standings_service,
-            fixture_maintenance_service: $this->fixture_maintenance_service
+            fixture_maintenance_service: $this->fixture_maintenance_service,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $GLOBALS['wp_stubs_current_user_can'] = true;
@@ -417,7 +419,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
              ->method( 'apply_to_fixture' )
             ->willReturnCallback(
                 function ( $f, $r, $c ) {
-                    $f->set_result( $r );
+                    $f->set_result( $r, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
                     $f->set_confirmed( $c );
                 }
             );
@@ -478,7 +480,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
              ->method( 'apply_to_fixture' )
             ->willReturnCallback(
                 function ( $f, $r, $c ) {
-                    $f->set_result( $r );
+                    $f->set_result( $r, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
                     $f->set_confirmed( $c );
                 }
             );
@@ -663,6 +665,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
 
     private function create_manager_with_rubber_manager( Rubber_Result_Manager $rubber_manager ): Fixture_Result_Manager {
         $fixture_finalization_service = new Fixture_Finalization_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $this->standings_service,
             $this->progression_service
         );
@@ -693,7 +696,8 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
             rubber_manager: $rubber_manager,
             permission_service: $this->permission_service,
             standings_service: $this->standings_service,
-            fixture_maintenance_service: $this->fixture_maintenance_service
+            fixture_maintenance_service: $this->fixture_maintenance_service,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
     }
 

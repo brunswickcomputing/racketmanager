@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Fixture;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use LogicException;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Domain\Competition\Stage;
@@ -12,7 +13,6 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Result\Result;
-use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Services\Competition\Knockout_Progression_Service;
 use Racketmanager\Services\Standings\Standings_Service;
 
@@ -25,11 +25,13 @@ class Fixture_Finalization_Service {
     /**
      * Fixture_Finalization_Service constructor.
      *
+     * @param Clock_Interface                                    $clock Clock.
      * @param Standings_Service_Interface|Standings_Service|null $standings_service   Standings service.
      * @param Knockout_Progression_Service|null                  $progression_service Progression service.
      * @param Domain_Event_Dispatcher_Interface|null             $event_dispatcher    Domain event dispatcher.
      */
     public function __construct(
+        private Clock_Interface $clock,
         private readonly Standings_Service_Interface|Standings_Service|null $standings_service = null,
         private readonly ?Knockout_Progression_Service $progression_service = null,
         private readonly ?Domain_Event_Dispatcher_Interface $event_dispatcher = null,
@@ -39,15 +41,14 @@ class Fixture_Finalization_Service {
     /**
      * Finalize the fixture result.
      *
-     * @param Fixture                          $fixture           The fixture aggregate.
-     * @param League                           $league            The league entity.
-     * @param Result                           $result            The match result.
-     * @param bool                             $update_standings  Whether to update league standings.
-     * @param League_Repository_Interface|null $league_repository Optional league repository.
+     * @param Fixture $fixture           The fixture aggregate.
+     * @param League  $league            The league entity.
+     * @param Result  $result            The match result.
+     * @param bool    $update_standings  Whether to update league standings.
      * @return array
      * @throws LogicException When standings update is requested without a configured service.
      */
-    public function finalize( Fixture $fixture, League $league, Result $result, bool $update_standings = true, ?League_Repository_Interface $league_repository = null ): array {
+    public function finalize( Fixture $fixture, League $league, Result $result, bool $update_standings = true ): array {
         $outcomes = [];
 
         // 1. Tournament Progression.
@@ -85,6 +86,7 @@ class Fixture_Finalization_Service {
                 competition_type: $league->get_competition_type() ?: null,
                 standings_update_requested: $update_standings,
                 league: $league,
+                occurred_on: $this->clock->now(),
             )
         );
 

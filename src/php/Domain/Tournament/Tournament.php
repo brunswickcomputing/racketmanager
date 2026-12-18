@@ -270,7 +270,7 @@ class Tournament {
         $this->time_increment   = $dto->time_increment;
         $this->num_courts       = $dto->num_courts;
         $this->start_time       = $dto->start_time;
-        $this->set_tournament_info();
+        $this->set_tournament_finals_config();
     }
 
     /**
@@ -298,11 +298,12 @@ class Tournament {
     /**
      * Set the tournament phase and finals configuration.
      *
+     * @param DateTimeImmutable $now Current time.
      * @return void
      * @throws DateMalformedStringException Invalid date.
      */
-    public function set_tournament_info(): void {
-        $this->set_tournament_phase();
+    public function set_tournament_info( DateTimeImmutable $now ): void {
+        $this->set_tournament_phase( $now );
         $this->set_tournament_finals_config();
     }
 
@@ -313,11 +314,12 @@ class Tournament {
      * schedule, and updates the current phase and status flags for end, start,
      * withdrawal, close, open, and active states.
      *
+     * @param DateTimeImmutable $now Current time.
      * @return void
      * @throws DateMalformedStringException Invalid date.
      */
-    private function set_tournament_phase(): void {
-        $today_str = gmdate( 'Y-m-d' );
+    private function set_tournament_phase( DateTimeImmutable $now ): void {
+        $today_str = $now->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d' );
         $today_dt  = new DateTimeImmutable( $today_str . ' 00:00:00', new DateTimeZone( 'UTC' ) );
 
         $this->is_complete   = false;

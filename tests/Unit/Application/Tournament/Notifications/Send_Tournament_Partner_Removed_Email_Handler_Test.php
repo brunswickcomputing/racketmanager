@@ -49,7 +49,10 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
             player_id: 10,
             partner_id: 20,
             event_names: array( 'Men\'s Doubles' ),
-            refund_amount: 15.0
+            refund_amount: 15.0,
+            remaining_events: array(),
+            entry_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );
@@ -78,7 +81,10 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
             player_id: 10,
             partner_id: 20,
             event_names: array( 'Men\'s Doubles' ),
-            refund_amount: 15.0
+            refund_amount: 15.0,
+            remaining_events: array(),
+            entry_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );
@@ -170,7 +176,9 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
             partner_id: 20,
             event_names: array( 'Men\'s Doubles' ),
             refund_amount: 15.0,
-            remaining_events: array()
+            remaining_events: array(),
+            entry_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );
@@ -263,7 +271,9 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
             partner_id: 20,
             event_names: array( 'Men\'s Doubles' ),
             refund_amount: 15.0,
-            remaining_events: array()
+            remaining_events: array(),
+            entry_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );

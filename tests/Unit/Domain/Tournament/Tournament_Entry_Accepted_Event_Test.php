@@ -19,6 +19,8 @@ final class Tournament_Entry_Accepted_Event_Test extends TestCase {
             entry_id: 15,
             tournament_id: 100,
             player_id: 42,
+            club_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertInstanceOf( Domain_Event_Interface::class, $event );
@@ -52,6 +54,8 @@ final class Tournament_Entry_Accepted_Event_Test extends TestCase {
             entry_id: 15,
             tournament_id: 100,
             player_id: 42,
+            club_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->expectException( Error::class );

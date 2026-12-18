@@ -108,7 +108,8 @@ class Get_Competition_Entry_Handler_Club_Entry_Test extends TestCase {
             registration_service: $this->createStub( Registration_Service_Interface::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service_Interface::class ),
             finance_service: $this->createStub( Finance_Service_Interface::class ),
-            event_query_service: $event_query
+            event_query_service: $event_query,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 

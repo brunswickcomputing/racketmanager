@@ -36,13 +36,15 @@ final class Tournament_Repository_DTO_Mapping_Test extends TestCase {
             ->willReturn( 'SELECT ...' );
         $wpdb->expects( $this->once() )
             ->method( 'get_row' )
-            ->willReturn( (object) array(
-                'id'              => 10,
-                'tournament_name' => 'Summer Open',
-                'season'          => '2026',
-            ) );
+            ->willReturn(
+                (object) array(
+                    'id'              => 10,
+                    'tournament_name' => 'Summer Open',
+                    'season'          => '2026',
+                )
+            );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $result     = $repository->find_tournament_overview( 10 );
 
         $this->assertInstanceOf( Tournament_Overview_DTO::class, $result );
@@ -60,7 +62,7 @@ final class Tournament_Repository_DTO_Mapping_Test extends TestCase {
             ->method( 'get_row' )
             ->willReturn( null );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $this->assertNull( $repository->find_tournament_overview( 999 ) );
     }
 
@@ -72,14 +74,16 @@ final class Tournament_Repository_DTO_Mapping_Test extends TestCase {
             ->willReturn( 'SELECT ...' );
         $wpdb->expects( $this->once() )
             ->method( 'get_row' )
-            ->willReturn( (object) array(
-                'team_id'       => 202,
-                'partner_id'    => 303,
-                'partner_name'  => 'Bob Partner',
-                'partner_email' => 'bob@example.test',
-            ) );
+            ->willReturn(
+                (object) array(
+                    'team_id'       => 202,
+                    'partner_id'    => 303,
+                    'partner_name'  => 'Bob Partner',
+                    'partner_email' => 'bob@example.test',
+                )
+            );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $result     = $repository->find_event_details_for_player( 10, 5, 2026 );
 
         $this->assertInstanceOf( Tournament_Player_Event_Details_DTO::class, $result );
@@ -98,7 +102,7 @@ final class Tournament_Repository_DTO_Mapping_Test extends TestCase {
             ->method( 'get_row' )
             ->willReturn( null );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $this->assertNull( $repository->find_event_details_for_player( 99, 5, 2026 ) );
     }
 
@@ -109,25 +113,29 @@ final class Tournament_Repository_DTO_Mapping_Test extends TestCase {
 
         $wpdb->expects( $this->once() )
             ->method( 'insert' )
-            ->willReturnCallback( function( $table, $data ) use ( &$captured_data, $wpdb ) {
-                $captured_data   = $data;
-                $wpdb->insert_id = 123;
-                return 1;
-            } );
+            ->willReturnCallback(
+                function ( $table, $data ) use ( &$captured_data, $wpdb ) {
+                    $captured_data   = $data;
+                    $wpdb->insert_id = 123;
+                    return 1;
+                }
+            );
 
         $tournament = Tournament_Test_Factory::create(
             id: null,
             name: 'Test Tournament',
             overrides: array(
                 'competition_id' => 1,
-                'information'    => new Tournament_Information_DTO( array(
-                    'entry_events' => array( 1, 2 ),
-                    'parking'      => 'Gate 1',
-                ) ),
+                'information'    => new Tournament_Information_DTO(
+                    array(
+                        'entry_events' => array( 1, 2 ),
+                        'parking'      => 'Gate 1',
+                    )
+                ),
             )
         );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $res = $repository->save( $tournament );
 
         $this->assertSame( 123, $res );

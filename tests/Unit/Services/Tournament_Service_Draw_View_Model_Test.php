@@ -80,6 +80,7 @@ final class Tournament_Service_Draw_View_Model_Test extends TestCase {
             league_service: $league_service,
             mailer: $this->createStub( Mailer_Interface::class ),
             option_service: $this->createStub( Option_Service::class ),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             league_repository: $league_repository,
         );
 

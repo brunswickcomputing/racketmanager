@@ -56,6 +56,32 @@ final class Layer_Rules_Test extends TestCase {
         yield 'domain.no_presentation_dtos (legacy Domain Rest DTO)' => [ 'domain.no_presentation_dtos', 'src/php/Domain/Club/Club.php', $ns . "use Racketmanager\\Domain\\DTO\\Rest\\Rest_Match_Response;\nclass Club {}", 'Racketmanager\Domain\DTO\Rest\Rest_Match_Response' ];
         yield 'domain.no_stdclass (import)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . "use stdClass;\nclass Club {}", 'import stdClass' ];
         yield 'domain.no_stdclass (new)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f() { return new \\stdClass(); } }', 'new stdClass' ];
+        $clock = fn( string $body ): string => $ns . 'class Club { function f( $ts, $d ) { ' . $body . ' } }';
+        yield 'domain.no_clock_reads (new DateTime)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( 'return new \DateTime();' ), 'new DateTime()' ];
+        yield 'domain.no_clock_reads (new DateTimeImmutable now)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return new \\DateTimeImmutable( 'now' );" ), 'new DateTimeImmutable' ];
+        yield 'domain.no_clock_reads (imported today)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nuse DateTimeImmutable;\nclass Club { function f() { return new DateTimeImmutable( 'today' ); } }", 'new DateTimeImmutable' ];
+        yield 'domain.no_clock_reads (relative modifier)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return new \\DateTime( '+1 day' );" ), 'new DateTime' ];
+        yield 'domain.no_clock_reads (time)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( 'return time();' ), 'time()' ];
+        yield 'domain.no_clock_reads (namespaced time)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( 'return \time();' ), 'time()' ];
+        yield 'domain.no_clock_reads (gmdate)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return gmdate( 'Y-m-d' );" ), 'gmdate()' ];
+        yield 'domain.no_clock_reads (date)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return date( 'Y' );" ), 'date()' ];
+        yield 'domain.no_clock_reads (strtotime now)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return strtotime( 'now' );" ), 'strtotime()' ];
+        yield 'domain.no_clock_reads (weekday)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return new \\DateTime( 'monday' );" ), 'new DateTime' ];
+        yield 'domain.no_clock_reads (unsigned unit)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return strtotime( '1 week' );" ), 'strtotime()' ];
+        yield 'domain.no_clock_reads (time only)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return new \\DateTime( '10:00' );" ), 'new DateTime' ];
+        yield 'domain.no_clock_reads (yearless)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return new \\DateTime( 'January 1' );" ), 'new DateTime' ];
+        yield 'domain.no_clock_reads (null ctor arg)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( 'return new \\DateTimeImmutable( null );' ), 'new DateTimeImmutable' ];
+        yield 'domain.no_clock_reads (null timestamp)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return gmdate( 'Y', null );" ), 'gmdate()' ];
+        yield 'domain.no_clock_reads (date_create)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( 'return date_create();' ), 'date_create()' ];
+        yield 'domain.no_clock_reads (date_create_immutable now)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return date_create_immutable( 'now' );" ), 'date_create_immutable()' ];
+        yield 'domain.no_clock_reads (current_time)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return current_time( 'mysql' );" ), 'current_time()' ];
+        yield 'domain.no_clock_reads (named timezone only)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return new \\DateTimeImmutable( timezone: new \\DateTimeZone( 'UTC' ) );" ), 'new DateTimeImmutable' ];
+        yield 'domain.no_clock_reads (named datetime now reordered)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return new \\DateTime( timezone: \$tz, datetime: 'now' );" ), 'new DateTime' ];
+        yield 'domain.no_clock_reads (named date_create timezone only)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( 'return date_create_immutable( timezone: $tz );' ), 'date_create_immutable()' ];
+        yield 'domain.no_clock_reads (named gmdate null timestamp)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return gmdate( timestamp: null, format: 'Y' );" ), 'gmdate()' ];
+        yield 'domain.no_clock_reads (named gmdate format only)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return gmdate( format: 'Y' );" ), 'gmdate()' ];
+        yield 'domain.no_clock_reads (named strtotime null base)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( "return strtotime( baseTimestamp: null, datetime: 'now' );" ), 'strtotime()' ];
+        yield 'domain.no_clock_reads (named strtotime no datetime)' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock( 'return strtotime( baseTimestamp: null );' ), 'strtotime()' ];
         yield 'domain.no_stdclass (type)' => [ 'domain.no_stdclass', 'src/php/Domain/Club/Club.php', $ns . 'class Club { function f( \\stdClass $obj ) {} }', 'stdClass' ];
 
         $app = "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\n";
@@ -237,6 +263,13 @@ final class Layer_Rules_Test extends TestCase {
         }
         yield 'templates.no_path_require ignores src' => [ 'templates.no_path_require', 'src/php/Foo.php', "<?php\nrequire __DIR__ . '/x.php';" ];
         yield 'templates.no_static_call ignores src' => [ 'templates.no_static_call', 'src/php/Foo.php', "<?php\nFoo::bar();" ];
+        $clock_clean = "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { function f( \$ts, \$d, \$now ) { return [ new \\DateTimeImmutable( '2026-01-31' ), new \\DateTime( \$d ), new \\DateTimeImmutable( '@0' ), gmdate( 'Y', \$ts ), date( 'Y', \$ts ), strtotime( '+1 day', \$ts ), strtotime( \$d ), strtotime( '2026-01-31' ), \$this->time(), \$now->format( 'c' ) ]; } function time() {} }";
+        yield 'domain.no_clock_reads ignores explicit inputs' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock_clean ];
+        $clock_ns = "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { function f( \$a, \$ts ) { return [ \\Foo\\time(), Bar\\gmdate( 'Y' ), gmdate( ...\$a ), new \\DateTime( '2026-01-31 +1 day' ), date_create( '2026-01-31' ), strtotime( 'monday', \$ts ) ]; } }";
+        yield 'domain.no_clock_reads ignores namespaced functions, spreads and fixed dates' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock_ns ];
+        $clock_named = "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { function f( \$ts, \$tz ) { return [ new \\DateTimeImmutable( timezone: \$tz, datetime: '2026-01-01' ), gmdate( timestamp: \$ts, format: 'Y' ), strtotime( baseTimestamp: \$ts, datetime: 'now' ), strtotime( 'now', baseTimestamp: \$ts ), date_create( timezone: \$tz, datetime: '@0' ) ]; } }";
+        yield 'domain.no_clock_reads ignores named arguments with explicit inputs' => [ 'domain.no_clock_reads', 'src/php/Domain/Club/Club.php', $clock_named ];
+        yield 'domain.no_clock_reads ignores outer layers' => [ 'domain.no_clock_reads', 'src/php/Infrastructure/Time/Wordpress_Clock.php', "<?php\nnamespace Racketmanager\\Infrastructure\\Time;\nclass Wordpress_Clock { function now() { return new \\DateTimeImmutable(); } }" ];
         yield 'domain.no_util_static ignores dynamic class' => [ 'domain.no_util_static', 'src/php/Domain/Club/Club.php', "<?php\nnamespace Racketmanager\\Domain\\Club;\nclass Club { function f( \$util ) { return \$util::seo_url(); } }" ];
 
         yield 'application.no_translation_calls ignores esc_html' => [ 'application.no_translation_calls', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nclass H { function f( \$s ) { return esc_html( \$s ); } }" ];
@@ -399,6 +432,7 @@ final class Layer_Rules_Test extends TestCase {
                 'domain.no_public_mutable_properties',
                 'domain.no_presentation_dtos',
                 'domain.no_stdclass',
+                'domain.no_clock_reads',
                 'application.no_wpdb',
                 'application.no_global_racketmanager',
                 'application.no_superglobals',

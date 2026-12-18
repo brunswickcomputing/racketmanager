@@ -18,7 +18,6 @@ use Racketmanager\Repositories\Registration_Repository;
 use Racketmanager\Repositories\Results_Checker_Repository;
 use Racketmanager\Repositories\Team_Repository;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use wpdb;
 
 require_once __DIR__ . '/../../wp-stubs.php';
 
@@ -35,7 +34,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 		parent::setUp();
 		$this->backup_globals();
 		$this->db                          = new Capturing_Wpdb_For_Parity();
-		$GLOBALS['wpdb']                   = $this->db;
+		$GLOBALS['wpdb']                   = $this->db; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test installs a wpdb fixture.
 		$GLOBALS['wp_stubs_cache_enabled'] = false;
 		$GLOBALS['wp_stubs_cache']         = array();
 	}
@@ -124,7 +123,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 
 	public function test_active_rubber_players_excludes_tournament_entries(): void {
 		$this->db->results = array();
-		$repo              = new Player_Repository( $this->db );
+		$repo              = new Player_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
 		$this->assertSame( array(), $repo->get_active_rubber_players() );
 		$this->assertStringContainsString( 'racketmanager_rubber_players', $this->db->last_sql );
@@ -134,7 +133,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 
 	public function test_get_winners_returns_false_without_rows_and_uses_final_filter(): void {
 		$this->db->results = array();
-		$repo              = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo              = new Competition_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$this->assertFalse( $repo->get_winners( '2026', 4, 'tournament' ) );
 		$this->assertStringContainsString( "m.`final` = 'FINAL'", $this->db->last_sql );
@@ -163,7 +162,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 		$fixtures          = $this->createMock( Fixture_Repository_Interface::class );
 		$fixtures->expects( $this->once() )->method( 'find_by_id' )->with( 11 )->willReturn( $fixture );
 
-		$repo   = new Competition_Repository( $this->db, static fn() => $fixtures );
+		$repo   = new Competition_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), static fn() => $fixtures );
 		$result = $repo->get_winners( '2026', 4, 'tournament', true );
 
 		$this->assertArrayHasKey( 'MS', $result );
@@ -178,7 +177,7 @@ final class Facade_Query_Parity_Test extends TestCase {
 		);
 		$fixture_repo      = $this->createStub( Fixture_Repository_Interface::class );
 		$fixture_repo->method( 'find_by_id' )->willReturn( null );
-		$result            = ( new Competition_Repository( $this->db, $fixture_repo ) )->get_winners( '2026', 4 );
+		$result            = ( new Competition_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $fixture_repo ) )->get_winners( '2026', 4 );
 
 		$this->assertCount( 1, $result );
 		$this->assertNull( $result[0]->winner_club );
@@ -270,48 +269,5 @@ final class Facade_Query_Parity_Test extends TestCase {
 		$this->assertStringContainsString( "`competition_id` in (select `id` from wp_racketmanager_competitions WHERE `type` = 'tournament')", $this->db->last_sql );
 		$this->assertStringContainsString( "`competition_id` in (select `id` from wp_racketmanager_competitions WHERE `type` in ( 'league', 'cup' ) )", $this->db->last_sql );
 		$this->assertStringContainsString( 'ORDER BY `name` ASC', $this->db->last_sql );
-	}
-}
-
-/**
- * wpdb subclass that records the last SQL and returns canned results.
- */
-class Capturing_Wpdb_For_Parity extends wpdb {
-	public string $last_sql = '';
-	public mixed $results   = array();
-	public mixed $var       = 0;
-
-	public function __construct() {
-		parent::__construct( 'test', 'test', 'test', 'localhost' );
-	}
-
-	public function prepare( $query, ...$args ) {
-		if ( isset( $args[0] ) && is_array( $args[0] ) && 1 === count( $args ) ) {
-			$args = $args[0];
-		}
-		$i = 0;
-		return (string) preg_replace_callback(
-			'/%[ds]/',
-			static function ( array $m ) use ( &$i, $args ) {
-				$value = $args[ $i++ ] ?? '';
-				return '%d' === $m[0] ? (string) (int) $value : "'" . $value . "'";
-			},
-			(string) $query
-		);
-	}
-
-	public function get_results( $query = null, $output = OBJECT ) {
-		$this->last_sql = (string) $query;
-		return $this->results;
-	}
-
-	public function get_var( $query = null, $x = 0, $y = 0 ) {
-		$this->last_sql = (string) $query;
-		return $this->var;
-	}
-
-	public function get_row( $query = null, $output = OBJECT, $y = 0 ) {
-		$this->last_sql = (string) $query;
-		return null;
 	}
 }

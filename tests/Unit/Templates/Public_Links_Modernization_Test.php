@@ -462,7 +462,8 @@ final class Public_Links_Modernization_Test extends TestCase {
             registration_service: $this->createStub( Registration_Service::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service::class ),
             finance_service: $this->createStub( Finance_Service::class ),
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $query = new Get_Competition_Entry_Query(

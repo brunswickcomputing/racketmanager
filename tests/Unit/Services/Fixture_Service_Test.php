@@ -74,6 +74,7 @@ class Fixture_Service_Test extends TestCase {
             $this->fixture_repository,
             $this->rubber_repository,
             $this->notification_service,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $permission_service,
             $detail_service
         );
@@ -139,7 +140,7 @@ class Fixture_Service_Test extends TestCase {
 
         $this->notification_service->expects( $this->once() )
             ->method( 'dispatch' )
-            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Date_Changed_Event && $e->fixture_id === $fixture_id ) );
+            ->with( $this->callback( fn( $e ) => $e instanceof Fixture_Date_Changed_Event && $e->fixture_id === $fixture_id && '2026-01-15 10:00:00' === $e->get_occurred_on()->format( 'Y-m-d H:i:s' ) ) );
 
         $this->service->update_fixture_date( $fixture, $new_date, $original_date );
     }

@@ -438,12 +438,13 @@ class User {
      * Set year of birth.
      *
      * @param string|int|null $year_of_birth Year of birth.
+     * @param int             $as_of_year Year used to calculate age.
      * @return void
      */
-    public function set_year_of_birth( string|int|null $year_of_birth ): void {
+    public function set_year_of_birth( string|int|null $year_of_birth, int $as_of_year ): void {
         $this->year_of_birth = $year_of_birth;
         if ( ! empty( $year_of_birth ) && is_numeric( $year_of_birth ) ) {
-            $this->age = (int) gmdate( 'Y' ) - (int) $year_of_birth;
+            $this->age = $as_of_year - (int) $year_of_birth;
         } else {
             $this->age = 0;
         }
@@ -526,6 +527,7 @@ class User {
      * @param ?string           $gender Gender.
      * @param string|int|null   $btm LTA membership number.
      * @param string|int|null   $year_of_birth Year of birth.
+     * @param int               $as_of_year Year used to calculate age.
      * @param string            $password Password.
      * @param string            $re_password Repeated password.
      * @param array|string|null $opt_ins Opt-ins.
@@ -539,6 +541,7 @@ class User {
         ?string $gender,
         string|int|null $btm,
         string|int|null $year_of_birth,
+        int $as_of_year,
         string $password = '',
         string $re_password = '',
         array|string|null $opt_ins = array()
@@ -549,7 +552,7 @@ class User {
         $this->set_contactno( $contactno );
         $this->set_gender( $gender );
         $this->set_btm( $btm );
-        $this->set_year_of_birth( $year_of_birth );
+        $this->set_year_of_birth( $year_of_birth, $as_of_year );
         $this->set_password( $password );
         $this->set_re_password( $re_password );
         $this->set_opt_ins( $opt_ins );

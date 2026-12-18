@@ -88,7 +88,8 @@ class Finance_Service_Test extends TestCase {
                     return $this->code;
                 }
             },
-            $this->createStub( View_Renderer_Interface::class )
+            $this->createStub( View_Renderer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 
@@ -561,6 +562,7 @@ class Finance_Service_Test extends TestCase {
                     $option_service,
                     $this->createStub( Locale_Currency_Interface::class ),
                     $renderer ?? $this->createStub( View_Renderer_Interface::class ),
+                    new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
                 ]
             )
             ->onlyMethods( [ 'get_full_invoice_details' ] )
@@ -593,6 +595,7 @@ class Finance_Service_Test extends TestCase {
                     $this->createStub( Option_Service::class ),
                     $this->createStub( Locale_Currency_Interface::class ),
                     $this->createStub( View_Renderer_Interface::class ),
+                    new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
                 ]
             )
             ->onlyMethods( [ 'send_invoice' ] )
@@ -1002,5 +1005,72 @@ class Finance_Service_Test extends TestCase {
         } finally {
             unset( $GLOBALS['wp_stubs_next_scheduled_callback'], $GLOBALS['wp_stubs_clear_scheduled_hook_callback'] );
         }
+    }
+
+    /**
+     * An invoice without a usable date is issued at the injected clock's instant in UTC.
+     *
+     * The clock reads 2027-01-01 05:00 in Auckland (2026-12-31 16:00 UTC): the stored invoice date
+     * must be the UTC day (2026-12-31), as with the former `new DateTimeImmutable()` under WordPress's
+     * UTC default timezone, and the Invoice_Issued_Event must carry that same UTC instant.
+     */
+    #[DataProvider( 'unusable_invoice_dates' )]
+    public function test_marking_invoice_sent_without_usable_date_issues_at_clock_time_in_utc( ?string $date ): void {
+        $invoice = new Invoice();
+        $invoice->set_id( 321 );
+        $invoice->set_invoice_number( 2026321 );
+        $invoice->set_billable_id( 45 );
+        $invoice->set_billable_type( 'club' );
+        $invoice->set_amount( '250.00' );
+        $invoice->set_date( $date );
+
+        $saved_dates  = array();
+        $invoice_repo = $this->createStub( Invoice_Repository_Interface::class );
+        $invoice_repo->method( 'save' )->willReturnCallback(
+            static function ( Invoice $saved ) use ( &$saved_dates ) {
+                $saved_dates[] = $saved->get_date();
+                return $saved->get_id();
+            }
+        );
+
+        $dispatched = array();
+        $dispatcher = $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class );
+        $dispatcher->method( 'dispatch' )->willReturnCallback(
+            static function ( $event ) use ( &$dispatched ): void {
+                $dispatched[] = $event;
+            }
+        );
+
+        $service = new Finance_Service(
+            $this->charge_repo,
+            $invoice_repo,
+            $this->club_repo,
+            $this->tournament_repo,
+            $this->competition_service,
+            $this->player_service,
+            $this->payment_gateway,
+            $this->mailer,
+            $this->option_service,
+            $this->createStub( Locale_Currency_Interface::class ),
+            $this->createStub( View_Renderer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2027-01-01 05:00:00', 'Pacific/Auckland' ),
+            $dispatcher
+        );
+
+        ( new \ReflectionMethod( Finance_Service::class, 'mark_invoice_sent' ) )->invoke( $service, $invoice );
+
+        self::assertSame( array( '2026-12-31' ), $saved_dates );
+        self::assertSame( '2026-12-31', $invoice->get_date() );
+        self::assertCount( 1, $dispatched );
+        self::assertInstanceOf( \Racketmanager\Domain\Finance\Events\Invoice_Issued_Event::class, $dispatched[0] );
+        self::assertSame( '2026-12-31 16:00:00 UTC', $dispatched[0]->get_occurred_on()->format( 'Y-m-d H:i:s e' ) );
+    }
+
+    public static function unusable_invoice_dates(): array {
+        return array(
+            'null date'    => array( null ),
+            'empty date'   => array( '' ),
+            'invalid date' => array( 'not-a-date' ),
+        );
     }
 }

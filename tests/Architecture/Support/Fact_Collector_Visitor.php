@@ -67,6 +67,8 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public array $globals_writes = [];
     /** @var array<int,array{root_variable: string, expr: string, op: string, line: int}> */
     public array $coalesce_fallbacks = [];
+    /** @var array<int,array{detail: string, line: int}> */
+    public array $clock_reads = [];
 
     /** @var array<int,?string> Stack of enclosing class-like names (null for anonymous classes). */
     private array $class_stack = [];
@@ -372,6 +374,8 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
             return;
         }
 
+        $this->record_clock_function( $node, $name );
+
         if ( $name instanceof Name\FullyQualified ) {
             $this->function_calls[] = [ 'name' => $name->toString(), 'fallback' => null, 'line' => $node->getStartLine() ];
             return;
@@ -406,9 +410,120 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
         }
     }
 
+    private function record_clock_function( Expr\FuncCall $node, Name $name ): void {
+        if ( str_contains( $name->toString(), '\\' ) ) {
+            return;
+        }
+        $function = strtolower( $name->toString() );
+        $args     = $node->args;
+        foreach ( $args as $arg ) {
+            if ( $arg instanceof Node\Arg && $arg->unpack ) {
+                return;
+            }
+        }
+        $reads = match ( $function ) {
+            'time', 'current_time'                 => true,
+            'date', 'gmdate'                       => self::is_null_literal( self::arg( $args, [ 'timestamp' ], 1 ) ) || null === self::arg( $args, [ 'timestamp' ], 1 ),
+            'strtotime'                            => self::strtotime_reads_now( $args ),
+            'date_create', 'date_create_immutable' => self::is_now_literal( self::arg( $args, [ 'datetime' ], 0 ) ),
+            default                                => false,
+        };
+        if ( $reads ) {
+            $this->clock_reads[] = [ 'detail' => $function . '()', 'line' => $node->getStartLine() ];
+        }
+    }
+
+    /**
+     * Resolves an argument by PHP parameter name, falling back to its position among positional args.
+     *
+     * @param array<int,mixed> $args  Call arguments.
+     * @param array<int,string> $names Accepted parameter names.
+     */
+    private static function arg( array $args, array $names, int $position ): ?Node {
+        $positional = 0;
+        foreach ( $args as $arg ) {
+            if ( ! $arg instanceof Node\Arg ) {
+                continue;
+            }
+            if ( null !== $arg->name ) {
+                if ( in_array( $arg->name->toString(), $names, true ) ) {
+                    return $arg->value;
+                }
+                continue;
+            }
+            if ( $positional === $position ) {
+                return $arg->value;
+            }
+            ++$positional;
+        }
+        return null;
+    }
+
+    /** @param array<int,mixed> $args */
+    private static function strtotime_reads_now( array $args ): bool {
+        $value = self::arg( $args, [ 'datetime' ], 0 );
+        $base  = self::arg( $args, [ 'baseTimestamp' ], 1 );
+        if ( null === $value ) {
+            return true;
+        }
+        if ( null !== $base && ! self::is_null_literal( $base ) ) {
+            return false;
+        }
+        return $value instanceof Scalar\String_ && self::is_relative_time( $value->value );
+    }
+
+    private static function is_null_literal( ?Node $value ): bool {
+        return $value instanceof Expr\ConstFetch && 'null' === strtolower( $value->name->toString() );
+    }
+
+    /** Whether the first argument of a date constructor means "now": missing, null, or a relative literal. */
+    private static function is_now_literal( ?Node $value ): bool {
+        if ( null === $value || self::is_null_literal( $value ) ) {
+            return true;
+        }
+        return $value instanceof Scalar\String_ && self::is_relative_time( $value->value );
+    }
+
+    private function record_clock_new( Expr\New_ $node, string $class_name ): void {
+        if ( ! in_array( strtolower( ltrim( $class_name, '\\' ) ), [ 'datetime', 'datetimeimmutable' ], true ) ) {
+            return;
+        }
+        foreach ( $node->args as $arg ) {
+            if ( $arg instanceof Node\Arg && $arg->unpack ) {
+                return;
+            }
+        }
+        $value = self::arg( $node->args, [ 'datetime' ], 0 );
+        $short = ltrim( $class_name, '\\' );
+        if ( null === $value || self::is_null_literal( $value ) ) {
+            $this->clock_reads[] = [ 'detail' => 'new ' . $short . '()', 'line' => $node->getStartLine() ];
+            return;
+        }
+        if ( $value instanceof Scalar\String_ && self::is_relative_time( $value->value ) ) {
+            $this->clock_reads[] = [ 'detail' => 'new ' . $short . "('" . $value->value . "')", 'line' => $node->getStartLine() ];
+        }
+    }
+
+    /** Whether a literal date string depends on the current time: anything that is not an `@timestamp` or a full absolute date. */
+    private static function is_relative_time( string $value ): bool {
+        $value = strtolower( trim( $value ) );
+        if ( '' === $value ) {
+            return true;
+        }
+        if ( str_starts_with( $value, '@' ) ) {
+            return false;
+        }
+        if ( 1 === preg_match( '/\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}\/\d{1,2}\/\d{4}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b/', $value ) ) {
+            return false;
+        }
+        $has_month = 1 === preg_match( '/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/', $value );
+        return ! ( $has_month && 1 === preg_match( '/\b\d{4}\b/', $value ) );
+    }
+
     private function enter_new( Expr\New_ $node ): void {
         if ( $node->class instanceof Name ) {
             $class               = $node->class->toString();
+            $this->record_clock_new( $node, $class );
             $this->new_targets[] = [ 'class' => $class, 'line' => $node->getStartLine() ];
             $this->class_references[] = [ 'class' => $class, 'context' => 'new', 'line' => $node->getStartLine() ];
         }

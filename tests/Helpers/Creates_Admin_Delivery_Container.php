@@ -381,7 +381,7 @@ trait Creates_Admin_Delivery_Container {
         $container->set( Club_Role_Action_Dispatcher::class, fn() => $services['club_role_action_dispatcher'] ?? new Club_Role_Action_Dispatcher( $club_service, $guard_instance, $services['club_role_handler'] ?? new Club_Role_Handler( $club_service ) ) );
         $container->set( Season_Action_Dispatcher::class, fn() => $services['season_action_dispatcher'] ?? new Season_Action_Dispatcher( $season_service, $guard_instance ) );
 
-        $competition_season_service = $services['competition_season_service'] ?? new Competition_Season_Service( $league_team_repo, $this->createStub( Club_Repository_Interface::class ), $event_repo, $league_repo );
+        $competition_season_service = $services['competition_season_service'] ?? new Competition_Season_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $league_team_repo, $this->createStub( Club_Repository_Interface::class ), $event_repo, $league_repo );
         $container->set( Competition_Season_Service_Interface::class, fn() => $competition_season_service );
         $validator_factory          = $services['competition_config_validator_factory'] ?? new Competition_Config_Validator_Factory( $competition_service );
         $container->set( Competition_Config_Validator_Factory_Interface::class, fn() => $validator_factory );

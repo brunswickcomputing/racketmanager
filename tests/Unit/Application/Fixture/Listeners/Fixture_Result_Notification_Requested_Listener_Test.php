@@ -22,19 +22,19 @@ final class Fixture_Result_Notification_Requested_Listener_Test extends TestCase
         $fixture  = $this->createStub( Fixture::class );
         $notifier = $this->createMock( Fixture_Notifier_Interface::class );
         $notifier->expects( $this->once() )->method( 'send_result' )->with( $fixture, 'A', 'msg', 'home' );
-        $this->listener( $notifier, $fixture )( new Fixture_Result_Notification_Requested_Event( 5, 'A', 'msg', 'home' ) );
+        $this->listener( $notifier, $fixture )( new Fixture_Result_Notification_Requested_Event( 5, 'A', 'msg', 'home', new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 
     public function test_empty_actioned_by_maps_to_false(): void {
         $fixture  = $this->createStub( Fixture::class );
         $notifier = $this->createMock( Fixture_Notifier_Interface::class );
         $notifier->expects( $this->once() )->method( 'send_result' )->with( $fixture, 'P', '', false );
-        $this->listener( $notifier, $fixture )( new Fixture_Result_Notification_Requested_Event( 5, 'P' ) );
+        $this->listener( $notifier, $fixture )( new Fixture_Result_Notification_Requested_Event( 5, 'P', '', '', new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 
     public function test_unknown_fixture_sends_nothing(): void {
         $notifier = $this->createMock( Fixture_Notifier_Interface::class );
         $notifier->expects( $this->never() )->method( 'send_result' );
-        $this->listener( $notifier, null )( new Fixture_Result_Notification_Requested_Event( 5, 'P' ) );
+        $this->listener( $notifier, null )( new Fixture_Result_Notification_Requested_Event( 5, 'P', '', '', new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 }

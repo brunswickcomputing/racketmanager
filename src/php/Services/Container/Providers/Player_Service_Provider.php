@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
@@ -67,7 +68,7 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
     public function register( Simple_Container $container ): void {
 
         // Repositories.
-        $container->set( Player_Repository_Interface::class, fn( Simple_Container $c ): Player_Repository_Interface => new Player_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
+        $container->set( Player_Repository_Interface::class, fn( Simple_Container $c ): Player_Repository_Interface => new Player_Repository( Core_Service_Provider::resolve_wpdb( $c ), $c->get( Clock_Interface::class ) ) );
         $container->alias( Player_Repository::class, Player_Repository_Interface::class );
 
         $container->set( Player_Error_Repository_Interface::class, fn( Simple_Container $c ): Player_Error_Repository_Interface => new Player_Error_Repository( Core_Service_Provider::resolve_wpdb( $c ) ) );
@@ -121,6 +122,7 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Registration_Repository_Interface::class ),
                 $c->get( Mailer_Interface::class ),
+                $c->get( Clock_Interface::class ),
                 $c->get( Player_Details_Validator::class )
             )
         );

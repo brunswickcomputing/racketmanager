@@ -12,16 +12,16 @@ use Racketmanager\Domain\Events\Abstract_Domain_Event;
 final readonly class Result_Error_Detected_Event extends Abstract_Domain_Event {
 
     /**
-     * @param int                    $checker_id  Results checker ID.
-     * @param int                    $fixture_id  Fixture ID.
-     * @param float                  $penalty     Penalty points applied.
-     * @param DateTimeImmutable|null $occurred_on Timestamp when event occurred.
+     * @param int               $checker_id  Results checker ID.
+     * @param int               $fixture_id  Fixture ID.
+     * @param float             $penalty     Penalty points applied.
+     * @param DateTimeImmutable $occurred_on Timestamp when event occurred.
      */
     public function __construct(
         public int $checker_id,
         public int $fixture_id,
         public float $penalty,
-        ?DateTimeImmutable $occurred_on = null,
+        DateTimeImmutable $occurred_on,
     ) {
         parent::__construct( $occurred_on );
     }

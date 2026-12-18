@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Tournament\Ports\Championship_Manager_Interface;
 use Racketmanager\Domain\Tournament\Championship;
 use Racketmanager\Domain\Competition\League;
@@ -36,6 +37,7 @@ final readonly class Championship_Manager implements Championship_Manager_Interf
      * @param Event_Repository_Interface        $event_repository Event repository.
      * @param League_Query_Service              $league_query_service League query service.
      * @param Domain_Event_Dispatcher_Interface $event_dispatcher Event dispatcher.
+     * @param Clock_Interface                   $clock Clock.
      */
     public function __construct(
         private Result_Service $result_service,
@@ -43,7 +45,8 @@ final readonly class Championship_Manager implements Championship_Manager_Interf
         private League_Service $league_service,
         private Event_Repository_Interface $event_repository,
         private League_Query_Service $league_query_service,
-        private Domain_Event_Dispatcher_Interface $event_dispatcher
+        private Domain_Event_Dispatcher_Interface $event_dispatcher,
+        private Clock_Interface $clock
     ) {
     }
 
@@ -99,6 +102,7 @@ final readonly class Championship_Manager implements Championship_Manager_Interf
         }
 
         if ( $save_error ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new Database_Operation_Exception( $save_error->getMessage(), (int) $save_error->getCode(), $save_error, $num_updated );
         }
 
@@ -256,7 +260,7 @@ final readonly class Championship_Manager implements Championship_Manager_Interf
         $this->fixture_repository->save( $fixture );
 
         if ( is_numeric( $fixture->get_home_team() ) && is_numeric( $fixture->get_away_team() ) ) {
-            $this->event_dispatcher->dispatch( new Fixture_Teams_Determined_Event( (int) $fixture->get_id() ) );
+            $this->event_dispatcher->dispatch( new Fixture_Teams_Determined_Event( (int) $fixture->get_id(), $this->clock->now() ) );
         }
 
         $linked_fixture_id = $fixture->get_linked_fixture();
@@ -273,7 +277,7 @@ final readonly class Championship_Manager implements Championship_Manager_Interf
                 $this->fixture_repository->save( $linked_fixture );
 
                 if ( is_numeric( $linked_fixture->get_home_team() ) && is_numeric( $linked_fixture->get_away_team() ) ) {
-                    $this->event_dispatcher->dispatch( new Fixture_Teams_Determined_Event( (int) $linked_fixture->get_id() ) );
+                    $this->event_dispatcher->dispatch( new Fixture_Teams_Determined_Event( (int) $linked_fixture->get_id(), $this->clock->now() ) );
                 }
             }
         }

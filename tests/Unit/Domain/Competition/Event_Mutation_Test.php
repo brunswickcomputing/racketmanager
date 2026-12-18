@@ -117,6 +117,7 @@ class Event_Mutation_Test extends TestCase {
 			->willReturn( true );
 
 		$comp_service = new Competition_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
 			$this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
 			$this->createStub( \Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface::class ),
@@ -184,7 +185,7 @@ class Event_Mutation_Test extends TestCase {
                 'name'           => 'Men Singles',
                 'type'           => 'singles',
                 'competition_id' => 1,
-                'seasons'        => json_encode(
+                'seasons'        => wp_json_encode(
                     [
                         '2025' => [ 'name' => '2025' ],
                         '2026' => [ 'name' => '2026' ],
@@ -206,7 +207,7 @@ class Event_Mutation_Test extends TestCase {
                 'name'           => 'Men Singles',
                 'type'           => 'singles',
                 'competition_id' => 1,
-                'seasons'        => json_encode(
+                'seasons'        => wp_json_encode(
                     [
                         '2025' => [ 'name' => '2025', 'match_days' => [ '2025-05-01' ] ],
                         '2026' => [ 'name' => '2026', 'match_days' => [ '2026-05-01', '2026-05-08' ] ],
@@ -228,7 +229,7 @@ class Event_Mutation_Test extends TestCase {
                 'name'           => 'Men Singles',
                 'type'           => 'singles',
                 'competition_id' => 1,
-                'seasons'        => json_encode(
+                'seasons'        => wp_json_encode(
                     [
                         '2025' => [ 'name' => '2025' ],
                         '2026' => [ 'name' => '2026' ],
@@ -249,7 +250,7 @@ class Event_Mutation_Test extends TestCase {
                 'name'           => 'Men Singles',
                 'type'           => 'singles',
                 'competition_id' => 1,
-                'seasons'        => json_encode(
+                'seasons'        => wp_json_encode(
                     [
                         '2025' => [ 'name' => '2025' ],
                         '2026' => [ 'name' => '2026' ],
@@ -285,7 +286,7 @@ class Event_Mutation_Test extends TestCase {
 				'id'      => 10,
 				'name'    => 'Men Singles',
 				'type'    => 'singles',
-				'seasons' => json_encode(
+				'seasons' => wp_json_encode(
                     [
                         '2025' => [ 'name' => '2025' ],
                         '2026' => [ 'name' => '2026' ],

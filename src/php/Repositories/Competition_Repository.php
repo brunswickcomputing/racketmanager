@@ -13,6 +13,7 @@ namespace Racketmanager\Repositories;
 use Closure;
 use LogicException;
 use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Competition\Competition_Factory;
 use Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO;
 use Racketmanager\Domain\DTO\Competition\Competition_Summary_DTO;
@@ -33,6 +34,7 @@ use wpdb;
  */
 class Competition_Repository implements Competition_Repository_Interface {
     private wpdb $wpdb;
+    private Clock_Interface $clock;
     private string $table_name;
     private string $events_table;
     private string $leagues_table;
@@ -58,6 +60,7 @@ class Competition_Repository implements Competition_Repository_Interface {
      * Create a new Competition_Repository instance
      *
      * @param wpdb                                     $wpdb WordPress database connection.
+     * @param Clock_Interface                          $clock Clock.
      * @param Fixture_Repository_Interface|Closure     $fixture_repository Fixture repository or resolver (avoids a construction cycle).
      * @param League_Repository_Interface|Closure|null $league_repository_resolver Lazily resolves the league repository used to hydrate league relations.
      * @param Closure|null                             $club_repository_resolver Lazily resolves the club repository used to hydrate team rows.
@@ -67,6 +70,7 @@ class Competition_Repository implements Competition_Repository_Interface {
      */
     public function __construct(
         wpdb $wpdb,
+        Clock_Interface $clock,
         Fixture_Repository_Interface|Closure $fixture_repository,
         League_Repository_Interface|Closure|null $league_repository_resolver = null,
         ?Closure $club_repository_resolver = null,
@@ -74,6 +78,7 @@ class Competition_Repository implements Competition_Repository_Interface {
         ?Closure $event_repository_resolver = null,
         Rubber_Repository_Interface|Closure|null $rubber_repository_resolver = null
     ) {
+        $this->clock                       = $clock;
         $this->fixture_repository_resolver = $fixture_repository instanceof Closure ? $fixture_repository : null;
         $this->fixture_repository          = $fixture_repository instanceof Fixture_Repository_Interface ? $fixture_repository : null;
         $this->league_repository_resolver  = $league_repository_resolver instanceof Closure ? $league_repository_resolver : null;
@@ -153,6 +158,10 @@ class Competition_Repository implements Competition_Repository_Interface {
      * @return Competition
      */
     private function hydrate_competition( Competition $competition ): Competition {
+        if ( $competition->seasons->count() > 0 ) {
+            $competition->set_current_season( $this->clock->now() );
+        }
+
         return $competition;
     }
 
@@ -871,7 +880,7 @@ class Competition_Repository implements Competition_Repository_Interface {
     private function get_player_repository(): Player_Repository_Interface {
         if ( null === $this->player_repository ) {
             $resolved                = $this->player_repository_resolver ? ( $this->player_repository_resolver )() : null;
-            $this->player_repository = $resolved instanceof Player_Repository_Interface ? $resolved : new Player_Repository( $this->wpdb );
+            $this->player_repository = $resolved instanceof Player_Repository_Interface ? $resolved : new Player_Repository( $this->wpdb, $this->clock );
         }
         return $this->player_repository;
     }

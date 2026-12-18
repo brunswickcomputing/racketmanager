@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
+use Racketmanager\Domain\Shared\Utc_Year;
 use Closure;
 use Exception;
 use Racketmanager\Application\Common\Email_Opt_In_Lookup;
@@ -41,6 +43,8 @@ use function wp_update_user;
  */
 class User_Repository implements User_Repository_Interface {
     private wpdb $wpdb;
+
+    private Clock_Interface $clock;
     private ?Closure $league_repository_resolver;
     private ?Closure $club_repository_resolver;
     private ?Closure $event_repository_resolver;
@@ -55,17 +59,19 @@ class User_Repository implements User_Repository_Interface {
     /**
      * Initialises the repository resolver closures for league, club, event, player, and team access.
      *
-     * @param wpdb     $wpdb WordPress database connection passed to internally built repositories.
-     * @param ?Closure $league_repository_resolver Optional closure used to resolve the league repository.
-     * @param ?Closure $club_repository_resolver Optional closure used to resolve the club repository.
-     * @param ?Closure $event_repository_resolver Optional closure used to resolve the event repository.
-     * @param ?Closure $player_repository_resolver Optional closure used to resolve the player repository.
-     * @param ?Closure $team_repository_resolver Optional closure used to resolve the team repository.
+     * @param wpdb            $wpdb WordPress database connection passed to internally built repositories.
+     * @param Clock_Interface $clock Clock used to derive ages.
+     * @param ?Closure        $league_repository_resolver Optional closure used to resolve the league repository.
+     * @param ?Closure        $club_repository_resolver Optional closure used to resolve the club repository.
+     * @param ?Closure        $event_repository_resolver Optional closure used to resolve the event repository.
+     * @param ?Closure        $player_repository_resolver Optional closure used to resolve the player repository.
+     * @param ?Closure        $team_repository_resolver Optional closure used to resolve the team repository.
      *
      * @return void
      */
     public function __construct(
         wpdb $wpdb,
+        Clock_Interface $clock,
         ?Closure $league_repository_resolver = null,
         ?Closure $club_repository_resolver = null,
         ?Closure $event_repository_resolver = null,
@@ -73,6 +79,7 @@ class User_Repository implements User_Repository_Interface {
         ?Closure $team_repository_resolver = null
     ) {
         $this->wpdb                       = $wpdb;
+        $this->clock                      = $clock;
         $this->league_repository_resolver = $league_repository_resolver;
         $this->club_repository_resolver   = $club_repository_resolver;
         $this->event_repository_resolver  = $event_repository_resolver;
@@ -119,7 +126,7 @@ class User_Repository implements User_Repository_Interface {
      * @throws Throwable If the repository resolver or repository construction fails.
      */
     private function player_repository(): Player_Repository_Interface {
-        return $this->player_repository ??= $this->player_repository_resolver ? ( $this->player_repository_resolver )() : new Player_Repository( $this->wpdb );
+        return $this->player_repository ??= $this->player_repository_resolver ? ( $this->player_repository_resolver )() : new Player_Repository( $this->wpdb, $this->clock );
     }
 
     /**
@@ -601,7 +608,7 @@ class User_Repository implements User_Repository_Interface {
      */
     private function build_user_metadata_attributes( int $id ): array {
         $year_of_birth = (string) get_user_meta( $id, 'year_of_birth', true );
-        $age           = ! empty( $year_of_birth ) ? (int) gmdate( 'Y' ) - (int) $year_of_birth : 0;
+        $age           = ! empty( $year_of_birth ) ? Utc_Year::of( $this->clock->now() ) - (int) $year_of_birth : 0;
         $locked_user   = (string) get_user_meta( $id, 'locked_user', true );
         $locked_name   = '';
         if ( ! empty( $locked_user ) ) {

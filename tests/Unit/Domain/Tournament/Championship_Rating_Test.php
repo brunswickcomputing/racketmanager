@@ -72,8 +72,8 @@ final class Championship_Rating_Test extends TestCase {
         ];
 
         $match_date = $older_than_year
-            ? gmdate( 'Y-m-d H:i:s', strtotime( '-2 years' ) )
-            : gmdate( 'Y-m-d H:i:s', strtotime( '-1 month' ) );
+            ? '2024-06-15 00:00:00'
+            : '2026-05-15 00:00:00';
 
         $match = (object) [
             'league'         => $league,
@@ -86,11 +86,36 @@ final class Championship_Rating_Test extends TestCase {
             'loser_id_tie'   => $loser_id_tie ?? $loser_id,
         ];
 
-        $actual = Championship_Rating::calculate( $match, $team_id );
+        $actual = Championship_Rating::calculate( $match, $team_id, new \DateTimeImmutable( '2026-06-15 00:00:00' ) );
         $this->assertSame( $expected_points, $actual );
 
         // Parity with Competition_Service entry point
-        $this->assertSame( $expected_points, Competition_Service::calculate_championship_rating( $match, $team_id ) );
+        $this->assertSame( $expected_points, Competition_Service::calculate_championship_rating( $match, $team_id, new \DateTimeImmutable( '2026-06-15 00:00:00' ) ) );
+    }
+
+    public function test_one_year_cutoff_is_computed_in_utc(): void {
+        $championship = new class() {
+            public bool $is_consolation = false;
+
+            public function get_final_keys( int $key ): ?string {
+                return 1 === $key ? 'semi' : null;
+            }
+        };
+        $match = (object) [
+            'league'        => (object) [ 'event' => (object) [], 'championship' => $championship ],
+            'final_round'   => 'final',
+            'leg'           => null,
+            'date'          => '2025-06-15 00:00:00',
+            'winner_id'     => 1,
+            'loser_id'      => 2,
+            'winner_id_tie' => 1,
+            'loser_id_tie'  => 2,
+        ];
+        // 2026-06-15 00:30 London is 2026-06-14 23:30 UTC, so the cutoff is 2025-06-14 23:30 UTC and the match is not older.
+        $now = new \DateTimeImmutable( '2026-06-15 00:30:00', new \DateTimeZone( 'Europe/London' ) );
+        $this->assertSame( 300, Championship_Rating::calculate( $match, 1, $now ) );
+        $later = new \DateTimeImmutable( '2026-06-15 02:30:00', new \DateTimeZone( 'Europe/London' ) );
+        $this->assertSame( 150, Championship_Rating::calculate( $match, 1, $later ) );
     }
 
     public static function championship_rating_provider(): array {

@@ -242,7 +242,7 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
         $registration_service = $this->createStub( Registration_Service::class );
         $comp_entry_service   = $this->createStub( Competition_Entry_Service::class );
 
-        $today        = new DateTimeImmutable( 'today', new DateTimeZone( 'UTC' ) );
+        $today        = new DateTimeImmutable( '2026-06-01', new DateTimeZone( 'UTC' ) );
         $date_open    = $today->modify( '-20 days' )->format( 'Y-m-d' );
         $date_closing    = $today->modify(
             match ( $phase ) {
@@ -283,6 +283,7 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
                 'fees'           => (object) [ 'competition' => 5, 'event' => 10 ],
             ]
         );
+        $tournament->set_tournament_info( new \DateTimeImmutable( '2026-06-01 12:00:00', new \DateTimeZone( 'UTC' ) ) );
         $this->assertSame( $phase, $tournament->current_phase, 'Fixture tournament phase must match the requested state' );
 
         $player = Player_Test_Factory::create_sparse(
@@ -335,7 +336,8 @@ final class Entry_Tournament_Handler_Permissions_Test extends TestCase {
             registration_service: $registration_service,
             competition_entry_service: $comp_entry_service,
             finance_service: $this->createStub( Finance_Service::class ),
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 }

@@ -297,7 +297,7 @@ class Team_List_Render_Regression_Test extends TestCase {
                         $this->set_is_championship( true );
                         $this->set_is_team_entry( true );
                         $this->set_is_player_entry( false );
-                        $this->apply_current_season( [ 'name' => '2026' ] );
+                        $this->apply_current_season( [ 'name' => '2026' ], new \DateTimeImmutable( '2026-06-01' ) );
                     }
                     public function is_event_allowed( object|string|int $event, string|int|null $season = null, bool $for_entry = false, iterable $events = [] ): bool {
                         return true;

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Result;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Fixture\Ports\Results_Checker_Manager_Interface;
 use Racketmanager\Domain\Result\Results_Checker;
 use Racketmanager\Domain\Enums\Results_Checker_Status;
@@ -25,13 +26,15 @@ class Results_Checker_Manager implements Results_Checker_Manager_Interface {
      * @param League_Repository_Interface          $league_repository  League repository.
      * @param Fixture_Repository_Interface         $fixture_repository Fixture repository.
      * @param Domain_Event_Dispatcher_Interface    $event_dispatcher   Event dispatcher.
+     * @param Clock_Interface                      $clock Clock.
      */
     public function __construct(
         private readonly Results_Checker_Repository_Interface $repository,
         private readonly Fixture_Result_Manager $result_manager,
         private readonly League_Repository_Interface $league_repository,
         private readonly Fixture_Repository_Interface $fixture_repository,
-        private readonly Domain_Event_Dispatcher_Interface $event_dispatcher
+        private readonly Domain_Event_Dispatcher_Interface $event_dispatcher,
+        private Clock_Interface $clock
     ) {}
 
     /**
@@ -88,7 +91,7 @@ class Results_Checker_Manager implements Results_Checker_Manager_Interface {
             );
             $this->result_manager->update_result( $match, $result, $match->get_confirmed() );
 
-            $this->event_dispatcher->dispatch( new Result_Error_Detected_Event( $checker->id, $match->get_id(), $penalty ) );
+            $this->event_dispatcher->dispatch( new Result_Error_Detected_Event( $checker->id, $match->get_id(), $penalty, $this->clock->now() ) );
         }
 
         $checker->handle( get_current_user_id() );
@@ -143,7 +146,7 @@ class Results_Checker_Manager implements Results_Checker_Manager_Interface {
             );
             $this->result_manager->update_result( $match, $result, $match->get_confirmed() );
 
-            $this->event_dispatcher->dispatch( new Result_Error_Detected_Event( $checker->id, $match->get_id(), $penalty ) );
+            $this->event_dispatcher->dispatch( new Result_Error_Detected_Event( $checker->id, $match->get_id(), $penalty, $this->clock->now() ) );
         }
 
         $checker->handle( get_current_user_id() );

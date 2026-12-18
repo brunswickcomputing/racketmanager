@@ -109,10 +109,12 @@ final class Tournament_Test extends TestCase {
 
     public function test_update_from_request_preserves_absent_allowlist_and_persists_empty_or_selected_events(): void {
         $tournament = new Tournament();
-        $information = Tournament_Information_DTO::from( array(
-            'preserved'    => 'existing data',
-            'entry_events' => array( 9 ),
-        ) );
+        $information = Tournament_Information_DTO::from(
+            array(
+                'preserved'    => 'existing data',
+                'entry_events' => array( 9 ),
+            )
+        );
         $tournament->set_information( $information );
 
         $make_request = static fn ( ?array $entry_events ): Tournament_Update_DTO => new Tournament_Update_DTO(
@@ -284,7 +286,7 @@ final class Tournament_Test extends TestCase {
         $data->competition_id = $competition_id;
         $data->season         = $season;
         if ( null !== $information ) {
-            $data->information = json_encode( $information );
+            $data->information = wp_json_encode( $information );
         }
         $tournament = Tournament::from_object( $data );
         if ( isset( $this->competitions_by_id[ $competition_id ] ) ) {
@@ -559,6 +561,13 @@ final class Tournament_Test extends TestCase {
         $this->assertSame( '2026-06-20', $withdrawal_window->get_end_string() );
     }
 
+    private function phased( object $row ): Tournament {
+        $tournament = Tournament::from_object( $row );
+        $tournament->set_tournament_info( new \DateTimeImmutable( '2026-06-01 12:00:00', new \DateTimeZone( 'UTC' ) ) );
+
+        return $tournament;
+    }
+
     public function test_tournament_windows_handle_null_zero_and_inverted_dates(): void {
         $data = new stdClass();
         $data->id = 2;
@@ -568,7 +577,7 @@ final class Tournament_Test extends TestCase {
         $data->date_closing = 'invalid-date';
         $data->date_withdrawal = null;
 
-        $tournament = Tournament::from_object( $data );
+        $tournament = $this->phased( $data );
 
         $this->assertNull( $tournament->get_tournament_window() );
         $this->assertNull( $tournament->get_entry_window() );
@@ -579,7 +588,7 @@ final class Tournament_Test extends TestCase {
         // HEAD equivalence: a null/missing end date is normalised to '' and treated as elapsed
         $data_null = new stdClass();
         $data_null->date_end = null;
-        $tournament_null = Tournament::from_object( $data_null );
+        $tournament_null = $this->phased( $data_null );
         $this->assertTrue( $tournament_null->is_complete() );
         $this->assertSame( 'end', $tournament_null->get_current_phase() );
 
@@ -587,22 +596,22 @@ final class Tournament_Test extends TestCase {
         $data_inverted = new stdClass();
         $data_inverted->date_start = '2026-08-01';
         $data_inverted->date_end = '2026-07-01';
-        $tournament_inverted = Tournament::from_object( $data_inverted );
+        $tournament_inverted = $this->phased( $data_inverted );
         $this->assertNull( $tournament_inverted->get_tournament_window() );
     }
 
     public function test_tournament_phase_boundary_transitions(): void {
         // Build dates around today
-        $today = gmdate( 'Y-m-d' );
-        $yesterday = gmdate( 'Y-m-d', strtotime( '-1 day' ) );
-        $tomorrow = gmdate( 'Y-m-d', strtotime( '+1 day' ) );
-        $past_2 = gmdate( 'Y-m-d', strtotime( '-2 days' ) );
-        $past_10 = gmdate( 'Y-m-d', strtotime( '-10 days' ) );
-        $future_10 = gmdate( 'Y-m-d', strtotime( '+10 days' ) );
-        $future_20 = gmdate( 'Y-m-d', strtotime( '+20 days' ) );
+        $today = '2026-06-01';
+        $yesterday = '2026-05-31';
+        $tomorrow = '2026-06-02';
+        $past_2 = '2026-05-30';
+        $past_10 = '2026-05-22';
+        $future_10 = '2026-06-11';
+        $future_20 = '2026-06-21';
 
         // 1. Ended phase: today > date_end
-        $t_end = Tournament::from_object(
+        $t_end = $this->phased(
             (object) [
                 'date_open' => $past_10,
                 'date_closing' => $past_10,
@@ -615,7 +624,7 @@ final class Tournament_Test extends TestCase {
         $this->assertTrue( $t_end->is_complete() );
 
         // 2. Started phase: today >= date_start and today <= date_end
-        $t_start = Tournament::from_object(
+        $t_start = $this->phased(
             (object) [
                 'date_open' => $past_10,
                 'date_closing' => $past_10,
@@ -629,7 +638,7 @@ final class Tournament_Test extends TestCase {
         $this->assertFalse( $t_start->is_complete() );
 
         // 3. Withdraw phase: today > date_withdrawal, before date_start
-        $t_withdraw = Tournament::from_object(
+        $t_withdraw = $this->phased(
             (object) [
                 'date_open' => $past_10,
                 'date_closing' => $past_10,
@@ -642,7 +651,7 @@ final class Tournament_Test extends TestCase {
         $this->assertTrue( $t_withdraw->is_withdrawal() );
 
         // 4. Closed phase: today > date_closing, before date_withdrawal
-        $t_close = Tournament::from_object(
+        $t_close = $this->phased(
             (object) [
                 'date_open' => $past_10,
                 'date_closing' => $yesterday,
@@ -656,7 +665,7 @@ final class Tournament_Test extends TestCase {
         $this->assertTrue( $t_close->is_active() );
 
         // 5. Open phase: today >= date_open and today <= date_closing
-        $t_open = Tournament::from_object(
+        $t_open = $this->phased(
             (object) [
                 'date_open' => $today,
                 'date_closing' => $tomorrow,
@@ -670,7 +679,7 @@ final class Tournament_Test extends TestCase {
         $this->assertFalse( $t_open->is_active() );
 
         // 6. Before open / unconfigured
-        $t_future = Tournament::from_object(
+        $t_future = $this->phased(
             (object) [
                 'date_open' => $tomorrow,
                 'date_closing' => $future_10,
@@ -682,9 +691,9 @@ final class Tournament_Test extends TestCase {
     }
 
     public function test_tournament_phase_full_head_equivalence_matrix(): void {
-        $today = gmdate( 'Y-m-d' );
-        $yesterday = gmdate( 'Y-m-d', strtotime( '-1 day' ) );
-        $tomorrow = gmdate( 'Y-m-d', strtotime( '+1 day' ) );
+        $today = '2026-06-01';
+        $yesterday = '2026-05-31';
+        $tomorrow = '2026-06-02';
 
         $values = [ null, '', '0000-00-00', $yesterday, $today, $tomorrow ];
 
@@ -748,7 +757,7 @@ final class Tournament_Test extends TestCase {
                                 'date_open' => $v_open,
                             ];
                             $expected = $head_evaluator( $dates );
-                            $tournament = Tournament::from_object( (object) $dates );
+                            $tournament = $this->phased( (object) $dates );
 
                             $this->assertSame( $expected['phase'], $tournament->get_current_phase() );
                             $this->assertSame( $expected['is_complete'], $tournament->is_complete() );

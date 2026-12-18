@@ -144,6 +144,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
                     $this->createStub( Option_Service::class ),
                     $this->createStub( \Racketmanager\Application\Ports\Locale_Currency_Interface::class ),
                     $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+                    new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
                     $dispatcher,
                 ]
             )
@@ -336,7 +337,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             results_report_repository: $this->createStub( Results_Report_Repository_Interface::class ),
             settings_service: $this->createStub( Settings_Service::class ),
             fixture_result_manager: $this->createStub( Fixture_Result_Manager::class ),
-            event_dispatcher: $dispatcher
+            event_dispatcher: $dispatcher,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
     }
 
@@ -439,6 +441,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             $this->createStub( Option_Service::class ),
             $this->createStub( Template_Renderer_Interface::class ),
             $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             null,
             $dispatcher
         );
@@ -554,7 +557,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             $this->assertNotEmpty( $e->getMessage() );
         }
 
-        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ), null, null, $dispatcher );
         $finalization->finalize( $fixture, $this->createStub( League::class ), $result, false );
 
         $this->assertSame( [ Fixture_Result_Finalized_Event::class ], $dispatched );
@@ -576,7 +579,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
         $result = $this->create_result();
         $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $result, 'Y' );
-        new Fixture_Finalization_Service( null, null, $dispatcher )->finalize( $fixture, $this->createStub( League::class ), $result, false );
+        new Fixture_Finalization_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ), null, null, $dispatcher )->finalize( $fixture, $this->createStub( League::class ), $result, false );
 
         $this->assertSame(
             [ Fixture_Result_Recorded_Event::class, Fixture_Result_Finalized_Event::class ],
@@ -682,7 +685,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             new Update_League_Standings_Listener( $standings_service )
         );
 
-        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ), null, null, $dispatcher );
         $outcomes     = $finalization->finalize( $fixture, $league, $this->create_result(), true );
 
         $this->assertContains( Fixture_Update_Status::TABLE_UPDATED, $outcomes );
@@ -702,7 +705,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             new Update_League_Standings_Listener( $standings_service )
         );
 
-        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ), null, null, $dispatcher );
         $outcomes     = $finalization->finalize( $fixture, $league, $this->create_result(), false );
 
         $this->assertNotContains( Fixture_Update_Status::TABLE_UPDATED, $outcomes );
@@ -718,7 +721,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             new Update_League_Standings_Listener( null )
         );
 
-        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ), null, null, $dispatcher );
 
         $this->expectException( LogicException::class );
         $this->expectExceptionMessageIsOrContains( 'Standings_Service has not been configured.' );
@@ -755,7 +758,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             }
         );
 
-        $finalization = new Fixture_Finalization_Service( null, null, $dispatcher );
+        $finalization = new Fixture_Finalization_Service( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ), null, null, $dispatcher );
         $finalization->finalize( $fixture, $league, $this->create_result(), true );
 
         $this->assertSame( [ 'standings', 'reporting' ], $execution_order );
@@ -796,7 +799,14 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             league_id: 10,
             season: '2026',
             home_points: 4.0,
-            away_points: 2.0
+            away_points: 2.0,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: array(),
+            home_team_id: null,
+            away_team_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $fixture->record_event( $event );
@@ -880,7 +890,10 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             player_id: 20,
             partner_id: 30,
             event_names: [ 'Mixed Doubles' ],
-            refund_amount: 15.0
+            refund_amount: 15.0,
+            remaining_events: array(),
+            entry_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         // Step 1: Initial dispatch during HTTP request / service operation.
@@ -935,7 +948,10 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             player_id: 21,
             partner_id: 31,
             event_names: [ 'Open Doubles' ],
-            refund_amount: 25.0
+            refund_amount: 25.0,
+            remaining_events: array(),
+            entry_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $dispatcher->dispatch( $event );
@@ -987,7 +1003,10 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             player_id: 22,
             partner_id: 32,
             event_names: [ 'Veterans Doubles' ],
-            refund_amount: 0.0
+            refund_amount: 0.0,
+            remaining_events: array(),
+            entry_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         // Dispatches synchronously through fallback: handler called once, no loop, hook called once.
@@ -1046,7 +1065,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         // Step 1: Initial dispatch.
@@ -1122,7 +1142,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: 11,
-            away_team_id: 21
+            away_team_id: 21,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $dispatcher->dispatch( $event );
@@ -1187,7 +1208,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: 12,
-            away_team_id: 22
+            away_team_id: 22,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $dispatcher->dispatch( $event );
@@ -1245,7 +1267,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             is_walkover: true,
             sets: [],
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $dispatcher->dispatch( $event );
@@ -1291,7 +1314,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: 10,
-            away_team_id: -1
+            away_team_id: -1,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $dispatcher->dispatch( $event );

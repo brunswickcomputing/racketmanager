@@ -35,7 +35,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
         $wpdb->expects( $this->never() )->method( 'prepare' );
         $wpdb->expects( $this->never() )->method( 'get_row' );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $this->assertNull( $repository->find_by_id( null ) );
         $this->assertNull( $repository->find_by_id( 0 ) );
@@ -68,6 +68,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
 
         $repository = new Tournament_Repository(
             db: $wpdb,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             competition_repository: $competition_repository
         );
 
@@ -103,6 +104,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
 
         $repository = new Tournament_Repository(
             db: $wpdb,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             competition_repository: $competition_repository
         );
 
@@ -130,7 +132,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
 
         wp_cache_set( 42, $cached_tournament, 'tournaments' );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $result = $repository->find_by_id( '42' );
 
@@ -166,7 +168,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
                 ]
             );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $result_int = $repository->find_by_id( 42 );
         $this->assertInstanceOf( Tournament::class, $result_int );
@@ -206,7 +208,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
                 ]
             );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $result = $repository->find_by_id( 'Summer Open', 'name' );
 
@@ -240,7 +242,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
                 ]
             );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $result = $repository->find_by_id( 'Club Championship' );
 
@@ -273,7 +275,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
                 ]
             );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $result = $repository->find_by_id( '12,2026', 'shortcode' );
 
@@ -291,7 +293,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
         $wpdb->expects( $this->never() )->method( 'prepare' );
         $wpdb->expects( $this->never() )->method( 'get_row' );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $this->assertNull( $repository->find_by_id( 'invalid_shortcode_without_comma', 'shortcode' ) );
     }
@@ -310,7 +312,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
             ->with( 'SELECT * FROM `wp_racketmanager_tournaments` WHERE `id` = 999' )
             ->willReturn( null );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
         $result = $repository->find_by_id( 999 );
 
@@ -339,7 +341,7 @@ final class Tournament_Repository_Find_By_Id_Test extends TestCase {
                 }
             );
 
-        $repository = new Tournament_Repository( db: $wpdb );
+        $repository = new Tournament_Repository( db: $wpdb, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $overview   = $repository->find_tournament_overview( 42 );
 
         self::assertSame( 2, $overview->num_entries );

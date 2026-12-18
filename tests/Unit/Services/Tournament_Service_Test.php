@@ -400,6 +400,7 @@ final class Tournament_Service_Test extends TestCase {
                     $this->createMock( League_Service::class ),
                     $mailer,
                     $option_service,
+                    $this->createMock( \Racketmanager\Domain\Ports\Clock_Interface::class ),
                     null,
                 ]
             )
@@ -429,6 +430,7 @@ final class Tournament_Service_Test extends TestCase {
                             $this->createMock( League_Service::class ),
                             $this->createMock( Mailer_Interface::class ),
                             $this->createMock( Option_Service::class ),
+                            $this->createMock( \Racketmanager\Domain\Ports\Clock_Interface::class ),
                         ]
                     )
                     ->onlyMethods( [ 'remove_tournament' ] )
@@ -587,7 +589,8 @@ final class Tournament_Service_Test extends TestCase {
             $this->createMock( Finance_Service::class ),
             $this->createMock( League_Service::class ),
             $this->createMock( Mailer_Interface::class ),
-            $this->createMock( Option_Service::class )
+            $this->createMock( Option_Service::class ),
+            $this->createMock( \Racketmanager\Domain\Ports\Clock_Interface::class )
         );
     }
 
@@ -740,7 +743,8 @@ final class Tournament_Service_Test extends TestCase {
             $this->createMock( Finance_Service::class ),
             $this->createMock( League_Service::class ),
             $this->createMock( Mailer_Interface::class ),
-            $this->createMock( Option_Service::class )
+            $this->createMock( Option_Service::class ),
+            $this->createMock( \Racketmanager\Domain\Ports\Clock_Interface::class )
         );
 
         $method = new \ReflectionMethod( $service, 'save_tournament_and_fees' );

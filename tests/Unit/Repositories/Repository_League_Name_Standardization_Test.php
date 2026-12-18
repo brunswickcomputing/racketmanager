@@ -13,54 +13,6 @@ use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Repositories\Player_Repository;
 use Racketmanager\Repositories\Tournament_Repository;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
-use wpdb;
-
-final class Recording_Wpdb_Double extends wpdb {
-	public $last_query        = '';
-	public array $prepared    = array();
-	public array $executed    = array();
-	public mixed $get_var_return     = 0;
-	public mixed $get_results_return = array();
-	public mixed $get_row_return     = null;
-
-	public function __construct() {
-		$this->prefix = 'wp_';
-	}
-
-	public function prepare( $query, ...$args ): string {
-		if ( isset( $args[0] ) && is_array( $args[0] ) && 1 === count( $args ) ) {
-			$args = $args[0];
-		}
-		$this->prepared[] = array(
-			'sql'  => (string) $query,
-			'args' => $args,
-		);
-		$this->last_query = (string) $query;
-		return (string) $query;
-	}
-
-	public function get_var( $query = null, $x = 0, $y = 0 ): mixed {
-		$this->last_query = (string) $query;
-		return $this->get_var_return;
-	}
-
-	public function get_results( $query = null, $output = 'OBJECT' ): array {
-		$this->last_query = (string) $query;
-		return is_array( $this->get_results_return ) ? $this->get_results_return : array();
-	}
-
-	public function get_row( $query = null, $output = 'OBJECT', $y = 0 ): ?object {
-		$this->last_query = (string) $query;
-		return is_object( $this->get_row_return ) ? $this->get_row_return : null;
-	}
-
-	public function last_sql(): string {
-		if ( ! empty( $this->prepared ) ) {
-			return $this->prepared[ array_key_last( $this->prepared ) ]['sql'];
-		}
-		return $this->last_query;
-	}
-}
 
 final class Repository_League_Name_Standardization_Test extends TestCase {
 	use Manages_Wordpress_Globals;
@@ -71,7 +23,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 		parent::setUp();
 		$this->backup_globals();
 		$this->db        = new Recording_Wpdb_Double();
-		$GLOBALS['wpdb'] = $this->db;
+		$GLOBALS['wpdb'] = $this->db; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test installs a wpdb fixture.
 	}
 
 	protected function tearDown(): void {
@@ -81,7 +33,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_competition_repository_find_teams_projections_and_default_orderby(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo                         = new Competition_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$repo->find_teams( 1 );
 
@@ -93,7 +45,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_competition_repository_find_teams_normalizes_legacy_league_title_orderby(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo                         = new Competition_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$repo->find_teams( 1, array( 'orderby' => array( 'league_title' => 'DESC' ) ) );
 
@@ -103,7 +55,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_competition_repository_query_teams_alias(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo                         = new Competition_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$repo->query_teams( 1 );
 
@@ -114,7 +66,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_competition_repository_winners_queries_dual_projection(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Competition_Repository( $this->db, $this->createStub( Fixture_Repository_Interface::class ) );
+		$repo                         = new Competition_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
 
 		$repo->get_league_winners( 1, 2026 );
 		$league_sql = $this->db->last_sql();
@@ -151,7 +103,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
         $fixture->set_teams( array( 'home' => (object) array(), 'away' => (object) array() ) );
 		$fixture_repo->method( 'find_by_id' )->willReturn( $fixture );
 
-		$repo    = new Competition_Repository( $this->db, $fixture_repo );
+		$repo    = new Competition_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $fixture_repo );
 		$winners = $repo->get_winners( '2026', 1 );
 
 		$this->assertIsArray( $winners );
@@ -212,10 +164,12 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 		$this->db->get_results_return = array();
 		$repo                         = new League_Repository( $this->db );
 
-		$repo->find_all( array(
-			'league_name' => 'Premier',
-			'orderby'     => array( 'league_name' => 'DESC' ),
-		) );
+		$repo->find_all(
+            array(
+                'league_name' => 'Premier',
+                'orderby'     => array( 'league_name' => 'DESC' ),
+            )
+        );
 
 		$sql = $this->db->last_sql();
 		$this->assertStringContainsString( '`title` like %s', $sql );
@@ -230,9 +184,11 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 		$this->assertSame( 'Premier%', $like_entry['args'][0] );
 		$this->assertStringContainsString( 'ORDER BY `title` DESC', $sql );
 
-		$repo->find_all( array(
-			'orderby' => array( 'league_title' => 'ASC' ),
-		) );
+		$repo->find_all(
+            array(
+                'orderby' => array( 'league_title' => 'ASC' ),
+            )
+        );
 		$this->assertStringContainsString( 'ORDER BY `title` ASC', $this->db->last_sql() );
 	}
 
@@ -253,7 +209,7 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_tournament_repository_find_leagues_by_event_dual_projection(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Tournament_Repository( $this->db );
+		$repo                         = new Tournament_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
 		$repo->find_leagues_by_event_for_tournament( 12 );
 
@@ -264,16 +220,16 @@ final class Repository_League_Name_Standardization_Test extends TestCase {
 
 	public function test_player_repository_get_titles_projects_league_name_and_legacy_title(): void {
 		$this->db->get_results_return = array();
-		$repo                         = new Player_Repository( $this->db );
+		$repo                         = new Player_Repository( $this->db, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 
 		$repo->get_titles( 7 );
 
 		$sql = $this->db->last_sql();
-		$this->assertStringContainsString( "l.`title` as `league_name`", $sql );
-		$this->assertStringContainsString( "l.`title` as `title`", $sql );
-		$this->assertStringContainsString( "t.`name` as `tournament`", $sql );
-		$this->assertStringContainsString( "e.`name` as `draw`", $sql );
-		$this->assertStringNotContainsString( "as `name`", $sql );
+		$this->assertStringContainsString( 'l.`title` as `league_name`', $sql );
+		$this->assertStringContainsString( 'l.`title` as `title`', $sql );
+		$this->assertStringContainsString( 't.`name` as `tournament`', $sql );
+		$this->assertStringContainsString( 'e.`name` as `draw`', $sql );
+		$this->assertStringNotContainsString( 'as `name`', $sql );
 	}
 
 	public function test_fixture_find_all_supports_league_name_and_league_title_filters(): void {

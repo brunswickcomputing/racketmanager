@@ -38,7 +38,8 @@ final class Fixture_Scheduled_Listener_Test extends TestCase {
             match_date: '2026-11-28',
             match_time: '14:00',
             location: 'Court 1',
-            match_day: 3
+            match_day: 3,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -65,7 +66,8 @@ final class Fixture_Scheduled_Listener_Test extends TestCase {
                 match_date: '2026-12-01',
                 match_time: null,
                 location: null,
-                match_day: null
+                match_day: null,
+                occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
             )
         );
 

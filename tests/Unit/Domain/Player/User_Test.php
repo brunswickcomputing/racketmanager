@@ -103,13 +103,13 @@ final class User_Test extends TestCase {
 
 	public function test_set_year_of_birth_calculates_age(): void {
 		$user = new User();
-		$user->set_year_of_birth( 2000 );
+		$user->set_year_of_birth( 2000, 2026 );
 
-		$expected_age = (int) gmdate( 'Y' ) - 2000;
+		$expected_age = 26;
 		$this->assertSame( 2000, $user->year_of_birth );
 		$this->assertSame( $expected_age, $user->age );
 
-		$user->set_year_of_birth( null );
+		$user->set_year_of_birth( null, 2026 );
 		$this->assertNull( $user->year_of_birth );
 		$this->assertSame( 0, $user->age );
 	}
@@ -155,6 +155,7 @@ final class User_Test extends TestCase {
 			gender: 'male',
 			btm: '998877',
 			year_of_birth: '1995',
+			as_of_year: 2026,
 			password: 'pass',
 			re_password: 'pass',
 			opt_ins: [ 'marketing' ]
@@ -168,7 +169,7 @@ final class User_Test extends TestCase {
 		$this->assertSame( 'male', $user->gender );
 		$this->assertSame( '998877', $user->btm );
 		$this->assertSame( '1995', $user->year_of_birth );
-		$this->assertSame( (int) gmdate( 'Y' ) - 1995, $user->age );
+		$this->assertSame( 2026 - 1995, $user->age );
 		$this->assertSame( 'pass', $user->password );
 		$this->assertSame( 'pass', $user->re_password );
 		$this->assertSame( [ 'marketing' ], $user->opt_ins );

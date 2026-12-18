@@ -30,7 +30,7 @@ final class Competition_Test extends TestCase {
     }
 
     private function create_competition( array $seasons = [], array $settings = [] ): Competition {
-        return Competition_Factory::create_from_dto(
+        $competition = Competition_Factory::create_from_dto(
             new Competition_Hydration_DTO(
                 id: 1,
                 name: 'Premier League',
@@ -40,6 +40,10 @@ final class Competition_Test extends TestCase {
                 settings: $settings
             )
         );
+        if ( ! empty( $seasons ) ) {
+            $competition->set_current_season( new \DateTimeImmutable( '2026-06-01', new \DateTimeZone( 'UTC' ) ) );
+        }
+        return $competition;
     }
 
     public function test_public_properties_are_readable(): void {
@@ -97,7 +101,7 @@ final class Competition_Test extends TestCase {
         ];
 
         $competition = $this->create_competition( $seasons );
-        $competition->open_season( '2026' );
+        $competition->open_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
 
         $this->assertSame( 'open', $competition->current_phase );
         $this->assertTrue( $competition->is_open );
@@ -118,7 +122,7 @@ final class Competition_Test extends TestCase {
         ];
 
         $competition = $this->create_competition( $seasons );
-        $competition->close_season( '2026' );
+        $competition->close_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
 
         $this->assertSame( 'close', $competition->current_phase );
         $this->assertTrue( $competition->is_closed );
@@ -138,7 +142,7 @@ final class Competition_Test extends TestCase {
         ];
 
         $competition = $this->create_competition( $seasons );
-        $competition->start_season( '2026' );
+        $competition->start_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
 
         $this->assertSame( 'start', $competition->current_phase );
         $this->assertTrue( $competition->is_started );
@@ -157,7 +161,7 @@ final class Competition_Test extends TestCase {
         ];
 
         $competition = $this->create_competition( $seasons );
-        $competition->complete_season( '2026' );
+        $competition->complete_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
 
         $this->assertSame( 'complete', $competition->current_phase );
         $this->assertTrue( $competition->is_complete );
@@ -423,7 +427,7 @@ final class Competition_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Cannot transition unknown season "9999".' );
 
-        $competition->open_season( '9999' );
+        $competition->open_season( new \DateTimeImmutable( '2026-06-01' ), '9999' );
     }
 
     public function test_season_lifecycle_empty_seasons_throws_exception(): void {
@@ -432,7 +436,7 @@ final class Competition_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Cannot transition season: competition has no seasons configured.' );
 
-        $competition->open_season();
+        $competition->open_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
     }
 
     public function test_season_lifecycle_forced_phase_semantics(): void {
@@ -450,7 +454,7 @@ final class Competition_Test extends TestCase {
         $this->assertTrue( $competition->is_complete );
 
         // Explicit lifecycle transition forces the commanded phase despite calendar dates.
-        $competition->open_season( '2020' );
+        $competition->open_season( new \DateTimeImmutable( '2026-06-01' ), '2020' );
 
         $this->assertSame( 'open', $competition->current_phase );
         $this->assertTrue( $competition->is_open );
@@ -466,19 +470,19 @@ final class Competition_Test extends TestCase {
         ];
 
         $competition = $this->create_competition( $seasons );
-        $competition->open_season( '2026' );
+        $competition->open_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
 
         $this->assertSame( 'open', $competition->current_phase );
         $this->assertSame( '2026-05-01', $competition->current_season['date_start'] );
         $this->assertSame( '2026-05-15', $competition->current_season['date_end'] );
 
-        $competition->close_season( '2026' );
+        $competition->close_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
         $this->assertSame( 'close', $competition->current_phase );
 
-        $competition->start_season( '2026' );
+        $competition->start_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
         $this->assertSame( 'start', $competition->current_phase );
 
-        $competition->complete_season( '2026' );
+        $competition->complete_season( new \DateTimeImmutable( '2026-06-01' ), '2026' );
         $this->assertSame( 'complete', $competition->current_phase );
     }
 

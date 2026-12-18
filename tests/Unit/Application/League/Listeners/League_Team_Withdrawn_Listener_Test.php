@@ -19,7 +19,7 @@ final class League_Team_Withdrawn_Listener_Test extends TestCase {
         $notifier = $this->createMock( League_Notifier_Interface::class );
         $notifier->expects( $this->once() )->method( 'send_team_withdrawn' )->with( $league, 50, '2026' );
 
-        ( new League_Team_Withdrawn_Listener( $notifier, $leagues ) )( new League_Team_Withdrawn_Event( 5, 50, '2026' ) );
+        ( new League_Team_Withdrawn_Listener( $notifier, $leagues ) )( new League_Team_Withdrawn_Event( 5, 50, '2026', new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 
     public function test_sends_nothing_when_league_missing(): void {
@@ -28,6 +28,6 @@ final class League_Team_Withdrawn_Listener_Test extends TestCase {
         $notifier = $this->createMock( League_Notifier_Interface::class );
         $notifier->expects( $this->never() )->method( 'send_team_withdrawn' );
 
-        ( new League_Team_Withdrawn_Listener( $notifier, $leagues ) )( new League_Team_Withdrawn_Event( 5, 50, '2026' ) );
+        ( new League_Team_Withdrawn_Listener( $notifier, $leagues ) )( new League_Team_Withdrawn_Event( 5, 50, '2026', new \DateTimeImmutable( '2026-01-15 10:00:00' ) ) );
     }
 }

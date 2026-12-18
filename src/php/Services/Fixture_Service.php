@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\Fixture\Championship_Tie_Policy;
@@ -38,6 +39,7 @@ class Fixture_Service implements Fixture_Service_Interface {
      * @param Fixture_Repository_Interface      $fixture_repository Fixture repository.
      * @param Rubber_Repository_Interface       $rubber_repository Rubber repository.
      * @param Domain_Event_Dispatcher_Interface $event_dispatcher Event dispatcher.
+     * @param Clock_Interface                   $clock Clock.
      * @param Fixture_Permission_Service|null   $permission_service Permission service.
      * @param Fixture_Detail_Service|null       $detail_service Detail service.
      */
@@ -45,6 +47,7 @@ class Fixture_Service implements Fixture_Service_Interface {
         private readonly Fixture_Repository_Interface $fixture_repository,
         private readonly Rubber_Repository_Interface $rubber_repository,
         private readonly Domain_Event_Dispatcher_Interface $event_dispatcher,
+        private Clock_Interface $clock,
         private readonly ?Fixture_Permission_Service $permission_service = null,
         private readonly ?Fixture_Detail_Service $detail_service = null
     ) {
@@ -342,7 +345,7 @@ class Fixture_Service implements Fixture_Service_Interface {
 
         // Notify if date was changed from an original date.
         if ( ! empty( $fixture->get_date_original() ) ) {
-            $this->event_dispatcher->dispatch( new Fixture_Date_Changed_Event( (int) $fixture->get_id() ) );
+            $this->event_dispatcher->dispatch( new Fixture_Date_Changed_Event( (int) $fixture->get_id(), $this->clock->now() ) );
         }
     }
 

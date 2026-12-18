@@ -57,6 +57,7 @@ class Fixture_Finalization_Service_Test extends TestCase {
         );
 
         $this->service = new Fixture_Finalization_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $this->standings_service,
             $this->progression_service,
             $this->dispatcher
@@ -147,7 +148,8 @@ class Fixture_Finalization_Service_Test extends TestCase {
         $service = new Fixture_Finalization_Service(
             standings_service: $this->standings_service,
             progression_service: $this->progression_service,
-            event_dispatcher: $mock_dispatcher
+            event_dispatcher: $mock_dispatcher,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $outcomes = $service->finalize( $this->fixture, $this->league, $this->result, true );
@@ -171,6 +173,7 @@ class Fixture_Finalization_Service_Test extends TestCase {
         );
 
         $service = new Fixture_Finalization_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             null,
             $this->progression_service,
             $dispatcher
@@ -189,6 +192,7 @@ class Fixture_Finalization_Service_Test extends TestCase {
             ->with( $this->league, '2026' );
 
         $service  = new Fixture_Finalization_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $this->standings_service,
             $this->progression_service,
             null
@@ -200,6 +204,7 @@ class Fixture_Finalization_Service_Test extends TestCase {
 
     public function test_finalize_fallback_when_dispatcher_is_null_and_no_standings_service_throws(): void {
         $service = new Fixture_Finalization_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             null,
             $this->progression_service,
             null
@@ -239,6 +244,7 @@ class Fixture_Finalization_Service_Test extends TestCase {
         );
 
         $service = new Fixture_Finalization_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             null,
             $this->progression_service,
             $throwing_dispatcher

@@ -46,7 +46,8 @@ final class Notify_Fixture_Result_Favourites_Handler_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );
@@ -85,7 +86,8 @@ final class Notify_Fixture_Result_Favourites_Handler_Test extends TestCase {
             is_walkover: true,
             sets: [],
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );
@@ -111,7 +113,8 @@ final class Notify_Fixture_Result_Favourites_Handler_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: -1,
-            away_team_id: 20
+            away_team_id: 20,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );
@@ -137,7 +140,8 @@ final class Notify_Fixture_Result_Favourites_Handler_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: 10,
-            away_team_id: -1
+            away_team_id: -1,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );
@@ -167,7 +171,8 @@ final class Notify_Fixture_Result_Favourites_Handler_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );
@@ -204,7 +209,8 @@ final class Notify_Fixture_Result_Favourites_Handler_Test extends TestCase {
             is_walkover: false,
             sets: [],
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $result = $handler->handle( $event );

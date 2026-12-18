@@ -483,7 +483,7 @@ class Email_Shortcode_Adapter_Test extends TestCase {
             [ 'mode' => 'championship' ],
             $competition_id
         );
-        $competition->set_current_season( '2025' );
+        $competition->set_current_season( new \DateTimeImmutable( '2026-06-01' ), '2025' );
         $raw_event = (object) [
             'id'             => 10,
             'name'           => 'Raw Championship Event',

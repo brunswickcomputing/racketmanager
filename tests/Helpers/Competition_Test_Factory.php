@@ -5,7 +5,6 @@ namespace Racketmanager\Tests\Helpers;
 
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
-use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 
 /**
  * Builds real Competition aggregates for tests.
@@ -19,7 +18,6 @@ final class Competition_Test_Factory {
      * @param array|null $seasons       Seasons exactly as the test needs them; null or [] leaves the competition without seasons.
      * @param array|null $finals        Overrides the finals generated for cup competitions.
      * @param array|null $current_season Assigned to the public current_season property.
-     * @param Competition_Repository_Interface|null $competition_repository Injected for tests that read events, teams, players or matches.
      */
     public static function create(
         int $id = 5,
@@ -28,8 +26,7 @@ final class Competition_Test_Factory {
         ?array $seasons = null,
         ?array $settings = null,
         ?array $finals = null,
-        ?array $current_season = null,
-        ?Competition_Repository_Interface $competition_repository = null
+        ?array $current_season = null
     ): Competition {
         $competition = new Competition( $name, $type, 'open', null, [], $id );
         if ( ! empty( $seasons ) ) {
@@ -42,7 +39,7 @@ final class Competition_Test_Factory {
             $competition->set_finals( $finals );
         }
         if ( null !== $current_season ) {
-            $competition->apply_current_season( $current_season );
+            $competition->apply_current_season( $current_season, new \DateTimeImmutable( '2026-06-01 12:00:00', new \DateTimeZone( 'UTC' ) ) );
         }
         return $competition;
     }

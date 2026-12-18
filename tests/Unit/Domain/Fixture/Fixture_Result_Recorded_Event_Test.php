@@ -39,6 +39,9 @@ final class Fixture_Result_Recorded_Event_Test extends TestCase {
             loser_id: 20,
             is_walkover: false,
             sets: $sets,
+            home_team_id: null,
+            away_team_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertInstanceOf( Domain_Event_Interface::class, $event );
@@ -67,6 +70,8 @@ final class Fixture_Result_Recorded_Event_Test extends TestCase {
             loser_id: 22,
             is_walkover: true,
             sets: array(),
+            home_team_id: null,
+            away_team_id: null,
             occurred_on: $occurred,
         );
 
@@ -89,6 +94,13 @@ final class Fixture_Result_Recorded_Event_Test extends TestCase {
             season: '2026',
             home_points: 4.0,
             away_points: 2.0,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: array(),
+            home_team_id: null,
+            away_team_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->expectException( Error::class );

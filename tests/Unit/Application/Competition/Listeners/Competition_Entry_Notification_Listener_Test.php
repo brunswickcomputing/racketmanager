@@ -13,7 +13,7 @@ use Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer;
 final class Competition_Entry_Notification_Listener_Test extends TestCase {
 
     private function event(): Competition_Entry_Submitted_Event {
-        return new Competition_Entry_Submitted_Event( 'A <a@b.c>', 'Subject', '<p>Body</p>', array( 'From: x@y.z' ) );
+        return new Competition_Entry_Submitted_Event( 'A <a@b.c>', 'Subject', '<p>Body</p>', array( 'From: x@y.z' ), new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 
     public function test_handle_sends_the_rendered_message_with_same_recipient_subject_and_headers(): void {

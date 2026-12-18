@@ -54,6 +54,7 @@ use Racketmanager\Domain\Tournament\Exceptions\Tournament_Entry_Not_Found_Except
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Updated_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
@@ -84,6 +85,7 @@ use stdClass;
 class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Finder_Interface, Tournament_Overview_Query_Interface, Tournament_Event_Query_Interface, Tournament_Draw_Query_Interface, Tournament_Player_Query_Interface, Tournament_Fixture_Query_Interface, Tournament_Scheduled_Tasks_Interface, Tournament_Plan_Interface, Tournament_Setup_Interface, Tournament_Listing_Interface {
     private View_Renderer_Interface $view_renderer;
     private Tournament_Repository_Interface $tournament_repository;
+    private Clock_Interface $clock;
     private Charge_Repository_Interface $charge_repository;
     private Event_Repository_Interface $event_repository;
     private Fixture_Service $fixture_service;
@@ -117,6 +119,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      * @param League_Service                        $league_service League service.
      * @param Mailer_Interface                      $mailer Mailer Interface.
      * @param Option_Service                        $option_service Option service.
+     * @param Clock_Interface                       $clock Clock port.
      * @param League_Repository_Interface|null      $league_repository League repository.
      *
      * @return void
@@ -137,6 +140,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         League_Service $league_service,
         Mailer_Interface $mailer,
         Option_Service $option_service,
+        Clock_Interface $clock,
         ?League_Repository_Interface $league_repository = null
     ) {
         $this->view_renderer               = $view_renderer;
@@ -154,6 +158,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         $this->league_service              = $league_service;
         $this->mailer                      = $mailer;
         $this->option_service              = $option_service;
+        $this->clock                       = $clock;
         $this->league_repository           = $league_repository;
     }
 
@@ -493,7 +498,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
             throw new Validation_Failed_Exception( array( 'database_error' => $e->getMessage() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         if ( $updates ) {
-            $tournament->set_tournament_info();
+            $tournament->set_tournament_info( $this->clock->now() );
             $this->set_competition_dates( $tournament_request );
             if ( ! $tournament->is_closed && ! $tournament->is_active ) {
                 $this->schedule_tournament_emails( $tournament );

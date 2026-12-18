@@ -181,7 +181,8 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             $this->createStub( \Racketmanager\Services\Finance_Service::class ),
             $this->createStub( \Racketmanager\Services\League_Service::class ),
             $this->createStub( \Racketmanager\Application\Mail\Mailer_Interface::class ),
-            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class )
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
 
         $categorized = $service->get_categorized_players_for_tournament( 10 );
@@ -372,6 +373,7 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             event_query_service: $this->createMock( \Racketmanager\Services\Competition\Event_Query_Service::class ),
             mailer: $mailer,
             option_service: $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
             player_repository: $this->createMock( Player_Repository_Interface::class ),
             event_repository: $this->createMock( Event_Repository_Interface::class ),
             event_dispatcher: $dispatcher,

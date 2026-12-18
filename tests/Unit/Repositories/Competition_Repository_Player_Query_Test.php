@@ -73,9 +73,11 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 			->with( 7 )
 			->willReturn( $league );
 
-		$competition_repository = new Competition_Repository( $wpdb,
+		$competition_repository = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-   static fn(): League_Repository_Interface => $league_repository
+            static fn(): League_Repository_Interface => $league_repository
 		);
 		$competition = new class( $competition_repository ) extends Competition {
 			public function __construct( private readonly Competition_Repository $repository ) {
@@ -117,9 +119,11 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
 		$league_repository  = $this->createStub( League_Repository_Interface::class );
 
-		$competition_repository = new Competition_Repository( $wpdb,
+		$competition_repository = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-   static fn(): League_Repository_Interface => $league_repository
+            static fn(): League_Repository_Interface => $league_repository
 		);
 
 		$competition_repository->find_matches( 5, array( 'season' => '2026', 'player' => 7 ) );
@@ -150,7 +154,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$fixture_repository     = $this->createStub( Fixture_Repository_Interface::class );
-		$competition_repository = new Competition_Repository( $wpdb, $fixture_repository );
+		$competition_repository = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $fixture_repository );
 
 		$count = $competition_repository->find_matches( 5, array( 'season' => '2026', 'player_id' => 7, 'count' => true ) );
 
@@ -186,9 +190,11 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$fixture_repository     = $this->createStub( Fixture_Repository_Interface::class );
 		$league_repository      = $this->createStub( League_Repository_Interface::class );
-		$competition_repository = new Competition_Repository( $wpdb,
+		$competition_repository = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-   static fn(): League_Repository_Interface => $league_repository
+            static fn(): League_Repository_Interface => $league_repository
 		);
 
 		$competition_repository->find_matches( 5, array( 'season' => '2026', 'player' => false ) );
@@ -239,7 +245,9 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 			->with( 42, 7 )
 			->willReturn( array( $rubber ) );
 
-		$competition_repository = new Competition_Repository( $wpdb,
+		$competition_repository = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
 			static fn(): League_Repository_Interface => $league_repository,
 			null,
@@ -275,9 +283,11 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$fixture_repository = $this->createStub( Fixture_Repository_Interface::class );
 		$league_repository  = $this->createStub( League_Repository_Interface::class );
 
-		$competition_repository = new Competition_Repository( $wpdb,
+		$competition_repository = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-   static fn(): League_Repository_Interface => $league_repository
+            static fn(): League_Repository_Interface => $league_repository
 		);
 
 		$competition_repository->find_matches(
@@ -319,7 +329,7 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
 		$fixture_repository     = $this->createStub( Fixture_Repository_Interface::class );
-		$competition_repository = new Competition_Repository( $wpdb, $fixture_repository );
+		$competition_repository = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $fixture_repository );
 
 		$matches = $competition_repository->find_matches( 5, array( 'player' => 'abc' ) );
 		$this->assertSame( array(), $matches );
@@ -358,9 +368,11 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 
 		$fixture_repository     = $this->createStub( Fixture_Repository_Interface::class );
 		$league_repository      = $this->createStub( League_Repository_Interface::class );
-		$competition_repository = new Competition_Repository( $wpdb,
+		$competition_repository = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-   static fn(): League_Repository_Interface => $league_repository
+            static fn(): League_Repository_Interface => $league_repository
 		);
 
 		// When both player_id and player are provided, player_id takes precedence.
@@ -432,7 +444,9 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 			->with( 50, 7 )
 			->willReturn( array( $rubber_singles, $rubber_doubles ) );
 
-		$competition_repository = new Competition_Repository( $wpdb,
+		$competition_repository = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
 			static fn(): League_Repository_Interface => $league_repository,
 			null,
@@ -543,9 +557,11 @@ final class Competition_Repository_Player_Query_Test extends TestCase {
 				}
 			);
 
-		$competition_repository = new Competition_Repository( $wpdb,
+		$competition_repository = new Competition_Repository(
+            $wpdb,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			static fn(): Fixture_Repository_Interface => $fixture_repository,
-   static fn(): League_Repository_Interface => $league_repository
+            static fn(): League_Repository_Interface => $league_repository
 		);
 
 		// 1. Without player filter, the database stub simulates the full competition season results (all 4 matches across 3 leagues).

@@ -35,8 +35,8 @@ final class Competition_Repository_Hydration_Test extends TestCase {
             'name'      => 'Summer Cups',
             'type'      => 'cup',
             'age_group' => 'open',
-            'settings'  => json_encode( [ 'mode' => 'championship' ] ),
-            'seasons'   => json_encode(
+            'settings'  => wp_json_encode( [ 'mode' => 'championship' ] ),
+            'seasons'   => wp_json_encode(
                 [
                     '2016' => [
                         'name'       => '2016',
@@ -75,7 +75,7 @@ final class Competition_Repository_Hydration_Test extends TestCase {
                 return [ $this->row ];
             }
         };
-        $GLOBALS['wpdb'] = $this->wpdb;
+        $GLOBALS['wpdb'] = $this->wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test installs a wpdb fixture.
     }
 
     protected function tearDown(): void {
@@ -84,13 +84,13 @@ final class Competition_Repository_Hydration_Test extends TestCase {
     }
 
     private function create_repository(): Competition_Repository {
-        return new Competition_Repository( $this->wpdb, $this->createStub( Fixture_Repository_Interface::class ) );
+        return new Competition_Repository( $this->wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
     }
 
     public function test_find_by_id_ignores_request_season_and_does_not_resolve_venue(): void {
         $_GET['season']   = '2016';
         $_GET['season_7'] = '2016';
-        $GLOBALS['wp']    = (object) [ 'query_vars' => [ 'season' => '2016' ] ];
+        $GLOBALS['wp']    = (object) [ 'query_vars' => [ 'season' => '2016' ] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test simulates WordPress request context.
 
         $competition = $this->create_repository()->find_by_id( 7 );
 

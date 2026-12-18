@@ -22,6 +22,7 @@ namespace Racketmanager\Tests\Architecture\Support;
  * @phpstan-type Declared_Method  array{class: ?string, name: string, visibility: string, static: bool, docblock: ?string, resets_static_state: bool, has_test_docblock: bool, line: int}
  * @phpstan-type Global_Write     array{name: string, line: int}
  * @phpstan-type Coalesce_Fallback array{root_variable: string, expr: string, op: string, line: int}
+ * @phpstan-type Clock_Read       array{detail: string, line: int}
  * @phpstan-type Method_Call      array{receiver: string, method: string, line: int}
  */
 final readonly class Source_File {
@@ -57,6 +58,8 @@ final readonly class Source_File {
      * @param array<int,Global_Write>       $globals_writes     Assignments, compound assignments and unset() whose target is `$GLOBALS[...]`.
      * @param array<int,Coalesce_Fallback>  $coalesce_fallbacks Fallback expressions on `??` or `??=` rooted in a variable.
      * @param array<int,Method_Call>        $method_calls       Every instance method call (including nullsafe) with a static method name.
+     * @param array<int,Clock_Read>         $clock_reads        Reads of the current time: argument-less or relative `new DateTime*`, `time()`,
+     *                                                          `current_time()`, `date`/`gmdate` without timestamp, relative `strtotime`.
      */
     public function __construct(
         public string $path,
@@ -84,6 +87,7 @@ final readonly class Source_File {
         public array $globals_writes = [],
         public array $coalesce_fallbacks = [],
         public array $method_calls = [],
+        public array $clock_reads = [],
     ) {
     }
 

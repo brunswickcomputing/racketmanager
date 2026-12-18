@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Competition\League_Rating;
 use Closure;
 use Racketmanager\Application\Competition\Competition_Message_Lookup;
@@ -65,6 +66,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
     private Event_Repository_Interface $event_repository;
     private League_Team_Repository_Interface $league_team_repository;
     private League_Repository_Interface $league_repository;
+    private Clock_Interface $clock;
     private View_Renderer_Interface $view_renderer;
     private Team_Repository_Interface $team_repository;
     private Club_Repository_Interface $club_repository;
@@ -77,6 +79,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
     /**
      * Constructor
      *
+     * @param Clock_Interface                  $clock Clock port.
      * @param View_Renderer_Interface          $view_renderer Parameter value.
      * @param Option_Service                   $option_service Parameter value.
      * @param Competition_Repository_Interface $competition_repository Parameter value.
@@ -89,7 +92,8 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
      * @param ?Fixture_Repository_Interface    $fixture_repository Parameter value.
      * @param ?callable                        $league_service_factory Parameter value.
      */
-    public function __construct( View_Renderer_Interface $view_renderer, Option_Service $option_service, Competition_Repository_Interface $competition_repository, Club_Repository_Interface $club_repository, Event_Repository_Interface $event_repository, League_Repository_Interface $league_repository, League_Team_Repository_Interface $league_team_repository, Season_Repository_Interface $season_repository, Team_Repository_Interface $team_repository, ?Fixture_Repository_Interface $fixture_repository = null, ?callable $league_service_factory = null ) {
+    public function __construct( Clock_Interface $clock, View_Renderer_Interface $view_renderer, Option_Service $option_service, Competition_Repository_Interface $competition_repository, Club_Repository_Interface $club_repository, Event_Repository_Interface $event_repository, League_Repository_Interface $league_repository, League_Team_Repository_Interface $league_team_repository, Season_Repository_Interface $season_repository, Team_Repository_Interface $team_repository, ?Fixture_Repository_Interface $fixture_repository = null, ?callable $league_service_factory = null ) {
+        $this->clock                  = $clock;
         $this->view_renderer          = $view_renderer;
         $this->competition_repository = $competition_repository;
         $this->club_repository        = $club_repository;
@@ -247,7 +251,11 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
             if ( ! isset( $competition_id->sport ) ) {
                 $competition_id->sport = 'tennis';
             }
-            return Competition_Factory::from_object( $competition_id );
+            $competition = Competition_Factory::from_object( $competition_id );
+            if ( $competition->seasons->count() > 0 ) {
+                $competition->set_current_season( $this->clock->now() );
+            }
+            return $competition;
         }
 
         if ( is_string( $competition_id ) && '' !== $competition_id && ! is_numeric( $competition_id ) ) {
@@ -1087,7 +1095,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
                             }
                         }
                     }
-                    $points       = self::calculate_championship_rating( $match, $team->team_id );
+                    $points       = self::calculate_championship_rating( $match, $team->team_id, $this->clock->now() );
                     $team_points += $points;
                 }
             }
@@ -1439,12 +1447,13 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
     /**
      * Calculate championship rating for a match and team.
      *
-     * @param object $match   Match object.
-     * @param int    $team_id Team identifier.
+     * @param object             $match   Match object.
+     * @param int                $team_id Team identifier.
+     * @param \DateTimeImmutable $now Current time.
      *
      * @return int Points calculated.
      */
-    public static function calculate_championship_rating( object $match, int $team_id ): int {
-        return Championship_Rating::calculate( $match, $team_id );
+    public static function calculate_championship_rating( object $match, int $team_id, \DateTimeImmutable $now ): int {
+        return Championship_Rating::calculate( $match, $team_id, $now );
     }
 }

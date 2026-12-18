@@ -39,21 +39,24 @@ class Result_Service_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->fixture_repository = $this->createMock(Fixture_Repository_Interface::class);
-        $this->fixture_repository->method('save_with_rubbers')->willReturn(true);
-        $this->team_repository    = $this->createMock(Team_Repository_Interface::class);
-        $this->league_repository  = $this->createMock(League_Repository_Interface::class);
-        $this->template_renderer  = $this->createMock(Template_Renderer_Interface::class);
-        $this->mailer             = $this->createMock(Mailer_Interface::class);
+        $this->fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
+        $this->fixture_repository->method( 'save_with_rubbers' )->willReturn( true );
+        $this->team_repository    = $this->createMock( Team_Repository_Interface::class );
+        $this->league_repository  = $this->createMock( League_Repository_Interface::class );
+        $this->template_renderer  = $this->createMock( Template_Renderer_Interface::class );
+        $this->mailer             = $this->createMock( Mailer_Interface::class );
         $this->service = new Result_Service(
             $this->fixture_repository,
             $this->team_repository,
-            $this->make_option_service( [
-                'league' => [ 'resultConfirmation' => 'manual', 'resultConfirmationEmail' => 'test@example.com' ],
-                'championship' => [ 'resultConfirmation' => 'manual' ],
-            ] ),
+            $this->make_option_service(
+                [
+                    'league' => [ 'resultConfirmation' => 'manual', 'resultConfirmationEmail' => 'test@example.com' ],
+                    'championship' => [ 'resultConfirmation' => 'manual' ],
+                ]
+            ),
             $this->template_renderer,
             $this->mailer,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $this->league_repository
         );
     }
@@ -74,28 +77,30 @@ class Result_Service_Test extends TestCase {
                     default         => $default_value,
                 };
             }
-            public function update_option( string $option, mixed $value, bool|string|null $autoload = null ): bool { return true; }
-            public function delete_option( string $option ): bool { return true; }
+            public function update_option( string $option, mixed $value, bool|string|null $autoload = null ): bool {
+                return true; }
+            public function delete_option( string $option ): bool {
+                return true; }
         };
         return new Option_Service( $option_gateway );
     }
 
     public function test_apply_to_fixture_saves_fixture(): void {
-        $fixture = $this->createMock(Fixture::class);
-        $result  = $this->createMock(Result::class);
+        $fixture = $this->createMock( Fixture::class );
+        $result  = $this->createMock( Result::class );
 
-        $fixture->expects($this->once())
-                ->method('record_result')
-                ->with($result);
+        $fixture->expects( $this->once() )
+                ->method( 'record_result' )
+                ->with( $result );
 
         $fixture->expects( $this->once() )
                 ->method( 'confirm_result' );
 
-        $this->fixture_repository->expects($this->once())
-                                 ->method('save_with_rubbers')
-                                 ->with($fixture);
+        $this->fixture_repository->expects( $this->once() )
+                                 ->method( 'save_with_rubbers' )
+                                 ->with( $fixture );
 
-        $this->service->apply_to_fixture($fixture, $result);
+        $this->service->apply_to_fixture( $fixture, $result );
     }
 
     public function test_apply_to_fixture_throws_when_save_with_rubbers_fails(): void {
@@ -114,6 +119,7 @@ class Result_Service_Test extends TestCase {
             $this->make_option_service( [ 'league' => [ 'resultConfirmation' => 'manual' ] ] ),
             $this->template_renderer,
             $this->mailer,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $this->league_repository
         );
 
@@ -170,14 +176,14 @@ class Result_Service_Test extends TestCase {
         $fixture_data->id = 123;
         $fixture_data->league_id = 456;
         $fixture_data->confirmed = 'Y';
-        $fixture = Fixture_Factory::from_object($fixture_data);
+        $fixture = Fixture_Factory::from_object( $fixture_data );
 
-        $result = new Result(0, 0, null, null, null, false, [], []);
-        $this->assertTrue($result->is_reset());
+        $result = new Result( 0, 0, null, null, null, false, [], [] );
+        $this->assertTrue( $result->is_reset() );
 
-        $this->service->apply_to_fixture($fixture, $result, null);
+        $this->service->apply_to_fixture( $fixture, $result, null );
 
-        $this->assertNull($fixture->get_confirmed());
+        $this->assertNull( $fixture->get_confirmed() );
     }
 
     public function test_apply_to_fixture_does_not_auto_confirm_on_reset(): void {
@@ -187,19 +193,20 @@ class Result_Service_Test extends TestCase {
             $this->make_option_service( [ 'league' => [ 'resultConfirmation' => 'auto' ] ] ),
             $this->template_renderer,
             $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             $this->league_repository
         );
 
         $fixture_data = new stdClass();
         $fixture_data->id = 123;
         $fixture_data->league_id = 456;
-        $fixture = Fixture_Factory::from_object($fixture_data);
+        $fixture = Fixture_Factory::from_object( $fixture_data );
 
-        $result = new Result(0, 0, null, null, null, false, [], []);
+        $result = new Result( 0, 0, null, null, null, false, [], [] );
 
-        $this->service->apply_to_fixture($fixture, $result, null);
+        $this->service->apply_to_fixture( $fixture, $result, null );
 
-        $this->assertNull($fixture->get_confirmed());
+        $this->assertNull( $fixture->get_confirmed() );
     }
 
     public function test_apply_to_fixture_triggers_notifications_for_non_reset(): void {
@@ -232,6 +239,7 @@ class Result_Service_Test extends TestCase {
             $this->make_option_service( [] ),
             $this->template_renderer,
             $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             null,
             $dispatcher
         );
@@ -271,6 +279,7 @@ class Result_Service_Test extends TestCase {
             $this->make_option_service( [] ),
             $this->template_renderer,
             $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
             null,
             $dispatcher
         );
@@ -284,12 +293,12 @@ class Result_Service_Test extends TestCase {
         $fixture_data = new stdClass();
         $fixture_data->id = 123;
         $fixture_data->league_id = 456;
-        $fixture = Fixture_Factory::from_object($fixture_data);
+        $fixture = Fixture_Factory::from_object( $fixture_data );
 
-        $this->league_repository->expects($this->once())->method('find_by_id')->with(456)->willReturn(null);
-        $this->template_renderer->expects($this->never())->method('render');
+        $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 456 )->willReturn( null );
+        $this->template_renderer->expects( $this->never() )->method( 'render' );
 
-        $this->service->notify_favourites($fixture);
+        $this->service->notify_favourites( $fixture );
     }
 
     public function test_apply_to_fixture_handles_enum_competition_type(): void {
@@ -351,28 +360,32 @@ class Result_Service_Test extends TestCase {
 
         $this->team_repository->expects( $this->exactly( 2 ) )
             ->method( 'find_by_id' )
-            ->willReturnMap( [
-                [ 10, $home_team ],
-                [ 20, $away_team ],
-            ] );
+            ->willReturnMap(
+                [
+                    [ 10, $home_team ],
+                    [ 20, $away_team ],
+                ]
+            );
 
         $this->template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with(
                 'favourite-notification',
-                $this->callback( function ( array $payload ) use ( $fixture, $league, $home_team, $away_team ): bool {
-                    $this->assertSame( 'Test Site - Division 1 Result Notification', $payload['email_subject'] );
-                    $this->assertSame( 'test@example.com', $payload['from_email'] );
-                    $this->assertSame( 'http://example.com/fixture/123', $payload['match_url'] );
-                    $this->assertSame( 'http://example.com/member-account/favourites', $payload['favourite_url'] );
-                    $this->assertSame( 'Test Site', $payload['organisation'] );
-                    $this->assertSame( 'user42@example.test', $payload['user']->user_email );
-                    $this->assertSame( $fixture, $payload['fixture'] );
-                    $this->assertSame( $league, $payload['league'] );
-                    $this->assertSame( $home_team, $payload['home_team'] );
-                    $this->assertSame( $away_team, $payload['away_team'] );
-                    return true;
-                } ),
+                $this->callback(
+                    function ( array $payload ) use ( $fixture, $league, $home_team, $away_team ): bool {
+                        $this->assertSame( 'Test Site - Division 1 Result Notification', $payload['email_subject'] );
+                        $this->assertSame( 'test@example.com', $payload['from_email'] );
+                        $this->assertSame( 'http://example.com/fixture/123', $payload['match_url'] );
+                        $this->assertSame( 'http://example.com/member-account/favourites', $payload['favourite_url'] );
+                        $this->assertSame( 'Test Site', $payload['organisation'] );
+                        $this->assertSame( 'user42@example.test', $payload['user']->user_email );
+                        $this->assertSame( $fixture, $payload['fixture'] );
+                        $this->assertSame( $league, $payload['league'] );
+                        $this->assertSame( $home_team, $payload['home_team'] );
+                        $this->assertSame( $away_team, $payload['away_team'] );
+                        return true;
+                    }
+                ),
                 'email'
             )
             ->willReturn( '<p>Result Notification Body</p>' );
@@ -383,10 +396,12 @@ class Result_Service_Test extends TestCase {
                 'User 42 <user42@example.test>',
                 'Test Site - Division 1 Result Notification',
                 '<p>Result Notification Body</p>',
-                $this->callback( function ( array $headers ): bool {
-                    $this->assertContains( 'From: League Secretary <test@example.com>', $headers );
-                    return true;
-                } )
+                $this->callback(
+                    function ( array $headers ): bool {
+                        $this->assertContains( 'From: League Secretary <test@example.com>', $headers );
+                        return true;
+                    }
+                )
             );
 
         $this->service->notify_favourites( $fixture );

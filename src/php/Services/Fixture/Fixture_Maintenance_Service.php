@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Fixture;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use DomainException;
 use InvalidArgumentException;
@@ -35,6 +36,7 @@ readonly class Fixture_Maintenance_Service implements Fixture_Maintenance_Servic
      * @param Settings_Service                    $settings_service Settings service.
      * @param Fixture_Result_Manager              $fixture_result_manager Result manager.
      * @param Domain_Event_Dispatcher_Interface   $event_dispatcher Event dispatcher.
+     * @param Clock_Interface                     $clock Clock.
      */
     public function __construct(
         private Fixture_Repository_Interface $fixture_repository,
@@ -42,7 +44,8 @@ readonly class Fixture_Maintenance_Service implements Fixture_Maintenance_Servic
         private Results_Report_Repository_Interface $results_report_repository,
         private Settings_Service $settings_service,
         private Fixture_Result_Manager $fixture_result_manager,
-        private Domain_Event_Dispatcher_Interface $event_dispatcher
+        private Domain_Event_Dispatcher_Interface $event_dispatcher,
+        private Clock_Interface $clock
     ) {
     }
 
@@ -77,7 +80,8 @@ readonly class Fixture_Maintenance_Service implements Fixture_Maintenance_Servic
                 (string) $admin_email,
                 false === $time_period ? null : $time_period,
                 $timeout,
-                $penalty
+                $penalty,
+                $this->clock->now()
             )
         );
 
@@ -141,7 +145,8 @@ readonly class Fixture_Maintenance_Service implements Fixture_Maintenance_Servic
                 false === $time_period ? null : $time_period,
                 $timeout,
                 $penalty,
-                $override
+                $override,
+                $this->clock->now()
             )
         );
 
@@ -246,7 +251,7 @@ readonly class Fixture_Maintenance_Service implements Fixture_Maintenance_Servic
         }
 
         try {
-            $fixture->schedule( $date );
+            $fixture->schedule( $this->clock->now(), $date );
         } catch ( DomainException | InvalidArgumentException ) {
             // Dates the aggregate rejects remain a legacy persistence concern; no event is emitted.
             return array();

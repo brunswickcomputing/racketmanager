@@ -23,6 +23,7 @@ final class Invoice_Issued_Event_Test extends TestCase {
             billable_type: 'club',
             amount: '150.00',
             currency: 'GBP',
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertInstanceOf( Domain_Event_Interface::class, $event );
@@ -63,6 +64,9 @@ final class Invoice_Issued_Event_Test extends TestCase {
             invoice_number: null,
             billable_id: 44,
             billable_type: 'club',
+            amount: null,
+            currency: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->assertSame( 30, $event->invoice_id );
@@ -77,6 +81,9 @@ final class Invoice_Issued_Event_Test extends TestCase {
             invoice_number: 1001,
             billable_id: 25,
             billable_type: 'club',
+            amount: null,
+            currency: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $this->expectException( Error::class );

@@ -39,7 +39,8 @@ final class Results_Checker_Manager_Test extends TestCase {
             $this->result_manager,
             $this->league_repository,
             $this->fixture_repository,
-            $this->createStub( Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
     }
 
@@ -67,7 +68,8 @@ final class Results_Checker_Manager_Test extends TestCase {
             $this->result_manager,
             $league_repository,
             $this->fixture_repository,
-            $this->createStub( Domain_Event_Dispatcher_Interface::class )
+            $this->createStub( Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $checker = new Results_Checker( new Results_Checker_Data( id: 2, league_id: 5, match_id: 15 ) );
@@ -92,7 +94,8 @@ final class Results_Checker_Manager_Test extends TestCase {
             $result_manager,
             $league_repository,
             $fixture_repository,
-            $dispatcher
+            $dispatcher,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $checker = new Results_Checker( new Results_Checker_Data( id: 3, league_id: 5, match_id: 20 ) );
@@ -159,7 +162,8 @@ final class Results_Checker_Manager_Test extends TestCase {
             $result_manager,
             $league_repository,
             $fixture_repository,
-            $dispatcher
+            $dispatcher,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
         $checker = new Results_Checker( new Results_Checker_Data( id: 8, league_id: 7, match_id: 30, player_id: $player_id ) );
         $league  = $this->createStub( League::class );
@@ -222,7 +226,8 @@ final class Results_Checker_Manager_Test extends TestCase {
             $result_manager,
             $league_repository,
             $fixture_repository,
-            $dispatcher
+            $dispatcher,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $checker = new Results_Checker( new Results_Checker_Data( id: 4, league_id: 6, match_id: 25, player_id: 99 ) );

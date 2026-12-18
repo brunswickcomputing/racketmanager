@@ -33,7 +33,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Invalid fixture status code: 9999' );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 
     public function test_fixture_record_result_rejects_identical_winner_and_loser(): void {
@@ -48,7 +48,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Winner ID and Loser ID cannot be identical (15)' );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 
     public function test_fixture_record_result_rejects_winner_not_in_participating_teams(): void {
@@ -66,7 +66,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
         $this->expectException( InvalidArgumentException::class );
         $this->expectExceptionMessage( 'Winner ID 999 does not match home team (101) or away team (102)' );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
     }
 
     public function test_fixture_record_result_accepts_draw_with_minus_one_sentinels(): void {
@@ -86,7 +86,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
         $this->assertSame( -1, $result->get_winner_id() );
         $this->assertSame( -1, $result->get_loser_id() );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( '3', $fixture->home_points );
         $this->assertSame( '3', $fixture->away_points );
@@ -112,7 +112,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
         $this->assertSame( -1, $result->get_winner_id() );
         $this->assertSame( -1, $result->get_loser_id() );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( 3, $fixture->status );
         $this->assertTrue( $fixture->is_shared );
@@ -136,7 +136,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
         $this->assertSame( -1, $result->get_winner_id() );
         $this->assertSame( -1, $result->get_loser_id() );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( 7, $fixture->status );
         $this->assertTrue( $fixture->is_withdrawn );
@@ -155,7 +155,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
             status: 0
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( 101, $fixture->winner_id );
         $this->assertSame( -1, $fixture->loser_id );
@@ -178,7 +178,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
             '102'
         );
 
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( 102, $fixture->winner_id );
         $this->assertSame( 101, $fixture->loser_id );
@@ -198,7 +198,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
             loser_id: 102,
             status: 0
         );
-        $fixture->record_result( $initial );
+        $fixture->record_result( $initial, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         // Now reset via empty/zero Result (Result::reset() or 0 points/winner/loser).
         $reset = new Result(
@@ -208,7 +208,7 @@ class Aggregate_Invariant_Validation_Test extends TestCase {
             loser_id: 0,
             status: null
         );
-        $fixture->record_result( $reset );
+        $fixture->record_result( $reset, new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
 
         $this->assertSame( 0, $fixture->winner_id );
         $this->assertSame( 0, $fixture->loser_id );

@@ -45,7 +45,8 @@ class Championship_Manager_Test extends TestCase {
             $this->createStub( League_Service::class ),
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( League_Query_Service::class ),
-            $this->notification_service
+            $this->notification_service,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
     }
 
@@ -204,7 +205,8 @@ class Championship_Manager_Test extends TestCase {
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( League_Query_Service::class ),
-            $this->notification_service
+            $this->notification_service,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $count = $manager->update_final_results(
@@ -342,7 +344,8 @@ class Championship_Manager_Test extends TestCase {
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( League_Query_Service::class ),
-            $this->notification_service
+            $this->notification_service,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         try {
@@ -402,7 +405,8 @@ class Championship_Manager_Test extends TestCase {
             $league_service,
             $this->createStub( Event_Repository_Interface::class ),
             $this->createStub( League_Query_Service::class ),
-            $this->notification_service
+            $this->notification_service,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $manager->proceed( $championship, 1 );
@@ -455,7 +459,8 @@ class Championship_Manager_Test extends TestCase {
             $league_service,
             $event_repository,
             $league_query_service,
-            $this->notification_service
+            $this->notification_service,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
         $league = $this->createMock( League::class );
         $league->method( 'get_event_id' )->willReturn( 55 );
@@ -522,7 +527,8 @@ class Championship_Manager_Test extends TestCase {
             $league_service,
             $event_repository,
             $league_query_service,
-            $this->notification_service
+            $this->notification_service,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $league = $this->createMock( League::class );

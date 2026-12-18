@@ -42,7 +42,10 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             winner_id: 15,
             loser_id: 16,
             is_walkover: false,
-            sets: [ [ 'home' => 6, 'away' => 4 ] ]
+            sets: [ [ 'home' => 6, 'away' => 4 ] ],
+            home_team_id: null,
+            away_team_id: null,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -70,7 +73,10 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
                 winner_id: null,
                 loser_id: null,
                 is_walkover: false,
-                sets: []
+                sets: [],
+                home_team_id: null,
+                away_team_id: null,
+                occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
             )
         );
 
@@ -109,7 +115,12 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             home_points: 6.0,
             away_points: 2.0,
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: array(),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -130,7 +141,12 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             home_points: 6.0,
             away_points: 0.0,
             home_team_id: 10,
-            away_team_id: -1
+            away_team_id: -1,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: array(),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -162,7 +178,12 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             home_points: 0.0,
             away_points: 6.0,
             home_team_id: null,
-            away_team_id: 20
+            away_team_id: 20,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: array(),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -187,7 +208,12 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             home_points: 4.0,
             away_points: 4.0,
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: array(),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -205,7 +231,12 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             home_points: 6.0,
             away_points: 2.0,
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: array(),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $queue->expects( $this->once() )
@@ -256,7 +287,8 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             is_walkover: true,
             sets: [],
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $listener( $event );
@@ -278,7 +310,11 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             away_points: 0.0,
             is_walkover: true,
             home_team_id: 10,
-            away_team_id: 20
+            away_team_id: 20,
+            winner_id: null,
+            loser_id: null,
+            sets: array(),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $queue->expects( $this->once() )
@@ -307,7 +343,12 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             home_points: 6.0,
             away_points: 0.0,
             home_team_id: -1,
-            away_team_id: 20
+            away_team_id: 20,
+            winner_id: null,
+            loser_id: null,
+            is_walkover: false,
+            sets: array(),
+            occurred_on: new \DateTimeImmutable( '2026-01-15 10:00:00' ),
         );
 
         $queue->expects( $this->never() )->method( 'enqueue' );

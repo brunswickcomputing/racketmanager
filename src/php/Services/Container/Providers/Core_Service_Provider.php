@@ -395,6 +395,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             User_Repository_Interface::class,
             fn( Simple_Container $c ): User_Repository_Interface => new User_Repository(
                 self::resolve_wpdb( $c ),
+                $c->get( Clock_Interface::class ),
                 fn() => $c->get( League_Repository::class ),
                 fn() => $c->get( Club_Repository_Interface::class ),
                 fn() => $c->get( Event_Repository_Interface::class ),
@@ -466,6 +467,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Option_Service::class ),
                 $c->get( Locale_Currency_Interface::class ),
                 $c->get( View_Renderer_Interface::class ),
+                $c->get( Clock_Interface::class ),
                 $c->has( Domain_Event_Dispatcher_Interface::class ) ? $c->get( Domain_Event_Dispatcher_Interface::class ) : null,
                 $c->has( Send_Tournament_Payment_Receipt_Email_Handler::class ) ? $c->get( Send_Tournament_Payment_Receipt_Email_Handler::class ) : null
             )
@@ -613,6 +615,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Json_Response_Factory::class ),
                 $c->get( Message_Repository_Interface::class ),
                 $c->get( User_Repository_Interface::class ),
+                $c->get( Clock_Interface::class ),
                 $c->get( Option_Service::class )
             )
         );

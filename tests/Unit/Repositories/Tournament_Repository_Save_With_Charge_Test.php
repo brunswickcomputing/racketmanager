@@ -41,29 +41,35 @@ final class Tournament_Repository_Save_With_Charge_Test extends TestCase {
 		$db            = $this->createStub( wpdb::class );
 		$db->prefix    = 'wp_';
 		$db->insert_id = 0;
-		$db->method( 'query' )->willReturnCallback( function ( string $sql ) {
-			$this->statements[] = $sql;
-			$this->log[]        = 'query:' . $sql;
-			return 1;
-		} );
-		$db->method( 'insert' )->willReturnCallback( function () use ( $db, $insert_ok ) {
-			$this->log[] = 'insert';
-			if ( $insert_ok ) {
-				$db->insert_id = 77;
-				return 1;
-			}
-			return false;
-		} );
-		$db->method( 'update' )->willReturnCallback( function () use ( $update_result ) {
-			$this->log[] = 'update';
-			return $update_result;
-		} );
+		$db->method( 'query' )->willReturnCallback(
+            function ( string $sql ) {
+                $this->statements[] = $sql;
+                $this->log[]        = 'query:' . $sql;
+                return 1;
+            }
+        );
+		$db->method( 'insert' )->willReturnCallback(
+            function () use ( $db, $insert_ok ) {
+                $this->log[] = 'insert';
+                if ( $insert_ok ) {
+                      $db->insert_id = 77;
+                      return 1;
+                }
+                return false;
+            }
+        );
+		$db->method( 'update' )->willReturnCallback(
+            function () use ( $update_result ) {
+                $this->log[] = 'update';
+                return $update_result;
+            }
+        );
 
 		return $db;
 	}
 
 	private function make_repository( wpdb $db ): Tournament_Repository {
-		return new Tournament_Repository( db: $db );
+		return new Tournament_Repository( db: $db, clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
 	}
 
 	private function make_tournament( ?int $id = null ): Tournament {
@@ -79,10 +85,12 @@ final class Tournament_Repository_Save_With_Charge_Test extends TestCase {
 		$charge_repository->expects( self::once() )
 			->method( 'save' )
 			->with( self::identicalTo( $charge ) )
-			->willReturnCallback( function () {
-				$this->log[] = 'charge';
-				return 501;
-			} );
+			->willReturnCallback(
+                function () {
+                    $this->log[] = 'charge';
+                    return 501;
+                }
+            );
 
 		$result = $repository->save_with_charge( $tournament, $charge, $charge_repository );
 

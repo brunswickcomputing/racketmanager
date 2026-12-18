@@ -34,6 +34,7 @@ class Competition_Season_Service_Test extends TestCase {
 		$_GET = [];
 		unset( $GLOBALS['wp'] );
 		$this->service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$this->createStub( Event_Repository_Interface::class ),
@@ -50,72 +51,72 @@ class Competition_Season_Service_Test extends TestCase {
 
 	public function test_calculate_phase_end() {
 		$data = [
-			'date_end' => gmdate( 'Y-m-d', strtotime( '-1 day' ) ),
+			'date_end' => '2026-05-31',
 		];
 		$this->assertEquals( 'end', $this->service->calculate_phase( $data ) );
-		$this->assertEquals( 'end', Competition::calculate_phase( $data ) );
+		$this->assertEquals( 'end', Competition::calculate_phase( $data, ( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) )->now() ) );
 	}
 
 	public function test_calculate_phase_start_on_end_boundary() {
 		$data = [
-			'date_start' => gmdate( 'Y-m-d', strtotime( '-5 days' ) ),
-			'date_end'   => gmdate( 'Y-m-d' ),
+			'date_start' => '2026-05-27',
+			'date_end'   => '2026-06-01',
 		];
 		$this->assertEquals( 'start', $this->service->calculate_phase( $data ) );
-		$this->assertEquals( 'start', Competition::calculate_phase( $data ) );
+		$this->assertEquals( 'start', Competition::calculate_phase( $data, ( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) )->now() ) );
 	}
 
 	public function test_calculate_phase_start_on_start_boundary() {
 		$data = [
-			'date_start' => gmdate( 'Y-m-d' ),
-			'date_end'   => gmdate( 'Y-m-d', strtotime( '+5 days' ) ),
+			'date_start' => '2026-06-01',
+			'date_end'   => '2026-06-06',
 		];
 		$this->assertEquals( 'start', $this->service->calculate_phase( $data ) );
-		$this->assertEquals( 'start', Competition::calculate_phase( $data ) );
+		$this->assertEquals( 'start', Competition::calculate_phase( $data, ( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) )->now() ) );
 	}
 
 	public function test_calculate_phase_close_boundary() {
 		$data = [
-			'date_closing' => gmdate( 'Y-m-d', strtotime( '-1 day' ) ),
-			'date_start'   => gmdate( 'Y-m-d', strtotime( '+5 days' ) ),
-			'date_end'     => gmdate( 'Y-m-d', strtotime( '+10 days' ) ),
+			'date_closing' => '2026-05-31',
+			'date_start'   => '2026-06-06',
+			'date_end'     => '2026-06-11',
 		];
 		$this->assertEquals( 'close', $this->service->calculate_phase( $data ) );
-		$this->assertEquals( 'close', Competition::calculate_phase( $data ) );
+		$this->assertEquals( 'close', Competition::calculate_phase( $data, ( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) )->now() ) );
 	}
 
 	public function test_calculate_phase_open_on_closing_boundary() {
 		$data = [
-			'date_open'    => gmdate( 'Y-m-d', strtotime( '-5 days' ) ),
-			'date_closing' => gmdate( 'Y-m-d' ),
-			'date_start'   => gmdate( 'Y-m-d', strtotime( '+5 days' ) ),
+			'date_open'    => '2026-05-27',
+			'date_closing' => '2026-06-01',
+			'date_start'   => '2026-06-06',
 		];
 		$this->assertEquals( 'open', $this->service->calculate_phase( $data ) );
-		$this->assertEquals( 'open', Competition::calculate_phase( $data ) );
+		$this->assertEquals( 'open', Competition::calculate_phase( $data, ( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) )->now() ) );
 	}
 
 	public function test_calculate_phase_open_on_open_boundary() {
 		$data = [
-			'date_open'    => gmdate( 'Y-m-d' ),
-			'date_closing' => gmdate( 'Y-m-d', strtotime( '+5 days' ) ),
-			'date_start'   => gmdate( 'Y-m-d', strtotime( '+10 days' ) ),
+			'date_open'    => '2026-06-01',
+			'date_closing' => '2026-06-06',
+			'date_start'   => '2026-06-11',
 		];
 		$this->assertEquals( 'open', $this->service->calculate_phase( $data ) );
-		$this->assertEquals( 'open', Competition::calculate_phase( $data ) );
+		$this->assertEquals( 'open', Competition::calculate_phase( $data, ( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) )->now() ) );
 	}
 
 	public function test_calculate_phase_pending() {
 		$data = [
-			'date_open' => gmdate( 'Y-m-d', strtotime( '+1 day' ) ),
+			'date_open' => '2026-06-02',
 		];
 		$this->assertEquals( 'pending', $this->service->calculate_phase( $data ) );
-		$this->assertEquals( 'pending', Competition::calculate_phase( $data ) );
+		$this->assertEquals( 'pending', Competition::calculate_phase( $data, ( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) )->now() ) );
 	}
 
 	public function test_calculate_phase_complete_when_no_dates() {
 		$data = [];
 		$this->assertEquals( 'complete', $this->service->calculate_phase( $data ) );
-		$this->assertEquals( 'complete', Competition::calculate_phase( $data ) );
+		$this->assertEquals( 'complete', Competition::calculate_phase( $data, ( new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) )->now() ) );
 	}
 
 	public function test_cascade_season_to_events_reads_events_from_event_repository_and_persists_seasons(): void {
@@ -143,6 +144,7 @@ class Competition_Season_Service_Test extends TestCase {
 			->willReturn( true );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repository,
@@ -169,6 +171,7 @@ class Competition_Season_Service_Test extends TestCase {
 		$event_repository->expects( $this->once() )->method( 'find_by_competition_id' )->with( 31 )->willReturn( [] );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repository,
@@ -198,11 +201,14 @@ class Competition_Season_Service_Test extends TestCase {
 		$dispatched_events = [];
 		$dispatcher->expects( $this->once() )
 			->method( 'dispatch' )
-			->willReturnCallback( function ( Domain_Event_Interface $event ) use ( &$dispatched_events ) {
-				$dispatched_events[] = $event;
-			} );
+			->willReturnCallback(
+                function ( Domain_Event_Interface $event ) use ( &$dispatched_events ) {
+                    $dispatched_events[] = $event;
+                }
+            );
 
 		$service = new Competition_Season_Service(
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			league_team_repository: $league_team_repo,
 			club_repository: $club_repo,
 			event_repository: $event_repo,
@@ -322,6 +328,7 @@ class Competition_Season_Service_Test extends TestCase {
 			);
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$league_team_repo,
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -390,6 +397,7 @@ class Competition_Season_Service_Test extends TestCase {
 			->willReturn( true );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$league_team_repo,
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -418,6 +426,7 @@ class Competition_Season_Service_Test extends TestCase {
 		$league_repo->expects( $this->never() )->method( 'add_team_to_league' );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -449,6 +458,7 @@ class Competition_Season_Service_Test extends TestCase {
 		$league_repo->expects( $this->never() )->method( 'add_team_to_league' );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -526,7 +536,7 @@ class Competition_Season_Service_Test extends TestCase {
 	public function test_request_generic_season_beats_competition_specific_season_and_query_var(): void {
 		$_GET['season']   = '2026';
 		$_GET['season_7'] = '2024';
-		$GLOBALS['wp']    = (object) [ 'query_vars' => [ 'season' => '2025' ] ];
+		$GLOBALS['wp']    = (object) [ 'query_vars' => [ 'season' => '2025' ] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test simulates WordPress request context.
 
 		$data = $this->service->resolve_current_season( $this->competition() );
 
@@ -534,7 +544,7 @@ class Competition_Season_Service_Test extends TestCase {
 	}
 
 	public function test_request_query_var_season_is_used_when_no_get_parameters(): void {
-		$GLOBALS['wp'] = (object) [ 'query_vars' => [ 'season' => '2024' ] ];
+		$GLOBALS['wp'] = (object) [ 'query_vars' => [ 'season' => '2024' ] ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test simulates WordPress request context.
 
 		$data = $this->service->resolve_current_season( $this->competition() );
 
@@ -549,6 +559,7 @@ class Competition_Season_Service_Test extends TestCase {
 			->willReturn( '2024' );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$this->createStub( Event_Repository_Interface::class ),
@@ -642,6 +653,7 @@ class Competition_Season_Service_Test extends TestCase {
 		$event_repo->expects( $this->never() )->method( 'build_constitution' );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -666,6 +678,7 @@ class Competition_Season_Service_Test extends TestCase {
 		$league_repo->expects( $this->never() )->method( 'add_team_to_league' );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -687,6 +700,7 @@ class Competition_Season_Service_Test extends TestCase {
 		$league_repo->expects( $this->never() )->method( 'add_team_to_league' );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -777,6 +791,7 @@ class Competition_Season_Service_Test extends TestCase {
 			);
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$league_team_repo,
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -819,6 +834,7 @@ class Competition_Season_Service_Test extends TestCase {
 		$league_team_repo->expects( $this->never() )->method( 'update_details' );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$league_team_repo,
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -856,6 +872,7 @@ class Competition_Season_Service_Test extends TestCase {
 			->willReturn( [ $withdrawn, $promoted ] );
 
 		$service = new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Club_Repository_Interface::class ),
 			$event_repo,
@@ -912,6 +929,7 @@ class Competition_Season_Service_Test extends TestCase {
 
 	private function service_with_clubs( Club_Repository_Interface $club_repository ): Competition_Season_Service {
 		return new Competition_Season_Service(
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$club_repository,
 			$this->createStub( Event_Repository_Interface::class ),
@@ -933,5 +951,19 @@ class Competition_Season_Service_Test extends TestCase {
 			],
 			$competition
 		);
+	}
+
+	public function test_calculate_phase_uses_utc_day_at_london_day_boundary(): void {
+		$data = [
+			'date_open'    => '2026-05-01',
+			'date_closing' => '2026-05-20',
+			'date_start'   => '2026-05-25',
+			'date_end'     => '2026-06-14',
+		];
+		// 2026-06-15 00:30 in London is still 2026-06-14 in UTC, so the end date is not yet past.
+		$london = new \DateTimeImmutable( '2026-06-15 00:30:00', new \DateTimeZone( 'Europe/London' ) );
+		$this->assertEquals( 'start', Competition::calculate_phase( $data, $london ) );
+		$later = new \DateTimeImmutable( '2026-06-15 02:30:00', new \DateTimeZone( 'Europe/London' ) );
+		$this->assertEquals( 'end', Competition::calculate_phase( $data, $later ) );
 	}
 }

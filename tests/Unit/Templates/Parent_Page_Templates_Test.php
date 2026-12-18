@@ -313,7 +313,7 @@ class Parent_Page_Templates_Test extends TestCase {
             id: 10
         );
         $competition->set_is_championship( false );
-        $competition->apply_current_season( [ 'name' => '2026', 'events' => [ 50 ] ] );
+        $competition->apply_current_season( [ 'name' => '2026', 'events' => [ 50 ] ], new \DateTimeImmutable( '2026-06-01' ) );
 
         $event = $this->create_event( 50, "Men's Division 1", $competition, false );
 
@@ -362,7 +362,7 @@ class Parent_Page_Templates_Test extends TestCase {
             id: 12
         );
         $competition->set_is_championship( true );
-        $competition->apply_current_season( [ 'name' => '2026', 'events' => [ 60 ] ] );
+        $competition->apply_current_season( [ 'name' => '2026', 'events' => [ 60 ] ], new \DateTimeImmutable( '2026-06-01' ) );
 
         $event = $this->create_event( 60, "Men's Singles", $competition, false );
 
@@ -408,7 +408,7 @@ class Parent_Page_Templates_Test extends TestCase {
             id: 30
         );
         $competition->set_is_championship( false );
-        $competition->apply_current_season( [ 'name' => '2026', 'events' => [ 70 ] ] );
+        $competition->apply_current_season( [ 'name' => '2026', 'events' => [ 70 ] ], new \DateTimeImmutable( '2026-06-01' ) );
 
         $event = $this->create_event( 70, 'Box 1', $competition, true );
 

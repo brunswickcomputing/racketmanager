@@ -116,7 +116,8 @@ final class Strict_Types_Boundary_Regression_Test extends TestCase {
             $this->createStub( Mailer_Interface::class ),
             $options,
             $this->createStub( \Racketmanager\Application\Ports\Locale_Currency_Interface::class ),
-            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class )
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 
@@ -131,7 +132,8 @@ final class Strict_Types_Boundary_Regression_Test extends TestCase {
             $this->createMock( League_Team_Repository::class ),
             $this->createMock( Club_Repository::class ),
             $this->createMock( Registration_Repository_Interface::class ),
-            $this->createMock( Mailer_Interface::class )
+            $this->createMock( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 }

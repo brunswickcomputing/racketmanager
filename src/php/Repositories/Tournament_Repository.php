@@ -17,6 +17,7 @@ use Racketmanager\Domain\Competition\Event_Factory;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Factory;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
@@ -37,6 +38,7 @@ class Tournament_Repository implements Tournament_Repository_Interface {
     use Wpdb_Transactions;
 
     private wpdb $wpdb;
+    private Clock_Interface $clock;
     private string $table_name;
     private string $competition_table;
     private ?Competition_Repository_Interface $competition_repository;
@@ -44,15 +46,18 @@ class Tournament_Repository implements Tournament_Repository_Interface {
     /**
      * Initialises the Tournament repository
      *
-     * @param wpdb                             $db                     WordPress database connection.
+     * @param wpdb                                  $db                     WordPress database connection.
+     * @param Clock_Interface                       $clock Clock port.
      * @param Competition_Repository_Interface|null $competition_repository Competition persistence port.
      *
      * @return void
      */
     public function __construct(
         wpdb $db,
+        Clock_Interface $clock,
         ?Competition_Repository_Interface $competition_repository = null
     ) {
+        $this->clock                  = $clock;
         $this->wpdb                   = $db;
         $this->table_name             = $this->wpdb->prefix . 'racketmanager_tournaments';
         $this->competition_table      = $this->wpdb->prefix . 'racketmanager_competitions';
@@ -84,6 +89,7 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      */
     private function hydrate_tournament( object $row ): Tournament {
         $tournament = Tournament_Factory::from_object( $row );
+        $tournament->set_tournament_info( $this->clock->now() );
         $this->wire_tournament_collaborators( $tournament );
 
         return $tournament;

@@ -52,7 +52,8 @@ final class Tournament_Service_Fees_Test extends TestCase {
             $this->createMock( Finance_Service::class ),
             $this->createMock( League_Service::class ),
             $this->createMock( Mailer_Interface::class ),
-            $this->createMock( Option_Service::class )
+            $this->createMock( Option_Service::class ),
+            $this->createMock( \Racketmanager\Domain\Ports\Clock_Interface::class )
         );
 
         $request = Tournament_Request_Factory::tournament(

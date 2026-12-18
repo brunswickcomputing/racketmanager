@@ -74,7 +74,8 @@ class Fixture_Service_Integration_Test extends TestCase {
             rubber_repository: $this->rubber_repository,
             event_dispatcher: $this->notification_service,
             permission_service: $permission_service,
-            detail_service: $detail_service
+            detail_service: $detail_service,
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
     }
 

@@ -56,7 +56,8 @@ final class Player_Service_Rating_Test extends TestCase {
             $this->league_team_repository,
             $this->club_repository,
             $this->registration_repository,
-            $this->mailer
+            $this->mailer,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
     }
 

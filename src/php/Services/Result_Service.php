@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Fixture;
@@ -71,6 +72,7 @@ class Result_Service implements Fixture_Result_Notifier_Interface {
      * @param Option_Service                         $option_service Service used to access option values.
      * @param Template_Renderer_Interface            $template_renderer Renderer used to generate message content from templates.
      * @param Mailer_Interface                       $mailer Mailer used to send generated messages.
+     * @param Clock_Interface                        $clock Clock.
      * @param League_Repository_Interface|null       $league_repository Optional repository used to access league data.
      * @param Domain_Event_Dispatcher_Interface|null $event_dispatcher Optional dispatcher used to emit domain events.
      *
@@ -82,6 +84,7 @@ class Result_Service implements Fixture_Result_Notifier_Interface {
         Option_Service $option_service,
         Template_Renderer_Interface $template_renderer,
         Mailer_Interface $mailer,
+        private readonly Clock_Interface $clock,
         ?League_Repository_Interface $league_repository = null,
         private readonly ?Domain_Event_Dispatcher_Interface $event_dispatcher = null
     ) {
@@ -143,12 +146,13 @@ class Result_Service implements Fixture_Result_Notifier_Interface {
         }
 
         // 1. Update the fixture object with the result details.
-        $fixture->record_result( $result );
+        $fixture->record_result( $result, $this->clock->now() );
         $fixture->confirm_result( $confirmed, 'Y' === $confirmed ? current_time( 'mysql' ) : null );
 
         // 2. Persist to database (via Repository)
         $saved = $this->fixture_repository->save_with_rubbers( $fixture );
         if ( false === $saved ) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception message is not HTML output.
             throw new Database_Operation_Exception( __( 'Unable to save result', 'racketmanager' ) );
         }
         $this->dispatch_events_for_fixture( $fixture );

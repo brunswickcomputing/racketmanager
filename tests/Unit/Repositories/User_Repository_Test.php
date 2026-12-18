@@ -13,7 +13,7 @@ class User_Repository_Test extends TestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create() );
+        $this->repository = new User_Repository( \Racketmanager\Tests\Support\Wpdb_Stub_Factory::create(), new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ) );
         $GLOBALS['wp_stubs_users'] = [];
         $GLOBALS['wp_stubs_userdata'] = [];
     }
@@ -153,7 +153,7 @@ class User_Repository_Test extends TestCase {
         $this->assertSame( 'player', $user->type );
         $this->assertSame( '123456', $user->btm );
         $this->assertSame( '1990', $user->year_of_birth );
-        $this->assertSame( (int) gmdate( 'Y' ) - 1990, $user->age );
+        $this->assertSame( 2026 - 1990, $user->age );
         $this->assertSame( '07123456789', $user->contactno );
         $this->assertSame( '2026-01-15', $user->removed_date );
         $this->assertSame( '4', $user->removed_user );

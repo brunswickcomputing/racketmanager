@@ -73,7 +73,9 @@ class Competition_Entry_Flow_Test extends TestCase {
     }
 
     private function create_competition_adapter( mixed ...$args ): Competition_Shortcode_Adapter {
+        $clock = new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' );
         $defaults = [
+            'clock' => $clock,
             'fixture_row_handler' => $this->create_fixture_row_handler(),
             'competition_shortcode_presenter' => $this->create_competition_presenter(),
             'tournament_presenter' => new Tournament_Presenter(),
@@ -462,7 +464,8 @@ class Competition_Entry_Flow_Test extends TestCase {
             registration_service: $this->createStub( Registration_Service::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service::class ),
             finance_service: $this->createStub( Finance_Service::class ),
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
         $vm = $handler->handle( new Get_Competition_Entry_Query() );
         $this->assertTrue( $vm->is_error() );
@@ -485,7 +488,8 @@ class Competition_Entry_Flow_Test extends TestCase {
             registration_service: $this->createStub( Registration_Service::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service::class ),
             finance_service: $this->createStub( Finance_Service::class ),
-            event_query_service: $this->event_query_service()
+            event_query_service: $this->event_query_service(),
+            clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );
         $vm = $handler->handle( new Get_Competition_Entry_Query( tournament_name: 'Unknown' ) );
         $this->assertTrue( $vm->is_error() );

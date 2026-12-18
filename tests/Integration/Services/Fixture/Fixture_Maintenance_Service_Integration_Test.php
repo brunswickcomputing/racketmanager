@@ -53,7 +53,8 @@ class Fixture_Maintenance_Service_Integration_Test extends TestCase {
             $results_report_repo,
             $this->settings_service,
             $this->fixture_result_manager,
-            $this->notification_service
+            $this->notification_service,
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
         );
     }
 

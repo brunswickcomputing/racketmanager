@@ -62,9 +62,9 @@ final class Competition_Repository_Summary_Test extends TestCase {
 			}
 		};
 
-		$GLOBALS['wpdb'] = $wpdb;
+		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test installs a wpdb fixture.
 
-		$repository   = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ) );
+		$repository   = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
 		$competitions = $repository->find_competitions_with_summary();
 
 		$this->assertCount( 2, $competitions );
@@ -108,9 +108,9 @@ final class Competition_Repository_Summary_Test extends TestCase {
 			}
 		};
 
-		$GLOBALS['wpdb'] = $wpdb;
+		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test installs a wpdb fixture.
 
-		$repository   = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ) );
+		$repository   = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
 		$competitions = $repository->find_competitions_with_summary( 'juniors', 'tournament' );
 
 		$this->assertSame( array(), $competitions );
@@ -120,7 +120,7 @@ final class Competition_Repository_Summary_Test extends TestCase {
 	}
 
 	public function test_find_competitions_with_summary_handles_empty_or_null_results(): void {
-		$wpdb = new class extends wpdb {
+		$wpdb = new class() extends wpdb {
 			public function __construct() {
 				$this->prefix = 'wp_';
 			}
@@ -130,9 +130,9 @@ final class Competition_Repository_Summary_Test extends TestCase {
 			}
 		};
 
-		$GLOBALS['wpdb'] = $wpdb;
+		$GLOBALS['wpdb'] = $wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Test installs a wpdb fixture.
 
-		$repository   = new Competition_Repository( $wpdb, $this->createStub( Fixture_Repository_Interface::class ) );
+		$repository   = new Competition_Repository( $wpdb, new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ), $this->createStub( Fixture_Repository_Interface::class ) );
 		$competitions = $repository->find_competitions_with_summary();
 
 		$this->assertSame( array(), $competitions );

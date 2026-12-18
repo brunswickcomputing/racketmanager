@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Domain\Tournament;
 
 use BadMethodCallException;
+use DateTimeImmutable;
 use DomainException;
 use InvalidArgumentException;
 use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Hydration_DTO;
@@ -195,6 +196,7 @@ class Tournament_Entry implements Records_Events_Interface {
      * of a withdrawn entry. Calling submit() on an entry rehydrated in an active status
      * (even with arguments) updates the properties without emitting a duplicate event.
      *
+     * @param DateTimeImmutable           $now Event time.
      * @param Money|string|int|float|null $fee     Optional fee to set during submission.
      * @param int|null                    $club_id Optional club ID to set during submission.
      * @param int|null                    $status  Optional explicit active status (0, 1, 2, or 4).
@@ -203,7 +205,7 @@ class Tournament_Entry implements Records_Events_Interface {
      * @throws DomainException If entry has not been persisted (missing ID) or missing tournament/player ID.
      *                         An InvalidArgumentException is also raised for a non-active explicit status.
      */
-    public function submit( Money|string|int|float|null $fee = null, ?int $club_id = null, ?int $status = null ): self {
+    public function submit( DateTimeImmutable $now, Money|string|int|float|null $fee = null, ?int $club_id = null, ?int $status = null ): self {
         $this->assert_persisted( 'submit' );
 
         if ( null !== $status ) {
@@ -236,6 +238,8 @@ class Tournament_Entry implements Records_Events_Interface {
                     player_id: $this->player_id,
                     club_id: $this->club_id,
                     fee: $this->fee_money,
+                    currency: null,
+                    occurred_on: $now,
                 )
             );
         }
@@ -250,12 +254,13 @@ class Tournament_Entry implements Records_Events_Interface {
      * If the entry is already confirmed, behaves idempotently without recording duplicate events,
      * except for a newly created entry that was persisted as confirmed: its acceptance is recorded once.
      *
-     * @param int|null $club_id Optional club ID to set or update during acceptance.
+     * @param DateTimeImmutable $now Event time.
+     * @param int|null          $club_id Optional club ID to set or update during acceptance.
      * @return self
      *
      * @throws DomainException If entry has not been persisted (missing ID) or missing tournament/player ID.
      */
-    public function accept( ?int $club_id = null ): self {
+    public function accept( DateTimeImmutable $now, ?int $club_id = null ): self {
         $this->assert_persisted( 'accept' );
 
         if ( $this->is_confirmed() && ! $this->pending_acceptance ) {
@@ -276,6 +281,7 @@ class Tournament_Entry implements Records_Events_Interface {
                 tournament_id: $this->tournament_id,
                 player_id: $this->player_id,
                 club_id: $this->club_id,
+                occurred_on: $now,
             )
         );
 
@@ -285,12 +291,13 @@ class Tournament_Entry implements Records_Events_Interface {
     /**
      * Mark the entry as withdrawn and record a domain event.
      *
-     * @param string|null $reason Reason for withdrawal.
+     * @param DateTimeImmutable $now Event time.
+     * @param string|null       $reason Reason for withdrawal.
      * @return void
      *
      * @throws DomainException If entry has not been persisted (missing ID) or missing tournament/player ID.
      */
-    public function withdraw( ?string $reason = null ): void {
+    public function withdraw( DateTimeImmutable $now, ?string $reason = null ): void {
         if ( $this->is_withdrawn() ) {
             return;
         }
@@ -304,6 +311,7 @@ class Tournament_Entry implements Records_Events_Interface {
                 tournament_id: $this->tournament_id,
                 player_id: $this->player_id,
                 reason: $reason,
+                occurred_on: $now,
             )
         );
     }

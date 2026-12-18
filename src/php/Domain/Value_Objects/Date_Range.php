@@ -9,11 +9,21 @@ use DateTimeZone;
 use InvalidArgumentException;
 use JsonSerializable;
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exception messages are not HTML output.
+
 /**
  * Immutable Value Object representing a temporal date range window (e.g. tournament or season dates).
  */
 final readonly class Date_Range implements JsonSerializable {
 
+    /**
+     * Create a date range.
+     *
+     * @param DateTimeImmutable $start Range start.
+     * @param DateTimeImmutable $end   Range end.
+     *
+     * @throws InvalidArgumentException When start is after end.
+     */
     public function __construct(
         private DateTimeImmutable $start,
         private DateTimeImmutable $end
@@ -31,6 +41,11 @@ final readonly class Date_Range implements JsonSerializable {
 
     /**
      * Create a Date_Range from strings or DateTimeInterface instances.
+     *
+     * @param DateTimeInterface|string $start Range start.
+     * @param DateTimeInterface|string $end   Range end.
+     * @return self
+     * @throws InvalidArgumentException When a date is invalid or start is after end.
      */
     public static function create( DateTimeInterface|string $start, DateTimeInterface|string $end ): self {
         $start_dt = self::parse_date( $start, 'start' );
@@ -42,6 +57,10 @@ final readonly class Date_Range implements JsonSerializable {
     /**
      * Safely attempt to create a Date_Range from strings or DateTimeInterface instances.
      * Returns null if either date is empty, zero ('0000-00-00'), invalid, or if start > end.
+     *
+     * @param DateTimeInterface|string|null $start Range start.
+     * @param DateTimeInterface|string|null $end   Range end.
+     * @return self|null
      */
     public static function try_create( DateTimeInterface|string|null $start, DateTimeInterface|string|null $end ): ?self {
         if ( null === $start || null === $end ) {
@@ -57,24 +76,50 @@ final readonly class Date_Range implements JsonSerializable {
         return new self( $start_dt, $end_dt );
     }
 
+    /**
+     * Get the range start.
+     *
+     * @return DateTimeImmutable
+     */
     public function get_start(): DateTimeImmutable {
         return $this->start;
     }
 
+    /**
+     * Get the range end.
+     *
+     * @return DateTimeImmutable
+     */
     public function get_end(): DateTimeImmutable {
         return $this->end;
     }
 
+    /**
+     * Get the formatted range start.
+     *
+     * @param string $format Date format.
+     * @return string
+     */
     public function get_start_string( string $format = 'Y-m-d' ): string {
         return $this->start->format( $format );
     }
 
+    /**
+     * Get the formatted range end.
+     *
+     * @param string $format Date format.
+     * @return string
+     */
     public function get_end_string( string $format = 'Y-m-d' ): string {
         return $this->end->format( $format );
     }
 
     /**
      * Check if a given date falls within the range (inclusive).
+     *
+     * @param DateTimeInterface|string $date Date to test.
+     * @return bool
+     * @throws InvalidArgumentException When the date is invalid.
      */
     public function contains( DateTimeInterface|string $date ): bool {
         $dt = self::parse_date( $date, 'contains' );
@@ -82,13 +127,22 @@ final readonly class Date_Range implements JsonSerializable {
     }
 
     /**
-     * Check if the date range has already elapsed (based on current date).
+     * Check if the date range has already elapsed.
+     *
+     * Callers wanting day granularity must pass a UTC-midnight value.
+     *
+     * @param DateTimeImmutable $now Current time.
      */
-    public function is_past( ?DateTimeImmutable $now = null ): bool {
-        $now ??= new DateTimeImmutable( gmdate( 'Y-m-d' ) . ' 00:00:00', new DateTimeZone( 'UTC' ) );
+    public function is_past( DateTimeImmutable $now ): bool {
         return $this->end < $now;
     }
 
+    /**
+     * Whether another range covers the same days.
+     *
+     * @param self $other Range to compare.
+     * @return bool
+     */
     public function equals( self $other ): bool {
         return $this->start->format( 'Y-m-d' ) === $other->start->format( 'Y-m-d' )
             && $this->end->format( 'Y-m-d' ) === $other->end->format( 'Y-m-d' );
@@ -96,6 +150,11 @@ final readonly class Date_Range implements JsonSerializable {
 
     /**
      * Parse and strictly validate a date in Y-m-d format or from DateTimeInterface.
+     *
+     * @param DateTimeInterface|string $date       Date to parse.
+     * @param string                   $field_name Field label for error messages.
+     * @return DateTimeImmutable
+     * @throws InvalidArgumentException When the date is invalid.
      */
     public static function parse_date( DateTimeInterface|string $date, string $field_name ): DateTimeImmutable {
         $dt = self::try_parse_date( $date );
@@ -110,6 +169,9 @@ final readonly class Date_Range implements JsonSerializable {
      * Determine if a date value is considered an empty or legacy null sentinel.
      *
      * Returns true for null, empty strings (or whitespace-only), and '0000-00-00'.
+     *
+     * @param mixed $date Value to test.
+     * @return bool
      */
     public static function is_empty_sentinel( mixed $date ): bool {
         if ( null === $date ) {
@@ -124,6 +186,9 @@ final readonly class Date_Range implements JsonSerializable {
 
     /**
      * Safely parse a date, enforcing strict Y-m-d roundtrip validation without exception.
+     *
+     * @param DateTimeInterface|string|null $date Date to parse.
+     * @return DateTimeImmutable|null
      */
     public static function try_parse_date( DateTimeInterface|string|null $date ): ?DateTimeImmutable {
         if ( null === $date ) {
@@ -192,6 +257,11 @@ final readonly class Date_Range implements JsonSerializable {
         }
     }
 
+    /**
+     * Serialise to JSON.
+     *
+     * @return array<string, string>
+     */
     public function jsonSerialize(): array {
         return [
             'start' => $this->get_start_string(),

@@ -16,12 +16,14 @@ use DateMalformedIntervalStringException;
 use DateMalformedStringException;
 use DateTime;
 use DateTimeImmutable;
+use DateTimeZone;
 use DomainException;
 use Exception;
 use Racketmanager\Application\Finance\Finance_Message_Lookup;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Ports\Locale_Currency_Interface;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
 use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
@@ -75,6 +77,7 @@ class Finance_Service implements Finance_Service_Interface {
     private Option_Service $option_service;
     private Locale_Currency_Interface $locale_currency;
     private View_Renderer_Interface $view_renderer;
+    private Clock_Interface $clock;
     private ?Domain_Event_Dispatcher_Interface $event_dispatcher;
     private ?Send_Tournament_Payment_Receipt_Email_Handler $payment_receipt_handler;
 
@@ -92,6 +95,7 @@ class Finance_Service implements Finance_Service_Interface {
      * @param Option_Service                                     $option_service          Option service.
      * @param Locale_Currency_Interface                          $locale_currency         Locale currency port.
      * @param View_Renderer_Interface                            $view_renderer           View renderer.
+     * @param Clock_Interface                                    $clock                   Clock.
      * @param Domain_Event_Dispatcher_Interface|null             $event_dispatcher        Domain event dispatcher.
      * @param Send_Tournament_Payment_Receipt_Email_Handler|null $payment_receipt_handler Tournament payment receipt email handler.
      */
@@ -107,6 +111,7 @@ class Finance_Service implements Finance_Service_Interface {
         Option_Service $option_service,
         Locale_Currency_Interface $locale_currency,
         View_Renderer_Interface $view_renderer,
+        Clock_Interface $clock,
         ?Domain_Event_Dispatcher_Interface $event_dispatcher = null,
         ?Send_Tournament_Payment_Receipt_Email_Handler $payment_receipt_handler = null
     ) {
@@ -121,6 +126,7 @@ class Finance_Service implements Finance_Service_Interface {
         $this->option_service          = $option_service;
         $this->locale_currency         = $locale_currency;
         $this->view_renderer           = $view_renderer;
+        $this->clock                   = $clock;
         $this->event_dispatcher        = $event_dispatcher;
         $this->payment_receipt_handler = $payment_receipt_handler;
     }
@@ -618,17 +624,18 @@ class Finance_Service implements Finance_Service_Interface {
      * Resolve the issue date for an invoice, preserving its own invoice date where available.
      *
      * @param Invoice $invoice Invoice entity.
-     * @return DateTimeImmutable|null
+     * @return DateTimeImmutable
      */
-    private function get_invoice_issue_date( Invoice $invoice ): ?DateTimeImmutable {
+    private function get_invoice_issue_date( Invoice $invoice ): DateTimeImmutable {
         $date = $invoice->get_date();
+        $utc  = new DateTimeZone( 'UTC' );
         if ( empty( $date ) ) {
-            return null;
+            return $this->clock->now()->setTimezone( $utc );
         }
         try {
             return new DateTimeImmutable( $date );
         } catch ( Exception ) {
-            return null;
+            return $this->clock->now()->setTimezone( $utc );
         }
     }
 

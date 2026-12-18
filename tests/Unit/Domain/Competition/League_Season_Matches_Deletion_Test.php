@@ -91,10 +91,11 @@ class League_Season_Matches_Deletion_Test extends TestCase {
 			$this->createStub( League_Team_Repository_Interface::class ),
 			$this->createStub( Team_Repository_Interface::class ),
 			$this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+			new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' ),
 			$fixture_repo,
 			$fixture_result_manager,
 			$standings_service
-		);
+        );
 	}
 
 	/**

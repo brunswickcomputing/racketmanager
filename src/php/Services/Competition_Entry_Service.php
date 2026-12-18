@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Domain\Ports\Clock_Interface;
 use ArrayAccess;
 use Exception;
 use Racketmanager\Application\Club\Club_Message_Lookup;
@@ -87,6 +88,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private Tournament_Service $tournament_service;
     private Mailer_Interface $mailer;
     private Option_Service $option_service;
+    private Clock_Interface $clock;
     private Event_Query_Service $event_query_service;
     private ?Player_Repository_Interface $player_repository;
     private ?Event_Repository_Interface $event_repository;
@@ -111,6 +113,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param Event_Query_Service                   $event_query_service Event query service dependency.
      * @param Mailer_Interface                      $mailer Mailer dependency.
      * @param Option_Service                        $option_service Option service dependency.
+     * @param Clock_Interface                       $clock Clock port.
      * @param Player_Repository_Interface|null      $player_repository Optional player repository dependency.
      * @param Event_Repository_Interface|null       $event_repository Optional event repository dependency.
      * @param Fixture_Repository_Interface|null     $fixture_repository Optional fixture repository dependency.
@@ -134,6 +137,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         Event_Query_Service $event_query_service,
         Mailer_Interface $mailer,
         Option_Service $option_service,
+        Clock_Interface $clock,
         ?Player_Repository_Interface $player_repository = null,
         ?Event_Repository_Interface $event_repository = null,
         ?Fixture_Repository_Interface $fixture_repository = null
@@ -153,6 +157,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $this->event_query_service         = $event_query_service;
         $this->mailer                      = $mailer;
         $this->option_service              = $option_service;
+        $this->clock                       = $clock;
         $this->player_repository           = $player_repository;
         $this->event_repository            = $event_repository;
         $this->event_dispatcher            = $event_dispatcher;
@@ -564,7 +569,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         }
         if ( empty( $validator->error ) ) {
             $validator = $validator->season_set( $request->season, $competition->get_seasons() );
-            $competition->set_current_season( $request->season );
+            $competition->set_current_season( $this->clock->now(), $request->season );
             $validator   = $validator->competition_open( $competition );
             $start_times = $this->get_start_times( $competition->settings );
             $club        = $this->club_repository->find_by_id( (int) $request->club_id );
@@ -1081,7 +1086,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      */
     private function queue_entry_form_email( string $template, array $template_args, string $email_to, string $email_subject, array $headers ): void {
         $email_message = $this->view_renderer->render_to_string( 'email/' . $template, $template_args );
-        $this->event_dispatcher->dispatch( new Competition_Entry_Submitted_Event( $email_to, $email_subject, (string) $email_message, array_values( $headers ) ) );
+        $this->event_dispatcher->dispatch( new Competition_Entry_Submitted_Event( $email_to, $email_subject, (string) $email_message, array_values( $headers ), $this->clock->now() ) );
     }
 
     /**
@@ -2049,10 +2054,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $tournament_entry->set_club_id( $effective_club_id );
 
             if ( ! empty( $effective_club_id ) && ! $was_confirmed ) {
-                $tournament_entry->submit( $fee_money, $effective_club_id, Tournament_Entry::STATUS_PENDING );
-                $tournament_entry->accept( $effective_club_id );
+                $tournament_entry->submit( $this->clock->now(), $fee_money, $effective_club_id, Tournament_Entry::STATUS_PENDING );
+                $tournament_entry->accept( $this->clock->now(), $effective_club_id );
             } else {
-                $tournament_entry->submit( $fee_money, $effective_club_id, $status );
+                $tournament_entry->submit( $this->clock->now(), $fee_money, $effective_club_id, $status );
             }
 
             $saved_id = $this->tournament_entry_repository->save( $tournament_entry );
@@ -2075,9 +2080,9 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 if ( empty( $tournament_entry->get_id() ) && is_int( $saved_id ) && $saved_id > 0 ) {
                     $tournament_entry->set_id( $saved_id );
                 }
-                $tournament_entry->submit();
+                $tournament_entry->submit( $this->clock->now() );
                 if ( ! empty( $effective_club_id ) ) {
-                    $tournament_entry->accept( $effective_club_id );
+                    $tournament_entry->accept( $this->clock->now(), $effective_club_id );
                 }
                 $this->dispatch_events_for_entry( $tournament_entry );
             }
@@ -2188,7 +2193,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $updates          = false;
         $tournament_entry = $this->get_tournament_entry_by_tournament_and_player( $tournament_id, $player_id );
         if ( $tournament_entry ) {
-            $tournament_entry->withdraw();
+            $tournament_entry->withdraw( $this->clock->now() );
             $saved_id = $this->tournament_entry_repository->save( $tournament_entry );
             if ( false !== $saved_id ) {
                 $this->dispatch_events_for_entry( $tournament_entry );
@@ -2306,7 +2311,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $partner_entry  = $this->get_tournament_entry_by_tournament_and_player( $tournament->get_id(), $partner_id );
         if ( $partner_entry ) {
             if ( empty( $remaining_events ) ) {
-                $partner_entry->withdraw();
+                $partner_entry->withdraw( $this->clock->now() );
             } else {
                 $partner_entry->set_fee_money( Money::from_float( $new_fee, Currency::GBP ) );
             }
@@ -2350,6 +2355,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 refund_amount: $refund_amount,
                 remaining_events: $remaining_event_names,
                 entry_id: $partner_entry?->get_id(),
+                occurred_on: $this->clock->now(),
             )
         );
     }

@@ -1694,11 +1694,12 @@ class Fixture implements Records_Events_Interface {
      * When applied to a persisted fixture and a meaningful result transition occurs, records
      * Fixture_Result_Recorded_Event.
      *
-     * @param Result $result Result value object.
+     * @param Result            $result Result value object.
+     * @param DateTimeImmutable $now Event time.
      * @return void
      * @throws InvalidArgumentException When result invariants are violated (invalid status, same winner and loser, or unknown winner).
      */
-    public function record_result( Result $result ): void {
+    public function record_result( Result $result, DateTimeImmutable $now ): void {
         $status = $result->get_status();
         if ( null !== $status && null === Fixture_Status::try_from_value( $status ) ) {
             // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
@@ -1768,6 +1769,7 @@ class Fixture implements Records_Events_Interface {
                     sets: $event_sets,
                     home_team_id: is_numeric( $this->home_team ) ? (int) $this->home_team : null,
                     away_team_id: is_numeric( $this->away_team ) ? (int) $this->away_team : null,
+                    occurred_on: $now,
                 )
             );
         }
@@ -1822,11 +1824,12 @@ class Fixture implements Records_Events_Interface {
     /**
      * Set result (backwards-compatible alias for record_result).
      *
-     * @param Result $result Result value object.
+     * @param Result            $result Result value object.
+     * @param DateTimeImmutable $now Event time.
      * @return void
      */
-    public function set_result( Result $result ): void {
-        $this->record_result( $result );
+    public function set_result( Result $result, DateTimeImmutable $now ): void {
+        $this->record_result( $result, $now );
     }
 
     /**
@@ -1875,6 +1878,7 @@ class Fixture implements Records_Events_Interface {
      * If the fixture is already scheduled with the exact same values, returns idempotently
      * without recording duplicate domain events.
      *
+     * @param DateTimeImmutable        $now Event time.
      * @param DateTimeImmutable|string $match_date Match date or datetime.
      * @param string|null              $match_time Optional match start time (HH:MM).
      * @param string|null              $location   Optional venue or court location.
@@ -1885,6 +1889,7 @@ class Fixture implements Records_Events_Interface {
      * @throws InvalidArgumentException If match date, time, or match day is invalid.
      */
     public function schedule(
+        DateTimeImmutable $now,
         DateTimeImmutable|string $match_date,
         ?string $match_time = null,
         ?string $location = null,
@@ -1910,7 +1915,7 @@ class Fixture implements Records_Events_Interface {
         $this->reschedule( $new_date_part, $new_start_time, $target_location );
         $this->set_match_day( $target_match_day );
 
-        $this->record_fixture_scheduled_event( $new_date_part );
+        $this->record_fixture_scheduled_event( $new_date_part, $now );
 
         return $this;
     }
@@ -2074,10 +2079,11 @@ class Fixture implements Records_Events_Interface {
     /**
      * Record a Fixture_Scheduled_Event using current aggregate state.
      *
-     * @param string $match_date Normalized Y-m-d date.
+     * @param string            $match_date Normalized Y-m-d date.
+     * @param DateTimeImmutable $now Event time.
      * @return void
      */
-    private function record_fixture_scheduled_event( string $match_date ): void {
+    private function record_fixture_scheduled_event( string $match_date, DateTimeImmutable $now ): void {
         $home_team_id = is_numeric( $this->home_team ) ? (int) $this->home_team : null;
         $away_team_id = is_numeric( $this->away_team ) ? (int) $this->away_team : null;
 
@@ -2091,6 +2097,7 @@ class Fixture implements Records_Events_Interface {
                 match_time: $this->get_start_time(),
                 location: $this->location,
                 match_day: $this->match_day,
+                occurred_on: $now,
             )
         );
     }

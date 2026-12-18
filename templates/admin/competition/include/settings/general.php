@@ -12,7 +12,6 @@ use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Application\Common\Competition_Type_Lookup;
 use Racketmanager\Application\Common\Entry_Type_Lookup;
 use Racketmanager\Application\Common\Event_Grade_Lookup;
-use Racketmanager\Application\Common\Sport_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 /** @var object $competition */
@@ -30,7 +29,7 @@ $tab_name = 'general';
                 $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                 $is_invalid = true;
                 $msg_id     = array_search( 'name', $validator->err_flds, true );
-                $msg        = $validator->err_msgs[$msg_id] ?? null;
+                $msg        = $validator->err_msgs[ $msg_id ] ?? null;
             }
             $current_value = $vm->title;
             ?>
@@ -51,12 +50,12 @@ $tab_name = 'general';
                 <?php
                 $is_invalid = false;
                 $msg        = null;
-                $sports     = Sport_Lookup::all();
+                $sports     = $vm->sports;
                 if ( ! empty( $validator->err_flds ) && is_numeric( array_search( 'sport', $validator->err_flds, true ) ) ) {
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
                     $msg_id     = array_search( 'sport', $validator->err_flds, true );
-                    $msg        = $validator->err_msgs[$msg_id] ?? null;
+                    $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                 }
                 $current_value = $vm->config->sport ?? null;
                 ?>
@@ -90,7 +89,7 @@ $tab_name = 'general';
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
                     $msg_id     = array_search( 'type', $validator->err_flds, true );
-                    $msg        = $validator->err_msgs[$msg_id] ?? null;
+                    $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                 }
                 $current_value = $vm->config->type ?? null;
                 ?>
@@ -124,7 +123,7 @@ $tab_name = 'general';
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
                     $msg_id     = array_search( 'entry_type', $validator->err_flds, true );
-                    $msg        = $validator->err_msgs[$msg_id] ?? null;
+                    $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                 }
                 $current_value = $vm->config->entry_type ?? null;
                 ?>
@@ -160,7 +159,7 @@ $tab_name = 'general';
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
                     $msg_id     = array_search( 'age_group', $validator->err_flds, true );
-                    $msg        = $validator->err_msgs[$msg_id] ?? null;
+                    $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                 }
                 $current_value = $vm->config->age_group ?? null;
                 ?>
@@ -193,7 +192,7 @@ $tab_name = 'general';
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
                     $msg_id     = array_search( 'competition_code', $validator->err_flds, true );
-                    $msg        = $validator->err_msgs[$msg_id] ?? null;
+                    $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                 }
                 $current_value = $vm->config->competition_code ?? null;
                 ?>
@@ -218,7 +217,7 @@ $tab_name = 'general';
                     $error_tab  = empty( $error_tab ) ? $tab_name : $error_tab;
                     $is_invalid = true;
                     $msg_id     = array_search( 'grade', $validator->err_flds, true );
-                    $msg        = $validator->err_msgs[$msg_id] ?? null;
+                    $msg        = $validator->err_msgs[ $msg_id ] ?? null;
                 }
                 $current_value = $vm->config->grade ?? null;
                 ?>

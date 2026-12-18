@@ -5,6 +5,7 @@ namespace Racketmanager\Application\Fixture\Listeners;
 
 use Racketmanager\Application\Fixture\Notifications\Notify_Fixture_Result_Favourites_Handler;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface;
+use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
 use Racketmanager\Domain\Events\Async_Domain_Event_Queue_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Recorded_Event;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -23,12 +24,14 @@ final readonly class Fixture_Result_Recorded_Listener {
     /**
      * Fixture_Result_Recorded_Listener constructor.
      *
+     * @param Event_Dispatcher_Interface                    $events Event dispatcher.
      * @param Fixture_Result_Notifier_Interface|null        $notifier           Notifier port for favourites notifications.
      * @param Fixture_Repository_Interface|null             $fixture_repository Fixture repository for loading fixture aggregate.
      * @param Async_Domain_Event_Queue_Interface|null       $queue              Optional async event queue.
      * @param Notify_Fixture_Result_Favourites_Handler|null $handler            Optional favourites notification handler.
      */
     public function __construct(
+        private Event_Dispatcher_Interface $events,
         private ?Fixture_Result_Notifier_Interface $notifier = null,
         private ?Fixture_Repository_Interface $fixture_repository = null,
         private ?Async_Domain_Event_Queue_Interface $queue = null,
@@ -50,7 +53,7 @@ final readonly class Fixture_Result_Recorded_Listener {
      * @return void
      */
     public function __invoke( Fixture_Result_Recorded_Event $event ): void {
-        do_action(
+        $this->events->dispatch_action(
             'racketmanager_fixture_result_recorded',
             $event->fixture_id,
             $event->league_id,

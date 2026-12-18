@@ -7,6 +7,8 @@
 
 declare( strict_types=1 );
 
+// phpcs:disable Universal.NamingConventions.NoReservedKeywordParameterNames,WordPress.CodeAnalysis.AssignmentInTernaryCondition,WordPress.WP.AlternativeFunctions -- legacy test debt.
+
 namespace Racketmanager\Tests\Unit\Templates;
 
 use PHPUnit\Framework\TestCase;
@@ -217,7 +219,7 @@ class Finance_Templates_Test extends TestCase {
                 return false;
             }
         };
-        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, $current_user );
+        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, $current_user, new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
         $result  = $handler->handle( new Get_Invoice_Query( id: 123 ) );
 
         $invoice_vm = $this->presenter->present_invoice(

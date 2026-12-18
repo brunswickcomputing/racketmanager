@@ -14,18 +14,26 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Tournament\Tournament;
 
-readonly final class Tournament_Competition_Config_Page_View_Model {
+/**
+ * Tournament competition config page view model.
+ */
+final readonly class Tournament_Competition_Config_Page_View_Model {
 
     public object $config;
     public string $title;
 
     /**
-     * @param Competition $competition
-     * @param Tournament|null $tournament
-     * @param array $rules_options
-     * @param Club[] $clubs
-     * @param Event[] $events
-     * @param string $tab
+     * @param Competition     $competition Competition.
+     * @param Tournament|null $tournament Tournament.
+     * @param array           $rules_options Rule options.
+     * @param Club[]          $clubs Clubs.
+     * @param Event[]         $events Events.
+     * @param array           $sports Sport options.
+     * @param array           $point_formats Point format options.
+     * @param string          $tab Active tab.
+     * @param Error_Bag       $errors Validation errors.
+     * @param object|null     $config Config override.
+     * @param string|null     $title Title override.
      */
     public function __construct(
         public Competition $competition,
@@ -33,6 +41,8 @@ readonly final class Tournament_Competition_Config_Page_View_Model {
         public array $rules_options,
         public array $clubs,
         public array $events,
+        public array $sports,
+        public array $point_formats,
         public string $tab = 'general',
         public Error_Bag $errors = new Error_Bag(),
         ?object $config = null,

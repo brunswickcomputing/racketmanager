@@ -47,7 +47,7 @@ final class Tournament_Partner_Removed_Listener_Test extends TestCase {
             }
         };
 
-        $listener = new Tournament_Partner_Removed_Listener( $handler );
+        $listener = new Tournament_Partner_Removed_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $handler );
         $listener( $event );
         $this->assertTrue( $action_fired );
     }
@@ -71,7 +71,7 @@ final class Tournament_Partner_Removed_Listener_Test extends TestCase {
             }
         };
 
-        $listener = new Tournament_Partner_Removed_Listener( $handler, $queue );
+        $listener = new Tournament_Partner_Removed_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $handler, $queue );
         $listener( $event );
 
         $this->assertSame( 1, $action_count );

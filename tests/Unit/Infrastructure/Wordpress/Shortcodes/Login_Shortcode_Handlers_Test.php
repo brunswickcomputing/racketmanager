@@ -1,6 +1,8 @@
 <?php
 declare( strict_types=1 );
 
+// phpcs:disable Universal.NamingConventions.NoReservedKeywordParameterNames -- legacy test debt.
+
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
 use PHPUnit\Framework\TestCase;
@@ -350,7 +352,9 @@ class Login_Shortcode_Handlers_Test extends TestCase {
 
         return new Get_Login_Form_Handler(
             $option_gateway,
-            new Settings_Service( [ 'keys' => $keys ] )
+            new Settings_Service( [ 'keys' => $keys ] ),
+            new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(),
+            new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway )
         );
     }
 }

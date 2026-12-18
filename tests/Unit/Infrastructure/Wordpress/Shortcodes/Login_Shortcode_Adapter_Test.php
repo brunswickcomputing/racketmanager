@@ -1,6 +1,8 @@
 <?php
 declare( strict_types=1 );
 
+// phpcs:disable Universal.NamingConventions.NoReservedKeywordParameterNames -- legacy test debt.
+
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
 use PHPUnit\Framework\TestCase;
@@ -39,7 +41,7 @@ class Login_Shortcode_Adapter_Test extends TestCase {
         parent::setUp();
         $this->backup_globals();
 
-        $renderer = new class implements View_Renderer_Interface {
+        $renderer = new class() implements View_Renderer_Interface {
             public function render( string $template, object|array $data, array $additional_vars = [] ): void {}
             public function render_to_string( string $template, object|array $data, array $additional_vars = [] ): string {
                 return '<div class="rendered">' . $template . '</div>';
@@ -118,9 +120,13 @@ class Login_Shortcode_Adapter_Test extends TestCase {
             $login_form_handler = $this->createMock( Get_Login_Form_Handler::class );
             $login_form_handler->expects( $this->once() )
                 ->method( 'handle' )
-                ->with( $this->callback( static function ( Get_Login_Form_Query $query ): bool {
-                    return 'register' === $query->action;
-                } ) )
+                ->with(
+                    $this->callback(
+                        static function ( Get_Login_Form_Query $query ): bool {
+                            return 'register' === $query->action;
+                        }
+                    )
+                )
                 ->willReturn( Login_Form_Result::html( '<div data-tabid="registration"></div>' ) );
 
             $view_presenter = $this->createStub( Shortcode_View_Presenter::class );
@@ -156,7 +162,7 @@ class Login_Shortcode_Adapter_Test extends TestCase {
                 }
             );
 
-            $real_handler     = new Get_Login_Form_Handler( $option_gateway, new \Racketmanager\Services\Settings_Service( [] ) );
+            $real_handler     = new Get_Login_Form_Handler( $option_gateway, new \Racketmanager\Services\Settings_Service( [] ), new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
             $php_renderer     = new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
             $view_presenter   = new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $php_renderer, new Club_Presenter(), new Player_Presenter() ) );
             $security_service = $this->createStub( \Racketmanager\Application\Ports\Security_Service_Interface::class );
@@ -196,7 +202,7 @@ class Login_Shortcode_Adapter_Test extends TestCase {
                 }
             );
 
-            $real_handler     = new Get_Login_Form_Handler( $option_gateway, new \Racketmanager\Services\Settings_Service( [] ) );
+            $real_handler     = new Get_Login_Form_Handler( $option_gateway, new \Racketmanager\Services\Settings_Service( [] ), new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
             $php_renderer     = new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
             $view_presenter   = new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $php_renderer, new Club_Presenter(), new Player_Presenter() ) );
             $security_service = $this->createStub( \Racketmanager\Application\Ports\Security_Service_Interface::class );
@@ -238,11 +244,13 @@ class Login_Shortcode_Adapter_Test extends TestCase {
                 }
             );
 
-            $settings_service = new \Racketmanager\Services\Settings_Service( [
-                'keys' => [ 'recaptchaSiteKey' => 'test-recaptcha-key-xyz' ],
-            ] );
+            $settings_service = new \Racketmanager\Services\Settings_Service(
+                [
+                    'keys' => [ 'recaptchaSiteKey' => 'test-recaptcha-key-xyz' ],
+                ]
+            );
 
-            $real_handler     = new Get_Login_Form_Handler( $option_gateway, $settings_service );
+            $real_handler     = new Get_Login_Form_Handler( $option_gateway, $settings_service, new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
             $php_renderer     = new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
             $view_presenter   = new Shortcode_View_Presenter( new Shortcode_Template_Renderer( $php_renderer, new Club_Presenter(), new Player_Presenter() ) );
             $security_service = $this->createStub( \Racketmanager\Application\Ports\Security_Service_Interface::class );

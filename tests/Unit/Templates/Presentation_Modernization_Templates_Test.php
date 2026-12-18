@@ -144,7 +144,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $settings_service = $this->createStub( Settings_Service::class );
         $settings_service->method( 'get_category' )->willReturn( [] );
 
-        $handler = new Get_Login_Form_Handler( $option_gateway, $settings_service );
+        $handler = new Get_Login_Form_Handler( $option_gateway, $settings_service, new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
         $query   = new Get_Login_Form_Query( redirect_to: 'https://example.com/custom-redirect' );
         $vm      = $handler->handle( $query );
 
@@ -175,7 +175,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $settings_service = $this->createStub( Settings_Service::class );
         $settings_service->method( 'get_category' )->willReturn( [] );
 
-        $handler = new Get_Login_Form_Handler( $option_gateway, $settings_service );
+        $handler = new Get_Login_Form_Handler( $option_gateway, $settings_service, new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
         $query   = new Get_Login_Form_Query();
         $vm      = $handler->handle( $query );
 

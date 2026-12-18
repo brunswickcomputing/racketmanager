@@ -1,6 +1,8 @@
 <?php
 declare( strict_types=1 );
 
+// phpcs:disable Universal.NamingConventions.NoReservedKeywordParameterNames,WordPress.CodeAnalysis.AssignmentInTernaryCondition,WordPress.PHP.DevelopmentFunctions -- legacy test debt.
+
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
 use PHPUnit\Framework\TestCase;
@@ -497,7 +499,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $settings_service = $this->createStub( Settings_Service::class );
         $option_gateway   = $this->createStub( Option_Gateway_Interface::class );
 
-        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User() );
+        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User(), new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
         $query   = new Get_Invoice_Query( id: 999 );
 
         $result = $handler->handle( $query );
@@ -537,7 +539,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
                 }
             );
 
-        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User() );
+        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User(), new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
         $query   = new Get_Invoice_Query( id: 10 );
 
         $result = $handler->handle( $query );
@@ -570,7 +572,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
             fn( $key, $default = null ) => 'date_format' === $key ? 'd-m-Y' : ( 'blogname' === $key ? 'Leigh Tennis' : $default )
         );
 
-        $result = ( new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User() ) )->handle( new Get_Invoice_Query( id: 10 ) );
+        $result = ( new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User(), new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) ) )->handle( new Get_Invoice_Query( id: 10 ) );
 
         $invoice_vm = ( new Invoice_Presenter() )->present_invoice(
             invoice: $result->invoice,
@@ -616,7 +618,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
                 }
             );
 
-        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User() );
+        $handler = new Get_Invoice_Handler( $finance_service, $settings_service, $option_gateway, new \Racketmanager\Tests\Support\Null_Current_User(), new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $option_gateway ) );
         $query   = new Get_Invoice_Query( id: 20 );
 
         $result = $handler->handle( $query );

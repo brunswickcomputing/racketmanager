@@ -29,7 +29,7 @@ final class Fixture_Scheduled_Listener_Test extends TestCase {
     }
 
     public function test_listener_fires_racketmanager_fixture_scheduled_action(): void {
-        $listener = new Fixture_Scheduled_Listener();
+        $listener = new Fixture_Scheduled_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $event    = new Fixture_Scheduled_Event(
             fixture_id: 301,
             league_id: 5,
@@ -53,7 +53,7 @@ final class Fixture_Scheduled_Listener_Test extends TestCase {
 
     public function test_listener_invoked_via_dispatcher(): void {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
-        $listener   = new Fixture_Scheduled_Listener();
+        $listener   = new Fixture_Scheduled_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $dispatcher->subscribe( Fixture_Scheduled_Event::class, $listener );
 
         $dispatcher->dispatch(

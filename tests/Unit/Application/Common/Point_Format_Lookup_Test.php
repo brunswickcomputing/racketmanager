@@ -16,7 +16,7 @@ final class Point_Format_Lookup_Test extends TestCase {
     }
 
     public function test_all_returns_default_formats(): void {
-        $formats = Point_Format_Lookup::all();
+        $formats = ( new Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all();
 
         $this->assertSame(
             [
@@ -42,7 +42,7 @@ final class Point_Format_Lookup_Test extends TestCase {
             'accepted_args' => 1,
         ];
 
-        $formats = Point_Format_Lookup::all();
+        $formats = ( new Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all();
         $this->assertArrayHasKey( 'custom', $formats );
         $this->assertSame( 'custom_format', $formats['custom'] );
     }

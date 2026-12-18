@@ -8,6 +8,9 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Admin\Controllers\Tournament_Competition_Config_Admin_Controller;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
+use Racketmanager\Application\Ports\Filter_Gateway_Interface;
+use Racketmanager\Application\Common\Point_Format_Lookup;
+use Racketmanager\Application\Common\Sport_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;
@@ -34,13 +37,23 @@ final class Tournament_Competition_Config_Admin_Controller_Test extends TestCase
         $this->competition_service = $this->createMock( Competition_Service::class );
         $this->club_service = $this->createMock( Club_Service::class );
         $this->guard = $this->createMock( Action_Guard_Interface::class );
+        $filters = $this->createMock( Filter_Gateway_Interface::class );
+        $filters->method( 'apply' )->willReturnCallback(
+            static fn( string $hook, mixed $value ): mixed => match ( $hook ) {
+                'racketmanager_sports' => array( 'tennis' => 'Tennis', 'badminton' => 'Badminton' ),
+                'racketmanager_point_formats' => $value + array( 'review-format' => 'Review Format' ),
+                default => $value,
+            }
+        );
 
         $this->controller = new Tournament_Competition_Config_Admin_Controller(
             $this->tournament_service,
             $this->competition_service,
             $this->club_service,
             $this->guard,
-            new Wp_Http_Request()
+            new Wp_Http_Request(),
+            new Sport_Lookup( $filters ),
+            new Point_Format_Lookup( $filters )
         );
     }
 
@@ -94,6 +107,8 @@ final class Tournament_Competition_Config_Admin_Controller_Test extends TestCase
 
         self::assertArrayHasKey( 'view_model', $result );
         self::assertInstanceOf( Tournament_Competition_Config_Page_View_Model::class, $result['view_model'] );
+        self::assertSame( array( 'badminton' => 'Badminton', 'tennis' => 'Tennis' ), $result['view_model']->sports );
+        self::assertSame( 'Review Format', $result['view_model']->point_formats['review-format'] );
     }
 
     public function test_handle_update_success(): void {

@@ -12,6 +12,7 @@ use Racketmanager\Presentation\View_Models\Tournament_Date_View_Model;
 
 /** @var string $tournament_name */
 /** @var object $tournament */
+/** @var string $tournament_url */
 /** @var string $tournament_link */
 /** @var string $partner_name */
 /** @var string $player_name */
@@ -32,7 +33,8 @@ use Racketmanager\Presentation\View_Models\Tournament_Date_View_Model;
 /** @var object|null $vm */
 $tournament_name  = $vm->tournament_name ?? '';
 $tournament       = $vm->tournament ?? null;
-$tournament_link  = $vm->tournament_link ?? '';
+$tournament_url   = $vm->tournament_url ?? '';
+$tournament_link  = '<a href="' . esc_url( $tournament_url ) . '" style="text-decoration: none; color: #006800;">' . esc_html( $tournament_name ) . '</a>';
 $partner_name     = $vm->partner_name ?? '';
 $player_name      = $vm->player_name ?? '';
 $event_names      = $vm->event_names ?? array();

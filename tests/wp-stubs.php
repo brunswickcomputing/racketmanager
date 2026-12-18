@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// Stubs mirror WordPress signatures and runtime behaviour, so these sniffs are suppressed for this file only.
+// phpcs:disable Generic.CodeAnalysis.UnusedFunctionParameter,Universal.NamingConventions.NoReservedKeywordParameterNames,WordPress.WP.AlternativeFunctions,WordPress.PHP.DiscouragedPHPFunctions,Universal.Namespaces.DisallowCurlyBraceSyntax,Universal.Namespaces.OneDeclarationPerFile,Universal.Namespaces.DisallowDeclarationWithoutName,Squiz.PHP.Eval,WordPress.Security.EscapeOutput,WordPress.WP.GlobalVariablesOverride,WordPress.DateTime.RestrictedFunctions,WordPress.NamingConventions.ValidVariableName,WordPress.NamingConventions.ValidFunctionName
+
 namespace Racketmanager {
     if ( ! function_exists( 'Racketmanager\do_action' ) ) {
         function do_action( string $hook_name, ...$arg ): void {
@@ -104,7 +107,7 @@ namespace {
             if ( isset( $GLOBALS['wp_stubs_retrieve_password_callback'] ) ) {
                 return ( $GLOBALS['wp_stubs_retrieve_password_callback'] )( $user_login );
             }
-            if ( $user_login === 'error@example.test' ) {
+            if ( 'error@example.test' === $user_login ) {
                 return new WP_Error( 'invalid_email', 'Invalid email' );
             }
             return true;
@@ -116,10 +119,10 @@ namespace {
             if ( isset( $GLOBALS['wp_stubs_options'] ) && array_key_exists( $option, $GLOBALS['wp_stubs_options'] ) ) {
                 return $GLOBALS['wp_stubs_options'][ $option ];
             }
-            if ( $option === 'racketmanager_options' ) {
+            if ( 'racketmanager_options' === $option ) {
                 return is_array( $default ) ? $default : array();
             }
-            if ( $option === 'racketmanager_settings' ) {
+            if ( 'racketmanager_settings' === $option ) {
                 return [
                     'date_format' => 'Y-m-d',
                     'league' => [
@@ -1112,7 +1115,7 @@ namespace {
     if ( ! function_exists( 'delete_user_meta' ) ) {
         function delete_user_meta( int $user_id, string $meta_key, $meta_value = '' ): bool {
             if ( isset( $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ] ) ) {
-                if ( $meta_value !== '' ) {
+                if ( '' !== $meta_value ) {
                     $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ] = array_values(
                         array_filter(
                             $GLOBALS['wp_stubs_user_meta'][ $user_id ][ $meta_key ],
@@ -1176,6 +1179,9 @@ namespace {
         }
 
         function esc_url( $url ) {
+            if ( isset( $GLOBALS['wp_stubs_esc_url_callback'] ) && is_callable( $GLOBALS['wp_stubs_esc_url_callback'] ) ) {
+                return ( $GLOBALS['wp_stubs_esc_url_callback'] )( $url );
+            }
             return $url;
         }
     }
@@ -1321,7 +1327,7 @@ namespace {
 
     if ( ! function_exists( '_n' ) ) {
         function _n( string $single, string $plural, $number, string $domain = '' ): string {
-            return $number == 1 ? $single : $plural;
+            return 1 === (int) $number ? $single : $plural;
         }
     }
 

@@ -5336,8 +5336,8 @@ class Competition_Entry_Service_Test extends TestCase {
     }
 
     public function test_tournament_entry_listeners_trigger_expected_wordpress_actions(): void {
-        $audit_listener = new \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener();
-        $withdrawn_listener = new \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener();
+        $audit_listener = new \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Audit_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
+        $withdrawn_listener = new \Racketmanager\Application\Tournament\Listeners\Tournament_Entry_Withdrawn_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
 
         $action_records = [];
         $GLOBALS['wp_stubs_do_action_callback'] = function ( string $tag, ...$args ) use ( &$action_records ): void {

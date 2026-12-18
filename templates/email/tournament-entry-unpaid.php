@@ -9,6 +9,7 @@ namespace Racketmanager;
 
 /** @var string $tournament_name */
 /** @var object $player */
+/** @var string $tournament_url */
 /** @var string $tournament_link */
 /** @var string $action_url */
 /** @var string $contact_email */
@@ -23,7 +24,8 @@ namespace Racketmanager;
 /** @var object|null $vm */
 $tournament_name = $vm->tournament_name ?? '';
 $player          = $vm->player ?? null;
-$tournament_link = $vm->tournament_link ?? '';
+$tournament_url  = $vm->tournament_url ?? '';
+$tournament_link = '<a href="' . esc_url( $tournament_url ) . '" style="text-decoration: none; color: #006800;">' . esc_html( $tournament_name ) . '</a>';
 $contact_email   = $vm->contact_email ?? '';
 $action_url      = $vm->action_url ?? '';
 $email_subject   = $vm->email_subject ?? ( __( 'Tournament Entry Payment Required', 'racketmanager' ) . ' - ' . ucfirst( $tournament_name ) );

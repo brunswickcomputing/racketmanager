@@ -4,6 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin;
 
 use LogicException;
+use Racketmanager\Application\Common\Point_Format_Lookup;
+use Racketmanager\Application\Common\Sport_Lookup;
 use Racketmanager\Application\Competition\Ports\Event_Match_Reader_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Constitution_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Event_League_Reader_Interface;
@@ -250,7 +252,9 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Competition_Overview_Query_Interface::class ),
                 $c->get( Club_Service_Interface::class ),
                 $c->get( Season_Service_Interface::class ),
-                $c->get( Finance_Service_Interface::class )
+                $c->get( Finance_Service_Interface::class ),
+                $c->get( Sport_Lookup::class ),
+                $c->get( Point_Format_Lookup::class )
             )
         );
 
@@ -815,7 +819,9 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Competition_Config_Interface::class ),
                 $c->get( Club_Service_Interface::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( Http_Request_Interface::class )
+                $c->get( Http_Request_Interface::class ),
+                $c->get( Sport_Lookup::class ),
+                $c->get( Point_Format_Lookup::class )
             )
         );
 

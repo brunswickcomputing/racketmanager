@@ -130,6 +130,7 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
             ->with( 'tournament' )
             ->willReturn( 'secretary@example.com' );
 
+        $site_info->method( 'get_site_url' )->willReturn( 'https://example.com/' );
         $template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with(
@@ -140,7 +141,9 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
                         && 'John Player' === $args['player_name']
                         && 'Summer Open' === $args['tournament_name']
                         && 15.0 === $args['refund_amount']
-                        && array( 'Men\'s Doubles' ) === $args['event_names'];
+                        && array( 'Men\'s Doubles' ) === $args['event_names']
+                        && 'https://example.com/tournament/summer-open/' === $args['tournament_url']
+                        && ! array_key_exists( 'tournament_link', $args );
                     }
                 ),
                 'email'
@@ -220,6 +223,7 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
             ->with( 'tournament' )
             ->willReturn( '' );
 
+        $site_info->method( 'get_site_url' )->willReturn( 'https://example.com/' );
         $template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with(
@@ -230,7 +234,9 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
                         && 'John Player' === $args['player_name']
                         && 'Summer Open' === $args['tournament_name']
                         && 15.0 === $args['refund_amount']
-                        && array( 'Men\'s Doubles' ) === $args['event_names'];
+                        && array( 'Men\'s Doubles' ) === $args['event_names']
+                        && 'https://example.com/tournament/summer-open/' === $args['tournament_url']
+                        && ! array_key_exists( 'tournament_link', $args );
                     }
                 ),
                 'email'

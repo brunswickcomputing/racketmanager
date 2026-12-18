@@ -75,6 +75,7 @@ final class Club_Competition_Service_Registration_Test extends TestCase {
         $container->set( League_Query_Service_Interface::class, fn() => $this->createStub( League_Query_Service::class ) );
         $container->set( Finance_Service_Interface::class, fn() => $this->createStub( Finance_Service::class ) );
         $container->set( Season_Service::class, fn() => $this->createStub( Season_Service::class ) );
+        $container->set( \Racketmanager\Application\Ports\Filter_Gateway_Interface::class, fn() => new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() );
         $container->set( \Racketmanager\Application\Ports\Logger_Interface::class, fn() => new \Racketmanager\Tests\Support\Null_Logger() );
         $container->set( \Racketmanager\Application\Ports\Transaction_Manager_Interface::class, fn() => new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager() );
         $container->alias( Season_Service_Interface::class, Season_Service::class );

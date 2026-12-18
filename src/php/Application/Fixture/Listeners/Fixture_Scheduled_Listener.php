@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Fixture\Listeners;
 
+use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event;
 
 /**
@@ -12,13 +13,20 @@ use Racketmanager\Domain\Fixture\Events\Fixture_Scheduled_Event;
  */
 final class Fixture_Scheduled_Listener {
     /**
+     * Constructor.
+     *
+     * @param Event_Dispatcher_Interface $events Event dispatcher.
+     */
+    public function __construct( private readonly Event_Dispatcher_Interface $events ) {}
+
+    /**
      * Handle the event.
      *
      * @param Fixture_Scheduled_Event $event Scheduled fixture event.
      * @return void
      */
     public function __invoke( Fixture_Scheduled_Event $event ): void {
-        do_action(
+        $this->events->dispatch_action(
             'racketmanager_fixture_scheduled',
             $event->fixture_id,
             $event->league_id,

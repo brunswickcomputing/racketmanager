@@ -11,6 +11,8 @@ namespace Racketmanager\Admin\Controllers;
 
 use Exception;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
+use Racketmanager\Application\Common\Point_Format_Lookup;
+use Racketmanager\Application\Common\Sport_Lookup;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
@@ -34,6 +36,8 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
      * @param Club_Service_Interface       $club_service Club service.
      * @param Action_Guard_Interface       $action_guard Action guard.
      * @param Http_Request_Interface       $request Request.
+     * @param Sport_Lookup                 $sport_lookup Sport lookup.
+     * @param Point_Format_Lookup          $point_format_lookup Point format lookup.
      */
     public function __construct(
         private Tournament_Lookup_Interface $tournament_lookup,
@@ -41,6 +45,8 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
         private Club_Service_Interface $club_service,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
+        private Sport_Lookup $sport_lookup,
+        private Point_Format_Lookup $point_format_lookup,
     ) {
     }
 
@@ -343,7 +349,9 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
             $rules_options,
             $clubs,
             $events,
-            $tab,
+            sports: $this->sport_lookup->all(),
+            point_formats: $this->point_format_lookup->all(),
+            tab: $tab,
             config: $config,
             title: $title,
         );

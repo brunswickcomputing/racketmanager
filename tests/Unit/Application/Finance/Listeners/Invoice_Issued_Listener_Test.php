@@ -29,7 +29,7 @@ final class Invoice_Issued_Listener_Test extends TestCase {
     }
 
     public function test_listener_fires_racketmanager_invoice_issued_action(): void {
-        $listener = new Invoice_Issued_Listener();
+        $listener = new Invoice_Issued_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $event    = new Invoice_Issued_Event(
             invoice_id: 101,
             invoice_number: 2026001,
@@ -51,7 +51,7 @@ final class Invoice_Issued_Listener_Test extends TestCase {
 
     public function test_listener_invoked_via_dispatcher(): void {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
-        $listener   = new Invoice_Issued_Listener();
+        $listener   = new Invoice_Issued_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $dispatcher->subscribe( Invoice_Issued_Event::class, $listener );
 
         $dispatcher->dispatch(

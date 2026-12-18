@@ -11,6 +11,7 @@ use Racketmanager\Presentation\Formatters\Currency_Formatter;
 
 /** @var string $tournament_name */
 /** @var object $player */
+/** @var string $tournament_url */
 /** @var string $tournament_link */
 /** @var object $invoice */
 /** @var string $action_url */
@@ -26,7 +27,8 @@ use Racketmanager\Presentation\Formatters\Currency_Formatter;
 /** @var object|null $vm */
 $tournament_name = $vm->tournament_name ?? '';
 $player          = $vm->player ?? null;
-$tournament_link = $vm->tournament_link ?? '';
+$tournament_url  = $vm->tournament_url ?? '';
+$tournament_link = '<a href="' . esc_url( $tournament_url ) . '" style="text-decoration: none; color: #006800;">' . esc_html( $tournament_name ) . '</a>';
 $invoice         = $vm->invoice ?? null;
 $contact_email   = $vm->contact_email ?? '';
 $action_url      = $vm->action_url ?? '';

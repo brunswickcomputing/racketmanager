@@ -32,7 +32,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
     }
 
     public function test_listener_fires_racketmanager_fixture_result_recorded_action(): void {
-        $listener = new Fixture_Result_Recorded_Listener();
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $event    = new Fixture_Result_Recorded_Event(
             fixture_id: 401,
             league_id: 8,
@@ -57,7 +57,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
 
     public function test_listener_invoked_via_dispatcher(): void {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
-        $listener   = new Fixture_Result_Recorded_Listener();
+        $listener   = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $dispatcher->subscribe( Fixture_Result_Recorded_Event::class, $listener );
 
         $dispatcher->dispatch(
@@ -101,7 +101,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             ->method( 'notify_favourites' )
             ->with( $fixture );
 
-        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo );
         $event    = new Fixture_Result_Recorded_Event(
             fixture_id: 404,
             league_id: 9,
@@ -122,7 +122,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
         $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
         $notifier->expects( $this->never() )->method( 'notify_favourites' );
 
-        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo );
         $event    = new Fixture_Result_Recorded_Event(
             fixture_id: 405,
             league_id: 9,
@@ -154,7 +154,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
 
         $notifier->expects( $this->never() )->method( 'notify_favourites' );
 
-        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo );
         $event    = new Fixture_Result_Recorded_Event(
             fixture_id: 406,
             league_id: 9,
@@ -179,7 +179,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
 
         $notifier->expects( $this->never() )->method( 'notify_favourites' );
 
-        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo );
         $event    = new Fixture_Result_Recorded_Event(
             fixture_id: 407,
             league_id: 9,
@@ -217,7 +217,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
         $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
         $notifier->expects( $this->never() )->method( 'notify_favourites' );
 
-        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo, $queue );
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo, $queue );
         $listener( $event );
 
         $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->actions );
@@ -244,7 +244,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
             ->method( 'notify_favourites' )
             ->with( $fixture );
 
-        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo );
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo );
         $event    = new Fixture_Result_Recorded_Event(
             fixture_id: 405,
             league_id: 9,
@@ -288,7 +288,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
         $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
         $notifier->expects( $this->never() )->method( 'notify_favourites' );
 
-        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo, $queue );
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo, $queue );
         $listener( $event );
 
         $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->actions );
@@ -314,7 +314,7 @@ final class Fixture_Result_Recorded_Listener_Test extends TestCase {
         $fixture_repo->expects( $this->never() )->method( 'find_by_id' );
         $notifier->expects( $this->never() )->method( 'notify_favourites' );
 
-        $listener = new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo, $queue );
+        $listener = new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo, $queue );
         $listener( $event );
 
         $this->assertArrayHasKey( 'racketmanager_fixture_result_recorded', $this->actions );

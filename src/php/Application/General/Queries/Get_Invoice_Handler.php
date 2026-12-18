@@ -7,7 +7,9 @@ use Racketmanager\Application\General\DTOs\Invoice_Result;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Application\Ports\Redirect_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
+use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 
 /**
@@ -21,12 +23,16 @@ readonly class Get_Invoice_Handler {
      * @param Settings_Service_Interface $settings_service Settings service port.
      * @param Option_Gateway_Interface   $option_gateway   Option gateway port.
      * @param Current_User_Interface     $current_user     Current user port.
+     * @param Redirect_Gateway_Interface $redirects        Redirect gateway port.
+     * @param Site_Info_Interface        $site_info        Site info port.
      */
     public function __construct(
         private Finance_Service_Interface $finance_service,
         private Settings_Service_Interface $settings_service,
         private Option_Gateway_Interface $option_gateway,
-        private Current_User_Interface $current_user
+        private Current_User_Interface $current_user,
+        private Redirect_Gateway_Interface $redirects,
+        private Site_Info_Interface $site_info
     ) {}
 
     /**
@@ -47,15 +53,12 @@ readonly class Get_Invoice_Handler {
             return Invoice_Result::error( $e->getMessage() );
         }
 
-        $billing           = $this->settings_service->get_category( 'billing' ) ?: [];
-        $currency_code     = isset( $billing['billingCurrency'] ) && '' !== trim( (string) $billing['billingCurrency'] )
+        $billing                    = $this->settings_service->get_category( 'billing' ) ?: [];
+        $currency_code              = isset( $billing['billingCurrency'] ) && '' !== trim( (string) $billing['billingCurrency'] )
             ? (string) $billing['billingCurrency']
             : $this->finance_service->get_currency()->value;
         $billing['billingCurrency'] = $currency_code;
-        $raw_org_name      = (string) $this->option_gateway->get_option( 'blogname', '' );
-        $organisation_name = function_exists( 'wp_specialchars_decode' )
-            ? wp_specialchars_decode( $raw_org_name, ENT_QUOTES )
-            : htmlspecialchars_decode( $raw_org_name, ENT_QUOTES );
+        $organisation_name          = $this->site_info->get_site_name();
 
         $invoice_number = '';
         if ( is_object( $invoice ) ) {
@@ -69,7 +72,7 @@ readonly class Get_Invoice_Handler {
         $site_url          = (string) ( $this->option_gateway->get_option( 'siteurl', '' ) ?: $this->option_gateway->get_option( 'home', '' ) );
         $date_format       = (string) $this->option_gateway->get_option( 'date_format', 'd-m-Y' );
         $is_user_logged_in = $this->current_user->id() > 0;
-        $login_url         = function_exists( 'wp_login_url' ) ? wp_login_url() : '/wp-login.php';
+        $login_url         = $this->redirects->login_url();
 
         return new Invoice_Result(
             invoice: $invoice,

@@ -40,4 +40,29 @@ interface Redirect_Gateway_Interface {
      * @return string
      */
     public function validate_redirect( string $url, string $fallback ): string;
+
+    /**
+     * Login URL.
+     *
+     * @return string
+     */
+    public function login_url(): string;
+
+    /**
+     * Sanitize a URL for storage or redirect use.
+     *
+     * @param string $url URL.
+     *
+     * @return string
+     */
+    public function sanitize_url( string $url ): string;
+
+    /**
+     * Escape a URL for output.
+     *
+     * @param string $url URL.
+     *
+     * @return string
+     */
+    public function escape_url( string $url ): string;
 }

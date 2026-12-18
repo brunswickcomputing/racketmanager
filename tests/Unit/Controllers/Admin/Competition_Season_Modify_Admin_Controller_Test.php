@@ -67,7 +67,9 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
             $this->competition_service,
             $club_service,
             $season_service,
-            $finance_service
+            $finance_service,
+            new \Racketmanager\Application\Common\Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
+            new \Racketmanager\Application\Common\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() )
         );
 
         $this->controller = new Competition_Season_Modify_Admin_Controller(

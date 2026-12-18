@@ -93,7 +93,7 @@ class Request_State_Presentation_Test extends TestCase {
     public function test_login_tab_comes_from_query_not_get( string $action, string $tab ): void {
         $options = $this->createStub( Option_Gateway_Interface::class );
         $options->method( 'get_option' )->willReturnCallback( static fn( $key, $default = null ) => 'users_can_register' === $key ? true : $default ); // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound, WordPress.CodeAnalysis.AssignmentInTernaryCondition.FoundInTernaryCondition
-        $handler = new Get_Login_Form_Handler( $options, new Settings_Service( [] ) );
+        $handler = new Get_Login_Form_Handler( $options, new Settings_Service( [] ), new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(), new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $options ) );
         $result = $handler->handle( new Get_Login_Form_Query( action: $action ) );
         $_GET['action'] = 'register' === $action ? 'login' : 'register';
 

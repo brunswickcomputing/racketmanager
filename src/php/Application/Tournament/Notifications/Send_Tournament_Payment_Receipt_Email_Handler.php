@@ -69,7 +69,7 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
         $template_args = array(
             'email_subject'   => $email_subject,
             'tournament_name' => $tournament_name,
-            'tournament_link' => $this->build_tournament_link( $tournament, $tournament_name, $site_url ),
+            'tournament_url'  => $this->build_tournament_url( $tournament, $tournament_name, $site_url ),
             'action_url'      => $site_url . '/invoice/' . $invoice->get_id() . '/',
             'organisation'    => $site_name,
             'player'          => $player,
@@ -221,20 +221,20 @@ final readonly class Send_Tournament_Payment_Receipt_Email_Handler {
     }
 
     /**
-     * Build an escaped HTML link to a tournament page.
+     * Build a raw tournament URL.
      *
      * @param object|null $tournament Tournament object that may provide a link property.
      * @param string      $tournament_name Tournament name used for the link text and fallback URL path.
      * @param string      $site_url Base site URL to prepend to the tournament path.
      *
-     * @return string Escaped HTML anchor element for the tournament.
+     * @return string Raw tournament URL.
      */
-    private function build_tournament_link( ?object $tournament, string $tournament_name, string $site_url ): string {
+    private function build_tournament_url( ?object $tournament, string $tournament_name, string $site_url ): string {
         $tournament_link_path = is_object( $tournament ) && isset( $tournament->link )
             ? $tournament->link
             : ( '/tournament/' . rawurlencode( $tournament_name ) . '/' );
 
-        return '<a href="' . esc_url( $site_url . $tournament_link_path ) . '" style="text-decoration: none; color: #006800;">' . esc_html( $tournament_name ) . '</a>';
+        return $site_url . $tournament_link_path;
     }
 
     /**

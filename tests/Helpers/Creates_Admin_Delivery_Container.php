@@ -252,6 +252,7 @@ trait Creates_Admin_Delivery_Container {
 
         $container->set( View_Renderer_Interface::class, fn() => $renderer_instance );
         $container->set( Http_Request_Interface::class, fn() => $http_request );
+        $container->set( \Racketmanager\Application\Ports\Filter_Gateway_Interface::class, fn() => new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() );
         $container->alias( Wp_Http_Request::class, Http_Request_Interface::class );
         $container->set( Club_Service_Interface::class, fn() => $club_service );
         $container->set( Player_Service::class, fn() => $player_service );
@@ -345,7 +346,7 @@ trait Creates_Admin_Delivery_Container {
         $container->set( Admin_Action_Adapter::class, fn() => $action_adapter );
         $container->set( Admin_Screen_Presenter::class, fn() => $screen_presenter );
         $container->set( Action_Guard_Interface::class, fn() => $guard_instance );
-        $container->set( Admin_Competition_Page_Presenter::class, fn() => $services['admin_competition_page_presenter'] ?? new Admin_Competition_Page_Presenter( $competition_service, $competition_service, $club_service, $season_service, $finance_service ) );
+        $container->set( Admin_Competition_Page_Presenter::class, fn() => $services['admin_competition_page_presenter'] ?? new Admin_Competition_Page_Presenter( $competition_service, $competition_service, $club_service, $season_service, $finance_service, new \Racketmanager\Application\Common\Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ), new \Racketmanager\Application\Common\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) ) );
         if ( ! array_key_exists( 'admin_results_match_presenter', $services ) || false !== $services['admin_results_match_presenter'] ) {
             $container->set( Admin_Results_Match_Presenter::class, fn() => $services['admin_results_match_presenter'] ?? new Admin_Results_Match_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), $this->createStub( League_Repository_Interface::class ) ) );
         }

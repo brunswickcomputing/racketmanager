@@ -98,10 +98,10 @@ final class Application_Lookup_Canonical_Values_Test extends TestCase {
             'default'      => 'Default',
             'championship' => 'Championship',
         ];
-        $this->assertSame( $expected, League_Mode_Lookup::all() );
-        $this->assertSame( 'Default', League_Mode_Lookup::label( 'default' ) );
-        $this->assertSame( 'Championship', League_Mode_Lookup::label( 'championship' ) );
-        $this->assertFalse( League_Mode_Lookup::label( 'unknown' ) );
+        $this->assertSame( $expected, ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all() );
+        $this->assertSame( 'Default', ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'default' ) );
+        $this->assertSame( 'Championship', ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'championship' ) );
+        $this->assertFalse( ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'unknown' ) );
     }
 
     public function test_entry_type_canonical_values(): void {
@@ -166,7 +166,7 @@ final class Application_Lookup_Canonical_Values_Test extends TestCase {
             '%.1f - %.1f' => '%f - %f',
             '%.1f'        => '%f',
         ];
-        $this->assertSame( $expected, Point_Format_Lookup::all() );
+        $this->assertSame( $expected, ( new Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all() );
     }
 
     public function test_match_status_canonical_values(): void {
@@ -297,7 +297,7 @@ final class Application_Lookup_Canonical_Values_Test extends TestCase {
     }
 
     public function test_sport_canonical_values(): void {
-        $this->assertSame( [], Sport_Lookup::all() );
+        $this->assertSame( [], ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all() );
 
         $GLOBALS['wp_stubs_added_filters']['racketmanager_sports'][] = [
             'callback'      => static function ( array $sports ): array {
@@ -307,9 +307,9 @@ final class Application_Lookup_Canonical_Values_Test extends TestCase {
             'accepted_args' => 1,
         ];
 
-        $this->assertSame( [ 'tennis' => 'Tennis' ], Sport_Lookup::all() );
-        $this->assertSame( 'Tennis', Sport_Lookup::label( 'tennis' ) );
-        $this->assertFalse( Sport_Lookup::label( 'invalid' ) );
-        $this->assertFalse( Sport_Lookup::label( null ) );
+        $this->assertSame( [ 'tennis' => 'Tennis' ], ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all() );
+        $this->assertSame( 'Tennis', ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'tennis' ) );
+        $this->assertFalse( ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'invalid' ) );
+        $this->assertFalse( ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( null ) );
     }
 }

@@ -48,7 +48,12 @@ use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Racketmanager\Application\Ports\Current_Post_Interface;
+use Racketmanager\Application\Common\League_Mode_Lookup;
+use Racketmanager\Application\Common\Point_Format_Lookup;
+use Racketmanager\Application\Common\Sport_Lookup;
 use Racketmanager\Application\Ports\Current_User_Interface;
+use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
+use Racketmanager\Application\Ports\Filter_Gateway_Interface;
 use Racketmanager\Infrastructure\Wordpress\Wp_Current_Post;
 use Racketmanager\Application\Ports\Logger_Interface;
 use Racketmanager\Application\Ports\Transaction_Manager_Interface;
@@ -60,6 +65,8 @@ use Racketmanager\Infrastructure\Wordpress\Auth\Wp_User_Capability;
 use Racketmanager\Application\Login\Ports\User_Account_Gateway_Interface;
 use Racketmanager\Application\Ports\Redirect_Gateway_Interface;
 use Racketmanager\Application\Ports\User_Capability_Interface;
+use Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher;
+use Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway;
 use Racketmanager\Infrastructure\Wordpress\Wp_Logger;
 use Racketmanager\Infrastructure\Wordpress\Wp_Translator;
 use Racketmanager\Infrastructure\Wordpress\Wpdb_Transaction_Manager;
@@ -362,6 +369,11 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( User_Capability_Interface::class, static fn(): User_Capability_Interface => new Wp_User_Capability() );
         $container->set( Current_Post_Interface::class, static fn(): Current_Post_Interface => new Wp_Current_Post() );
         $container->set( Logger_Interface::class, static fn(): Logger_Interface => new Wp_Logger() );
+        $container->set( Event_Dispatcher_Interface::class, static fn(): Event_Dispatcher_Interface => new Wp_Event_Dispatcher() );
+        $container->set( Filter_Gateway_Interface::class, static fn(): Filter_Gateway_Interface => new Wp_Filter_Gateway() );
+        $container->set( League_Mode_Lookup::class, static fn( Simple_Container $c ): League_Mode_Lookup => new League_Mode_Lookup( $c->get( Filter_Gateway_Interface::class ) ) );
+        $container->set( Sport_Lookup::class, static fn( Simple_Container $c ): Sport_Lookup => new Sport_Lookup( $c->get( Filter_Gateway_Interface::class ) ) );
+        $container->set( Point_Format_Lookup::class, static fn( Simple_Container $c ): Point_Format_Lookup => new Point_Format_Lookup( $c->get( Filter_Gateway_Interface::class ) ) );
         $container->set( Transaction_Manager_Interface::class, fn( Simple_Container $c ): Transaction_Manager_Interface => new Wpdb_Transaction_Manager( self::resolve_wpdb( $c ) ) );
         $container->set( Migration_Runner::class, fn( Simple_Container $c ): Migration_Runner => new Migration_Runner( $c->get( Option_Service::class ), self::resolve_wpdb( $c ), self::build_migrations( $c ), (string) constant( 'RACKETMANAGER_DBVERSION' ) ) );
         $container->set( Season_Repository_Interface::class, fn( Simple_Container $c ): Season_Repository_Interface => new Season_Repository( self::resolve_wpdb( $c ) ) );
@@ -463,7 +475,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
 
         $container->set(
             Invoice_Issued_Listener::class,
-            fn(): Invoice_Issued_Listener => new Invoice_Issued_Listener()
+            fn( Simple_Container $c ): Invoice_Issued_Listener => new Invoice_Issued_Listener( $c->get( Event_Dispatcher_Interface::class ) )
         );
 
         if ( $container->has( Domain_Event_Dispatcher_Interface::class ) ) {
@@ -651,7 +663,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             )
         );
 
-        $container->set( Get_Login_Form_Handler::class, fn( Simple_Container $c ): Get_Login_Form_Handler => new Get_Login_Form_Handler( $c->get( Option_Gateway_Interface::class ), $c->get( Settings_Service_Interface::class ) ) );
+        $container->set( Get_Login_Form_Handler::class, fn( Simple_Container $c ): Get_Login_Form_Handler => new Get_Login_Form_Handler( $c->get( Option_Gateway_Interface::class ), $c->get( Settings_Service_Interface::class ), $c->get( Redirect_Gateway_Interface::class ), $c->get( Site_Info_Interface::class ) ) );
 
         $container->set( Get_Password_Lost_Form_Handler::class, fn(): Get_Password_Lost_Form_Handler => new Get_Password_Lost_Form_Handler() );
 
@@ -704,7 +716,9 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 $c->get( Finance_Service_Interface::class ),
                 $c->get( Settings_Service_Interface::class ),
                 $c->get( Option_Gateway_Interface::class ),
-                $c->get( Current_User_Interface::class )
+                $c->get( Current_User_Interface::class ),
+                $c->get( Redirect_Gateway_Interface::class ),
+                $c->get( Site_Info_Interface::class )
             )
         );
 

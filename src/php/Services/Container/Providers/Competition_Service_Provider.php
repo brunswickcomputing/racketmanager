@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
 use Racketmanager\Application\Ports\Current_Post_Interface;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -575,22 +576,23 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
     private function register_event_listeners( Simple_Container $container ): void {
         $container->set(
             Tournament_Entry_Audit_Listener::class,
-            fn(): Tournament_Entry_Audit_Listener => new Tournament_Entry_Audit_Listener()
+            fn( Simple_Container $c ): Tournament_Entry_Audit_Listener => new Tournament_Entry_Audit_Listener( $c->get( Event_Dispatcher_Interface::class ) )
         );
 
         $container->set(
             Tournament_Entry_Withdrawn_Listener::class,
-            fn(): Tournament_Entry_Withdrawn_Listener => new Tournament_Entry_Withdrawn_Listener()
+            fn( Simple_Container $c ): Tournament_Entry_Withdrawn_Listener => new Tournament_Entry_Withdrawn_Listener( $c->get( Event_Dispatcher_Interface::class ) )
         );
 
         $container->set(
             Tournament_Entry_Accepted_Listener::class,
-            fn(): Tournament_Entry_Accepted_Listener => new Tournament_Entry_Accepted_Listener()
+            fn( Simple_Container $c ): Tournament_Entry_Accepted_Listener => new Tournament_Entry_Accepted_Listener( $c->get( Event_Dispatcher_Interface::class ) )
         );
 
         $container->set(
             Tournament_Partner_Removed_Listener::class,
             fn( Simple_Container $c ): Tournament_Partner_Removed_Listener => new Tournament_Partner_Removed_Listener(
+                $c->get( Event_Dispatcher_Interface::class ),
                 $c->get( Send_Tournament_Partner_Removed_Email_Handler::class ),
                 $c->has( Async_Domain_Event_Queue_Interface::class ) ? $c->get( Async_Domain_Event_Queue_Interface::class ) : null
             )

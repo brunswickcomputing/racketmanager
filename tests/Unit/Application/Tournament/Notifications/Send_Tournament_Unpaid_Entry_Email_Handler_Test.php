@@ -105,6 +105,7 @@ final class Send_Tournament_Unpaid_Entry_Email_Handler_Test extends TestCase {
             ->with( 'tournament' )
             ->willReturn( 'secretary@example.com' );
 
+        $site_info->method( 'get_site_url' )->willReturn( 'https://example.com/' );
         $template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with(
@@ -113,7 +114,9 @@ final class Send_Tournament_Unpaid_Entry_Email_Handler_Test extends TestCase {
                     function ( array $args ) {
                         return $args['player'] instanceof Player
                         && 'Winter Tournament' === $args['tournament_name']
-                        && str_contains( $args['action_url'], '/payment/' );
+                        && str_contains( $args['action_url'], '/payment/' )
+                        && 'https://example.com/tournament/winter-tournament/' === $args['tournament_url']
+                        && ! array_key_exists( 'tournament_link', $args );
                     }
                 ),
                 'email'
@@ -175,6 +178,7 @@ final class Send_Tournament_Unpaid_Entry_Email_Handler_Test extends TestCase {
             ->with( 'tournament' )
             ->willReturn( '' );
 
+        $site_info->method( 'get_site_url' )->willReturn( 'https://example.com/' );
         $template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with(
@@ -183,7 +187,9 @@ final class Send_Tournament_Unpaid_Entry_Email_Handler_Test extends TestCase {
                     function ( array $args ) {
                         return $args['player'] instanceof Player
                         && 'Winter Tournament' === $args['tournament_name']
-                        && str_contains( $args['action_url'], '/payment/' );
+                        && str_contains( $args['action_url'], '/payment/' )
+                        && 'https://example.com/tournament/winter-tournament/' === $args['tournament_url']
+                        && ! array_key_exists( 'tournament_link', $args );
                     }
                 ),
                 'email'

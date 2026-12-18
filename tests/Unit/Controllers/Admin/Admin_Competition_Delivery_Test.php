@@ -64,6 +64,10 @@ final class Admin_Competition_Delivery_Test extends TestCase {
                 )
             )
         );
+        add_filter(
+            'racketmanager_point_formats',
+            static fn( array $point_formats ): array => $point_formats + array( 'review-format' => 'Review Format' )
+        );
 
         $this->redirector          = $this->createMock( Admin_Redirector_Interface::class );
         $this->renderer            = $this->createMock( View_Renderer_Interface::class );
@@ -142,16 +146,27 @@ final class Admin_Competition_Delivery_Test extends TestCase {
             ->method( 'pop' )
             ->willReturn( array() );
 
+        $view_model = null;
         $this->renderer->expects( self::once() )
             ->method( 'render' )
             ->with(
                 'admin/includes/competition-config',
-                self::isInstanceOf( Tournament_Competition_Config_Page_View_Model::class )
+                self::callback(
+                    static function ( $data ) use ( &$view_model ): bool {
+                        $view_model = $data;
+
+                        return $data instanceof Tournament_Competition_Config_Page_View_Model;
+                    }
+                )
             );
 
         $_GET['competition_id'] = '1';
 
         $this->screen->display_config_page();
+
+        self::assertInstanceOf( Tournament_Competition_Config_Page_View_Model::class, $view_model );
+        self::assertSame( array( 'badminton' => 'Badminton', 'tennis' => 'Tennis' ), $view_model->sports );
+        self::assertSame( 'Review Format', $view_model->point_formats['review-format'] );
     }
 
     public function test_config_get_uses_own_competition_service_when_global_is_unavailable(): void {

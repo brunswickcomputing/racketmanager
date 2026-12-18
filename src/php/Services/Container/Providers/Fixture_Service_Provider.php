@@ -28,6 +28,7 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interfac
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Notifier_Interface;
+use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Result_Reporting_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Results_Checker_Manager_Interface;
@@ -434,7 +435,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
 
         $container->set(
             Fixture_Scheduled_Listener::class,
-            fn(): Fixture_Scheduled_Listener => new Fixture_Scheduled_Listener()
+            fn( Simple_Container $c ): Fixture_Scheduled_Listener => new Fixture_Scheduled_Listener( $c->get( Event_Dispatcher_Interface::class ) )
         );
 
         $container->set(
@@ -448,6 +449,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
         $container->set(
             Fixture_Result_Recorded_Listener::class,
             fn( Simple_Container $c ): Fixture_Result_Recorded_Listener => new Fixture_Result_Recorded_Listener(
+                $c->get( Event_Dispatcher_Interface::class ),
                 $c->get( Fixture_Result_Notifier_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->has( Async_Domain_Event_Queue_Interface::class ) ? $c->get( Async_Domain_Event_Queue_Interface::class ) : null,

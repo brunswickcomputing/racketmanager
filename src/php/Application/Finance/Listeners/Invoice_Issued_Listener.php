@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Finance\Listeners;
 
+use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
 use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 
 /**
@@ -12,13 +13,20 @@ use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
  */
 final class Invoice_Issued_Listener {
     /**
+     * Constructor.
+     *
+     * @param Event_Dispatcher_Interface $events Event dispatcher.
+     */
+    public function __construct( private readonly Event_Dispatcher_Interface $events ) {}
+
+    /**
      * Handle the event.
      *
      * @param Invoice_Issued_Event $event Issued invoice event.
      * @return void
      */
     public function __invoke( Invoice_Issued_Event $event ): void {
-        do_action(
+        $this->events->dispatch_action(
             'racketmanager_invoice_issued',
             $event->invoice_id,
             $event->invoice_number,

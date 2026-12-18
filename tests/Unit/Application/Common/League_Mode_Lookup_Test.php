@@ -17,7 +17,7 @@ final class League_Mode_Lookup_Test extends TestCase {
     }
 
     public function test_all_returns_default_modes(): void {
-        $modes = League_Mode_Lookup::all();
+        $modes = ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all();
 
         $this->assertSame(
             [
@@ -29,10 +29,10 @@ final class League_Mode_Lookup_Test extends TestCase {
     }
 
     public function test_label_returns_localized_label_or_false(): void {
-        $this->assertSame( 'Default', League_Mode_Lookup::label( 'default' ) );
-        $this->assertSame( 'Championship', League_Mode_Lookup::label( 'championship' ) );
-        $this->assertFalse( League_Mode_Lookup::label( 'unknown' ) );
-        $this->assertFalse( League_Mode_Lookup::label( null ) );
+        $this->assertSame( 'Default', ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'default' ) );
+        $this->assertSame( 'Championship', ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'championship' ) );
+        $this->assertFalse( ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'unknown' ) );
+        $this->assertFalse( ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( null ) );
     }
 
     public function test_filter_can_modify_modes(): void {
@@ -44,8 +44,8 @@ final class League_Mode_Lookup_Test extends TestCase {
             'accepted_args' => 1,
         ];
 
-        $modes = League_Mode_Lookup::all();
+        $modes = ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all();
         $this->assertArrayHasKey( 'custom', $modes );
-        $this->assertSame( 'Custom Mode', League_Mode_Lookup::label( 'custom' ) );
+        $this->assertSame( 'Custom Mode', ( new League_Mode_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'custom' ) );
     }
 }

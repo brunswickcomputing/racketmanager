@@ -3,8 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Common;
 
+use Racketmanager\Application\Ports\Filter_Gateway_Interface;
 use function __;
-use function apply_filters;
 
 /**
  * Application lookup for league modes.
@@ -15,11 +15,18 @@ use function apply_filters;
 class League_Mode_Lookup {
 
     /**
+     * Constructor.
+     *
+     * @param Filter_Gateway_Interface $filters Filter gateway.
+     */
+    public function __construct( private readonly Filter_Gateway_Interface $filters ) {}
+
+    /**
      * Get available league modes.
      *
      * @return array<string, string>
      */
-    public static function all(): array {
+    public function all(): array {
         $modes = [
             'default'      => __( 'Default', 'racketmanager' ),
             'championship' => __( 'Championship', 'racketmanager' ),
@@ -32,7 +39,7 @@ class League_Mode_Lookup {
          * @return array<string, string>
          * @category wp-filter
          */
-        return apply_filters( 'racketmanager_modes', $modes );
+        return $this->filters->apply( 'racketmanager_modes', $modes );
     }
 
     /**
@@ -41,8 +48,8 @@ class League_Mode_Lookup {
      * @param string|null $mode Mode key.
      * @return string|false
      */
-    public static function label( ?string $mode ): string|false {
-        $modes = self::all();
+    public function label( ?string $mode ): string|false {
+        $modes = $this->all();
 
         return empty( $modes[ $mode ] ) ? false : $modes[ $mode ];
     }

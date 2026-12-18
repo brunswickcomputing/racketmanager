@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Common;
 
-use function apply_filters;
+use Racketmanager\Application\Ports\Filter_Gateway_Interface;
 
 /**
  * Application lookup for league point formats.
@@ -14,11 +14,18 @@ use function apply_filters;
 class Point_Format_Lookup {
 
     /**
+     * Constructor.
+     *
+     * @param Filter_Gateway_Interface $filters Filter gateway.
+     */
+    public function __construct( private readonly Filter_Gateway_Interface $filters ) {}
+
+    /**
      * Get available point formats.
      *
      * @return array<string, string>
      */
-    public static function all(): array {
+    public function all(): array {
         $point_formats = [
             '%s:%s'       => '%s:%s',
             '%s'          => '%s',
@@ -37,6 +44,6 @@ class Point_Format_Lookup {
          * @return array<string, string>
          * @category wp-filter
          */
-        return apply_filters( 'racketmanager_point_formats', $point_formats );
+        return $this->filters->apply( 'racketmanager_point_formats', $point_formats );
     }
 }

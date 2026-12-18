@@ -144,6 +144,7 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             ->method( 'get_confirmation_email' )
             ->with( 'tournament' )
             ->willReturn( 'secretary@example.com' );
+        $site_info->method( 'get_site_url' )->willReturn( 'https://example.com/' );
 
         $template_renderer->expects( $this->once() )
             ->method( 'render' )
@@ -152,7 +153,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
                 $this->callback(
                     function ( array $args ) {
                         return 'Club Championships' === $args['tournament_name']
-                        && $args['invoice'] instanceof Invoice;
+                        && $args['invoice'] instanceof Invoice
+                        && 'https://example.com/tournament/Club%20Championships/' === $args['tournament_url']
+                        && ! array_key_exists( 'tournament_link', $args );
                     }
                 ),
                 'email'
@@ -235,6 +238,7 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             ->with( 'tournament' )
             ->willReturn( '' );
 
+        $site_info->method( 'get_site_url' )->willReturn( 'https://example.com/' );
         $template_renderer->expects( $this->once() )
             ->method( 'render' )
             ->with(
@@ -242,7 +246,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
                 $this->callback(
                     function ( array $args ) {
                         return 'Club Championships' === $args['tournament_name']
-                        && $args['invoice'] instanceof Invoice;
+                        && $args['invoice'] instanceof Invoice
+                        && 'https://example.com/tournament/Club%20Championships/' === $args['tournament_url']
+                        && ! array_key_exists( 'tournament_link', $args );
                     }
                 ),
                 'email'

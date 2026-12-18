@@ -16,7 +16,7 @@ final class Sport_Lookup_Test extends TestCase {
     }
 
     public function test_all_returns_empty_array_by_default(): void {
-        $sports = Sport_Lookup::all();
+        $sports = ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all();
         $this->assertSame( [], $sports );
     }
 
@@ -31,7 +31,7 @@ final class Sport_Lookup_Test extends TestCase {
             'accepted_args' => 1,
         ];
 
-        $sports = Sport_Lookup::all();
+        $sports = ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->all();
         $this->assertSame(
             [
                 'badminton' => 'Badminton',
@@ -40,8 +40,8 @@ final class Sport_Lookup_Test extends TestCase {
             ],
             $sports
         );
-        $this->assertSame( 'Tennis', Sport_Lookup::label( 'tennis' ) );
-        $this->assertFalse( Sport_Lookup::label( 'unknown' ) );
-        $this->assertFalse( Sport_Lookup::label( null ) );
+        $this->assertSame( 'Tennis', ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'tennis' ) );
+        $this->assertFalse( ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( 'unknown' ) );
+        $this->assertFalse( ( new Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ) )->label( null ) );
     }
 }

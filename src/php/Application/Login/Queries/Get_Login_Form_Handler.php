@@ -5,15 +5,11 @@ namespace Racketmanager\Application\Login\Queries;
 
 use Racketmanager\Application\Login\DTOs\Login_Form_Result;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Application\Ports\Redirect_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
+use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Auth\Auth_Error_Lookup;
-use function esc_url;
-use function esc_url_raw;
-use function htmlspecialchars_decode;
-use function home_url;
 use function str_starts_with;
-use function wp_specialchars_decode;
-use function wp_validate_redirect;
 use function __;
 
 /**
@@ -22,8 +18,7 @@ use function __;
  * Builds the template variables required by the login form, resolves login and
  * registration states, converts error codes into display messages, and returns
  * the appropriate login form result. Also handles redirects for authenticated
- * users and validates redirect targets when WordPress redirect helpers are
- * available.
+ * users and validates redirect targets through the redirect gateway.
  */
 readonly class Get_Login_Form_Handler {
     /**
@@ -31,10 +26,14 @@ readonly class Get_Login_Form_Handler {
      *
      * @param Option_Gateway_Interface   $option_gateway option gateway.
      * @param Settings_Service_Interface $settings_service settings service.
+     * @param Redirect_Gateway_Interface $redirects redirect gateway.
+     * @param Site_Info_Interface        $site_info site info.
      */
     public function __construct(
         private Option_Gateway_Interface $option_gateway,
-        private Settings_Service_Interface $settings_service
+        private Settings_Service_Interface $settings_service,
+        private Redirect_Gateway_Interface $redirects,
+        private Site_Info_Interface $site_info
     ) {}
 
     /**
@@ -67,7 +66,7 @@ readonly class Get_Login_Form_Handler {
      */
     private function logged_in_redirect_view( Get_Login_Form_Query $query ): Login_Form_Result {
         return Login_Form_Result::html(
-            '<script>location.href = "' . esc_url( $this->resolve_logged_in_redirect( $query ) ) . '"</script>'
+            '<script>location.href = "' . $this->redirects->escape_url( $this->resolve_logged_in_redirect( $query ) ) . '"</script>'
         );
     }
 
@@ -81,7 +80,7 @@ readonly class Get_Login_Form_Handler {
     private function resolve_logged_in_redirect( Get_Login_Form_Query $query ): string {
         $redirect_to = null;
         if ( 'GET' === $query->request_method && $query->redirect_to ) {
-            $redirect_to = esc_url_raw( $query->redirect_to );
+            $redirect_to = $this->redirects->sanitize_url( $query->redirect_to );
         }
         return $redirect_to ?: $this->home_url_or_root();
     }
@@ -92,7 +91,7 @@ readonly class Get_Login_Form_Handler {
      * @return string
      */
     private function home_url_or_root(): string {
-        return function_exists( 'home_url' ) ? home_url() : '/';
+        return $this->redirects->home_url();
     }
 
     /**
@@ -107,24 +106,11 @@ readonly class Get_Login_Form_Handler {
         return [
             'show_title'         => $query->show_title,
             'tab'                => 'register' === $query->action ? 'registration' : 'login',
-            'site_name'          => $this->decode_site_name( (string) $this->option_gateway->get_option( 'blogname', '' ) ),
+            'site_name'          => $this->site_info->get_site_name(),
             'site_url'           => (string) $this->option_gateway->get_option( 'siteurl', '' ),
             'recaptcha_site_key' => $keys['recaptchaSiteKey'] ?? '',
             'users_can_register' => (bool) $this->option_gateway->get_option( 'users_can_register', false ),
         ];
-    }
-
-    /**
-     * Decode site name.
-     *
-     * @param string $raw raw.
-     *
-     * @return string
-     */
-    private function decode_site_name( string $raw ): string {
-        return function_exists( 'wp_specialchars_decode' )
-            ? wp_specialchars_decode( $raw, ENT_QUOTES )
-            : htmlspecialchars_decode( $raw, ENT_QUOTES );
     }
 
     /**
@@ -195,9 +181,9 @@ readonly class Get_Login_Form_Handler {
      */
     private function resolve_login_redirect( Get_Login_Form_Query $query, string $site_url ): string {
         if ( ! empty( $query->redirect_to ) ) {
-            return $this->validate_redirect(
-                esc_url_raw( $query->redirect_to ),
-                esc_url_raw( $query->redirect_to )
+            return $this->redirects->validate_redirect(
+                $this->redirects->sanitize_url( $query->redirect_to ),
+                ''
             );
         }
 
@@ -209,18 +195,6 @@ readonly class Get_Login_Form_Handler {
             return '';
         }
 
-        return $this->validate_redirect( $referer, $referer );
-    }
-
-    /**
-     * Uses wp_validate_redirect() when WordPress is loaded, otherwise the supplied fallback.
-     *
-     * @param string $url url.
-     * @param string $fallback fallback.
-     *
-     * @return string
-     */
-    private function validate_redirect( string $url, string $fallback ): string {
-        return function_exists( 'wp_validate_redirect' ) ? wp_validate_redirect( $url, '' ) : $fallback;
+        return $this->redirects->validate_redirect( $referer, '' );
     }
 }

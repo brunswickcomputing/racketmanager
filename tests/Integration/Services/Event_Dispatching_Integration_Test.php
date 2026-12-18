@@ -158,7 +158,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
     public function test_sending_a_draft_club_invoice_persists_sent_status_and_dispatches_issued_event(): void {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
-        $dispatcher->subscribe( Invoice_Issued_Event::class, new Invoice_Issued_Listener() );
+        $dispatcher->subscribe( Invoice_Issued_Event::class, new Invoice_Issued_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() ) );
 
         $invoice      = $this->create_invoice( 77, 'draft' );
         $saved_status = null;
@@ -342,7 +342,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
     public function test_rescheduling_a_fixture_dispatches_scheduled_event_after_the_date_update(): void {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
-        $dispatcher->subscribe( Fixture_Scheduled_Event::class, new Fixture_Scheduled_Listener() );
+        $dispatcher->subscribe( Fixture_Scheduled_Event::class, new Fixture_Scheduled_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() ) );
 
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
         $fixture_repo->expects( $this->once() )->method( 'find_by_id' )->with( 201 )->willReturn( $this->create_fixture( 201, '2026-01-01 00:00:00' ) );
@@ -469,7 +469,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
 
     public function test_recording_a_result_persists_then_dispatches_to_the_listener(): void {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
-        $dispatcher->subscribe( Fixture_Result_Recorded_Event::class, new Fixture_Result_Recorded_Listener() );
+        $dispatcher->subscribe( Fixture_Result_Recorded_Event::class, new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() ) );
 
         $fixture      = $this->create_result_fixture( 301 );
         $fixture_repo = $this->createMock( Fixture_Repository_Interface::class );
@@ -596,7 +596,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
         $dispatcher->subscribe(
             Fixture_Result_Recorded_Event::class,
-            new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo )
+            new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo )
         );
 
         $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $this->create_result(), 'Y' );
@@ -614,7 +614,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
         $dispatcher->subscribe(
             Fixture_Result_Recorded_Event::class,
-            new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo )
+            new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo )
         );
 
         $this->expectException( Database_Operation_Exception::class );
@@ -633,7 +633,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
         $dispatcher->subscribe(
             Fixture_Result_Recorded_Event::class,
-            new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo )
+            new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo )
         );
 
         $reset_result = new Result( 0.0, 0.0, null, null, null, false, [] );
@@ -661,7 +661,7 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
         $dispatcher->subscribe(
             Fixture_Result_Recorded_Event::class,
-            new Fixture_Result_Recorded_Listener( $notifier, $fixture_repo )
+            new Fixture_Result_Recorded_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher(), $notifier, $fixture_repo )
         );
 
         $this->create_result_service( $fixture_repo, $dispatcher )->apply_to_fixture( $fixture, $this->create_result(), 'Y' );

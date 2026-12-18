@@ -58,7 +58,7 @@ final readonly class Send_Tournament_Partner_Removed_Email_Handler {
         $site_name = $this->site_info->get_site_name();
 
         $tournament_slug = Seo_Slug::encode( $tournament_name );
-        $tournament_link = '<a href="' . esc_url( $site_url . '/tournament/' . $tournament_slug . '/' ) . '" style="text-decoration: none; color: #006800;">' . esc_html( $tournament_name ) . '</a>';
+        $tournament_url  = $site_url . '/tournament/' . $tournament_slug . '/';
         $action_url      = $site_url . '/entry-form/' . $tournament_slug . '-tournament/';
 
         $from_email = $this->site_info->get_confirmation_email( 'tournament' );
@@ -83,7 +83,7 @@ final readonly class Send_Tournament_Partner_Removed_Email_Handler {
         $template_args = array(
             'email_subject'    => $email_subject,
             'tournament_name'  => $tournament_name,
-            'tournament_link'  => $tournament_link,
+            'tournament_url'   => $tournament_url,
             'tournament'       => $tournament,
             'tournament_dates' => $tournament_dates,
             'action_url'       => $action_url,

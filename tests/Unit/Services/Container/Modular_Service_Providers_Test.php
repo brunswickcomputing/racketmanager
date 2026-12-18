@@ -319,6 +319,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $handler = $container->get( \Racketmanager\Application\Fixture\Notifications\Notify_Fixture_Result_Favourites_Handler::class );
         $this->assertInstanceOf( \Racketmanager\Application\Fixture\Notifications\Notify_Fixture_Result_Favourites_Handler::class, $handler );
 
+        $container->set( \Racketmanager\Application\Ports\Event_Dispatcher_Interface::class, fn() => new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $listener = $container->get( \Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener::class );
         $this->assertInstanceOf( \Racketmanager\Application\Fixture\Listeners\Fixture_Result_Recorded_Listener::class, $listener );
     }
@@ -378,6 +379,7 @@ class Modular_Service_Providers_Test extends TestCase {
         // Override handler factory after register so resolving Tournament_Partner_Removed_Listener doesn't invoke default Send_Tournament_Partner_Removed_Email_Handler factory which needs Player_Repository_Interface.
         $container->set( \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler::class, fn(): \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler => $handler );
 
+        $container->set( \Racketmanager\Application\Ports\Event_Dispatcher_Interface::class, fn() => new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $listener = $container->get( \Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener::class );
         $this->assertInstanceOf( \Racketmanager\Application\Tournament\Listeners\Tournament_Partner_Removed_Listener::class, $listener );
         $this->assertContains( \Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event::class, $registered );

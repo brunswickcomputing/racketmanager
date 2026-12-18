@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Common;
 
-use function apply_filters;
+use Racketmanager\Application\Ports\Filter_Gateway_Interface;
 
 /**
  * Application lookup for sports.
@@ -14,11 +14,18 @@ use function apply_filters;
 class Sport_Lookup {
 
     /**
+     * Constructor.
+     *
+     * @param Filter_Gateway_Interface $filters Filter gateway.
+     */
+    public function __construct( private readonly Filter_Gateway_Interface $filters ) {}
+
+    /**
      * Get sports.
      *
      * @return array<string, string>
      */
-    public static function all(): array {
+    public function all(): array {
         $types = [];
 
         /**
@@ -28,7 +35,7 @@ class Sport_Lookup {
          * @return array<string, string>
          * @category wp-filter
          */
-        $types = apply_filters( 'racketmanager_sports', $types );
+        $types = $this->filters->apply( 'racketmanager_sports', $types );
         asort( $types );
 
         return $types;
@@ -40,8 +47,8 @@ class Sport_Lookup {
      * @param string|null $sport Sport key.
      * @return string|false
      */
-    public static function label( ?string $sport ): string|false {
-        $sports = self::all();
+    public function label( ?string $sport ): string|false {
+        $sports = $this->all();
 
         return empty( $sports[ $sport ] ) ? false : $sports[ $sport ];
     }

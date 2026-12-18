@@ -29,7 +29,7 @@ final class Tournament_Entry_Accepted_Listener_Test extends TestCase {
     }
 
     public function test_listener_fires_racketmanager_tournament_entry_accepted_action(): void {
-        $listener = new Tournament_Entry_Accepted_Listener();
+        $listener = new Tournament_Entry_Accepted_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $event    = new Tournament_Entry_Accepted_Event(
             entry_id: 501,
             tournament_id: 10,
@@ -49,7 +49,7 @@ final class Tournament_Entry_Accepted_Listener_Test extends TestCase {
 
     public function test_listener_invoked_via_dispatcher(): void {
         $dispatcher = new Simple_Domain_Event_Dispatcher();
-        $listener   = new Tournament_Entry_Accepted_Listener();
+        $listener   = new Tournament_Entry_Accepted_Listener( new \Racketmanager\Infrastructure\Wordpress\Wp_Event_Dispatcher() );
         $dispatcher->subscribe( Tournament_Entry_Accepted_Event::class, $listener );
 
         $dispatcher->dispatch(

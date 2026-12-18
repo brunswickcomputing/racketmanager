@@ -12,6 +12,8 @@ namespace Racketmanager\Admin\Presenters;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
+use Racketmanager\Application\Common\Point_Format_Lookup;
+use Racketmanager\Application\Common\Sport_Lookup;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
@@ -36,6 +38,8 @@ final readonly class Admin_Competition_Page_Presenter {
      * @param Club_Service_Interface               $club_service Club service dependency.
      * @param Season_Service_Interface             $season_service Season service dependency.
      * @param Finance_Service_Interface            $finance_service Finance service dependency.
+     * @param Sport_Lookup                         $sport_lookup Sport lookup.
+     * @param Point_Format_Lookup                  $point_format_lookup Point format lookup.
      *
      * @return void
      */
@@ -45,6 +49,8 @@ final readonly class Admin_Competition_Page_Presenter {
         private Club_Service_Interface $club_service,
         private Season_Service_Interface $season_service,
         private Finance_Service_Interface $finance_service,
+        private Sport_Lookup $sport_lookup,
+        private Point_Format_Lookup $point_format_lookup,
     ) {
     }
 
@@ -156,6 +162,8 @@ final readonly class Admin_Competition_Page_Presenter {
             rules_options: $this->competition_overview->get_rules_options( $competition->get_type() ),
             clubs: is_array( $clubs ) ? $clubs : array(),
             events: $this->competition_event->get_events_for_competition( (int) $competition->get_id() ) ?? array(),
+            sports: $this->sport_lookup->all(),
+            point_formats: $this->point_format_lookup->all(),
             tab: $tab,
             errors: $this->errors( $flash_data ),
             config: $config,

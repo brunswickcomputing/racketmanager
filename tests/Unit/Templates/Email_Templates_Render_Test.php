@@ -539,7 +539,7 @@ final class Email_Templates_Render_Test extends TestCase {
         $vars = [
             'tournament_name' => 'Championship 2026',
             'player'          => $player,
-            'tournament_link' => '<a href="https://example.com/tournament/championship-2026">Championship 2026</a>',
+            'tournament_url'  => 'https://example.com/tournament/championship-2026',
             'tournament'      => (object) [ 'name' => 'Championship 2026', 'is_open' => true ],
             'tournament_dates' => (object) [ 'date_closing_display' => '07/06/2026' ],
             'action_url'      => 'https://example.com/withdraw',
@@ -655,7 +655,7 @@ final class Email_Templates_Render_Test extends TestCase {
         $vars = [
             'tournament_name'    => 'Annual Open',
             'player'             => $player,
-            'tournament_link'    => '<a href="https://example.com/tournament/annual-open">Annual Open</a>',
+            'tournament_url'     => 'https://example.com/tournament/annual-open',
             'tournament_entries' => [
                 [
                     'event_name' => 'Men\'s Singles',

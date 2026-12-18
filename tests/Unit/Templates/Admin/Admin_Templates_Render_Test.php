@@ -97,6 +97,8 @@ final class Admin_Templates_Render_Test extends TestCase {
             rules_options: array( 'rule_a' => 1, 'rule_b' => 0 ),
             clubs: array(),
             events: array(),
+            sports: array( 'tennis' => 'Tennis' ),
+            point_formats: array( 'review-format' => 'Review Format' ),
             tab: 'general',
             errors: $errors,
         );
@@ -108,6 +110,8 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertStringNotContainsString( 'value="99"', $html );
         self::assertStringContainsString( 'Premier League', $html );
         self::assertStringContainsString( 'value="12"', $html );
+        self::assertStringContainsString( '<option value="tennis"', $html );
+        self::assertStringContainsString( '<option value="review-format"', $html );
         self::assertStringContainsString( '18:30', $html );
         self::assertStringContainsString( 'Competition name is required', $html );
         self::assertStringContainsString( 'Invalid grade selected', $html );
@@ -302,7 +306,9 @@ final class Admin_Templates_Render_Test extends TestCase {
             $comp_service,
             $club_service,
             $season_service,
-            $finance_service
+            $finance_service,
+            new \Racketmanager\Application\Common\Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
+            new \Racketmanager\Application\Common\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() )
         );
 
         $flash_data = array(

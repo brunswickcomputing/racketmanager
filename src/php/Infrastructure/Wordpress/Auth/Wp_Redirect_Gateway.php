@@ -48,4 +48,35 @@ final class Wp_Redirect_Gateway implements Redirect_Gateway_Interface {
     public function validate_redirect( string $url, string $fallback ): string {
         return (string) wp_validate_redirect( $url, $fallback );
     }
+
+    /**
+     * Login URL.
+     *
+     * @return string
+     */
+    public function login_url(): string {
+        return wp_login_url();
+    }
+
+    /**
+     * Sanitize URL.
+     *
+     * @param string $url URL.
+     *
+     * @return string
+     */
+    public function sanitize_url( string $url ): string {
+        return esc_url_raw( $url );
+    }
+
+    /**
+     * Escape URL for output.
+     *
+     * @param string $url URL.
+     *
+     * @return string
+     */
+    public function escape_url( string $url ): string {
+        return esc_url( $url );
+    }
 }

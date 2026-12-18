@@ -1,6 +1,8 @@
 <?php
 declare( strict_types=1 );
 
+// phpcs:disable Squiz.PHP.CommentedOutCode,WordPress.PHP.DevelopmentFunctions,WordPress.PHP.NoSilencedErrors,WordPress.WP.AlternativeFunctions -- legacy test debt.
+
 namespace Racketmanager\Tests\Unit\Services\View;
 
 use PHPUnit\Framework\TestCase;
@@ -35,6 +37,7 @@ class Php_View_Renderer_Test extends TestCase {
         $this->original_users_can_register     = $GLOBALS['wp_stubs_options']['users_can_register'] ?? null;
         $this->original_stylesheet_directory   = $GLOBALS['wp_stubs_stylesheet_directory'] ?? null;
         $this->original_template_directory     = $GLOBALS['wp_stubs_template_directory'] ?? null;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput -- test fixture snapshot.
         $this->original_get_action             = $_GET['action'] ?? null;
 
         unset(
@@ -564,9 +567,12 @@ class Php_View_Renderer_Test extends TestCase {
 
     public function test_production_render_pipeline_login_form_end_to_end(): void {
 
+        $gateway = $this->createStub( Option_Gateway_Interface::class );
         $handler = new Get_Login_Form_Handler(
-            $this->createStub( Option_Gateway_Interface::class ),
-            new Settings_Service( [] )
+            $gateway,
+            new Settings_Service( [] ),
+            new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(),
+            new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $gateway )
         );
         $query   = new Get_Login_Form_Query(
             redirect_to: 'http://example.com/members',
@@ -596,9 +602,12 @@ class Php_View_Renderer_Test extends TestCase {
 
     public function test_production_render_pipeline_login_form_with_errors_end_to_end(): void {
 
+        $gateway = $this->createStub( Option_Gateway_Interface::class );
         $handler = new Get_Login_Form_Handler(
-            $this->createStub( Option_Gateway_Interface::class ),
-            new Settings_Service( [] )
+            $gateway,
+            new Settings_Service( [] ),
+            new \Racketmanager\Infrastructure\Wordpress\Auth\Wp_Redirect_Gateway(),
+            new \Racketmanager\Infrastructure\Wordpress\Options\Option_Service( $gateway )
         );
         $query   = new Get_Login_Form_Query(
             login_errors: 'empty_username,incorrect_password',

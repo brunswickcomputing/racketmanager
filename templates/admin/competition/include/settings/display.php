@@ -8,7 +8,6 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Application\Common\Point_Format_Lookup;
 use Racketmanager\Application\Common\Standings_Display_Option_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
@@ -21,7 +20,7 @@ $tab_name = 'display';
         <div class="col-md-6 mb-3 mb-md-0">
             <fieldset class="mb-3">
                 <?php
-                $point_formats = Point_Format_Lookup::all();
+                $point_formats = $vm->point_formats;
                 ?>
                 <legend class=""><?php esc_html_e( 'Point format', 'racketmanager' ); ?></legend>
                 <div class="row gx-3">

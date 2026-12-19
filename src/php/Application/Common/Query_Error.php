@@ -32,4 +32,20 @@ enum Query_Error: string {
     case TEAM_NOT_FOUND                     = 'team_not_found';
     case TEAM_NOT_FOUND_IN_LEAGUE           = 'team_not_found_in_league';
     case INVOICE_NOT_FOR_CLUB               = 'invoice_not_for_club';
+    case MATCH_ID_NOT_FOUND                 = 'match_id_not_found';
+    case MATCH_NOT_FOUND                    = 'match_not_found';
+    case INVOICE_NOT_FOUND                  = 'invoice_not_found';
+    case LOGIN_REQUIRED_FAVOURITES          = 'login_required_favourites';
+    case NO_CLUBS_FOUND                     = 'no_clubs_found';
+    case NO_EVENTS_FOUND                    = 'no_events_found';
+    case LOGIN_REQUIRED_MEMBERSHIPS         = 'login_required_memberships';
+    case LOGIN_REQUIRED_MESSAGE             = 'login_required_message';
+    case MESSAGE_NOT_FOUND                  = 'message_not_found';
+    case NOT_AUTHORISED_MESSAGE             = 'not_authorised_message';
+    case MATCH_ID_NOT_SUPPLIED              = 'match_id_not_supplied';
+    case RESULT_CONFIRM_OR_CHALLENGE        = 'result_confirm_or_challenge';
+    case CHALLENGE_REASON_REQUIRED          = 'challenge_reason_required';
+    case INVALID_OPTION_SELECTED            = 'invalid_option_selected';
+    case REQUEST_PROBLEM                    = 'request_problem';
+    case ACTION_LINK_EXPIRED                = 'action_link_expired';
 }

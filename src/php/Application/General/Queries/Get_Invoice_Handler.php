@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\General\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\General\DTOs\Invoice_Result;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
@@ -44,7 +45,7 @@ readonly class Get_Invoice_Handler {
      */
     public function handle( Get_Invoice_Query $query ): Invoice_Result {
         if ( empty( $query->id ) ) {
-            return Invoice_Result::error( __( 'Invoice not found', 'racketmanager' ) );
+            return Invoice_Result::error( Query_Error::INVOICE_NOT_FOUND->value );
         }
 
         try {

@@ -11,6 +11,7 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Message_Presenter_
 use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Presenter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Message\Message_Request_Parser;
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use function is_array;
 
@@ -63,7 +64,7 @@ readonly class Message_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $result = $this->messages_handler->handle( $query );
 
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         $messages_vm = $this->message_presenter->present_messages( $result->messages );
@@ -102,7 +103,7 @@ readonly class Message_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $result = $this->message_handler->handle( $query );
 
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         $vm_message = $result->message ? $this->message_presenter->present_message( $result->message ) : null;

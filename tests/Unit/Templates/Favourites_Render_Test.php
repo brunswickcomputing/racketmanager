@@ -256,7 +256,7 @@ class Favourites_Render_Test extends TestCase {
         $this->container->set( User_Repository_Interface::class, $repository );
         $res = $this->container->get( Get_Favourites_Handler::class )->handle( new Get_Favourites_Query( is_logged_in: false, user_id: 41 ) );
         self::assertTrue( $res->is_error() );
-        $html = $this->container->get( Shortcode_View_Presenter_Interface::class )->render( \Racketmanager\Presentation\View_Models\Shortcode_View_Model::for_error( $res->error_message ?? '' ) );
+        $html = $this->container->get( Shortcode_View_Presenter_Interface::class )->render( \Racketmanager\Presentation\View_Models\Shortcode_View_Model::for_error( \Racketmanager\Presentation\Presenters\Query_Error_Presenter::message( $res->error_message ?? '' ) ) );
         self::assertStringContainsString( 'You must be logged in to view favourites', $html );
         self::assertStringNotContainsString( 'data-js="add-favourite"', $html );
     }

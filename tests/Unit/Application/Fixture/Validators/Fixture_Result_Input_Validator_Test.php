@@ -49,7 +49,7 @@ final class Fixture_Result_Input_Validator_Test extends TestCase {
 
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( [ 'match' ], $validator->err_flds );
-        $this->assertContains( 'Match id not supplied', $validator->err_msgs );
+        $this->assertContains( 'match_id_not_supplied', $validator->err_msgs );
         $this->assertSame( 404, $validator->status );
     }
 
@@ -61,7 +61,7 @@ final class Fixture_Result_Input_Validator_Test extends TestCase {
         $validator->match( 999 );
 
         $this->assertTrue( $validator->has_errors() );
-        $this->assertContains( 'Match not found', $validator->err_msgs );
+        $this->assertContains( 'match_not_found', $validator->err_msgs );
         $this->assertSame( 404, $validator->status );
     }
 
@@ -91,7 +91,7 @@ final class Fixture_Result_Input_Validator_Test extends TestCase {
         $unspecified = new Fixture_Result_Input_Validator();
         $unspecified->result_confirm( null, null );
         $this->assertTrue( $unspecified->has_errors() );
-        $this->assertContains( 'Either confirm or challenge result', $unspecified->err_msgs );
+        $this->assertContains( 'result_confirm_or_challenge', $unspecified->err_msgs );
     }
 
     public function test_check_security_token_valid(): void {
@@ -114,7 +114,7 @@ final class Fixture_Result_Input_Validator_Test extends TestCase {
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( 403, $validator->status );
         $this->assertSame( [ 'security' ], $validator->err_flds );
-        $this->assertContains( 'There was a problem with your request. Please try again or refresh the page', $validator->err_msgs );
+        $this->assertContains( 'request_problem', $validator->err_msgs );
     }
 
     public function test_check_security_token_invalid(): void {
@@ -130,7 +130,7 @@ final class Fixture_Result_Input_Validator_Test extends TestCase {
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( 403, $validator->status );
         $this->assertSame( [ 'security' ], $validator->err_flds );
-        $this->assertContains( 'Sorry, the action could not be completed. The link or form you are using has expired or is invalid. Please try again, or go back to the previous page and try again', $validator->err_msgs );
+        $this->assertContains( 'action_link_expired', $validator->err_msgs );
     }
 
     public function test_check_security_token_without_security_service_fails_closed(): void {
@@ -139,7 +139,7 @@ final class Fixture_Result_Input_Validator_Test extends TestCase {
 
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( 403, $validator->status );
-        $this->assertContains( 'Sorry, the action could not be completed. The link or form you are using has expired or is invalid. Please try again, or go back to the previous page and try again', $validator->err_msgs );
+        $this->assertContains( 'action_link_expired', $validator->err_msgs );
     }
 
     public function test_from_errors_factory(): void {

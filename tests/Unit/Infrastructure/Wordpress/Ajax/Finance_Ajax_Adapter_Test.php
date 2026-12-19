@@ -137,6 +137,17 @@ class Finance_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 'rendered:purchase-order-modal:42', $response->get_content() );
     }
 
+    public function test_show_purchase_order_modal_not_found_renders_mapped_message(): void {
+        $this->security_service = $this->createMock( Security_Service_Interface::class );
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $this->finance_service = $this->createMock( Finance_Service::class );
+        $this->adapter         = $this->make_adapter();
+
+        $response = $this->adapter->show_purchase_order_modal( array( 'security' => 'valid', 'invoiceId' => 0, 'modal' => 'poModal' ) );
+        $this->assertStringContainsString( 'Invoice not found', (string) $response->get_content() );
+        $this->assertStringNotContainsString( 'invoice_not_found', (string) $response->get_content() );
+    }
+
     public function test_show_purchase_order_modal_nonce_failure_returns_alert_html_with_403(): void {
         $this->security_service = $this->createMock( Security_Service_Interface::class );
         $this->security_service->expects( $this->once() )

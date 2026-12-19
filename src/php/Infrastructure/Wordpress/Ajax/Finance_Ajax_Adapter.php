@@ -16,6 +16,7 @@ use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Presentation\Presenters\Finance_Error_Presenter;
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Public_Api;
 use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use stdClass;
@@ -88,7 +89,7 @@ class Finance_Ajax_Adapter {
         $query  = General_Request_Parser::purchase_order_from_request( $request );
         $result = $this->get_purchase_order_handler->handle( $query );
         if ( $result->is_error() ) {
-            $vm = Shortcode_View_Model::for_error( $result->error_message ?? '', 'modal' );
+            $vm = Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ), 'modal' );
         } else {
             $vm = Shortcode_View_Model::for_template(
                 $result->template ? 'purchase-order-modal-' . $result->template : 'purchase-order-modal',

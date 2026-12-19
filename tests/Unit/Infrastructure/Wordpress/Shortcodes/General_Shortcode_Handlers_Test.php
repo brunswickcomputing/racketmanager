@@ -231,7 +231,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $result  = $handler->handle( new Get_Player_Query( template: null, player_name: null, btm: 'BTM404' ) );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Player not found', $result->error_message );
+        $this->assertSame( 'player_not_found', $result->error_message );
     }
 
     public function test_get_player_handler_not_found(): void {
@@ -251,7 +251,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $result  = $handler->handle( new Get_Player_Query( template: null, player_name: 'non-existent', btm: null ) );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Player not found', $result->error_message );
+        $this->assertSame( 'player_not_found', $result->error_message );
     }
 
     public function test_get_player_handler_success(): void {
@@ -461,7 +461,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $result = $handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'You must be logged in to view favourites', $result->error_message );
+        $this->assertSame( 'login_required_favourites', $result->error_message );
     }
 
     public function test_get_favourites_handler_when_logged_in(): void {
@@ -681,7 +681,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $result = $handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'You must be logged in to view memberships', $result->error_message );
+        $this->assertSame( 'login_required_memberships', $result->error_message );
     }
 
     public function test_get_memberships_handler_success(): void {
@@ -754,7 +754,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $result = $handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Player not found', $result->error_message );
+        $this->assertSame( 'player_not_found', $result->error_message );
 
         $player_service  = $this->createStub( Player_Service::class );
         $partial_handler = new Get_Memberships_Handler( player_service: $player_service );
@@ -762,7 +762,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $partial_result = $partial_handler->handle( $query );
 
         $this->assertTrue( $partial_result->is_error() );
-        $this->assertSame( 'Player not found', $partial_result->error_message );
+        $this->assertSame( 'player_not_found', $partial_result->error_message );
     }
 
     public function test_get_memberships_handler_catches_player_not_found_exception(): void {
@@ -859,7 +859,7 @@ class General_Shortcode_Handlers_Test extends TestCase {
         $result = $handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'No clubs found', $result->error_message );
+        $this->assertSame( 'no_clubs_found', $result->error_message );
     }
 
     public function test_get_team_order_handler_success(): void {

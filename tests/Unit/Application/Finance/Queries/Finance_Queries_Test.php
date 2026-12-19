@@ -113,7 +113,7 @@ final class Finance_Queries_Test extends TestCase {
 
 		$this->assertInstanceOf( Purchase_Order_Result::class, $result );
 		$this->assertTrue( $result->is_error() );
-		$this->assertSame( 'Invoice not found', $result->error_message );
+		$this->assertSame( 'invoice_not_found', $result->error_message );
 	}
 
 	public function test_handler_invoice_not_found_exception_returns_error_view_model(): void {

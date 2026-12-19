@@ -52,7 +52,7 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
         $result    = $validator->match( 123 );
 
         $this->assertTrue( $result->error );
-        $this->assertContains( 'Match not found', $result->err_msgs );
+        $this->assertContains( 'match_not_found', $result->err_msgs );
     }
 
     public function test_validator_fixture_match_without_repository(): void {
@@ -69,7 +69,7 @@ class Deprecation_And_Fixture_Migration_Test extends TestCase {
         $result    = $validator->match( null );
 
         $this->assertTrue( $result->error );
-        $this->assertContains( 'Match id not supplied', $result->err_msgs );
+        $this->assertContains( 'match_id_not_supplied', $result->err_msgs );
     }
 
     public function test_admin_result_hydrate_match_with_container(): void {

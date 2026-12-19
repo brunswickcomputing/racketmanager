@@ -1,34 +1,4 @@
 {
-    "application.no_translation_calls": {
-        "src/php/Application/Fixture/Services/Fixture_Details_Assembler.php|__()": 2,
-        "src/php/Application/Fixture/Validators/Fixture_Result_Input_Validator.php|__()": 7,
-        "src/php/Application/General/Queries/Get_Favourites_Handler.php|__()": 1,
-        "src/php/Application/General/Queries/Get_Invoice_Handler.php|__()": 1,
-        "src/php/Application/General/Queries/Get_Memberships_Handler.php|__()": 2,
-        "src/php/Application/General/Queries/Get_Player_Handler.php|__()": 1,
-        "src/php/Application/General/Queries/Get_Purchase_Order_Handler.php|__()": 1,
-        "src/php/Application/General/Queries/Get_Team_Order_Handler.php|__()": 2,
-        "src/php/Application/Matches/Queries/Get_Match_Detail_Handler.php|__()": 2,
-        "src/php/Application/Matches/Queries/Get_Match_Header_Handler.php|__()": 2,
-        "src/php/Application/Matches/Queries/Get_Match_Score_Handler.php|__()": 2,
-        "src/php/Application/Message/Queries/Get_Message_Handler.php|__()": 4,
-        "src/php/Application/Message/Queries/Get_Messages_Handler.php|__()": 1
-    },
-    "application.no_wordpress_functions": {
-        "src/php/Application/Fixture/Services/Fixture_Details_Assembler.php|__()": 2,
-        "src/php/Application/Fixture/Validators/Fixture_Result_Input_Validator.php|__()": 7,
-        "src/php/Application/General/Queries/Get_Favourites_Handler.php|__()": 1,
-        "src/php/Application/General/Queries/Get_Invoice_Handler.php|__()": 1,
-        "src/php/Application/General/Queries/Get_Memberships_Handler.php|__()": 2,
-        "src/php/Application/General/Queries/Get_Player_Handler.php|__()": 1,
-        "src/php/Application/General/Queries/Get_Purchase_Order_Handler.php|__()": 1,
-        "src/php/Application/General/Queries/Get_Team_Order_Handler.php|__()": 2,
-        "src/php/Application/Matches/Queries/Get_Match_Detail_Handler.php|__()": 2,
-        "src/php/Application/Matches/Queries/Get_Match_Header_Handler.php|__()": 2,
-        "src/php/Application/Matches/Queries/Get_Match_Score_Handler.php|__()": 2,
-        "src/php/Application/Message/Queries/Get_Message_Handler.php|__()": 4,
-        "src/php/Application/Message/Queries/Get_Messages_Handler.php|__()": 1
-    },
     "templates.no_path_require": {
         "templates/account/messages.php|require_once templates/includes/loading.php": 1,
         "templates/admin/championship.php|require templates/admin/includes/championship-tabs.php": 1,

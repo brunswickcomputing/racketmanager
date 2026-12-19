@@ -1017,7 +1017,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         $response = $this->manager->handle_team_result_confirmation( $fixture, $request );
 
         $this->assertTrue( $response->error );
-        $this->assertContains( 'Either confirm or challenge result', $response->err_msgs );
+        $this->assertContains( 'result_confirm_or_challenge', $response->err_msgs );
     }
 
     public function test_handle_team_result_confirmation_fails_when_challenge_no_comments(): void {
@@ -1039,7 +1039,7 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
         $response = $this->manager->handle_team_result_confirmation( $fixture, $request );
 
         $this->assertTrue( $response->error );
-        $this->assertContains( 'You must enter a reason for challenging the result', $response->err_msgs );
+        $this->assertContains( 'challenge_reason_required', $response->err_msgs );
     }
 
     public function test_handle_team_result_confirmation_assigns_away_approver(): void {

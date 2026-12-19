@@ -7,6 +7,7 @@ use BackedEnum;
 use Racketmanager\Application\Matches\DTOs\Match_Detail_Result;
 use Racketmanager\Application\Matches\DTOs\Match_Header_Result;
 use Racketmanager\Application\Matches\DTOs\Match_Score_Result;
+
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
@@ -47,7 +48,7 @@ readonly class Match_Shortcode_Presenter {
      */
     public function render_score( Match_Score_Result $result ): string {
         if ( null !== $result->error_message || null === $result->details ) {
-            return $this->view_presenter->render_error( (string) $result->error_message );
+            return $this->view_presenter->render_error( Query_Error_Presenter::message( (string) $result->error_message ) );
         }
 
         $match = $result->details->fixture;
@@ -91,7 +92,7 @@ readonly class Match_Shortcode_Presenter {
      */
     public function render_header( Match_Header_Result $result ): string {
         if ( null !== $result->error_message || null === $result->details ) {
-            return $this->view_presenter->render_error( (string) $result->error_message );
+            return $this->view_presenter->render_error( Query_Error_Presenter::message( (string) $result->error_message ) );
         }
 
         $filename = '' !== $result->template ? 'match-header-' . $result->template : 'match-header';
@@ -122,7 +123,7 @@ readonly class Match_Shortcode_Presenter {
      */
     public function render_detail( Match_Detail_Result $result ): string {
         if ( null !== $result->error_message || null === $result->details ) {
-            return $this->view_presenter->render_error( (string) $result->error_message );
+            return $this->view_presenter->render_error( Query_Error_Presenter::message( (string) $result->error_message ) );
         }
 
         $fixture              = $result->details->fixture;

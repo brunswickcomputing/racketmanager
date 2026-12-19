@@ -164,7 +164,7 @@ class Matches_Query_Handlers_Test extends TestCase {
         $handler = new Get_Match_Header_Handler( $detail_service );
         $result  = $handler->handle( new Get_Match_Header_Query( match_id: 0 ) );
 
-        $this->assertSame( 'Match id not found', $result->error_message );
+        $this->assertSame( 'match_id_not_found', $result->error_message );
         $this->assertNull( $result->details );
     }
 
@@ -175,7 +175,7 @@ class Matches_Query_Handlers_Test extends TestCase {
         $handler = new Get_Match_Header_Handler( $detail_service );
         $result  = $handler->handle( new Get_Match_Header_Query( match_id: 42 ) );
 
-        $this->assertSame( 'Match not found', $result->error_message );
+        $this->assertSame( 'match_not_found', $result->error_message );
         $this->assertNull( $result->details );
     }
 
@@ -206,7 +206,7 @@ class Matches_Query_Handlers_Test extends TestCase {
         $handler = new Get_Match_Score_Handler( $detail_service );
         $result  = $handler->handle( new Get_Match_Score_Query( match_id: 0 ) );
 
-        $this->assertSame( 'Match id not found', $result->error_message );
+        $this->assertSame( 'match_id_not_found', $result->error_message );
         $this->assertNull( $result->details );
     }
 
@@ -217,7 +217,7 @@ class Matches_Query_Handlers_Test extends TestCase {
         $handler = new Get_Match_Score_Handler( $detail_service );
         $result  = $handler->handle( new Get_Match_Score_Query( match_id: 42 ) );
 
-        $this->assertSame( 'Match not found', $result->error_message );
+        $this->assertSame( 'match_not_found', $result->error_message );
         $this->assertNull( $result->details );
     }
 
@@ -272,7 +272,7 @@ class Matches_Query_Handlers_Test extends TestCase {
         $handler = new Get_Match_Detail_Handler( $detail_service, $this->createStub( Player_Service::class ) );
         $result  = $handler->handle( new Get_Match_Detail_Query( match_id: 0 ) );
 
-        $this->assertSame( 'Match id not found', $result->error_message );
+        $this->assertSame( 'match_id_not_found', $result->error_message );
         $this->assertNull( $result->details );
     }
 
@@ -283,7 +283,7 @@ class Matches_Query_Handlers_Test extends TestCase {
         $handler = new Get_Match_Detail_Handler( $detail_service, $this->createStub( Player_Service::class ) );
         $result  = $handler->handle( new Get_Match_Detail_Query( match_id: 42 ) );
 
-        $this->assertSame( 'Match not found', $result->error_message );
+        $this->assertSame( 'match_not_found', $result->error_message );
         $this->assertNull( $result->details );
     }
 

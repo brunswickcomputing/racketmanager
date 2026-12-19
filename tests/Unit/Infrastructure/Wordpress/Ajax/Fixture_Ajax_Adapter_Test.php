@@ -1414,7 +1414,7 @@ class Fixture_Ajax_Adapter_Test extends TestCase {
         // We expect handle_team_result_confirmation to be called
         $result_manager->expects( $this->once() )
             ->method( 'handle_team_result_confirmation' )
-            ->willReturn( new Team_Result_Response( [ 'error' => true, 'err_msgs' => [ 'Either confirm or challenge result' ], 'status' => 400 ] ) );
+            ->willReturn( new Team_Result_Response( [ 'error' => true, 'err_msgs' => [ 'result_confirm_or_challenge' ], 'status' => 400 ] ) );
 
         $response = $this->adapter->update_team_match( $post );
         $this->assertSame( 400, $response->get_status_code() );

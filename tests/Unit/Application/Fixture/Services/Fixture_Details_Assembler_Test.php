@@ -469,7 +469,7 @@ class Fixture_Details_Assembler_Test extends TestCase {
         $this->service->enrich( $dto_home_only );
         $this->assertNotNull( $dto_home_only->home_team );
         $this->assertNull( $dto_home_only->away_team );
-        $this->assertSame( 'Home Team vs Unknown', $dto_home_only->fixture_title );
+        $this->assertNull( $dto_home_only->fixture_title );
 
         // Scenario 2: Home is ID 0, away resolves -> "Unknown vs Away Team"
         $fixture_away_only = $this->createStub( Fixture::class );
@@ -482,7 +482,7 @@ class Fixture_Details_Assembler_Test extends TestCase {
         $this->service->enrich( $dto_away_only );
         $this->assertNull( $dto_away_only->home_team );
         $this->assertNotNull( $dto_away_only->away_team );
-        $this->assertSame( 'Unknown vs Away Team', $dto_away_only->fixture_title );
+        $this->assertNull( $dto_away_only->fixture_title );
 
         // Scenario 3: Both teams null -> "Unknown vs Unknown"
         $fixture_both_unknown = $this->createStub( Fixture::class );
@@ -495,7 +495,7 @@ class Fixture_Details_Assembler_Test extends TestCase {
         $this->service->enrich( $dto_both_unknown );
         $this->assertNull( $dto_both_unknown->home_team );
         $this->assertNull( $dto_both_unknown->away_team );
-        $this->assertSame( 'Unknown vs Unknown', $dto_both_unknown->fixture_title );
+        $this->assertNull( $dto_both_unknown->fixture_title );
     }
 
     public function test_get_team_details_detects_withdrawn_status(): void {

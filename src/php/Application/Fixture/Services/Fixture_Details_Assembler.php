@@ -112,9 +112,9 @@ class Fixture_Details_Assembler {
         $dto->away_team = $this->get_team_details( (int) $fixture->get_away_team(), (int) $fixture->get_league_id(), $fixture->get_season() );
 
         // Set Title.
-        $home_name          = $dto->home_team ? $dto->home_team->team->get_name() : __( 'Unknown', 'racketmanager' );
-        $away_name          = $dto->away_team ? $dto->away_team->team->get_name() : __( 'Unknown', 'racketmanager' );
-        $dto->fixture_title = sprintf( '%s vs %s', $home_name, $away_name );
+        if ( $dto->home_team && $dto->away_team ) {
+            $dto->fixture_title = sprintf( '%s vs %s', $dto->home_team->team->get_name(), $dto->away_team->team->get_name() );
+        }
 
         // Set Link.
         if ( $dto->league ) {

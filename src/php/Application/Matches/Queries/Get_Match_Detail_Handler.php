@@ -3,11 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Matches\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Matches\DTOs\Match_Detail_Result;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
-use function __;
 
 /**
  * Handles the [match-detail] query: loads the fixture, its rubbers (optionally for one player)
@@ -36,7 +36,7 @@ readonly class Get_Match_Detail_Handler {
      */
     public function handle( Get_Match_Detail_Query $query ): Match_Detail_Result {
         if ( 0 === $query->match_id ) {
-            return Match_Detail_Result::error( __( 'Match id not found', 'racketmanager' ) );
+            return Match_Detail_Result::error( Query_Error::MATCH_ID_NOT_FOUND->value );
         }
 
         $player     = null;
@@ -52,7 +52,7 @@ readonly class Get_Match_Detail_Handler {
 
         $details = $this->fixture_detail_service->get_fixture_with_details( $query->match_id, false, $rubber_for ?: null );
         if ( ! $details ) {
-            return Match_Detail_Result::error( __( 'Match not found', 'racketmanager' ) );
+            return Match_Detail_Result::error( Query_Error::MATCH_NOT_FOUND->value );
         }
 
         $match = $details->fixture;

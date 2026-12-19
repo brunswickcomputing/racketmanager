@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\General\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\General\DTOs\Memberships_Result;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
@@ -39,9 +40,9 @@ readonly class Get_Memberships_Handler {
      */
     public function handle( Get_Memberships_Query $query ): Memberships_Result {
         if ( ! $query->is_logged_in || ! $query->user_id ) {
-            $result = Memberships_Result::error( __( 'You must be logged in to view memberships', 'racketmanager' ) );
+            $result = Memberships_Result::error( Query_Error::LOGIN_REQUIRED_MEMBERSHIPS->value );
         } elseif ( ! $this->player_service || ! $this->registration_service ) {
-            $result = Memberships_Result::error( __( 'Player not found', 'racketmanager' ) );
+            $result = Memberships_Result::error( Query_Error::PLAYER_NOT_FOUND->value );
         } else {
             try {
                 $player            = $this->player_service->get_player( $query->user_id );

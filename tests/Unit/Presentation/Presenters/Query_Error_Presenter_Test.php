@@ -21,4 +21,9 @@ final class Query_Error_Presenter_Test extends TestCase {
         $this->assertSame( 'Season not found for competition', Query_Error_Presenter::message( 'season_not_found_for_competition' ) );
         $this->assertSame( 'Some legacy text', Query_Error_Presenter::message( 'Some legacy text' ) );
     }
+
+    public function test_security_token_codes_map_to_full_sentences(): void {
+        $this->assertSame( 'There was a problem with your request. Please try again or refresh the page', Query_Error_Presenter::message( 'request_problem' ) );
+        $this->assertStringStartsWith( 'Sorry, the action could not be completed.', Query_Error_Presenter::message( 'action_link_expired' ) );
+    }
 }

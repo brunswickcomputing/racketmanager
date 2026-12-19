@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\General\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\General\DTOs\Player_Result;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Lookup_Interface;
@@ -58,7 +59,7 @@ readonly class Get_Player_Handler {
         }
 
         if ( ! is_object( $player ) ) {
-            return Player_Result::error( __( 'Player not found', 'racketmanager' ) );
+            return Player_Result::error( Query_Error::PLAYER_NOT_FOUND->value );
         }
 
         $player_id = method_exists( $player, 'get_id' ) ? (int) $player->get_id() : $player->ID ?? 0;

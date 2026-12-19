@@ -639,7 +639,7 @@ final class Layer_Rules {
                 [ self::APPLICATION ],
                 Rule_Kind::FORBIDDEN_FUNCTION_CALL,
                 self::WORDPRESS_FUNCTIONS,
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'application.no_translation_calls',
@@ -648,7 +648,7 @@ final class Layer_Rules {
                 [ self::APPLICATION ],
                 Rule_Kind::FORBIDDEN_FUNCTION_CALL,
                 [ '__', '_e', '_n', '_x', 'esc_html__', 'esc_attr__', 'esc_html_e' ],
-                Rule_Mode::RATCHET
+                Rule_Mode::STRICT
             ),
             new Layer_Rule(
                 'application.no_wordpress_heavy_class',
@@ -657,7 +657,7 @@ final class Layer_Rules {
                 [ self::APPLICATION ],
                 Rule_Kind::MAX_FUNCTION_CALLS_PER_CLASS,
                 self::WORDPRESS_FUNCTIONS,
-                Rule_Mode::RATCHET,
+                Rule_Mode::STRICT,
                 [],
                 5,
                 [ '__', '_e', '_n', '_x', 'esc_html__', 'esc_attr__', 'esc_html_e' ]

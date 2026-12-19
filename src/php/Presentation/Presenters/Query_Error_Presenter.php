@@ -4,6 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\Presenters;
 
 use Racketmanager\Application\Common\Query_Error;
+use function __;
+use function array_map;
+use function is_array;
+use function is_string;
 
 /**
  * Presenter holding the user-visible text for Query_Error codes.
@@ -55,6 +59,42 @@ final class Query_Error_Presenter {
             Query_Error::TEAM_NOT_FOUND => __( 'Team not found', 'racketmanager' ),
             Query_Error::TEAM_NOT_FOUND_IN_LEAGUE => __( 'Team not found in league', 'racketmanager' ),
             Query_Error::INVOICE_NOT_FOR_CLUB => __( 'Invoice not for this club', 'racketmanager' ),
+            Query_Error::MATCH_ID_NOT_FOUND => __( 'Match id not found', 'racketmanager' ),
+            Query_Error::MATCH_NOT_FOUND => __( 'Match not found', 'racketmanager' ),
+            Query_Error::INVOICE_NOT_FOUND => __( 'Invoice not found', 'racketmanager' ),
+            Query_Error::LOGIN_REQUIRED_FAVOURITES => __( 'You must be logged in to view favourites', 'racketmanager' ),
+            Query_Error::NO_CLUBS_FOUND => __( 'No clubs found', 'racketmanager' ),
+            Query_Error::NO_EVENTS_FOUND => __( 'No events found', 'racketmanager' ),
+            Query_Error::LOGIN_REQUIRED_MEMBERSHIPS => __( 'You must be logged in to view memberships', 'racketmanager' ),
+            Query_Error::LOGIN_REQUIRED_MESSAGE => __( 'You must be logged in to view a message', 'racketmanager' ),
+            Query_Error::MESSAGE_NOT_FOUND => __( 'Message not found', 'racketmanager' ),
+            Query_Error::NOT_AUTHORISED_MESSAGE => __( 'You are not authorised to view this message', 'racketmanager' ),
+            Query_Error::MATCH_ID_NOT_SUPPLIED => __( 'Match id not supplied', 'racketmanager' ),
+            Query_Error::RESULT_CONFIRM_OR_CHALLENGE => __( 'Either confirm or challenge result', 'racketmanager' ),
+            Query_Error::CHALLENGE_REASON_REQUIRED => __( 'You must enter a reason for challenging the result', 'racketmanager' ),
+            Query_Error::INVALID_OPTION_SELECTED => __( 'Invalid option selected', 'racketmanager' ),
+            Query_Error::REQUEST_PROBLEM => __( 'There was a problem with your request. Please try again or refresh the page', 'racketmanager' ),
+            Query_Error::ACTION_LINK_EXPIRED => __( 'Sorry, the action could not be completed. The link or form you are using has expired or is invalid. Please try again, or go back to the previous page and try again', 'racketmanager' ),
         };
+    }
+
+    /**
+     * Replace error codes in a validator details object with localised text.
+     *
+     * @param object $details Validator details with msg and err_msgs properties.
+     *
+     * @return object
+     */
+    public static function localise_details( object $details ): object {
+        if ( isset( $details->msg ) && is_string( $details->msg ) ) {
+            $details->msg = self::message( $details->msg );
+        }
+        if ( isset( $details->err_msgs ) && is_array( $details->err_msgs ) ) {
+            $details->err_msgs = array_map(
+                static fn( $message ) => is_string( $message ) ? self::message( $message ) : $message,
+                $details->err_msgs
+            );
+        }
+        return $details;
     }
 }

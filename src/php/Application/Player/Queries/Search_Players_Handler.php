@@ -10,7 +10,6 @@ use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Alert_Query;
 use Racketmanager\Application\General\Queries\Get_Player_Search_Handler;
 use Racketmanager\Application\General\Queries\Get_Player_Search_Query;
-use function __;
 
 /**
  * Handler for searching players.

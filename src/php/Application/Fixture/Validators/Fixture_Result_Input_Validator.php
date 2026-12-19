@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Fixture\Validators;
 
 use LogicException;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Fixture\Ports\Fixture_Validator_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -84,7 +85,7 @@ final class Fixture_Result_Input_Validator implements Fixture_Validator_Interfac
      */
     public function match( ?int $match_id, string $error_field = 'match' ): self {
         if ( empty( $match_id ) ) {
-            $this->add_error( $error_field, __( 'Match id not supplied', 'racketmanager' ), 404 );
+            $this->add_error( $error_field, Query_Error::MATCH_ID_NOT_SUPPLIED->value, 404 );
             return $this;
         }
 
@@ -94,7 +95,7 @@ final class Fixture_Result_Input_Validator implements Fixture_Validator_Interfac
 
         $match = $this->fixture_repository->find_by_id( $match_id );
         if ( ! $match ) {
-            $this->add_error( $error_field, __( 'Match not found', 'racketmanager' ), 404 );
+            $this->add_error( $error_field, Query_Error::MATCH_NOT_FOUND->value, 404 );
         }
 
         return $this;
@@ -110,14 +111,14 @@ final class Fixture_Result_Input_Validator implements Fixture_Validator_Interfac
      */
     public function result_confirm( ?string $result_confirm, ?string $comments ): self {
         if ( empty( $result_confirm ) ) {
-            $this->add_error( 'resultConfirm', __( 'Either confirm or challenge result', 'racketmanager' ), 400 );
+            $this->add_error( 'resultConfirm', Query_Error::RESULT_CONFIRM_OR_CHALLENGE->value, 400 );
             $this->err_flds[] = 'resultChallenge';
         } elseif ( 'C' === $result_confirm ) {
             if ( empty( $comments ) ) {
-                $this->add_error( 'resultConfirmComments', __( 'You must enter a reason for challenging the result', 'racketmanager' ), 400 );
+                $this->add_error( 'resultConfirmComments', Query_Error::CHALLENGE_REASON_REQUIRED->value, 400 );
             }
         } elseif ( 'A' !== $result_confirm ) {
-            $this->add_error( 'resultConfirm', __( 'Invalid option selected', 'racketmanager' ), 400 );
+            $this->add_error( 'resultConfirm', Query_Error::INVALID_OPTION_SELECTED->value, 400 );
             $this->err_flds[] = 'resultChallenge';
         }
         return $this;
@@ -142,7 +143,7 @@ final class Fixture_Result_Input_Validator implements Fixture_Validator_Interfac
         if ( ! is_string( $token ) || '' === $token ) {
             $this->error      = true;
             $this->status     = 403;
-            $this->msg        = __( 'There was a problem with your request. Please try again or refresh the page', 'racketmanager' );
+            $this->msg        = Query_Error::REQUEST_PROBLEM->value;
             $this->err_msgs[] = $this->msg;
             $this->err_flds[] = $field;
             return $this;
@@ -153,7 +154,7 @@ final class Fixture_Result_Input_Validator implements Fixture_Validator_Interfac
         if ( ! $is_valid ) {
             $this->error      = true;
             $this->status     = 403;
-            $this->msg        = __( 'Sorry, the action could not be completed. The link or form you are using has expired or is invalid. Please try again, or go back to the previous page and try again', 'racketmanager' );
+            $this->msg        = Query_Error::ACTION_LINK_EXPIRED->value;
             $this->err_msgs[] = $this->msg;
             $this->err_flds[] = $field;
         }

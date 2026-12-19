@@ -2,13 +2,13 @@
 
 **Status:** Accepted 2026-12-17 (approved in §5.1 of `docs/ddd-architecture-audit-2026-12-16.md`); published as this standalone ADR on 2026-12-18.
 **Scope of this ADR:** the decision and its conventions only. The conversion of call sites is tracked separately as **N-6**; the step 1 measurement below records its first completed slice. No production code, test or baseline was changed by the ADR itself.
-**Tracking:** audit finding APP-4, roadmap items N-4 (this decision, delivered), N-6 (conversion, pending).
+**Tracking:** audit finding APP-4, roadmap items N-4 (decision, delivered) and N-6 (conversion, delivered 2026-12-19).
 
 ## Context
 
 `application.no_wordpress_functions` is a ratchet. At the 16 December audit it held 694 occurrences, 651 of them translation calls (`__()` 641, `esc_html__()` 6, `_n()` 4); the 43 non-translation occurrences were removed by N-3 and N-5 (delivered 2026-12-17). Translation calls are WordPress runtime calls in a layer that must be WordPress-agnostic.
 
-At the start of N-6, after N-3 and N-5, `tests/Architecture/baseline.json` held 116 keys / 651 occurrences, all translation calls. N-6 is expected to take those 651 occurrences to zero; the 694 / 43 figures above describe the earlier audit state.
+At the start of N-6, after N-3 and N-5, `tests/Architecture/baseline.json` held 116 keys / 651 occurrences, all translation calls. N-6 reduced those 651 occurrences to zero; the 694 / 43 figures above describe the earlier audit state.
 
 `wp i18n make-pot` extracts only literal calls to its built-in functions and has no custom keyword option. A wrapper such as `Translator_Interface::t( $text )` therefore hides every string from extraction unless a different extractor is introduced. N-2 and N-3 already replace `WP_Error` with typed exceptions and result objects (APP-8).
 
@@ -45,20 +45,20 @@ public function message( Tournament_Error $error, array $context ): string {
 
 ## Consequences
 
-- Positive: `Application/` stays free of WordPress and locale concerns; the same error renders as REST, AJAX, admin or mail; tests assert enum cases instead of English text; `make-pot` is untouched.
-- Negative: not mechanical (each message needs an enum case, a throw site and a mapping); parameterised and plural messages need structured context; the work is long-running (N-6, size L, spread over several sprints).
-- `domain.no_wordpress_functions` stays strict and unchanged; `application.no_wordpress_functions` keeps shrinking as call sites convert and flips to strict at zero.
-- N-6 starting baseline: `application.no_wordpress_functions` was 116 keys / 651 occurrences; N-6's target is 651 → 0.
-- Guardrail delivered: ratchet `application.no_translation_calls` started at 116 keys / 651 occurrences and overlaps `application.no_wordpress_functions`; both shrink under N-6 and flip to strict at zero.
+- Positive: `Application/` stays free of WordPress and locale concerns; the same error renders as REST, AJAX, admin or mail; tests assert enum cases instead of English text; `make-pot` tooling is untouched.
+- Negative: the migration was not mechanical (each message needed an enum case, a throw site and a mapping); parameterised and plural messages needed structured context. N-6 delivered 2026-12-19.
+- `domain.no_wordpress_functions` stays strict and unchanged; `application.no_wordpress_functions` is now strict at zero.
+- N-6 starting baseline: `application.no_wordpress_functions` had 116 keys / 651 occurrences; the delivered result is 0 / 0.
+- Guardrail delivered: `application.no_translation_calls` started at 116 keys / 651 occurrences and overlapped `application.no_wordpress_functions`; both are now strict with no baseline entries.
 
-## N-6 migration and verification
+## N-6 migration and verification (completed 2026-12-19)
 
-Work per bounded context, one PR set each, starting with the handlers touched by N-2 and N-3 (`Auth_Service`'s 2 `__()`, then tournament, season and entry validation).
+The conversion was completed per bounded context, starting with the handlers touched by N-2 and N-3 (`Auth_Service`'s 2 `__()`, then tournament, season and entry validation).
 
-1. Classify each call site: error or validation (enum), label or notice (presenter), or email (mail template).
-2. Add the enum case, the throw or result site, and the presenter mapping with its `cases()` test.
-3. Run the `make-pot` before/after check below; the after count must not fall below the before count unless strings were deliberately deleted.
-4. Regenerate the baseline with `RM_ARCH_UPDATE_BASELINE=1 ./vendor/bin/phpunit --testsuite Architecture` only after *removing* debt; run it twice and confirm no diff.
+1. Call sites were classified as errors or validation (enum), labels or notices (presenter), or email content (mail template).
+2. Enum cases, throw/result sites, presenter mappings and their `cases()` tests were added.
+3. The required genuine `make-pot` before/after comparison could not be completed; the WP-CLI failure and token-based approximation are recorded in the Step 4 record below. The approximation found no lost msgids but is not equivalent to `make-pot`.
+4. The baseline was regenerated after removing debt; Architecture regeneration was run twice with no diff.
 
 ### `make-pot` before count
 
@@ -81,7 +81,7 @@ Record that number in the first N-6 PR; if it differs from 470 the committed `.p
 
 ## N-6 Step 1 measurement record (Auth and validation slice)
 
-**Method (approximate, not `make-pot`).** `wp` is not installed here, so extraction was a reproducible perl approximation, not `wp i18n make-pot`: `git archive <rev> src templates racketmanager.php`, then a perl regex over `*.php` for `__`, `_e`, `esc_html__`, `esc_attr__`, `esc_html_e`, `esc_attr_e`, `_x`, `_n`, `_nx` with a single-quoted first argument, then `sort -u | wc -l`. It ignores double-quoted literals, plural second arguments and comments, so it does not equal the `make-pot` msgid count. The approximation found **2120 unique literals before** (`8c95443`) and **2120 after** (`3a49eec`), with none lost. A real `make-pot` run is still owed; the committed `.pot` figure of 470 is unchanged.
+**Method (approximate, not `make-pot`).** `wp` was not installed for the Step 1 comparison, so extraction used a reproducible perl approximation, not `wp i18n make-pot`: `git archive <rev> src templates racketmanager.php`, then a perl regex over `*.php` for `__`, `_e`, `esc_html__`, `esc_attr__`, `esc_html_e`, `esc_attr_e`, `_x`, `_n`, `_nx` with a single-quoted first argument, then `sort -u | wc -l`. It ignores double-quoted literals, plural second arguments and comments, so it does not equal the `make-pot` msgid count. This Step 1 approximation found **2,120 unique literals before** (`8c95443`) and **2,120 after** (`3a49eec`), with none lost. A separate final token-based approximation is recorded under Step 4. A real `make-pot` run remains owed; the committed `.pot` figure of 470 is unchanged.
 
 **Baseline** (`application.no_translation_calls`, identical to `application.no_wordpress_functions`): 116 keys / 651 occurrences before, 44 keys / 258 after.
 
@@ -239,9 +239,15 @@ Record that number in the first N-6 PR; if it differs from 470 the committed `.p
 
 **Adapter wiring moved out of handlers** (covered by adapter tests): `Login_Shortcode_Adapter::generate_member_account_form()` supplies `opt_in_choices`; `Competition_Shortcode_Adapter::present_entry()` supplies `match_days` for cup and league; `General_Shortcode_Adapter` supplies `event_types` and `age_groups` for team order. `Competition_Entry_Result::$match_days` and the `Team_Order_Result` fields were removed.
 
-**make-pot.** `wp` is still unavailable; no msgid changed (files moved, text untouched), so the approximate count of 2120 is unchanged by construction. A real run is still owed.
+**Step 2 extraction note (historical approximation).** At that checkpoint, `wp` was unavailable; the Step 1 perl approximation's 2,120 count was unchanged because the Common files moved with their text untouched. This was not a fresh extraction or a `make-pot` result. The final 8c95443-to-HEAD token-based approximation and the unresolved genuine `make-pot` check are recorded in the Step 4 section below.
 
 ## References
 
 - `docs/ddd-architecture-audit-2026-12-16.md` §3.2 (APP-4), §5 (N-4, N-6), §5.1 (original ADR text), §7.
 - `docs/wp-error-inventory-app-8.md` (typed-exception background).
+
+## N-6 Step 4 record (final: Fixture, General, Matches, Message; rules strict)
+
+`application.no_wordpress_functions` and `application.no_translation_calls` are now `Rule_Mode::STRICT` with no baseline entries (the Step 3 figure of 13 keys / 28 occurrences went to 0). `Application/` contains no `__()`, `_n()` or `esc_html__()` calls. Query failures use typed `Query_Error` codes mapped to literal `__()` strings in `Query_Error_Presenter`. `Fixture_Details_DTO::fixture_title` is null unless both teams resolve; there is no `unknown_team` sentinel, and no consumer reads this Application DTO field.
+
+**Msgid comparison (approximation, not `make-pot`).** `wp i18n make-pot` was not run: WP-CLI 3.0.1 (downloaded as a phar) crashes in its bundled PHP-Parser with a `PhpParser\Lexer::getNextToken()` `TypeError` in `PhpFunctionsScanner` on this PHP 8.4 codebase. A token-based (`token_get_all`) extraction of literal translation msgids over `src`, `templates` and `racketmanager.php` found **2,124 unique msgids at 8c95443 and 2,124 at HEAD, with identical sets**. This is an approximation, not a WordPress extraction result, and does not prove equivalence to `make-pot`; rerun the real before/after extraction when the WP-CLI/PHP-Parser incompatibility is resolved. `application.no_wordpress_heavy_class` was also flipped to strict at its empty baseline, giving 68 strict / 2 ratchet. Remaining baselines are `templates.no_path_require` and `templates.no_static_call`.

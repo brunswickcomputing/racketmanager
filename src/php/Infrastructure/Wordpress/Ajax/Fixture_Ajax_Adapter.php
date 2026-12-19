@@ -30,6 +30,7 @@ use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
 use Racketmanager\Public_Api;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -606,7 +607,7 @@ readonly class Fixture_Ajax_Adapter {
 
             $response = $this->response_factory->create_success_response( $output );
         } catch ( Fixture_Update_Exception ) {
-            $return   = $validator->get_details();
+            $return   = Query_Error_Presenter::localise_details( $validator->get_details() );
             $response = $this->response_factory->create_error_response( $return, $return->status ?: 400 );
         }
 
@@ -657,6 +658,7 @@ readonly class Fixture_Ajax_Adapter {
             }
 
             if ( $result_response && ! empty( $result_response->error ) ) {
+                Query_Error_Presenter::localise_details( $result_response );
                 $status = is_numeric( $result_response->status ) ? (int) $result_response->status : 400;
                 return $this->response_factory->create_error_response( $result_response, $status );
             }
@@ -669,7 +671,7 @@ readonly class Fixture_Ajax_Adapter {
             $response = $this->response_factory->create_success_response( $return );
 
         } catch ( Fixture_Update_Exception $e ) {
-            $return = $validator->get_details();
+            $return = Query_Error_Presenter::localise_details( $validator->get_details() );
             if ( ! empty( $e->getMessage() ) ) {
                 $return->error = true;
                 $return->msg   = $e->getMessage();
@@ -681,7 +683,7 @@ readonly class Fixture_Ajax_Adapter {
             $return->rubbers = $return->rubbers ?? array();
             $response        = $this->response_factory->create_error_response( $return, $return->status ?? 400 );
         } catch ( Database_Operation_Exception $e ) {
-            $return          = $validator->get_details();
+            $return          = Query_Error_Presenter::localise_details( $validator->get_details() );
             $return->error   = true;
             $return->status  = 500;
             $return->msg     = $e->getMessage() ?: __( 'Unable to save result', 'racketmanager' );

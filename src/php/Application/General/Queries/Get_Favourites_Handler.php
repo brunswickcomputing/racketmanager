@@ -3,19 +3,35 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\General\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\General\DTOs\Favourites_Result;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 
+/**
+ * Query handler.
+ */
 class Get_Favourites_Handler {
+    /**
+     * Constructor.
+     *
+     * @param User_Repository_Interface $user_repository Dependency.
+     * @param Club_Repository_Interface $club_repository Dependency.
+     */
     public function __construct(
         private readonly User_Repository_Interface $user_repository,
         private readonly Club_Repository_Interface $club_repository
     ) {}
 
+    /**
+     * Handle the query.
+     *
+     * @param Get_Favourites_Query $query Query.
+     * @return Favourites_Result
+     */
     public function handle( Get_Favourites_Query $query ): Favourites_Result {
         if ( ! $query->is_logged_in || ! $query->user_id ) {
-            return Favourites_Result::error( __( 'You must be logged in to view favourites', 'racketmanager' ) );
+            return Favourites_Result::error( Query_Error::LOGIN_REQUIRED_FAVOURITES->value );
         }
 
         $user = $this->user_repository->find( $query->user_id );

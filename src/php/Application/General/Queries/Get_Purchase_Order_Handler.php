@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\General\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\General\DTOs\Purchase_Order_Result;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
@@ -29,7 +30,7 @@ readonly class Get_Purchase_Order_Handler {
      */
     public function handle( Get_Purchase_Order_Query $query ): Purchase_Order_Result {
         if ( ! $query->id || ! $this->finance_service ) {
-            return Purchase_Order_Result::error( __( 'Invoice not found', 'racketmanager' ) );
+            return Purchase_Order_Result::error( Query_Error::INVOICE_NOT_FOUND->value );
         }
 
         try {

@@ -63,7 +63,7 @@ class Message_Shortcode_Handlers_Test extends TestCase {
 
         $result = $handler->handle( $query );
         $this->assertTrue( $result->is_error() );
-        $this->assertStringContainsString( 'You must be logged in to view a message', $result->error_message );
+        $this->assertStringContainsString( 'login_required_message', $result->error_message );
     }
 
     public function test_messages_handler_when_logged_in(): void {
@@ -123,7 +123,7 @@ class Message_Shortcode_Handlers_Test extends TestCase {
 
         $result = $handler->handle( $query );
         $this->assertTrue( $result->is_error() );
-        $this->assertStringContainsString( 'You must be logged in to view a message', $result->error_message );
+        $this->assertStringContainsString( 'login_required_message', $result->error_message );
     }
 
     public function test_message_handler_missing_id(): void {
@@ -137,7 +137,7 @@ class Message_Shortcode_Handlers_Test extends TestCase {
 
         $result = $handler->handle( $query );
         $this->assertTrue( $result->is_error() );
-        $this->assertStringContainsString( 'Message not found', $result->error_message );
+        $this->assertStringContainsString( 'message_not_found', $result->error_message );
     }
 
     public function test_message_handler_not_found(): void {
@@ -156,7 +156,7 @@ class Message_Shortcode_Handlers_Test extends TestCase {
 
         $result = $handler->handle( $query );
         $this->assertTrue( $result->is_error() );
-        $this->assertStringContainsString( 'Message not found', $result->error_message );
+        $this->assertStringContainsString( 'message_not_found', $result->error_message );
     }
 
     public function test_message_handler_unauthorized(): void {
@@ -183,7 +183,7 @@ class Message_Shortcode_Handlers_Test extends TestCase {
 
         $result = $handler->handle( $query );
         $this->assertTrue( $result->is_error() );
-        $this->assertStringContainsString( 'You are not authorised to view this message', $result->error_message );
+        $this->assertStringContainsString( 'not_authorised_message', $result->error_message );
     }
 
     public function test_message_handler_success(): void {

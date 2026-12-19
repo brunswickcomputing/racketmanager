@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\General\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\General\DTOs\Team_Order_Result;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -38,7 +39,7 @@ readonly class Get_Team_Order_Handler {
     public function handle( Get_Team_Order_Query $query ): Team_Order_Result {
         $clubs = $this->club_service->get_clubs( [ 'type' => 'affiliated' ] );
         if ( empty( $clubs ) ) {
-            return Team_Order_Result::error( __( 'No clubs found', 'racketmanager' ) );
+            return Team_Order_Result::error( Query_Error::NO_CLUBS_FOUND->value );
         }
 
         $events = $this->event_repository->find_all(
@@ -48,7 +49,7 @@ readonly class Get_Team_Order_Handler {
             ]
         );
         if ( empty( $events ) ) {
-            return Team_Order_Result::error( __( 'No events found', 'racketmanager' ) );
+            return Team_Order_Result::error( Query_Error::NO_EVENTS_FOUND->value );
         }
 
         return new Team_Order_Result(

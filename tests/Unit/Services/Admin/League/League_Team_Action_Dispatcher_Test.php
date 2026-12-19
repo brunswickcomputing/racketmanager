@@ -3,9 +3,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Admin\League;
 
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
+
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
@@ -127,7 +132,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( '10 deleted<br>12 deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_DELETED, array( 'name' => 10 ) ), new Admin_Message_Item( Admin_Message::ITEM_DELETED, array( 'name' => 12 ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -158,7 +163,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'Leigh A withdrawn', strval( $result->message ) );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_WITHDRAWN, array( 'name' => 'Leigh A' ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -181,7 +186,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( '10 withdrawn', strval( $result->message ) );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_WITHDRAWN, array( 'name' => '10' ) ) ) ), $result->message );
     }
 
     public function test_add_teams_success(): void {
@@ -208,7 +213,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'Team added', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::TEAM_ADDED, array() ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 'preliminary', $result->tab_override );
     }
@@ -236,7 +241,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'League not found', $result->message );
+        self::assertSame( 'League not found', Admin_Message_Presenter::render( $result->message ) );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -270,7 +275,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'Team added<br>Team 20 not found', $result->message );
+        self::assertSame( 'Team added<br>Team 20 not found', Admin_Message_Presenter::render( $result->message ) );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -371,7 +376,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             ),
             $league
         );
-        self::assertSame( 'Team ranking saved', $success->message );
+        self::assertSame( 'team_ranking_saved', $success->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $success->message_type );
 
         $no_update = $dispatcher->handle(
@@ -382,7 +387,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             ),
             $league
         );
-        self::assertSame( 'No updates', $no_update->message );
+        self::assertSame( 'no_updates', $no_update->message );
         self::assertSame( Admin_Message_Type::WARNING, $no_update->message_type );
     }
 
@@ -420,7 +425,7 @@ final class League_Team_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'Standings Table updated', $result->message );
+        self::assertSame( 'standings_table_updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 

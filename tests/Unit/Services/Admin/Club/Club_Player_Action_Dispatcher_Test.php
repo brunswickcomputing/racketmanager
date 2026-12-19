@@ -107,7 +107,7 @@ final class Club_Player_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Player ratings scheduled', $result->message );
+        self::assertSame( 'player_ratings_scheduled', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 }

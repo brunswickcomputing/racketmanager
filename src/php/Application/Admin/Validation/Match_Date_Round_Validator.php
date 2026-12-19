@@ -10,6 +10,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Validation;
 
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 /**
  * Validates sequential match dates posted from the championship setup form.
  */
@@ -18,7 +21,7 @@ final class Match_Date_Round_Validator {
     /**
      * @param array<int|string, mixed> $rounds Posted `rounds` rows.
      *
-     * @return array{valid:bool,dates:array<int,string>,message:?string}
+     * @return array{valid:bool,dates:array<int,string>,message:?Admin_Message_List}
      */
     public static function validate( array $rounds ): array {
         $dates           = array();
@@ -35,12 +38,10 @@ final class Match_Date_Round_Validator {
             $match_date   = isset( $round['match_date'] ) ? strval( $round['match_date'] ) : '';
 
             if ( '' === $match_date ) {
-                /* translators: %s: round number */
-                $messages[] = sprintf( __( 'Match date missing for round %s', 'racketmanager' ), $round_number );
+                $messages[] = Admin_Message::MATCH_DATE_MISSING_FOR_ROUND->item( array( 'round' => is_scalar( $round_number ) ? $round_number : '' ) );
                 $valid      = false;
             } elseif ( ! empty( $next_round_date ) && $match_date <= $next_round_date ) {
-                /* translators: %s: round number */
-                $messages[] = sprintf( __( 'Match date for round %s after next round date', 'racketmanager' ), $round_number );
+                $messages[] = Admin_Message::MATCH_DATE_AFTER_NEXT_ROUND->item( array( 'round' => is_scalar( $round_number ) ? $round_number : '' ) );
                 $valid      = false;
             } else {
                 $dates[]         = $match_date;
@@ -51,7 +52,7 @@ final class Match_Date_Round_Validator {
         return array(
             'valid'   => $valid,
             'dates'   => $dates,
-            'message' => $valid ? null : implode( '<br>', $messages ),
+            'message' => $valid ? null : new Admin_Message_List( $messages ),
         );
     }
 }

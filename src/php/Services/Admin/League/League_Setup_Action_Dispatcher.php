@@ -19,6 +19,7 @@ use Racketmanager\Application\Admin\Commands\Calculate_League_Ratings_Command;
 
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Application\Admin\Exceptions\Invalid_Match_Dates_Exception;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -27,8 +28,16 @@ use Racketmanager\Services\Competition_Service;
 /**
  * Handles match-date and rating mutations for the league competition setup screen.
  */
-readonly final class League_Setup_Action_Dispatcher implements League_Setup_Action_Dispatcher_Interface {
+final readonly class League_Setup_Action_Dispatcher implements League_Setup_Action_Dispatcher_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Competition_Service        $competition_service Competition service.
+     * @param Action_Guard_Interface     $action_guard Action guard.
+     * @param Event_Repository_Interface $event_repository Event repository.
+     * @param League_Setup_Handler       $commands Setup handler.
+     */
     public function __construct(
         Competition_Service $competition_service,
         private Action_Guard_Interface $action_guard,
@@ -38,8 +47,8 @@ readonly final class League_Setup_Action_Dispatcher implements League_Setup_Acti
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $post  Typically $_POST.
      */
     public function handle( array $query, array $post ): Action_Result_DTO {
         if ( isset( $post['action'] ) ) {
@@ -54,8 +63,8 @@ readonly final class League_Setup_Action_Dispatcher implements League_Setup_Acti
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $query Query args.
+     * @param array<string, mixed> $post Post data.
      */
     private function handle_match_dates( array $query, array $post ): Action_Result_DTO {
         try {
@@ -73,6 +82,8 @@ readonly final class League_Setup_Action_Dispatcher implements League_Setup_Acti
                 season: Input::integer( $post, 'season' ),
                 rounds: Input::tree( $post, 'rounds', null ),
             );
+        } catch ( Invalid_Match_Dates_Exception $e ) {
+            return new Action_Result_DTO( message: $e->messages, message_type: Admin_Message_Type::ERROR );
         } catch ( \InvalidArgumentException $e ) {
             return new Action_Result_DTO( message: $e->getMessage(), message_type: Admin_Message_Type::ERROR );
         }
@@ -81,7 +92,7 @@ readonly final class League_Setup_Action_Dispatcher implements League_Setup_Acti
     }
 
     /**
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $post Post data.
      */
     private function handle_ratings( array $post ): Action_Result_DTO {
         try {

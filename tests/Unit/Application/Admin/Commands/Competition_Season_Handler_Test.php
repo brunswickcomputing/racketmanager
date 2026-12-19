@@ -262,9 +262,9 @@ final class Competition_Season_Handler_Test extends TestCase {
         $result  = $handler->handle_add_season( $command );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertSame( 'Invalid entry events format', $result->message );
+        self::assertSame( 'invalid_entry_events_format', $result->message );
         self::assertIsArray( $result->flash_data );
-        self::assertSame( array( 'entry_events' => 'Invalid entry events format' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'entry_events' => 'invalid_entry_events_format' ), $result->flash_data['errors'] );
         self::assertSame( $form_data, $result->flash_data['form_data'] );
     }
 
@@ -362,7 +362,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         $result  = $handler->handle_add_season( $command );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertSame( 'Errors found', $result->message );
+        self::assertSame( 'errors_found', $result->message );
         self::assertIsArray( $result->flash_data );
         self::assertSame( array( 'date_start' => 'date_must_be_set' ), $result->flash_data['errors'] );
         self::assertSame( array( 'date_start' => array( 'type' => 'start' ) ), $result->flash_data['error_context'] );
@@ -459,7 +459,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         $result  = $handler->handle_add_season( $command );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season added to competition', $result->message );
+        self::assertSame( 'season_added_to_competition', $result->message );
         self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
     }
 
@@ -566,9 +566,9 @@ final class Competition_Season_Handler_Test extends TestCase {
         $result  = $handler->handle_edit_season( $command );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertSame( 'Invalid entry events format', $result->message );
+        self::assertSame( 'invalid_entry_events_format', $result->message );
         self::assertIsArray( $result->flash_data );
-        self::assertSame( array( 'entry_events' => 'Invalid entry events format' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'entry_events' => 'invalid_entry_events_format' ), $result->flash_data['errors'] );
         self::assertSame( $form_data, $result->flash_data['form_data'] );
     }
 
@@ -666,7 +666,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         $result  = $handler->handle_edit_season( $command );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertSame( 'Errors found', $result->message );
+        self::assertSame( 'errors_found', $result->message );
         self::assertIsArray( $result->flash_data );
         self::assertSame( array( 'date_start' => 'date_must_be_set' ), $result->flash_data['errors'] );
         self::assertSame( array( 'date_start' => array( 'type' => 'start' ) ), $result->flash_data['error_context'] );
@@ -788,7 +788,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         $result  = $handler->handle_edit_season( $command );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season updated', $result->message );
+        self::assertSame( 'season_updated', $result->message );
         self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
     }
 
@@ -900,7 +900,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         $result  = $handler->handle_edit_season( $command );
 
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
-        self::assertSame( 'No updates', $result->message );
+        self::assertSame( 'no_updates', $result->message );
         self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
     }
 }

@@ -5,6 +5,8 @@ namespace Racketmanager\Application\Admin\Commands;
 
 use Racketmanager\Application\Fixture\Ports\Results_Checker_Manager_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 
@@ -63,21 +65,21 @@ final readonly class Results_Checker_Handler {
 
         if ( 0 === $processed_count && $not_found_count > 0 ) {
             return new Action_Result_DTO(
-                message: __( 'Result check not found', 'racketmanager' ),
+                message: Admin_Message::RESULT_CHECK_NOT_FOUND->item(),
                 message_type: Admin_Message_Type::ERROR,
                 tab_override: 'resultschecker',
             );
         }
 
         $success_message = match ( $action ) {
-            'approve' => __( 'Result check(s) approved', 'racketmanager' ),
-            'handle'  => __( 'Result check(s) handled', 'racketmanager' ),
-            'delete'  => __( 'Result check(s) deleted', 'racketmanager' ),
+            'approve' => Admin_Message::RESULT_CHECKS_APPROVED->item(),
+            'handle'  => Admin_Message::RESULT_CHECKS_HANDLED->item(),
+            'delete'  => Admin_Message::RESULT_CHECKS_DELETED->item(),
         };
 
         if ( $not_found_count > 0 ) {
             return new Action_Result_DTO(
-                message: $success_message . '<br>' . __( 'Result check not found', 'racketmanager' ),
+                message: new Admin_Message_List( array( $success_message, Admin_Message::RESULT_CHECK_MISSING->item() ) ),
                 message_type: Admin_Message_Type::WARNING,
                 tab_override: 'resultschecker',
             );

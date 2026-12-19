@@ -63,7 +63,7 @@ final class Club_Role_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Role added', $result->message );
+        self::assertSame( 'role_added', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 

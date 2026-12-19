@@ -3,8 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Admin\Club;
 
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Club\Club_Team_Action_Dispatcher;
@@ -65,7 +69,7 @@ final class Club_Team_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Team added', $result->message );
+        self::assertSame( 'team_added', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -90,7 +94,7 @@ final class Club_Team_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Team updated', $result->message );
+        self::assertSame( 'team_updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -131,7 +135,7 @@ final class Club_Team_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'No teams selected', $result->message );
+        self::assertSame( 'no_teams_selected', $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
     }
 
@@ -169,7 +173,7 @@ final class Club_Team_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Team One deleted<br>Team Two failed to delete', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_DELETED, array( 'name' => 'Team One' ) ), new Admin_Message_Item( Admin_Message::ITEM_DELETE_FAILED, array( 'name' => 'Team Two' ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 }

@@ -11,6 +11,9 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Admin;
 
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 
@@ -80,8 +83,8 @@ final readonly class Admin_Action_Adapter {
     /**
      * Deliver the PRG redirect for a result, if it has one.
      *
-     * @param array{redirect?:string,message?:string,message_type?:bool|string,flash_data?:array<string,mixed>} $result Controller result.
-     * @param bool                                                                                              $post_only Only redirect for POST requests.
+     * @param array{redirect?:string,message?:string|Admin_Message_Item|Admin_Message_List,message_type?:bool|string,flash_data?:array<string,mixed>} $result Controller result.
+     * @param bool                                                                                                                                    $post_only Only redirect for POST requests.
      *
      * @return bool True when a redirect was issued (the caller must not render the screen).
      */
@@ -98,15 +101,18 @@ final readonly class Admin_Action_Adapter {
         if ( array_key_exists( 'error_context', $flash_data ) ) {
             $contexts = is_array( $flash_data['error_context'] ) ? $flash_data['error_context'] : array();
             unset( $flash_data['error_context'] );
-            if ( isset( $flash_data['errors'] ) && is_array( $flash_data['errors'] ) ) {
-                foreach ( $flash_data['errors'] as $field => $code ) {
-                    $flash_data['errors'][ $field ] = $this->error_mapper->message( (string) $code, $contexts[ $field ] ?? array() );
-                }
+        }
+        if ( isset( $flash_data['errors'] ) && is_array( $flash_data['errors'] ) ) {
+            foreach ( $flash_data['errors'] as $field => $code ) {
+                $flash_data['errors'][ $field ] = $this->error_mapper->message( (string) $code, $contexts[ $field ] ?? array() );
             }
         }
 
         if ( ! empty( $result['message'] ) ) {
-            $message = $this->error_mapper->message( strval( $result['message'] ), array_values( $contexts )[0] ?? array() );
+            $raw_message = $result['message'];
+            $message     = $raw_message instanceof Admin_Message_Item || $raw_message instanceof Admin_Message_List
+                ? Admin_Message_Presenter::render( $raw_message )
+                : $this->error_mapper->message( $raw_message, array_values( $contexts )[0] ?? array() );
             if ( ! empty( $flash_data ) ) {
                 $this->message_service->set_flash_message(
                     $message,

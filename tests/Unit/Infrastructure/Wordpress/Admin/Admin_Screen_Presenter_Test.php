@@ -6,6 +6,8 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Admin;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Services\Admin\Admin_Message_Service;
@@ -29,6 +31,21 @@ final class Admin_Screen_Presenter_Test extends TestCase {
         $output = (string) ob_get_clean();
 
         self::assertStringContainsString( 'Done', $output );
+    }
+
+    public function test_admin_render_expands_structured_messages_but_does_not_rewrite_legacy_text(): void {
+        $presenter = new Admin_Screen_Presenter( $this->createStub( View_Renderer_Interface::class ), new Admin_Message_Service( $this->createStub( Admin_Flash_Message_Store::class ) ) );
+
+        ob_start();
+        $presenter->present( array(
+            'view_model' => new stdClass(),
+            'message' => new Admin_Message_List( array( Admin_Message::ITEM_DELETED->item( array( 'name' => 'A [[rm:item_deleted:%5B%5D]]' ) ), 'Other line' ) ),
+        ), stdClass::class, 'admin/page' );
+        $output = (string) ob_get_clean();
+
+        self::assertStringContainsString( 'A [[rm:item_deleted:%5B%5D]] deleted', $output );
+        self::assertStringContainsString( 'Other line', $output );
+        self::assertStringNotContainsString( 'item_deleted<br>', $output );
     }
 
     public function test_template_can_be_resolved_from_view_model(): void {

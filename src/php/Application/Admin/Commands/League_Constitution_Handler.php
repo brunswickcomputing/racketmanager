@@ -10,6 +10,8 @@ use Racketmanager\Application\League\Ports\League_Schedule_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\League\Ports\Promotion_Relegation_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -87,7 +89,7 @@ final readonly class League_Constitution_Handler {
                         continue;
                     }
                     $this->league_service->delete_team( $league_obj, intval( $team ), $latest_season );
-                    $messages[] = $team . ' ' . __( 'deleted', 'racketmanager' );
+                    $messages[] = Admin_Message::ITEM_DELETED->item( array( 'name' => $team ) );
                 }
             }
         } catch ( RuntimeException | InvalidArgumentException $e ) {
@@ -102,7 +104,7 @@ final readonly class League_Constitution_Handler {
         }
 
         return new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: Admin_Message_Type::SUCCESS,
         );
     }
@@ -169,13 +171,13 @@ final readonly class League_Constitution_Handler {
 
         if ( $updates > 0 ) {
             return new Action_Result_DTO(
-                message: __( 'Updated', 'racketmanager' ),
+                message: Admin_Message::UPDATED->value,
                 message_type: Admin_Message_Type::SUCCESS,
             );
         }
 
         return new Action_Result_DTO(
-            message: __( 'No updates', 'racketmanager' ),
+            message: Admin_Message::NO_UPDATES->value,
             message_type: Admin_Message_Type::WARNING,
         );
     }
@@ -207,7 +209,7 @@ final readonly class League_Constitution_Handler {
 
         if ( $latest_season <= 0 ) {
             return new Action_Result_DTO(
-                message: __( 'No season set', 'racketmanager' ),
+                message: Admin_Message::NO_SEASON_SET->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -218,7 +220,7 @@ final readonly class League_Constitution_Handler {
 
         if ( null === $event ) {
             return new Action_Result_DTO(
-                message: __( 'No event set', 'racketmanager' ),
+                message: Admin_Message::NO_EVENT_SET->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -251,7 +253,7 @@ final readonly class League_Constitution_Handler {
 
         if ( ! $valid ) {
             return new Action_Result_DTO(
-                message: __( 'Promotion and relegation has already occurred', 'racketmanager' ),
+                message: Admin_Message::PROMOTION_AND_RELEGATION_HAS_ALREADY_OCCURRED->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -267,13 +269,13 @@ final readonly class League_Constitution_Handler {
         );
         if ( $result ) {
             return new Action_Result_DTO(
-                message: __( 'Promotion and relegation actioned', 'racketmanager' ),
+                message: Admin_Message::PROMOTION_AND_RELEGATION_ACTIONED->value,
                 message_type: Admin_Message_Type::SUCCESS,
             );
         }
 
         return new Action_Result_DTO(
-            message: __( 'Error with promotion and relegation', 'racketmanager' ),
+            message: Admin_Message::ERROR_WITH_PROMOTION_AND_RELEGATION->value,
             message_type: Admin_Message_Type::ERROR,
         );
     }
@@ -289,7 +291,7 @@ final readonly class League_Constitution_Handler {
         $teams = isset( $command->team ) && is_array( $command->team ) ? array_values( $command->team ) : array();
         if ( empty( $teams ) ) {
             return new Action_Result_DTO(
-                message: __( 'No teams to add', 'racketmanager' ),
+                message: Admin_Message::NO_TEAMS_TO_ADD->value,
                 message_type: Admin_Message_Type::WARNING,
             );
         }
@@ -304,15 +306,15 @@ final readonly class League_Constitution_Handler {
             $inserted = $league && $this->league_repository->add_team_to_league( (int) $league->id, (int) $team_id, $season, '99', 'NT', 1 );
             $team     = $team_id ? $this->team_repository->find_by_id( (int) $team_id ) : null;
             if ( $inserted ) {
-                $messages[] = ( $team?->title ?? $team_id ) . ' ' . __( 'added', 'racketmanager' );
+                $messages[] = Admin_Message::ITEM_ADDED->item( array( 'name' => ( $team?->title ?? $team_id ) ) );
             } else {
                 ++$errors;
-                $messages[] = ( $team?->title ?? $team_id ) . ' ' . __( 'could not be added', 'racketmanager' );
+                $messages[] = Admin_Message::ITEM_NOT_ADDED->item( array( 'name' => ( $team?->title ?? $team_id ) ) );
             }
         }
 
         return new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: $errors > 0 ? ( empty( $messages ) || count( $teams ) === $errors ? Admin_Message_Type::ERROR : Admin_Message_Type::WARNING ) : Admin_Message_Type::SUCCESS,
         );
     }
@@ -331,14 +333,14 @@ final readonly class League_Constitution_Handler {
 
         if ( ! $event_id ) {
             return new Action_Result_DTO(
-                message: __( 'No event set', 'racketmanager' ),
+                message: Admin_Message::NO_EVENT_SET->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
 
         if ( ! $season ) {
             return new Action_Result_DTO(
-                message: __( 'No season set', 'racketmanager' ),
+                message: Admin_Message::NO_SEASON_SET->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -349,7 +351,7 @@ final readonly class League_Constitution_Handler {
 
         if ( null === $event ) {
             return new Action_Result_DTO(
-                message: __( 'No event set', 'racketmanager' ),
+                message: Admin_Message::NO_EVENT_SET->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -359,7 +361,7 @@ final readonly class League_Constitution_Handler {
         if ( 0 === $counts['scheduled'] ) {
             return new Action_Result_DTO(
                 // Translators: %d is the number of leagues skipped.
-                message: $counts['skipped'] ? sprintf( _n( 'No leagues scheduled (%d league skipped)', 'No leagues scheduled (%d leagues skipped)', $counts['skipped'], 'racketmanager' ), $counts['skipped'] ) : __( 'No leagues scheduled', 'racketmanager' ),
+                message: $counts['skipped'] ? Admin_Message::NO_LEAGUES_SCHEDULED->item( array( 'skipped' => $counts['skipped'] ) ) : Admin_Message::NO_LEAGUES_SCHEDULED_NONE->item(),
                 message_type: Admin_Message_Type::ERROR,
                 flash_data: $counts,
             );
@@ -367,7 +369,7 @@ final readonly class League_Constitution_Handler {
 
         return new Action_Result_DTO(
             // Translators: %d is the number of leagues skipped.
-            message: $counts['skipped'] ? sprintf( _n( 'Matches generated (%d league skipped)', 'Matches generated (%d leagues skipped)', $counts['skipped'], 'racketmanager' ), $counts['skipped'] ) : __( 'Matches generated', 'racketmanager' ),
+            message: $counts['skipped'] ? Admin_Message::MATCHES_GENERATED->item( array( 'skipped' => $counts['skipped'] ) ) : Admin_Message::MATCHES_GENERATED_ALL->item(),
             message_type: $counts['skipped'] ? Admin_Message_Type::WARNING : Admin_Message_Type::SUCCESS,
             flash_data: $counts,
         );

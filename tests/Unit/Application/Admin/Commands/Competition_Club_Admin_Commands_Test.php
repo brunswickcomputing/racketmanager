@@ -3,12 +3,16 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Admin\Commands;
 
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
 use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Application\Admin\Commands\Add_Club_Admin_Command;
 use Racketmanager\Application\Admin\Commands\Add_Club_Player_Command;
 use Racketmanager\Application\Admin\Commands\Add_Club_Role_Command;
@@ -135,7 +139,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
 
         $result = $handler->handle_update_competition_config( $command );
-        self::assertSame( 'Competition updated', $result->message );
+        self::assertSame( 'competition_updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -152,7 +156,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
 
         $result = $handler->handle_update_competition_config( $command );
-        self::assertSame( 'Invalid competition id', $result->message );
+        self::assertSame( 'invalid_competition_id', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -176,7 +180,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $command = new Delete_Competition_Events_Command( event: [ '5' ] );
 
         $result = $handler->handle_delete_events( $command );
-        self::assertSame( 'Men Singles has been deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::EVENT_DELETED, array( 'name' => 'Men Singles' ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 'events', $result->tab_override );
     }
@@ -226,7 +230,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             match_secretary_email: null,
         );
         $add_res = $handler->handle_add_club( $add_cmd );
-        self::assertSame( 'Club added', $add_res->message );
+        self::assertSame( 'club_added', $add_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $add_res->message_type );
         self::assertSame( 1, $add_res->entity_id );
         self::assertSame( [ 'view' => 'club', 'club_id' => 1 ], $add_res->query_params );
@@ -247,7 +251,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             match_secretary_email: 'john@example.com',
         );
         $edit_res = $handler->handle_edit_club( $edit_cmd );
-        self::assertSame( 'Club updated', $edit_res->message );
+        self::assertSame( 'club_updated', $edit_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $edit_res->message_type );
         self::assertSame( 1, $edit_res->entity_id );
         self::assertSame( [ 'view' => 'club', 'club_id' => 1 ], $edit_res->query_params );
@@ -384,7 +388,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $result  = $handler->handle_delete_events( new Delete_Competition_Events_Command( event: [ '999' ] ) );
 
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
-        self::assertSame( 'No events were found to delete', $result->message );
+        self::assertSame( 'no_events_were_found_to_delete', $result->message );
         self::assertSame( 'events', $result->tab_override );
     }
 
@@ -417,7 +421,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season added to competition', $result->message );
+        self::assertSame( 'season_added_to_competition', $result->message );
 
         $scheduled_hooks = array_column( $GLOBALS['wp_scheduled_events'], 'hook' );
         self::assertContains( 'rm_notify_team_entry_open', $scheduled_hooks );
@@ -465,7 +469,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season added to competition', $result->message );
+        self::assertSame( 'season_added_to_competition', $result->message );
     }
 
     public function test_competition_season_handler_add_season_rejects_event_outside_competition(): void {
@@ -562,7 +566,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season updated', $result->message );
+        self::assertSame( 'season_updated', $result->message );
         self::assertNotNull( $saved_season );
         self::assertSame( 14, $saved_season['round_length'] );
         self::assertSame( 2, $saved_season['home_away_diff'] );
@@ -623,7 +627,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season updated', $result->message );
+        self::assertSame( 'season_updated', $result->message );
         self::assertSame( $custom_dates, $saved_season['match_dates'] );
     }
 
@@ -719,7 +723,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season updated', $result->message );
+        self::assertSame( 'season_updated', $result->message );
         self::assertSame(
             [ $dates['match_day_1'], $dates['match_day_2'], $dates['match_day_3'], $dates['match_day_4'] ],
             $saved_season['match_dates']
@@ -796,7 +800,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season updated', $result->message );
+        self::assertSame( 'season_updated', $result->message );
     }
 
     public function test_club_handler_delete_clubs(): void {
@@ -811,7 +815,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $command = new Delete_Clubs_Command( club: [ '1' ] );
 
         $result = $handler->handle_delete_clubs( $command );
-        self::assertSame( '1 deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_DELETED, array( 'name' => 1 ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -843,7 +847,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             user_id: 101
         );
         $del_res = $handler->handle_delete_club_players( $del_cmd );
-        self::assertSame( '55 - Player has been removed from club', $del_res->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::PLAYER_REMOVED_FROM_CLUB, array( 'id' => 55 ) ) ) ), $del_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $del_res->message_type );
     }
 
@@ -857,7 +861,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $handler = new Club_Player_Handler( $registration_service, $this->createStub( Player_Service::class ) );
         $result  = $handler->handle_add_player( new Add_Club_Player_Command( club_id: 2, user_id: 101 ) );
 
-        self::assertSame( 'Error with player details', $result->message );
+        self::assertSame( 'error_with_player_details', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -871,7 +875,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $handler = new Club_Player_Handler( $registration_service, $this->createStub( Player_Service::class ) );
         $result  = $handler->handle_add_player( new Add_Club_Player_Command( club_id: 2, user_id: 101 ) );
 
-        self::assertSame( 'Player registered to club', $result->message );
+        self::assertSame( 'player_registered_to_club', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -895,14 +899,14 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             user_id: 20
         );
         $add_res = $handler->handle_add_role( $add_cmd );
-        self::assertSame( 'Role added', $add_res->message );
+        self::assertSame( 'role_added', $add_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $add_res->message_type );
 
         $del_cmd = new Delete_Club_Roles_Command(
             role: [ '50' ]
         );
         $del_res = $handler->handle_delete_roles( $del_cmd );
-        self::assertSame( 'Role deleted', $del_res->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ROLE_DELETED, array() ) ) ), $del_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $del_res->message_type );
     }
 
@@ -939,7 +943,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             team_type: 'mens'
         );
         $add_res = $handler->handle_add_team( $add_cmd );
-        self::assertSame( 'Team added', $add_res->message );
+        self::assertSame( 'team_added', $add_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $add_res->message_type );
 
         $edit_cmd = new Edit_Club_Team_Command(
@@ -948,14 +952,14 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             team_type: 'mens'
         );
         $edit_res = $handler->handle_edit_team( $edit_cmd );
-        self::assertSame( 'Team updated', $edit_res->message );
+        self::assertSame( 'team_updated', $edit_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $edit_res->message_type );
 
         $del_cmd = new Delete_Club_Teams_Command(
             team: [ '12' ]
         );
         $del_res = $handler->handle_delete_teams( $del_cmd );
-        self::assertSame( 'Team A deleted', $del_res->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_DELETED, array( 'name' => 'Team A' ) ) ) ), $del_res->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $del_res->message_type );
     }
 
@@ -1069,7 +1073,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $result = $handler->handle_add_season( $command );
         self::assertInstanceOf( Action_Result_DTO::class, $result );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Season added to competition', $result->message );
+        self::assertSame( 'season_added_to_competition', $result->message );
     }
 
     private function test_season_year(): string {

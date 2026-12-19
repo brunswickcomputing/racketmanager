@@ -66,7 +66,7 @@ final class Club_Roles_Admin_Controller_Test extends TestCase {
         $this->club_service->expects( self::once() )
             ->method( 'get_club' )
             ->with( 99 )
-            ->willThrowException( new Club_Not_Found_Exception( 'Club not found' ) );
+            ->willThrowException( new Club_Not_Found_Exception( 'club_not_found' ) );
 
         $this->expectException( Club_Not_Found_Exception::class );
 
@@ -127,7 +127,7 @@ final class Club_Roles_Admin_Controller_Test extends TestCase {
 
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'page=racketmanager-clubs', $result['redirect'] );
-        self::assertSame( 'Role added', $result['message'] );
+        self::assertSame( 'role_added', $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
 }

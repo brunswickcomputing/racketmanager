@@ -3,8 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Admin\Competition;
 
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use Racketmanager\Application\Admin\Commands\Competition_Handler;
 use Racketmanager\Domain\Competition\Event;
@@ -88,7 +92,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Invalid competition id', $result->message );
+        self::assertSame( 'invalid_competition_id', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -112,7 +116,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Competition updated', $result->message );
+        self::assertSame( 'competition_updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -133,7 +137,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'No updates', $result->message );
+        self::assertSame( 'no_updates', $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
     }
 
@@ -155,7 +159,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Error with competition details', $result->message );
+        self::assertSame( 'error_with_competition_details', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertSame(
             array(
@@ -280,7 +284,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'No events were found to delete', $result->message );
+        self::assertSame( 'no_events_were_found_to_delete', $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
         self::assertSame( 'events', $result->tab_override );
     }
@@ -311,7 +315,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Men Singles has been deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::EVENT_DELETED, array( 'name' => 'Men Singles' ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 'events', $result->tab_override );
     }
@@ -333,7 +337,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
             array( 'doActionEvent' => '1', 'action' => 'delete', 'event' => array( '905' ) )
         );
 
-        self::assertSame( 'Repository Event has been deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::EVENT_DELETED, array( 'name' => 'Repository Event' ) ) ) ), $result->message );
     }
 
     public function test_bulk_delete_events_reports_service_failure(): void {
@@ -350,7 +354,7 @@ final class Competition_Action_Dispatcher_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertSame( 'Fixture delete failed', $result->message );
+        self::assertEquals( new Admin_Message_List( array( 'Fixture delete failed' ) ), $result->message );
         self::assertSame( 'events', $result->tab_override );
     }
 

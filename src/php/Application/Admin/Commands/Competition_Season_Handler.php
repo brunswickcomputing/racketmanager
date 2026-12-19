@@ -15,6 +15,7 @@ use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Application\Ports\Transaction_Manager_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Shared\Date_Util;
@@ -89,7 +90,7 @@ final readonly class Competition_Season_Handler {
         $this->schedule_open_activities( (int) $competition->id, (object) $command->season_data );
 
         return new Action_Result_DTO(
-            message: __( 'Season added to competition', 'racketmanager' ),
+            message: Admin_Message::SEASON_ADDED_TO_COMPETITION->value,
             message_type: Admin_Message_Type::SUCCESS,
             query_params: array(
                 'season' => $command->season,
@@ -137,7 +138,7 @@ final readonly class Competition_Season_Handler {
             $details = $validator->get_details();
             $fields  = $validator->get_error_fields();
             return $this->format_error_result(
-                $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
+                $validator->get_first_error_message() ?? Admin_Message::INVALID_COMPETITION_OR_SEASON->value,
                 $this->map_field_errors( $fields, $validator->get_error_messages() ),
                 $form_data,
                 $this->map_field_contexts( $fields, $details->err_context ?? array() ),
@@ -170,7 +171,7 @@ final readonly class Competition_Season_Handler {
     private function validate_season_settings( object $current_season, Competition $competition, array $form_data ): ?Action_Result_DTO {
         $entry_events_result = $this->validate_entry_events( $current_season, (int) $competition->id, null );
         if ( ! empty( $entry_events_result->error ) ) {
-            $error_message = $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' );
+            $error_message = $entry_events_result->err_msgs[0] ?? Admin_Message::INVALID_ENTRY_EVENTS->value;
             return $this->format_error_result(
                 $error_message,
                 array( 'entry_events' => $error_message ),
@@ -181,7 +182,7 @@ final readonly class Competition_Season_Handler {
         $dates_result = $this->set_competition_dates( $current_season, $competition );
         if ( ! empty( $dates_result->error ) ) {
             return $this->format_error_result(
-                __( 'Errors found', 'racketmanager' ),
+                Admin_Message::ERRORS_FOUND->value,
                 $this->map_field_errors( $dates_result->err_flds ?? array(), $dates_result->err_codes ?? array() ),
                 $form_data,
                 $this->map_field_contexts( $dates_result->err_flds ?? array(), $dates_result->err_context ?? array() ),
@@ -202,7 +203,7 @@ final readonly class Competition_Season_Handler {
     private function map_field_errors( array $err_flds, array $err_msgs ): array {
         $errors = array();
         foreach ( $err_flds as $i => $field ) {
-            $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
+            $errors[ $field ] = $err_msgs[ $i ] ?? Admin_Message::INVALID_FIELD->value;
         }
 
         return $errors;
@@ -273,7 +274,7 @@ final readonly class Competition_Season_Handler {
         $is_updated = ! empty( $dates_result->updates );
 
         return new Action_Result_DTO(
-            message: $is_updated ? __( 'Season updated', 'racketmanager' ) : __( 'No updates', 'racketmanager' ),
+            message: $is_updated ? Admin_Message::SEASON_UPDATED->value : Admin_Message::NO_UPDATES->value,
             message_type: $is_updated ? Admin_Message_Type::SUCCESS : Admin_Message_Type::WARNING,
             query_params: array(
                 'season' => $command->season,
@@ -300,7 +301,7 @@ final readonly class Competition_Season_Handler {
         $current_season      = (object) $command->season_data;
         $entry_events_result = $this->validate_entry_events( $current_season, (int) $competition->id, $command->season );
         if ( ! empty( $entry_events_result->error ) ) {
-            $error_message = $entry_events_result->err_msgs[0] ?? __( 'Invalid entry events', 'racketmanager' );
+            $error_message = $entry_events_result->err_msgs[0] ?? Admin_Message::INVALID_ENTRY_EVENTS->value;
             return $this->format_error_result(
                 $error_message,
                 array( 'entry_events' => $error_message ),
@@ -311,7 +312,7 @@ final readonly class Competition_Season_Handler {
         $dates_result = $this->set_competition_dates( $current_season, $competition );
         if ( ! empty( $dates_result->error ) ) {
             $dto = $this->format_error_result(
-                __( 'Errors found', 'racketmanager' ),
+                Admin_Message::ERRORS_FOUND->value,
                 $this->map_field_errors( $dates_result->err_flds ?? array(), $dates_result->err_codes ?? array() ),
                 $command->form_data,
                 $this->map_field_contexts( $dates_result->err_flds ?? array(), $dates_result->err_context ?? array() ),
@@ -918,7 +919,7 @@ final readonly class Competition_Season_Handler {
         if ( ! is_array( $current_season->entry_events ) ) {
             $result->error      = true;
             $result->err_flds[] = 'entry_events';
-            $result->err_msgs[] = __( 'Invalid entry events format', 'racketmanager' );
+            $result->err_msgs[] = Admin_Message::INVALID_ENTRY_EVENTS_FORMAT->value;
             return $result;
         }
 
@@ -934,7 +935,7 @@ final readonly class Competition_Season_Handler {
             if ( ! is_int( $event_id ) || $event_id <= 0 || ! in_array( $event_id, $valid_event_ids, true ) ) {
                 $result->error      = true;
                 $result->err_flds[] = 'entry_events';
-                $result->err_msgs[] = __( 'One or more selected entry events are not available for this competition season', 'racketmanager' );
+                $result->err_msgs[] = Admin_Message::ENTRY_EVENTS_NOT_AVAILABLE->value;
                 break;
             }
         }

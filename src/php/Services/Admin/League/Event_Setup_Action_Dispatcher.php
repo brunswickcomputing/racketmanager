@@ -23,8 +23,15 @@ use Racketmanager\Services\Competition_Service;
 /**
  * Handles match-date mutations for the league event setup screen.
  */
-readonly final class Event_Setup_Action_Dispatcher implements Event_Setup_Action_Dispatcher_Interface {
+final readonly class Event_Setup_Action_Dispatcher implements Event_Setup_Action_Dispatcher_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Competition_Service        $competition_service Competition service.
+     * @param Action_Guard_Interface     $action_guard Action guard.
+     * @param Event_Repository_Interface $event_repository Event repository.
+     */
     public function __construct(
         private Competition_Service $competition_service,
         private Action_Guard_Interface $action_guard,
@@ -33,8 +40,8 @@ readonly final class Event_Setup_Action_Dispatcher implements Event_Setup_Action
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $post  Typically $_POST.
      */
     public function handle( array $query, array $post ): Action_Result_DTO {
         if ( ! isset( $post['action'] ) ) {
@@ -59,7 +66,7 @@ readonly final class Event_Setup_Action_Dispatcher implements Event_Setup_Action
         $validated = Match_Date_Round_Validator::validate( $post['rounds'] );
         if ( ! $validated['valid'] ) {
             return new Action_Result_DTO(
-                message: strval( $validated['message'] ),
+                message: $validated['message'],
                 message_type: Admin_Message_Type::ERROR,
             );
         }

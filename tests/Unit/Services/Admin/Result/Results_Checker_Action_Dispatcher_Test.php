@@ -10,7 +10,13 @@ declare( strict_types=1 );
 
 namespace Tests\Unit\Services\Admin\Result;
 
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
+
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Application\Admin\Commands\Results_Checker_Handler;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\DTO\Result\Results_Checker_Data;
@@ -136,7 +142,7 @@ final class Results_Checker_Action_Dispatcher_Test extends TestCase {
         );
 
         $this->assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        $this->assertSame( 'Result check(s) approved', $result->message );
+        $this->assertEquals( new Admin_Message_Item( Admin_Message::RESULT_CHECKS_APPROVED, array() ), $result->message );
         $this->assertSame( 'resultschecker', $result->tab_override );
     }
 
@@ -163,7 +169,7 @@ final class Results_Checker_Action_Dispatcher_Test extends TestCase {
         );
 
         $this->assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        $this->assertSame( 'Result check(s) handled', $result->message );
+        $this->assertEquals( new Admin_Message_Item( Admin_Message::RESULT_CHECKS_HANDLED, array() ), $result->message );
         $this->assertSame( 'resultschecker', $result->tab_override );
     }
 
@@ -193,7 +199,7 @@ final class Results_Checker_Action_Dispatcher_Test extends TestCase {
         );
 
         $this->assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        $this->assertSame( 'Result check(s) deleted', $result->message );
+        $this->assertEquals( new Admin_Message_Item( Admin_Message::RESULT_CHECKS_DELETED, array() ), $result->message );
         $this->assertSame( 'resultschecker', $result->tab_override );
     }
 
@@ -216,7 +222,7 @@ final class Results_Checker_Action_Dispatcher_Test extends TestCase {
         );
 
         $this->assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        $this->assertSame( 'Result check not found', $result->message );
+        $this->assertEquals( new Admin_Message_Item( Admin_Message::RESULT_CHECK_NOT_FOUND, array() ), $result->message );
         $this->assertSame( 'resultschecker', $result->tab_override );
     }
 
@@ -247,8 +253,7 @@ final class Results_Checker_Action_Dispatcher_Test extends TestCase {
         );
 
         $this->assertSame( Admin_Message_Type::WARNING, $result->message_type );
-        $this->assertStringContainsString( 'Result check(s) approved', $result->message ?? '' );
-        $this->assertStringContainsString( 'Result check not found', $result->message ?? '' );
+        $this->assertSame( 'Result check(s) approved<br>Result check not found', Admin_Message_Presenter::render( $result->message ) );
         $this->assertSame( 'resultschecker', $result->tab_override );
     }
 }

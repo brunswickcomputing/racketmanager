@@ -4,6 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Admin\Commands;
 
 use InvalidArgumentException;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use stdClass;
@@ -58,12 +60,11 @@ final readonly class League_Match_Handler {
         $messages = array();
         foreach ( $matches as $match_id ) {
             $this->fixture_maintenance_service->delete_fixture( (int) $match_id );
-            /* translators: %d: Match id */
-            $messages[] = sprintf( __( 'Match id %d deleted', 'racketmanager' ), (int) $match_id );
+            $messages[] = Admin_Message::MATCH_DELETED->item( array( 'id' => (int) $match_id ) );
         }
 
         return new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: Admin_Message_Type::SUCCESS,
             tab_override: 'matches',
         );
@@ -106,18 +107,20 @@ final readonly class League_Match_Handler {
             try {
                 $num_matches = $this->fixture_result_manager->update_match_results( $league, $matches, $home_points, $away_points, $custom, $season, false );
 
-                /* translators: %d: number of matches updated */
                 return new Action_Result_DTO(
-                    message: sprintf( __( 'Updated Results of %d matches', 'racketmanager' ), intval( $num_matches ) ),
+                    message: Admin_Message::MATCH_RESULTS_UPDATED->item( array( 'count' => intval( $num_matches ) ) ),
                     message_type: Admin_Message_Type::SUCCESS,
                     tab_override: 'matches',
                 );
             } catch ( Database_Operation_Exception $e ) {
                 $message = $e->processed_count > 0
-                    /* translators: 1: Number of matches updated, 2: Error message. */
-                    ? sprintf( __( 'Updated %1$d matches before error: %2$s', 'racketmanager' ), $e->processed_count, $e->getMessage() )
-                    /* translators: %s: Error message. */
-                    : sprintf( __( 'Error saving results: %s', 'racketmanager' ), $e->getMessage() );
+                    ? Admin_Message::MATCHES_UPDATED_BEFORE_ERROR->item(
+                        array(
+                            'count' => $e->processed_count,
+                            'error' => $e->getMessage(),
+                        )
+                    )
+                    : Admin_Message::ERROR_SAVING_RESULTS->item( array( 'error' => $e->getMessage() ) );
 
                 return new Action_Result_DTO(
                     message: $message,
@@ -156,9 +159,8 @@ final readonly class League_Match_Handler {
                 )
             );
             if ( $final_exists ) {
-                /* translators: %s: final round name */
                 return new Action_Result_DTO(
-                    message: sprintf( __( 'Matches already exist for %s', 'racketmanager' ), $final ),
+                    message: Admin_Message::MATCHES_ALREADY_EXIST->item( array( 'final' => $final ) ),
                     message_type: Admin_Message_Type::ERROR,
                     tab_override: 'matches',
                 );
@@ -185,7 +187,12 @@ final readonly class League_Match_Handler {
                         $date_time = $trimmed_date . ' ' . $time;
                         if ( ! Fixture_Time_Parser::is_valid_datetime( $date_time ) ) {
                             return new Action_Result_DTO(
-                                message: sprintf( __( 'Invalid date format provided for match row %1$d: "%2$s"', 'racketmanager' ), $i + 1, $date_time ),
+                                message: Admin_Message::INVALID_MATCH_DATE_FORMAT->item(
+                                    array(
+                                        'row'  => $i + 1,
+                                        'date' => $date_time,
+                                    )
+                                ),
                                 message_type: Admin_Message_Type::ERROR,
                                 tab_override: 'matches',
                             );
@@ -216,7 +223,12 @@ final readonly class League_Match_Handler {
             }
         } catch ( InvalidArgumentException $e ) {
             return new Action_Result_DTO(
-                message: sprintf( __( 'Match row %1$d: %2$s', 'racketmanager' ), $i + 1, $e->getMessage() ),
+                message: Admin_Message::MATCH_ROW_ERROR->item(
+                    array(
+                        'row'   => $i + 1,
+                        'error' => $e->getMessage(),
+                    )
+                ),
                 message_type: Admin_Message_Type::ERROR,
                 tab_override: 'matches',
             );
@@ -226,9 +238,8 @@ final readonly class League_Match_Handler {
             $this->fixture_service->add_match( $match, $league );
         }
 
-        /* translators: %d: number of matches added */
         return new Action_Result_DTO(
-            message: sprintf( _n( '%d Match added', '%d Matches added', $num_matches, 'racketmanager' ), $num_matches ),
+            message: Admin_Message::MATCHES_ADDED->item( array( 'count' => $num_matches ) ),
             message_type: Admin_Message_Type::SUCCESS,
             tab_override: 'matches',
         );
@@ -275,7 +286,12 @@ final readonly class League_Match_Handler {
 
                 if ( '' !== $date && ! Fixture_Time_Parser::is_valid_datetime( $date ) ) {
                     return new Action_Result_DTO(
-                        message: sprintf( __( 'Invalid date format provided for match row %1$d: "%2$s"', 'racketmanager' ), $i + 1, $date ),
+                        message: Admin_Message::INVALID_MATCH_DATE_FORMAT->item(
+                            array(
+                                'row'  => $i + 1,
+                                'date' => $date,
+                            )
+                        ),
                         message_type: Admin_Message_Type::ERROR,
                         tab_override: 'matches',
                     );
@@ -285,7 +301,12 @@ final readonly class League_Match_Handler {
             }
         } catch ( InvalidArgumentException $e ) {
             return new Action_Result_DTO(
-                message: sprintf( __( 'Match row %1$d: %2$s', 'racketmanager' ), $i + 1, $e->getMessage() ),
+                message: Admin_Message::MATCH_ROW_ERROR->item(
+                    array(
+                        'row'   => $i + 1,
+                        'error' => $e->getMessage(),
+                    )
+                ),
                 message_type: Admin_Message_Type::ERROR,
                 tab_override: 'matches',
             );
@@ -335,9 +356,8 @@ final readonly class League_Match_Handler {
             $this->fixture_service->update_match( $match );
         }
 
-        /* translators: %d: number of matches updated */
         return new Action_Result_DTO(
-            message: sprintf( _n( '%d Match updated', '%d Matches updated', $num_matches, 'racketmanager' ), $num_matches ),
+            message: Admin_Message::MATCHES_UPDATED->item( array( 'count' => $num_matches ) ),
             message_type: Admin_Message_Type::SUCCESS,
             tab_override: 'matches',
         );

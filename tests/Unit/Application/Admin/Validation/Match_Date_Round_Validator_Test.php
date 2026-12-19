@@ -5,6 +5,8 @@ namespace Racketmanager\Tests\Unit\Application\Admin\Validation;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\Validation\Match_Date_Round_Validator;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
 
@@ -33,7 +35,6 @@ final class Match_Date_Round_Validator_Test extends TestCase {
         );
 
         self::assertFalse( $result['valid'] );
-        self::assertStringContainsString( 'Match date missing for round 1', strval( $result['message'] ) );
-        self::assertStringContainsString( 'Match date for round 3 after next round date', strval( $result['message'] ) );
+        self::assertEquals( new Admin_Message_List( array( Admin_Message::MATCH_DATE_MISSING_FOR_ROUND->item( array( 'round' => '1' ) ), Admin_Message::MATCH_DATE_AFTER_NEXT_ROUND->item( array( 'round' => '3' ) ) ) ), $result['message'] );
     }
 }

@@ -3,10 +3,15 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Application\Admin\Commands;
 
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\Exceptions\Invalid_Match_Dates_Exception;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Application\Admin\Commands\Delete_League_Matches_Command;
 use Racketmanager\Application\Admin\Commands\Delete_League_Teams_Command;
 use Racketmanager\Application\Admin\Commands\League_Constitution_Handler;
@@ -79,17 +84,20 @@ final class Admin_Commands_Test extends TestCase {
         $service->expects( self::once() )->method( 'delete_team' )->with( $league, 10, '2026' );
         $handler = new League_Team_Handler( $service, $this->createStub( Standings_Service::class ), $this->createStub( Team_Repository_Interface::class ) );
         $result = $handler->delete_teams( new Delete_League_Teams_Command( '2026', [ '10' ] ), $league );
-        self::assertSame( '10 deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_DELETED, array( 'name' => 10 ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
     public function test_match_dates_command_rejects_out_of_order_rounds(): void {
-        $this->expectException( InvalidArgumentException::class );
-        $this->expectExceptionMessage( 'Match date for round 2 after next round date' );
-        self::assertInstanceOf( Set_League_Match_Dates_Command::class, new Set_League_Match_Dates_Command( 3, 2026, [
-            [ 'round' => '1', 'match_date' => '2026-06-08' ],
-            [ 'round' => '2', 'match_date' => '2026-06-01' ],
-        ] ) );
+        try {
+            new Set_League_Match_Dates_Command( 3, 2026, [
+                [ 'round' => '1', 'match_date' => '2026-06-08' ],
+                [ 'round' => '2', 'match_date' => '2026-06-01' ],
+            ] );
+            self::fail( 'Invalid dates must be rejected' );
+        } catch ( Invalid_Match_Dates_Exception $e ) {
+            self::assertEquals( new Admin_Message_List( array( Admin_Message::MATCH_DATE_AFTER_NEXT_ROUND->item( array( 'round' => '2' ) ) ) ), $e->messages );
+        }
     }
 
     public function test_match_dates_command_exposes_only_validated_dates(): void {
@@ -109,7 +117,7 @@ final class Admin_Commands_Test extends TestCase {
         $standings->expects( self::once() )->method( 'save_standings_manually' )->with( $league, [ 10 ], $points, $matches, $custom );
         $dispatcher = new League_Team_Action_Dispatcher( $this->createStub( League_Service::class ), $this->createStub( Action_Guard_Interface::class ), $standings, team_repository: $this->createStub( Team_Repository_Interface::class ) );
         $result = $dispatcher->handle( [], $points + $matches + [ 'updateLeague' => 'teams_manual', 'team_id' => [ 10 ], 'custom' => $custom, 'rating_points' => 'unused' ], $league );
-        self::assertSame( 'Standings Table updated', $result->message );
+        self::assertSame( 'standings_table_updated', $result->message );
     }
 
     public function test_result_updates_preserve_empty_scores_and_custom_data(): void {
@@ -122,7 +130,7 @@ final class Admin_Commands_Test extends TestCase {
             new League_Match_Handler( $this->createStub( Fixture_Repository_Interface::class ), $this->createStub( Fixture_Maintenance_Service::class ), $manager, $this->createStub( Fixture_Service::class ), $this->createStub( League_Query_Service::class ) )
         );
         $result = $dispatcher->handle( [], [ 'updateLeague' => 'results', 'matches' => [ '7' ], 'season' => '2026', 'home_points' => [ 7 => '0.0' ], 'away_points' => [ 7 => '' ], 'custom' => [ 7 => [ 'sets' => '2' ] ], 'date_picker' => 'unused' ], $league );
-        self::assertSame( 'Updated Results of 1 matches', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCH_RESULTS_UPDATED, array( 'count' => 1 ) ), $result->message );
         self::assertSame( 'matches', $result->tab_override );
     }
 
@@ -139,7 +147,7 @@ final class Admin_Commands_Test extends TestCase {
             ->with( $league, $mode, $expected, [ '10', '20' ] )->willReturn( true );
         $dispatcher = new League_Team_Action_Dispatcher( $service, $this->createStub( Action_Guard_Interface::class ), $this->createStub( Standings_Service::class ), team_repository: $this->createStub( Team_Repository_Interface::class ) );
         $result = $dispatcher->handle( [], $post + [ 'table_id' => [ '10', '20' ] ], $league );
-        self::assertSame( 'Team ranking saved', $result->message );
+        self::assertSame( 'team_ranking_saved', $result->message );
     }
 
     public static function ranking_modes(): array {
@@ -161,7 +169,7 @@ final class Admin_Commands_Test extends TestCase {
             new League_Setup_Handler( $service, $this->createStub( Event_Repository_Interface::class ) )
         );
         $result = $dispatcher->handle( [ 'competition_id' => 99 ], [ 'rank' => 1, 'competition_id' => '3', 'season' => '2026', 'rounds' => 'ignored' ] );
-        self::assertSame( 'League ratings set', $result->message );
+        self::assertSame( 'league_ratings_set', $result->message );
     }
 
     public function test_setup_guard_precedes_validation_and_service_execution(): void {
@@ -198,7 +206,7 @@ final class Admin_Commands_Test extends TestCase {
             new League_Match_Handler( $this->createStub( Fixture_Repository_Interface::class ), $maintenance, $this->createStub( Fixture_Result_Manager::class ), $this->createStub( Fixture_Service::class ), $this->createStub( League_Query_Service::class ) )
         );
         $result = $dispatcher->handle( [], [ 'delMatches' => 1, 'match' => [ '7' ], 'season' => [], 'home_points' => [ new \stdClass() ] ], $this->createStub( League::class ) );
-        self::assertSame( 'Match id 7 deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::MATCH_DELETED, array( 'id' => 7 ) ) ) ), $result->message );
         self::assertSame( 'matches', $result->tab_override );
     }
 
@@ -215,7 +223,7 @@ final class Admin_Commands_Test extends TestCase {
             'begin_hour' => [ '19' ], 'begin_minutes' => [ '30' ], 'location' => [ "<b>O\\'Brien</b>" ],
             'year' => [ [ 'ignored' ] ],
         ], $this->createStub( League::class ) );
-        self::assertSame( '1 Match added', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_ADDED, array( 'count' => 1 ) ), $result->message );
     }
 
     public function test_constitution_generation_preserves_counts_in_flash_and_ignores_team_columns(): void {
@@ -232,7 +240,7 @@ final class Admin_Commands_Test extends TestCase {
         $result = $dispatcher->handle( [ 'event_id' => '7' ], [ 'generate_matches' => 1, 'latest_season' => '2026', 'team_id' => 'unused', 'league_id' => [] ], $event );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
         self::assertSame( $counts, $result->flash_data );
-        self::assertSame( 'Matches generated (1 league skipped)', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_GENERATED, array( 'skipped' => 1 ) ), $result->message );
     }
 
     public function test_direct_results_handler_preserves_partial_success(): void {
@@ -242,7 +250,7 @@ final class Admin_Commands_Test extends TestCase {
         $repository->expects( self::exactly( 2 ) )->method( 'find_by_id' )->willReturnMap( [ [ 7, $checker ], [ 8, null ] ] );
         $manager->expects( self::once() )->method( 'approve' )->with( $checker );
         $result = ( new Results_Checker_Handler( $manager, $repository ) )->handle( new Moderate_Results_Checker_Command( 'approve', [ '7', '8' ] ) );
-        self::assertSame( 'Result check(s) approved<br>Result check not found', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::RESULT_CHECKS_APPROVED, array() ), new Admin_Message_Item( Admin_Message::RESULT_CHECK_MISSING, array() ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
         self::assertSame( 'resultschecker', $result->tab_override );
     }
@@ -266,7 +274,7 @@ final class Admin_Commands_Test extends TestCase {
 
         $result = $handler->handle_delete_matches( new Delete_League_Matches_Command( [ '7', '8' ] ) );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Match id 7 deleted<br>Match id 8 deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::MATCH_DELETED, array( 'id' => 7 ) ), new Admin_Message_Item( Admin_Message::MATCH_DELETED, array( 'id' => 8 ) ) ) ), $result->message );
         self::assertSame( 'matches', $result->tab_override );
     }
 
@@ -296,7 +304,7 @@ final class Admin_Commands_Test extends TestCase {
 
         $result = $handler->handle_update_results( $command, $league );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( 'Updated Results of 1 matches', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCH_RESULTS_UPDATED, array( 'count' => 1 ) ), $result->message );
         self::assertSame( 'matches', $result->tab_override );
     }
 
@@ -325,7 +333,7 @@ final class Admin_Commands_Test extends TestCase {
 
         $result = $handler->handle_update_results( $command, $league );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertSame( 'Error saving results: DB error occurred', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::ERROR_SAVING_RESULTS, array( 'error' => 'DB error occurred' ) ), $result->message );
         self::assertSame( 'matches', $result->tab_override );
     }
 
@@ -354,7 +362,7 @@ final class Admin_Commands_Test extends TestCase {
 
         $result = $handler->handle_update_results( $command, $league );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertSame( 'Updated 2 matches before error: DB error on second match', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_UPDATED_BEFORE_ERROR, array( 'count' => 2, 'error' => 'DB error on second match' ) ), $result->message );
         self::assertSame( 'matches', $result->tab_override );
     }
 
@@ -398,7 +406,7 @@ final class Admin_Commands_Test extends TestCase {
 
         $result = $handler->handle_manage_matches( $command, $league );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( '1 Match added', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_ADDED, array( 'count' => 1 ) ), $result->message );
     }
 
     public function test_direct_league_match_handler_edits_match_via_fixture_service_port(): void {
@@ -446,7 +454,7 @@ final class Admin_Commands_Test extends TestCase {
 
         $result = $handler->handle_manage_matches( $command, $league );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( '1 Match updated', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_UPDATED, array( 'count' => 1 ) ), $result->message );
     }
 
     public function test_results_malformed_action_returns_error_without_repository_calls(): void {

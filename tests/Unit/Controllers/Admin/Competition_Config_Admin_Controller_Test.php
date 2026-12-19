@@ -141,7 +141,7 @@ final class Competition_Config_Admin_Controller_Test extends TestCase {
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'page=racketmanager-leagues', $result['redirect'] );
         self::assertStringContainsString( 'competition_id=10', $result['redirect'] );
-        self::assertSame( 'Competition updated', $result['message'] );
+        self::assertSame( 'competition_updated', $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
 }

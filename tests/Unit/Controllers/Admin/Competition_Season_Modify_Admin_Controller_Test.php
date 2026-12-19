@@ -167,7 +167,7 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
 
         $flash_data = array(
-            'errors'    => array( 'season' => 'Season is required' ),
+            'errors'    => array( 'season' => 'Season is required', 'entry_events' => 'Invalid entry events format' ),
             'form_data' => array( 'max_teams' => '10' ),
         );
 
@@ -182,6 +182,7 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         self::assertArrayNotHasKey( 'message', $result );
         self::assertTrue( $result['view_model']->errors->has( 'season' ) );
         self::assertSame( 'Season is required', $result['view_model']->errors->message( 'season' ) );
+        self::assertSame( 'Invalid entry events format', $result['view_model']->errors->message( 'entry_events' ) );
         self::assertSame( 10, $result['view_model']->current_season->max_teams );
     }
 
@@ -508,7 +509,7 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         );
 
         self::assertTrue( $result['message_type'] ); // In legacy admin format, true = error
-        self::assertStringContainsString( 'One or more selected entry events are not available', $result['message'] );
+        self::assertStringContainsString( 'entry_events_not_available', $result['message'] );
     }
 
     private function submit_season_edit( ?array $stored_entry_events, bool $submit_entry_events, array $entry_events = [] ): ?array {

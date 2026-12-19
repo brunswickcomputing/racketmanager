@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Unit\Services\Admin\League;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
@@ -87,7 +88,7 @@ final class League_Setup_Action_Dispatcher_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertStringContainsString( 'Match date missing for round 1', strval( $result->message ) );
+        self::assertSame( 'Match date missing for round 1', Admin_Message_Presenter::render( $result->message ) );
     }
 
     public function test_successful_match_date_update_cascades_to_events(): void {
@@ -127,7 +128,7 @@ final class League_Setup_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Match dates updated', $result->message );
+        self::assertSame( 'match_dates_updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( array( '2026-04-01', '2026-04-08' ), $event->seasons[2026]['match_dates'] );
     }
@@ -141,7 +142,7 @@ final class League_Setup_Action_Dispatcher_Test extends TestCase {
             array( 'rank' => '1', 'competition_id' => '3', 'season' => '2026' )
         );
 
-        self::assertSame( 'League ratings set', $success->message );
+        self::assertSame( 'league_ratings_set', $success->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $success->message_type );
 
         $failing = $this->createMock( Competition_Service::class );

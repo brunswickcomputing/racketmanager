@@ -9,6 +9,8 @@ use Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface;
 use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Player\Rating_Schedule_Outcome;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
@@ -68,7 +70,7 @@ final readonly class Club_Handler {
         $validator = $validator->address( $club_input->address );
 
         if ( $validator->has_errors() ) {
-            $error_message = $validator->get_first_error_message() ?? __( 'Unable to add club', 'racketmanager' );
+            $error_message = $validator->get_first_error_message() ?? Admin_Message::UNABLE_TO_ADD_CLUB->value;
             return new Action_Result_DTO(
                 message: $error_message,
                 message_type: Admin_Message_Type::ERROR,
@@ -81,7 +83,7 @@ final readonly class Club_Handler {
             $club_id  = isset( $new_club->id ) ? (int) $new_club->id : null;
 
             return new Action_Result_DTO(
-                message: __( 'Club added', 'racketmanager' ),
+                message: Admin_Message::CLUB_ADDED->value,
                 message_type: Admin_Message_Type::SUCCESS,
                 entity_id: $club_id,
                 query_params: $club_id ? array(
@@ -140,7 +142,7 @@ final readonly class Club_Handler {
     private function fetch_existing_club( ?int $club_id ): Club|Action_Result_DTO {
         if ( ! $club_id ) {
             return new Action_Result_DTO(
-                message: __( 'Club not found', 'racketmanager' ),
+                message: Admin_Message::CLUB_NOT_FOUND->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -207,7 +209,7 @@ final readonly class Club_Handler {
                                                   ->email( $club->match_secretary->email, $club->match_secretary->id );
 
         return $validator->has_errors()
-            ? array( $validator->get_first_error_message() ?? __( 'Unable to update club', 'racketmanager' ), $validator->get_first_error_context() )
+            ? array( $validator->get_first_error_message() ?? Admin_Message::UNABLE_TO_UPDATE_CLUB->value, $validator->get_first_error_context() )
             : null;
     }
 
@@ -225,7 +227,7 @@ final readonly class Club_Handler {
             $response = $this->club_service->update_club( $club_id, $club_updated );
 
             return new Action_Result_DTO(
-                message: $response ? __( 'Club updated', 'racketmanager' ) : __( 'Club details unchanged', 'racketmanager' ),
+                message: $response ? Admin_Message::CLUB_UPDATED->value : Admin_Message::CLUB_DETAILS_UNCHANGED->value,
                 message_type: $response ? Admin_Message_Type::SUCCESS : Admin_Message_Type::WARNING,
                 entity_id: $club_id,
                 query_params: $query_params,
@@ -250,7 +252,7 @@ final readonly class Club_Handler {
         $clubs = $command->club;
         if ( empty( $clubs ) ) {
             return new Action_Result_DTO(
-                message: __( 'No clubs selected', 'racketmanager' ),
+                message: Admin_Message::NO_CLUBS_SELECTED->value,
                 message_type: Admin_Message_Type::WARNING,
             );
         }
@@ -261,7 +263,7 @@ final readonly class Club_Handler {
         foreach ( $clubs as $club_id ) {
             try {
                 $this->club_service->remove_club( (int) $club_id );
-                $messages[] = (int) $club_id . ' ' . __( 'deleted', 'racketmanager' );
+                $messages[] = Admin_Message::ITEM_DELETED->item( array( 'name' => (int) $club_id ) );
             } catch ( Exception $e ) {
                 $messages[]    = $e->getMessage();
                 $message_error = true;
@@ -269,7 +271,7 @@ final readonly class Club_Handler {
         }
 
         return new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: $message_error ? Admin_Message_Type::ERROR : Admin_Message_Type::SUCCESS,
         );
     }
@@ -284,18 +286,18 @@ final readonly class Club_Handler {
             $result = $this->player_service->schedule_global_player_ratings();
             if ( Rating_Schedule_Outcome::Scheduled === $result ) {
                 $dto = new Action_Result_DTO(
-                    message: __( 'Player ratings calculation scheduled', 'racketmanager' ),
+                    message: Admin_Message::PLAYER_RATINGS_CALCULATION_SCHEDULED->value,
                     message_type: Admin_Message_Type::SUCCESS,
                 );
             } else {
                 $dto = new Action_Result_DTO(
-                    message: __( 'Player ratings calculation already scheduled', 'racketmanager' ),
+                    message: Admin_Message::PLAYER_RATINGS_CALCULATION_ALREADY_SCHEDULED->value,
                     message_type: Admin_Message_Type::INFO,
                 );
             }
         } catch ( Rating_Schedule_Failed_Exception ) {
             $dto = new Action_Result_DTO(
-                message: __( 'Error scheduling player ratings calculation', 'racketmanager' ),
+                message: Admin_Message::ERROR_SCHEDULING_PLAYER_RATINGS_CALCULATION->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         } catch ( Exception $e ) {

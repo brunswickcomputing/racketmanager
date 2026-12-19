@@ -17,6 +17,9 @@ use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Club_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Presentation\Presenters\Club_Error_Presenter;
 
 /**
@@ -60,7 +63,7 @@ final readonly class Club_Admin_Controller {
 
             return array(
                 'redirect'     => $redirect,
-                'message'      => null === $result->message ? null : Club_Error_Presenter::message( $result->message, $result->error_context ),
+                'message'      => null === $result->message ? null : ( $result->message instanceof Admin_Message_Item || $result->message instanceof Admin_Message_List ? Admin_Message_Presenter::render( $result->message ) : Admin_Message_Presenter::message( Club_Error_Presenter::message( $result->message, $result->error_context ) ) ),
                 'message_type' => Admin_Message_Mapper::to_legacy( $result->message_type ),
             );
         }

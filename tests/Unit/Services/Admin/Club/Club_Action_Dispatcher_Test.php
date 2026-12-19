@@ -93,7 +93,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Club added', $result->message );
+        self::assertSame( 'club_added', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 42, $result->entity_id );
         self::assertSame( 'club', $result->query_params['view'] );
@@ -131,7 +131,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'No clubs selected', $result->message );
+        self::assertSame( 'no_clubs_selected', $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
     }
 
@@ -173,7 +173,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Player ratings calculation scheduled', $result->message );
+        self::assertSame( 'player_ratings_calculation_scheduled', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -194,7 +194,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Player ratings calculation already scheduled', $result->message );
+        self::assertSame( 'player_ratings_calculation_already_scheduled', $result->message );
         self::assertSame( Admin_Message_Type::INFO, $result->message_type );
     }
 
@@ -215,7 +215,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Error scheduling player ratings calculation', $result->message );
+        self::assertSame( 'error_scheduling_player_ratings_calculation', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 

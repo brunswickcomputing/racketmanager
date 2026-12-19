@@ -6,6 +6,8 @@ namespace Racketmanager\Application\Admin\Commands;
 use Exception;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 
 /**
@@ -44,13 +46,13 @@ final readonly class Club_Role_Handler {
             $club_role = $this->club_service->set_club_role( $club_id, $role_id, $user_id );
             if ( $club_role ) {
                 return new Action_Result_DTO(
-                    message: __( 'Role added', 'racketmanager' ),
+                    message: Admin_Message::ROLE_ADDED->value,
                     message_type: Admin_Message_Type::SUCCESS,
                 );
             }
 
             return new Action_Result_DTO(
-                message: __( 'Unable to add role', 'racketmanager' ),
+                message: Admin_Message::UNABLE_TO_ADD_ROLE->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         } catch ( Exception $e ) {
@@ -72,7 +74,7 @@ final readonly class Club_Role_Handler {
         $roles = $command->role;
         if ( empty( $roles ) ) {
             return new Action_Result_DTO(
-                message: __( 'No roles selected', 'racketmanager' ),
+                message: Admin_Message::NO_ROLES_SELECTED->value,
                 message_type: Admin_Message_Type::WARNING,
             );
         }
@@ -81,14 +83,14 @@ final readonly class Club_Role_Handler {
         foreach ( $roles as $role_id ) {
             try {
                 $this->club_service->remove_club_role( (int) $role_id );
-                $messages[] = __( 'Role deleted', 'racketmanager' );
+                $messages[] = Admin_Message::ROLE_DELETED->item();
             } catch ( Exception $e ) {
                 $messages[] = $e->getMessage();
             }
         }
 
         return new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: Admin_Message_Type::SUCCESS,
         );
     }

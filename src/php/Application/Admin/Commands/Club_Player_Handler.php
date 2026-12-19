@@ -6,6 +6,8 @@ namespace Racketmanager\Application\Admin\Commands;
 use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
@@ -48,14 +50,14 @@ final readonly class Club_Player_Handler {
 
         try {
             $response = $this->registration_service->register_player_to_club( $club_id, $user_id );
-            $message  = '' !== $response ? $response : __( 'Player registered to club', 'racketmanager' );
+            $message  = '' !== $response ? $response : Admin_Message::PLAYER_REGISTERED_TO_CLUB->value;
             return new Action_Result_DTO(
                 message: $message,
                 message_type: Admin_Message_Type::SUCCESS,
             );
         } catch ( Validation_Failed_Exception ) {
             return new Action_Result_DTO(
-                message: __( 'Error with player details', 'racketmanager' ),
+                message: Admin_Message::ERROR_WITH_PLAYER_DETAILS->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         } catch ( Club_Not_Found_Exception | Player_Already_Registered_Exception | Registration_Not_Found_Exception $e ) {
@@ -77,7 +79,7 @@ final readonly class Club_Player_Handler {
         $club_players = $command->club_player;
         if ( empty( $club_players ) ) {
             return new Action_Result_DTO(
-                message: __( 'No players selected', 'racketmanager' ),
+                message: Admin_Message::NO_PLAYERS_SELECTED->value,
                 message_type: Admin_Message_Type::WARNING,
             );
         }
@@ -89,8 +91,7 @@ final readonly class Club_Player_Handler {
         foreach ( $club_players as $club_player_id ) {
             try {
                 $this->registration_service->remove_registration( (int) $club_player_id, $user_id );
-                /* translators: %s: Club player ID */
-                $messages[] = sprintf( __( '%s - Player has been removed from club', 'racketmanager' ), (int) $club_player_id );
+                $messages[] = Admin_Message::PLAYER_REMOVED_FROM_CLUB->item( array( 'id' => (int) $club_player_id ) );
             } catch ( Club_Not_Found_Exception | Registration_Not_Found_Exception $e ) {
                 $messages[]    = $e->getMessage();
                 $message_error = true;
@@ -98,7 +99,7 @@ final readonly class Club_Player_Handler {
         }
 
         return new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: $message_error ? Admin_Message_Type::ERROR : Admin_Message_Type::SUCCESS,
         );
     }
@@ -116,7 +117,7 @@ final readonly class Club_Player_Handler {
         try {
             $this->player_service->schedule_player_ratings( $club_id );
             return new Action_Result_DTO(
-                message: __( 'Player ratings scheduled', 'racketmanager' ),
+                message: Admin_Message::PLAYER_RATINGS_SCHEDULED->value,
                 message_type: Admin_Message_Type::SUCCESS,
             );
         } catch ( Club_Not_Found_Exception $e ) {

@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Unit\Services\Admin\League;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
@@ -54,7 +55,7 @@ final class Event_Setup_Action_Dispatcher_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertStringContainsString( 'Match date missing for round 1', strval( $result->message ) );
+        self::assertSame( 'Match date missing for round 1', Admin_Message_Presenter::render( $result->message ) );
     }
 
     public function test_success_updates_event_match_dates(): void {

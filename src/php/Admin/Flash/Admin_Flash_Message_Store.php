@@ -11,12 +11,15 @@ namespace Racketmanager\Admin\Flash;
 
 use Racketmanager\Application\Admin\Ports\Flash_Message_Store_Interface;
 
+/**
+ * Per-user flash message store for admin redirects.
+ */
 class Admin_Flash_Message_Store implements Flash_Message_Store_Interface {
     private const string META_KEY = 'racketmanager_admin_flash_message';
 
     /**
-     * @param string $message
-     * @param bool|string         $message_type Legacy bridge type: true|'warning'|'info'|false
+     * @param string              $message      Rendered message text.
+     * @param bool|string         $message_type Legacy bridge type: true|'warning'|'info'|false.
      * @param array<string,mixed> $data       Additional view state to preserve across a PRG redirect.
      */
     public function set( string $message, bool|string $message_type = false, array $data = array() ): void {

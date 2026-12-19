@@ -6,6 +6,8 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Admin;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
@@ -59,6 +61,42 @@ final class Admin_Action_Adapter_Test extends TestCase {
                 )
             )
         );
+    }
+
+    public function test_season_field_errors_render_without_context_in_flash(): void {
+        $store = $this->createMock( Admin_Flash_Message_Store::class );
+        $store->expects( self::once() )->method( 'set' )->with(
+            'Errors found',
+            true,
+            array( 'errors' => array( 'entry_events' => 'Invalid entry events format' ), 'form_data' => array( 'entry_events' => 'broken' ) )
+        );
+        $redirector = $this->createMock( Admin_Redirector_Interface::class );
+        $redirector->expects( self::once() )->method( 'redirect' );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
+
+        self::assertTrue( $adapter->deliver_redirect( array(
+            'redirect' => 'https://example.test/admin.php',
+            'message' => Admin_Message::ERRORS_FOUND->value,
+            'message_type' => true,
+            'flash_data' => array( 'errors' => array( 'entry_events' => Admin_Message::INVALID_ENTRY_EVENTS_FORMAT->value ), 'form_data' => array( 'entry_events' => 'broken' ) ),
+        ) ) );
+    }
+
+    public function test_structured_lines_render_once_and_leave_token_like_legacy_text_unchanged(): void {
+        $store = $this->createMock( Admin_Flash_Message_Store::class );
+        $store->expects( self::once() )->method( 'set' )->with( 'A [[rm:item_deleted:%5B%5D]] deleted<br>2 Matches added<br>Failure: [[rm:unknown:%5B%5D]]', false );
+        $redirector = $this->createMock( Admin_Redirector_Interface::class );
+        $redirector->expects( self::once() )->method( 'redirect' );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
+
+        self::assertTrue( $adapter->deliver_redirect( array(
+            'redirect' => 'https://example.test/admin.php',
+            'message' => new Admin_Message_List( array(
+                Admin_Message::ITEM_DELETED->item( array( 'name' => 'A [[rm:item_deleted:%5B%5D]]' ) ),
+                Admin_Message::MATCHES_ADDED->item( array( 'count' => 2 ) ),
+                'Failure: [[rm:unknown:%5B%5D]]',
+            ) ),
+        ) ) );
     }
 
     public function test_config_validator_date_codes_are_rendered_only_at_admin_delivery(): void {

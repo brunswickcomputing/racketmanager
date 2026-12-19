@@ -461,7 +461,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 		);
 		$result = $dispatcher->handle( $query, $post );
 
-		$this->assertSame( 'Match dates updated', $result->message );
+		$this->assertSame( 'match_dates_updated', $result->message );
 	}
 
 	public function test_event_setup_action_dispatcher_does_not_persist_when_dates_unchanged(): void {
@@ -514,7 +514,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 			)
 		);
 
-		$this->assertSame( 'Match dates updated', $result->message );
+		$this->assertSame( 'match_dates_updated', $result->message );
 	}
 
 	public function test_dispatchers_require_event_repository(): void {
@@ -638,7 +638,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 		);
 		$result = $dispatcher->handle( $query, $post );
 
-		$this->assertSame( 'Season added to competition', $result->message );
+		$this->assertSame( 'season_added_to_competition', $result->message );
 	}
 
 	public function test_competition_season_action_dispatcher_edit_season_persists_changed_events_and_skips_unchanged(): void {
@@ -730,7 +730,7 @@ final class Event_Season_Persistence_Test extends TestCase {
 		);
 		$result = $dispatcher->handle( $query, $post );
 
-		$this->assertSame( 'Season updated', $result->message );
+		$this->assertSame( 'season_updated', $result->message );
 		$this->assertSame( $unchanged_season, $unchanged_event->get_seasons() );
 	}
 

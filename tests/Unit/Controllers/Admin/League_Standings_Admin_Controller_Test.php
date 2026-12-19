@@ -3,8 +3,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
+
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Admin\Controllers\League_Standings_Admin_Controller;
 use Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter;
 use Racketmanager\Admin\View_Models\League_Standings_Page_View_Model;
@@ -412,7 +418,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( 'view=league', $result['redirect'] );
         self::assertArrayHasKey( 'flash_data', $result );
         self::assertSame( array(), $result['flash_data'] );
-        self::assertSame( 'Team ranking saved', $result['message'] );
+        self::assertSame( 'team_ranking_saved', $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
 
@@ -452,7 +458,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( '/manage/leagues/league?', $result['redirect'] );
         self::assertStringContainsString( 'league_id=15', $result['redirect'] );
         self::assertStringContainsString( 'season=2026', $result['redirect'] );
-        self::assertSame( 'Team ranking saved', $result['message'] );
+        self::assertSame( 'team_ranking_saved', $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
 
@@ -486,7 +492,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         self::assertArrayNotHasKey( 'view_model', $result );
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'tab=preliminary', $result['redirect'] );
-        self::assertStringContainsString( 'Team added', $result['message'] );
+        self::assertSame( 'Team added', Admin_Message_Presenter::render( $result['message'] ) );
         self::assertFalse( $result['message_type'] );
     }
 
@@ -521,7 +527,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         self::assertStringNotContainsString( 'view=league', $result['redirect'] );
         self::assertArrayHasKey( 'flash_data', $result );
         self::assertSame( array(), $result['flash_data'] );
-        self::assertStringContainsString( 'Match id 101 deleted', $result['message'] );
+        self::assertSame( 'Match id 101 deleted', Admin_Message_Presenter::render( $result['message'] ) );
         self::assertFalse( $result['message_type'] );
     }
 
@@ -560,7 +566,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         self::assertStringNotContainsString( 'view=league', $result['redirect'] );
         self::assertArrayHasKey( 'flash_data', $result );
         self::assertSame( array(), $result['flash_data'] );
-        self::assertSame( 'Updated Results of 1 matches', $result['message'] );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCH_RESULTS_UPDATED, array( 'count' => 1 ) ), $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
 
@@ -652,7 +658,7 @@ final class League_Standings_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( 'view=league', $result['redirect'] );
         self::assertStringNotContainsString( 'tab=matches', $result['redirect'] );
         self::assertArrayHasKey( 'flash_data', $result );
-        self::assertSame( 'Team ranking saved', $result['message'] );
+        self::assertSame( 'team_ranking_saved', $result['message'] );
     }
 
     public function test_post_without_handled_action_falls_through_to_get_view_model(): void {

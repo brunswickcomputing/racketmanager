@@ -8,6 +8,8 @@ use InvalidArgumentException;
 use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Updated_Exception;
@@ -45,7 +47,7 @@ final readonly class Competition_Handler {
 
         if ( empty( $competition_id ) || ( null !== $competition_id_passed && $competition_id !== $competition_id_passed ) ) {
             return new Action_Result_DTO(
-                message: __( 'Invalid competition id', 'racketmanager' ),
+                message: Admin_Message::INVALID_COMPETITION_ID->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -57,18 +59,18 @@ final readonly class Competition_Handler {
 
             if ( $updates ) {
                 return new Action_Result_DTO(
-                    message: __( 'Competition updated', 'racketmanager' ),
+                    message: Admin_Message::COMPETITION_UPDATED->value,
                     message_type: Admin_Message_Type::SUCCESS,
                 );
             }
 
             return new Action_Result_DTO(
-                message: __( 'No updates', 'racketmanager' ),
+                message: Admin_Message::NO_UPDATES->value,
                 message_type: Admin_Message_Type::WARNING,
             );
         } catch ( Validation_Failed_Exception $e ) {
             return new Action_Result_DTO(
-                message: __( 'Error with competition details', 'racketmanager' ),
+                message: Admin_Message::ERROR_WITH_COMPETITION_DETAILS->value,
                 message_type: Admin_Message_Type::ERROR,
                 flash_data: array_merge(
                     array(
@@ -102,7 +104,7 @@ final readonly class Competition_Handler {
         $events = $command->event;
         if ( empty( $events ) ) {
             return new Action_Result_DTO(
-                message: __( 'No events were found to delete', 'racketmanager' ),
+                message: Admin_Message::NO_EVENTS_WERE_FOUND_TO_DELETE->value,
                 message_type: Admin_Message_Type::WARNING,
                 tab_override: 'events',
             );
@@ -116,26 +118,25 @@ final readonly class Competition_Handler {
                     $this->competition_service->delete_event( $event );
                 } catch ( RuntimeException | InvalidArgumentException $e ) {
                     return new Action_Result_DTO(
-                        message: implode( '<br>', array_merge( $msg, array( $e->getMessage() ) ) ),
+                        message: new Admin_Message_List( array_merge( $msg, array( $e->getMessage() ) ) ),
                         message_type: Admin_Message_Type::ERROR,
                         tab_override: 'events',
                     );
                 }
-                /* translators: %s: event name */
-                $msg[] = sprintf( __( '%s has been deleted', 'racketmanager' ), $event->name );
+                $msg[] = Admin_Message::EVENT_DELETED->item( array( 'name' => $event->name ) );
             }
         }
 
         if ( ! empty( $msg ) ) {
             return new Action_Result_DTO(
-                message: implode( '<br>', $msg ),
+                message: new Admin_Message_List( $msg ),
                 message_type: Admin_Message_Type::SUCCESS,
                 tab_override: 'events',
             );
         }
 
         return new Action_Result_DTO(
-            message: __( 'No events were found to delete', 'racketmanager' ),
+            message: Admin_Message::NO_EVENTS_WERE_FOUND_TO_DELETE->value,
             message_type: Admin_Message_Type::WARNING,
             tab_override: 'events',
         );

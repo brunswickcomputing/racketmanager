@@ -3,8 +3,14 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Admin\League;
 
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
+
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Application\Admin\Commands\League_Match_Handler;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
@@ -102,7 +108,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'Match id 101 deleted<br>Match id 102 deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::MATCH_DELETED, array( 'id' => 101 ) ), new Admin_Message_Item( Admin_Message::MATCH_DELETED, array( 'id' => 102 ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 'matches', $result->tab_override );
     }
@@ -130,7 +136,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'Matches already exist for semi', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_ALREADY_EXIST, array( 'final' => 'semi' ) ), $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertSame( 'matches', $result->tab_override );
     }
@@ -165,7 +171,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( '2 Matches added', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_ADDED, array( 'count' => 2 ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 'matches', $result->tab_override );
     }
@@ -191,8 +197,8 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertStringContainsString( 'row 2', $result->message );
-        self::assertStringContainsString( '2026-02-31', $result->message );
+        self::assertSame( 'Invalid date format provided for match row 2: "2026-02-31 18:00:00"', Admin_Message_Presenter::render( $result->message ) );
+        self::assertStringContainsString( '2026-02-31', Admin_Message_Presenter::render( $result->message ) );
     }
 
     public function test_add_matches_skips_empty_date_without_overcounting(): void {
@@ -214,7 +220,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
-        self::assertSame( '1 Match added', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_ADDED, array( 'count' => 1 ) ), $result->message );
     }
 
     public function test_edit_matches_success(): void {
@@ -256,7 +262,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( '1 Match updated', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_UPDATED, array( 'count' => 1 ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 'matches', $result->tab_override );
         self::assertSame( '2026-06-01 14:00:00', $existing_match->date );
@@ -287,7 +293,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
         );
 
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertStringContainsString( 'row 2', $result->message );
+        self::assertSame( 'Invalid date format provided for match row 2: "invalid-date 18:30:00"', Admin_Message_Presenter::render( $result->message ) );
         self::assertSame( '2026-05-15 19:30:00', $first->get_date() );
     }
 
@@ -379,7 +385,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( '1 Match updated', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_UPDATED, array( 'count' => 1 ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 'matches', $result->tab_override );
         self::assertSame( '2026-06-01 00:00:00', $existing_match->date );
@@ -420,7 +426,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
             ),
             $league
         );
-        self::assertSame( 'Updated Results of 2 matches', $success->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCH_RESULTS_UPDATED, array( 'count' => 2 ) ), $success->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $success->message_type );
         self::assertSame( 'matches', $success->tab_override );
 
@@ -514,7 +520,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'Invalid date format provided for match row 1: "2026-02-31 19:30:00"', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::INVALID_MATCH_DATE_FORMAT, array( 'row' => 1, 'date' => '2026-02-31 19:30:00' ) ), $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertSame( 'matches', $result->tab_override );
     }
@@ -556,7 +562,7 @@ final class League_Match_Action_Dispatcher_Test extends TestCase {
             $league
         );
 
-        self::assertSame( 'Invalid date format provided for match row 1: "invalid-date 19:30:00"', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::INVALID_MATCH_DATE_FORMAT, array( 'row' => 1, 'date' => 'invalid-date 19:30:00' ) ), $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertSame( 'matches', $result->tab_override );
     }

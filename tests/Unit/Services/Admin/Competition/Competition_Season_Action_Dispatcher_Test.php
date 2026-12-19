@@ -232,7 +232,7 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Errors found', $result->message );
+        self::assertSame( 'errors_found', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertIsArray( $result->flash_data['errors'] ?? null );
     }
@@ -272,7 +272,7 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
             $this->create_season_payload()
         );
 
-        self::assertSame( 'Season added to competition', $result->message );
+        self::assertSame( 'season_added_to_competition', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
     }
@@ -375,7 +375,7 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Season updated', $result->message );
+        self::assertSame( 'season_updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
     }
@@ -430,7 +430,7 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'No updates', $result->message );
+        self::assertSame( 'no_updates', $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
         self::assertSame( array( 'season' => '2025', 'view' => 'modify' ), $result->query_params );
     }

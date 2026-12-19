@@ -7,6 +7,8 @@ use InvalidArgumentException;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
@@ -56,7 +58,7 @@ final readonly class League_Team_Handler {
 
         if ( array_any( $teams, fn( $team_id ) => ! is_scalar( $team_id ) || ! ctype_digit( trim( (string) $team_id ) ) || (int) trim( (string) $team_id ) <= 0 ) ) {
             return new Action_Result_DTO(
-                message: __( 'Invalid team ID', 'racketmanager' ),
+                message: Admin_Message::INVALID_TEAM_ID->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -65,7 +67,7 @@ final readonly class League_Team_Handler {
         try {
             foreach ( $teams as $team_id ) {
                 $this->league_service->delete_team( $league, intval( $team_id ), $season );
-                $messages[] = intval( $team_id ) . ' ' . __( 'deleted', 'racketmanager' );
+                $messages[] = Admin_Message::ITEM_DELETED->item( array( 'name' => intval( $team_id ) ) );
             }
         } catch ( RuntimeException | InvalidArgumentException $e ) {
             $dto = new Action_Result_DTO(
@@ -75,7 +77,7 @@ final readonly class League_Team_Handler {
         }
 
         return $dto ?? new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: Admin_Message_Type::SUCCESS,
         );
     }
@@ -100,7 +102,7 @@ final readonly class League_Team_Handler {
 
         if ( array_any( $teams, fn( $team_id ) => ! is_scalar( $team_id ) || ! ctype_digit( trim( (string) $team_id ) ) || (int) trim( (string) $team_id ) <= 0 ) ) {
             return new Action_Result_DTO(
-                message: __( 'Invalid team ID', 'racketmanager' ),
+                message: Admin_Message::INVALID_TEAM_ID->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -111,7 +113,7 @@ final readonly class League_Team_Handler {
                 $team = $team_id ? $this->team_repository->find_by_id( (int) $team_id ) : null;
                 $this->league_service->withdraw_team( $league, intval( $team_id ), (string) $season );
                 $team_title = ( $team && isset( $team->title ) ) ? $team->title : strval( $team_id );
-                $messages[] = $team_title . ' ' . __( 'withdrawn', 'racketmanager' );
+                $messages[] = Admin_Message::ITEM_WITHDRAWN->item( array( 'name' => $team_title ) );
             }
         } catch ( RuntimeException | InvalidArgumentException $e ) {
             $dto = new Action_Result_DTO(
@@ -121,7 +123,7 @@ final readonly class League_Team_Handler {
         }
 
         return $dto ?? new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: Admin_Message_Type::SUCCESS,
         );
     }
@@ -151,7 +153,7 @@ final readonly class League_Team_Handler {
         foreach ( $teams as $team_id ) {
             try {
                 $this->league_service->add_team_to_league( intval( $team_id ), $league_id, $season );
-                $messages[] = __( 'Team added', 'racketmanager' );
+                $messages[] = Admin_Message::TEAM_ADDED->item();
             } catch ( Team_Not_Found_Exception | League_Not_Found_Exception $e ) {
                 $has_error  = true;
                 $messages[] = $e->getMessage();
@@ -161,7 +163,7 @@ final readonly class League_Team_Handler {
         $tab_override = ( isset( $league->is_championship ) && $league->is_championship ) ? 'preliminary' : null;
 
         return new Action_Result_DTO(
-            message: implode( '<br>', $messages ),
+            message: new Admin_Message_List( $messages ),
             message_type: $has_error ? Admin_Message_Type::ERROR : Admin_Message_Type::SUCCESS,
             tab_override: $tab_override,
         );
@@ -187,28 +189,23 @@ final readonly class League_Team_Handler {
             return new Action_Result_DTO();
         }
 
-        $ranking_performed = $this->league_service->rank_teams(
-            $league,
-            $type,
-            array_filter(
-                [
-                    'rank'          => $command->rank,
-                    'rating_points' => $command->rating_points,
-                    'js-active'     => $command->js_active ? 1 : 0,
-                ],
-                static fn( $value ) => null !== $value
-            ),
-            $team_ids,
+        $rank_values = array(
+            'rank'          => $command->rank,
+            'rating_points' => $command->rating_points,
+            'js-active'     => $command->js_active ? 1 : 0,
         );
+        $rank_args   = array_filter( $rank_values, static fn( $value ) => null !== $value );
+
+        $ranking_performed = $this->league_service->rank_teams( $league, $type, $rank_args, $team_ids );
         if ( $ranking_performed ) {
             return new Action_Result_DTO(
-                message: __( 'Team ranking saved', 'racketmanager' ),
+                message: Admin_Message::TEAM_RANKING_SAVED->value,
                 message_type: Admin_Message_Type::SUCCESS,
             );
         }
 
         return new Action_Result_DTO(
-            message: __( 'No updates', 'racketmanager' ),
+            message: Admin_Message::NO_UPDATES->value,
             message_type: Admin_Message_Type::WARNING,
         );
     }
@@ -247,7 +244,7 @@ final readonly class League_Team_Handler {
         $this->standings_service->save_standings_manually( $league, $command->team_id, $points, $matches, $command->custom );
 
         return new Action_Result_DTO(
-            message: __( 'Standings Table updated', 'racketmanager' ),
+            message: Admin_Message::STANDINGS_TABLE_UPDATED->value,
             message_type: Admin_Message_Type::SUCCESS,
         );
     }

@@ -5,6 +5,7 @@ namespace Racketmanager\Application\Admin\Commands;
 
 use Racketmanager\Application\Competition\Ports\Competition_League_Setup_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Date_Util;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
@@ -58,7 +59,7 @@ final readonly class League_Setup_Handler {
         $current_season = $competition->get_season_by_name( (string) $season );
         if ( null === $current_season ) {
             return new Action_Result_DTO(
-                message: __( 'Season not found', 'racketmanager' ),
+                message: Admin_Message::SEASON_NOT_FOUND->value,
                 message_type: Admin_Message_Type::ERROR,
             );
         }
@@ -69,7 +70,7 @@ final readonly class League_Setup_Handler {
         $updates                       = $this->competition_service->update_seasons( $competition, $seasons );
         if ( ! $updates ) {
             return new Action_Result_DTO(
-                message: __( 'No updates', 'racketmanager' ),
+                message: Admin_Message::NO_UPDATES->value,
                 message_type: Admin_Message_Type::WARNING,
             );
         }
@@ -95,7 +96,7 @@ final readonly class League_Setup_Handler {
         }
 
         return new Action_Result_DTO(
-            message: __( 'Match dates updated', 'racketmanager' ),
+            message: Admin_Message::MATCH_DATES_UPDATED->value,
             message_type: Admin_Message_Type::SUCCESS,
         );
     }
@@ -115,7 +116,7 @@ final readonly class League_Setup_Handler {
             $this->competition_service->calculate_team_ratings( $competition_id, $season );
 
             return new Action_Result_DTO(
-                message: __( 'League ratings set', 'racketmanager' ),
+                message: Admin_Message::LEAGUE_RATINGS_SET->value,
                 message_type: Admin_Message_Type::SUCCESS,
             );
         } catch ( Competition_Not_Found_Exception | Season_Not_Found_Exception $e ) {

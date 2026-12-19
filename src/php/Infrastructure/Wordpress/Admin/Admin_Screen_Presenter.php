@@ -14,6 +14,9 @@ use Closure;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
 
 /**
  * Driving adapter for the display (GET) half of an admin screen.
@@ -55,17 +58,19 @@ final readonly class Admin_Screen_Presenter {
     /**
      * Show notices and render the view model of a controller result.
      *
-     * @param array{view_model?:object,message?:string,message_type?:bool|string} $result           Controller result.
-     * @param class-string                                                        $view_model_class Expected view model type.
-     * @param string|Closure(object):string                                       $template         Template path, or a resolver using the view model.
-     * @param bool                                                                $strict           Throw on an unexpected view model instead of silently stopping.
+     * @param array{view_model?:object,message?:string|Admin_Message_Item|Admin_Message_List,message_type?:bool|string} $result Controller result.
+     * @param class-string                                                                                              $view_model_class Expected view model type.
+     * @param string|Closure(object):string                                                                             $template         Template path, or a resolver using the view model.
+     * @param bool                                                                                                      $strict           Throw on an unexpected view model instead of silently stopping.
      *
      * @throws Invalid_Status_Exception When strict and the view model is missing or of the wrong type.
      */
     public function present( array $result, string $view_model_class, string|Closure $template, bool $strict = true ): void {
         if ( ! empty( $result['message'] ) ) {
             $this->message_service->set_message(
-                strval( $result['message'] ),
+                $result['message'] instanceof Admin_Message_Item || $result['message'] instanceof Admin_Message_List
+                    ? Admin_Message_Presenter::render( $result['message'] )
+                    : Admin_Message_Presenter::message( $result['message'] ),
                 $result['message_type'] ?? false
             );
         }

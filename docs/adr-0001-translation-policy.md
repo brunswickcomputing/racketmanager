@@ -219,7 +219,13 @@ Record that number in the first N-6 PR; if it differs from 470 the committed `.p
 | `src/php/Application/Tournament/Validators/Tournament_Entry_Input_Validator.php` | 1 / 23 | 0 / 0 |
 | `src/php/Application/Tournament/Validators/Tournament_Input_Validator.php` | 1 / 15 | 0 / 0 |
 
-**Error codes.** Codes are unique within one enum. Some values collide across enums (for example `email_required` in `Club_Error`, `Tournament_Error` and `Competition_Error`), so every consumer must map a code with the presenter of its own enum. `Admin_Flash_Error_Mapper` only chains `Finance_Error` then `Competition_Error`, whose values do not collide.
+## N-6 Step 3 record (Admin)
+
+`Application/Admin` now holds **0** translation calls. Baseline `application.no_translation_calls` / `application.no_wordpress_functions`: 13 keys / 28 occurrences remaining (Fixture 2/9, General 6/8, Matches 3/6, Message 2/5), regenerated twice with no diff.
+
+**Error codes.** Codes are unique within one enum, but values can collide across enums (for example `email_required` in `Club_Error`, `Tournament_Error` and `Competition_Error`), so a consumer must map a code with the presenter of its own enum. `Admin_Flash_Error_Mapper` chains `Finance_Error`, `Competition_Error`, then `Admin_Message`; the three value sets are not fully disjoint (`season_not_found` and `club_not_found` appear in both `Competition_Error` and `Admin_Message`), so chain order matters in principle. `Admin_Flash_Error_Mapper_Test` asserts that every overlapping code renders identical English in each presenter, so routing cannot change output, and that each code maps to its own presenter's text.
+
+`Application/Admin` has no translation calls. Handlers return `Action_Result_DTO` with a plain `Admin_Message` code, or a typed `Admin_Message_Item` (code plus scalar context) or `Admin_Message_List` (items and legacy English lines) for parameterised, plural and multi-line messages. There is no inline token transport. `Admin_Action_Adapter` renders typed messages once through `Admin_Message_Presenter::render()` before the flash is stored, `Admin_Screen_Presenter` renders immediate results, and `Admin_Flash_Error_Mapper` maps plain codes and season field errors. Every msgid is a literal `__()` / `_n()` in an exhaustive `match` in `Admin_Message_Presenter`. `make-pot` was not run (no `wp` CLI); counts are by code inspection only.
 
 ## N-6 Step 2 record (Common context): relocated, not converted
 

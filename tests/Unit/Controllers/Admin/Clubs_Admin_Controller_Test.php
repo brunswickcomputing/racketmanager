@@ -3,8 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Admin\Controllers\Clubs_Admin_Controller;
 use Racketmanager\Admin\View_Models\Clubs_Page_View_Model;
 use Racketmanager\Application\Admin\Commands\Club_Handler;
@@ -85,7 +89,7 @@ final class Clubs_Admin_Controller_Test extends TestCase {
 
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'page=racketmanager-clubs', $result['redirect'] );
-        self::assertSame( '1 deleted', $result['message'] );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_DELETED, array( 'name' => 1 ) ) ) ), $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
 
@@ -107,7 +111,7 @@ final class Clubs_Admin_Controller_Test extends TestCase {
 
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'page=racketmanager-clubs', $result['redirect'] );
-        self::assertSame( 'Player ratings calculation scheduled', $result['message'] );
+        self::assertSame( 'player_ratings_calculation_scheduled', $result['message'] );
         self::assertFalse( $result['message_type'] );
     }
 }

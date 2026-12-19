@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Admin;
 
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
 use Racketmanager\Presentation\Presenters\Competition_Error_Presenter;
 use Racketmanager\Presentation\Presenters\Finance_Error_Presenter;
 
@@ -32,6 +33,11 @@ final class Admin_Flash_Error_Mapper {
     public function message( string $code, array $context = array() ): string {
         $text = Finance_Error_Presenter::message( $code, $context );
 
-        return $text !== $code ? $text : Competition_Error_Presenter::message( $code, $context );
+        if ( $text !== $code ) {
+            return $text;
+        }
+        $text = Competition_Error_Presenter::message( $code, $context );
+
+        return $text !== $code ? $text : Admin_Message_Presenter::message( $code );
     }
 }

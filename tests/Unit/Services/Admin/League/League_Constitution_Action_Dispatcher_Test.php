@@ -3,10 +3,16 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services\Admin\League;
 
+use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
+
+use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
+use Racketmanager\Application\Admin\DTO\Admin_Message_List;
+
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
@@ -166,7 +172,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Updated', $result->message );
+        self::assertSame( 'updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( 2347, $league_team->league_id );
         self::assertSame( 2, $league_team->rank );
@@ -218,7 +224,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             $event
         );
 
-        self::assertSame( 'Promotion and relegation has already occurred', $result->message );
+        self::assertSame( 'promotion_and_relegation_has_already_occurred', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -258,7 +264,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             $event
         );
 
-        self::assertSame( 'Promotion and relegation actioned', $result->message );
+        self::assertSame( 'promotion_and_relegation_actioned', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertCount( 2, $passed_teams );
         self::assertSame( 1, $passed_teams[0]->table_id );
@@ -287,7 +293,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             $event
         );
 
-        self::assertSame( 'Error with promotion and relegation', $result->message );
+        self::assertSame( 'error_with_promotion_and_relegation', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -328,7 +334,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             $event
         );
 
-        self::assertSame( 'No season set', $result->message );
+        self::assertSame( 'no_season_set', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -408,7 +414,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             $event
         );
 
-        self::assertSame( 'Promotion and relegation actioned', $result->message );
+        self::assertSame( 'promotion_and_relegation_actioned', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( array( array( 78, 50, 'BT' ) ), $writes );
     }
@@ -461,7 +467,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             $event
         );
 
-        self::assertSame( 'Error with promotion and relegation', $result->message );
+        self::assertSame( 'error_with_promotion_and_relegation', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -497,7 +503,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'No teams to add', $result->message );
+        self::assertSame( 'no_teams_to_add', $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
     }
 
@@ -530,7 +536,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
                 'generate_matches' => '1',
             )
         );
-        self::assertSame( 'No event set', $result1->message );
+        self::assertSame( 'no_event_set', $result1->message );
         self::assertSame( Admin_Message_Type::ERROR, $result1->message_type );
 
         $result2 = $dispatcher->handle(
@@ -539,7 +545,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
                 'generate_matches' => '1',
             )
         );
-        self::assertSame( 'No season set', $result2->message );
+        self::assertSame( 'no_season_set', $result2->message );
         self::assertSame( Admin_Message_Type::ERROR, $result2->message_type );
     }
 
@@ -565,7 +571,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             $event
         );
 
-        self::assertSame( 'Matches generated', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_GENERATED_ALL, array() ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( array( 'scheduled' => 1, 'skipped' => 0 ), $result->flash_data );
     }
@@ -576,7 +582,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
 
         $result = $dispatcher->handle( array(), array( 'generate_matches' => '1', 'event_id' => 12, 'latest_season' => 2026 ), new stdClass() );
 
-        self::assertSame( 'No leagues scheduled', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::NO_LEAGUES_SCHEDULED_NONE, array() ), $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -586,7 +592,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
 
         $result = $dispatcher->handle( array(), array( 'generate_matches' => '1', 'event_id' => 12, 'latest_season' => 2026 ), new stdClass() );
 
-        self::assertSame( 'Matches generated (2 leagues skipped)', $result->message );
+        self::assertEquals( new Admin_Message_Item( Admin_Message::MATCHES_GENERATED, array( 'skipped' => 2 ) ), $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
         self::assertSame( array( 'scheduled' => 1, 'skipped' => 2 ), $result->flash_data );
     }
@@ -616,7 +622,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( '15 deleted', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_DELETED, array( 'name' => '15' ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -694,7 +700,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Updated', $result->message );
+        self::assertSame( 'updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -757,7 +763,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Updated', $result->message );
+        self::assertSame( 'updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( $expected_calls, $actual_calls );
     }
@@ -807,7 +813,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Updated', $result->message );
+        self::assertSame( 'updated', $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -971,7 +977,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'No updates', $result->message );
+        self::assertSame( 'no_updates', $result->message );
         self::assertSame( Admin_Message_Type::WARNING, $result->message_type );
     }
 
@@ -1009,7 +1015,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Team Ten added', $result->message );
+        self::assertEquals( new Admin_Message_List( array( new Admin_Message_Item( Admin_Message::ITEM_ADDED, array( 'name' => 'Team Ten' ) ) ) ), $result->message );
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
     }
 
@@ -1039,7 +1045,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertStringContainsString( 'could not be added', $result->message );
+        self::assertSame( '10 could not be added', Admin_Message_Presenter::render( $result->message ) );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 
@@ -1076,7 +1082,7 @@ final class League_Constitution_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertStringContainsString( 'could not be added', $result->message );
+        self::assertSame( '10 could not be added', Admin_Message_Presenter::render( $result->message ) );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
     }
 }

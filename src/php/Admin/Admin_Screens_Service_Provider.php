@@ -4,8 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin;
 
 use LogicException;
-use Racketmanager\Application\Common\Point_Format_Lookup;
-use Racketmanager\Application\Common\Sport_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup;
 use Racketmanager\Application\Competition\Ports\Event_Match_Reader_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Constitution_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Event_League_Reader_Interface;

@@ -25,8 +25,8 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Application\Common\Event_Type_Lookup;
-use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 
 /**

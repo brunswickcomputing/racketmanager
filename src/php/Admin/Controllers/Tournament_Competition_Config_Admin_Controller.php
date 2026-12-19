@@ -11,8 +11,8 @@ namespace Racketmanager\Admin\Controllers;
 
 use Exception;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Application\Common\Point_Format_Lookup;
-use Racketmanager\Application\Common\Sport_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;

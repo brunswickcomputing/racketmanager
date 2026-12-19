@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Domain\Enums;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Infrastructure\Wordpress\Messages\Club_Role_Lookup;
-use Racketmanager\Application\Common\Standing_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Standing_Status_Lookup;
 use Racketmanager\Domain\Enums\Club_Role;
 
 require_once dirname( __DIR__, 3 ) . '/wp-stubs.php';

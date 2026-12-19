@@ -13,7 +13,7 @@ use Racketmanager\Admin\View_Models\Tournament_Tournaments_Page_View_Model;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
-use Racketmanager\Application\Common\Age_Group_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Group_Lookup;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
 

@@ -37,7 +37,7 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 use Racketmanager\Domain\Team\Team_Naming;
 use stdClass;
 

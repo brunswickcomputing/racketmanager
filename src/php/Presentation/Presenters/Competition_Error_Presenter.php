@@ -10,7 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Presentation\Presenters;
 
-use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 use Racketmanager\Application\Competition\Competition_Error;
 
 /**

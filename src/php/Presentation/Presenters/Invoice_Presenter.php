@@ -20,7 +20,7 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Invoice_Presenter_
 use Racketmanager\Presentation\View_Models\Club_Invoices_List_View_Model;
 use Racketmanager\Presentation\View_Models\Invoice_Item_View_Model;
 use Racketmanager\Presentation\View_Models\Invoice_Summary_View_Model;
-use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
 use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Presentation\View_Models\Invoice_View_Model;
 use Throwable;

@@ -11,7 +11,7 @@ use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\League_Constitution_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Constitution_Query_Interface;
-use Racketmanager\Application\Common\Standing_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Standing_Status_Lookup;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use Throwable;

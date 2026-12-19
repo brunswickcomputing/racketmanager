@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Application\Common\Standings_Display_Option_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Standings_Display_Option_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 /** @var boolean $is_invalid */

@@ -505,6 +505,33 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( 8, Competition_Request_Parser::competition_dropdown( [ 'id' => '8' ] )->competition_id );
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'entry_types_with_match_days' )]
+    public function test_present_entry_supplies_match_days_for_cup_and_league( string $type ): void {
+        $renderer = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
+        $adapter  = $this->create_competition_adapter( template_renderer: $this->create_template_renderer( $renderer ) );
+
+        $vm = $adapter->present_entry(
+            new Competition_Entry_Result(
+                type: $type,
+                competition: new \stdClass(),
+                club: new \stdClass(),
+                season: '2026'
+            )
+        );
+
+        $this->assertSame( \Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup::all(), $vm->vars['match_days'] );
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function entry_types_with_match_days(): array {
+        return [
+            'cup'    => [ 'cup' ],
+            'league' => [ 'league' ],
+        ];
+    }
+
     public function test_show_competition_entry_requires_login(): void {
         $GLOBALS['wp_stubs_is_user_logged_in'] = false;
         $renderer          = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );

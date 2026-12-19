@@ -33,7 +33,7 @@ use Racketmanager\Presentation\View_Models\Club_View_Model;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use function current_user_can;

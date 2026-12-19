@@ -15,7 +15,7 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Racketmanager\Services\Fixture_Service;
-use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 use Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler;
 use RuntimeException;
 use stdClass;

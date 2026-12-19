@@ -6,7 +6,7 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Options_Page_View_Model;
-use Racketmanager\Application\Common\Event_Grade_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Grade_Lookup;
 use stdClass;
 
 /** @var Options_Page_View_Model|stdClass $vm */

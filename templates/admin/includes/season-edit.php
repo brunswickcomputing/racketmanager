@@ -9,7 +9,7 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
-use Racketmanager\Application\Common\Event_Grade_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Grade_Lookup;
 use stdClass;
 
 /** @var Season_Modify_Page_View_Model $vm */

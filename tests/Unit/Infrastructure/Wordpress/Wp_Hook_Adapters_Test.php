@@ -4,9 +4,9 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Common\League_Mode_Lookup;
-use Racketmanager\Application\Common\Point_Format_Lookup;
-use Racketmanager\Application\Common\Sport_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\League_Mode_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup;
 use Racketmanager\Application\Finance\Listeners\Invoice_Issued_Listener;
 use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
 use Racketmanager\Application\Ports\Filter_Gateway_Interface;

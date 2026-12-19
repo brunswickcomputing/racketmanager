@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Domain\Ports\Clock_Interface;
-use Racketmanager\Application\Common\Match_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Status_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Messages\Fixture_Message_Lookup;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Domain\Competition\League;

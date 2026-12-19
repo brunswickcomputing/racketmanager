@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Gateways\Rating;
 
-use Racketmanager\Application\Common\Match_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Type_Lookup;
 use Racketmanager\Domain\Ports\Rating_Gateway_Interface;
 use Racketmanager\Domain\Player\Exceptions\LTA_System_Not_Available_Exception;
 use Racketmanager\Domain\Player\Exceptions\WTN_Error_Exception;

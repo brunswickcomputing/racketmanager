@@ -7,7 +7,7 @@ use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Shared\Utc_Year;
 use Closure;
 use Exception;
-use Racketmanager\Application\Common\Email_Opt_In_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Email_Opt_In_Lookup;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Domain\Player\User_Factory;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;

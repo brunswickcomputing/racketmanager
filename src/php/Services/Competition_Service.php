@@ -53,8 +53,8 @@ use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
-use Racketmanager\Application\Common\Match_Day_Lookup;
-use Racketmanager\Application\Common\Standings_Display_Option_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Standings_Display_Option_Lookup;
 use Racketmanager\Application\Competition\Validators\Plan_Input_Validator;
 use stdClass;
 

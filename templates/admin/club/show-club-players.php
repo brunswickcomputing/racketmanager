@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Club_Players_Page_View_Model;
-use Racketmanager\Application\Common\Match_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Type_Lookup;
 
 /** @var Club_Players_Page_View_Model $vm */
 $club    = $vm->club;

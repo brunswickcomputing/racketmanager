@@ -7,7 +7,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Application\Common\Standing_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Standing_Status_Lookup;
 use Racketmanager\Presentation\Presenters\League_Standings_Presenter;
 use Racketmanager\Presentation\View_Models\League_Standings_View_Model;
 

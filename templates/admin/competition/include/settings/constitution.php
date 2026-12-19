@@ -8,8 +8,8 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Application\Common\Point_Rule_Lookup;
-use Racketmanager\Application\Common\Ranking_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Point_Rule_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Ranking_Type_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 $competition_type = $vm->competition->type instanceof \BackedEnum ? $vm->competition->type->value : (string) ( $vm->competition->type ?? '' );

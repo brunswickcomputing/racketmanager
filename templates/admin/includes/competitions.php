@@ -9,7 +9,7 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
 use Racketmanager\Admin\View_Models\Index_Page_View_Model;
-use Racketmanager\Application\Common\Age_Group_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Group_Lookup;
 
 if ( isset( $vm ) && ( $vm instanceof Index_Page_View_Model || $vm instanceof Competitions_Page_View_Model ) ) {
     $competitions     = $vm->competitions;

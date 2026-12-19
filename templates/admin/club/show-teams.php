@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Club_Teams_Page_View_Model;
-use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
 
 /** @var Club_Teams_Page_View_Model $vm */
 $club  = $vm->club;

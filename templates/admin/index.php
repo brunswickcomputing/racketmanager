@@ -9,8 +9,8 @@ namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Admin\View_Models\Index_Page_View_Model;
-use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Application\Common\Competition_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Group_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Type_Lookup;
 
 /** @var ?Index_Page_View_Model $vm */
 if ( isset( $vm ) && $vm instanceof Index_Page_View_Model ) {

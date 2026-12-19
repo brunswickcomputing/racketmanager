@@ -8,10 +8,10 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Application\Common\Competition_Type_Lookup;
-use Racketmanager\Application\Common\Entry_Type_Lookup;
-use Racketmanager\Application\Common\Event_Grade_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Group_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Entry_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Grade_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 /** @var object $competition */

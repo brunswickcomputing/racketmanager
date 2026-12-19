@@ -6,8 +6,6 @@ namespace Racketmanager\Application\General\Queries;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\General\DTOs\Team_Order_Result;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Application\Common\Event_Type_Lookup;
 
 /**
  * Handles retrieval of data required to build the team order view.
@@ -53,14 +51,9 @@ readonly class Get_Team_Order_Handler {
             return Team_Order_Result::error( __( 'No events found', 'racketmanager' ) );
         }
 
-        $event_types = Event_Type_Lookup::all();
-        $age_groups  = Age_Group_Lookup::all();
-
         return new Team_Order_Result(
             clubs: $clubs,
             events: $events,
-            event_types: $event_types,
-            age_groups: $age_groups,
             template: $query->template
         );
     }

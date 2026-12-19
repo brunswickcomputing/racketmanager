@@ -23,7 +23,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Application\Common\Match_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Type_Lookup;
 use Racketmanager\Presentation\Formatters\Currency_Formatter;
 
 /** @var object $player */

@@ -8,9 +8,9 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Event_Config_Page_View_Model;
-use Racketmanager\Application\Common\Age_Limit_Lookup;
-use Racketmanager\Application\Common\Event_Type_Lookup;
-use Racketmanager\Application\Common\Scoring_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Limit_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Scoring_Type_Lookup;
 
 /** @var Tournament_Event_Config_Page_View_Model|null $vm */
 /** @var object $competition */

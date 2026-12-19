@@ -35,7 +35,7 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event;
 use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Application\Common\Match_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Status_Lookup;
 use stdClass;
 
 /**

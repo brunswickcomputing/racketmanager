@@ -9,7 +9,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Error_Bag;
-use Racketmanager\Application\Common\Match_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Type_Lookup;
 /** @var object|null $vm */
 /** @var object $player */
 /** @var array $error_fields */

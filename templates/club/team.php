@@ -8,7 +8,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 
 /** @var object $club */
 /** @var bool   $user_can_update */

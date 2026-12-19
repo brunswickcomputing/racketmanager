@@ -6,7 +6,6 @@ namespace Racketmanager\Application\Login\Queries;
 use Racketmanager\Application\Auth\Auth_Error;
 use Racketmanager\Application\Login\DTOs\Member_Account_Form_Result;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
-use Racketmanager\Application\Common\Email_Opt_In_Lookup;
 
 /**
  * Handles requests to display the member account form.
@@ -41,13 +40,10 @@ readonly class Get_Member_Account_Form_Handler {
 
         $user = $this->user_repository->find( $query->user_id );
 
-        $opt_in_choices = Email_Opt_In_Lookup::all();
-
         return Member_Account_Form_Result::template(
             'form-member-account',
             [
-                'user'           => $user,
-                'opt_in_choices' => $opt_in_choices,
+                'user' => $user,
             ],
         );
     }

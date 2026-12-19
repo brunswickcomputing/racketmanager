@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\League_Overview_Page_View_Model;
-use Racketmanager\Application\Common\Age_Limit_Lookup;
-use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Limit_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
 use stdClass;
 
 /** @var object $competition */

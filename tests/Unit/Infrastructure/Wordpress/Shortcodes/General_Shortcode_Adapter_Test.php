@@ -103,9 +103,9 @@ class General_Shortcode_Adapter_Test extends TestCase {
             ->with(
                 $this->callback(
                     function ( Shortcode_View_Model $vm ) {
-                        return $vm->template === 'players-custom' &&
+                        return 'players-custom' === $vm->template &&
                           isset( $vm->vars['search_results'] ) &&
-                          $vm->vars['search_results'] === 'RENDERED_LIST';
+                          'RENDERED_LIST' === $vm->vars['search_results'];
                     }
                 )
             )
@@ -129,8 +129,8 @@ class General_Shortcode_Adapter_Test extends TestCase {
             ->with(
                 $this->callback(
                     function ( Shortcode_View_Model $vm ) {
-                        return $vm->template === 'players'
-                        && ( $vm->vars['search_results'] ?? null ) === '<p>No players found</p>';
+                        return 'players' === $vm->template
+                        && '<p>No players found</p>' === ( $vm->vars['search_results'] ?? null );
                     }
                 )
             )
@@ -254,8 +254,8 @@ class General_Shortcode_Adapter_Test extends TestCase {
                 $this->callback(
                     function ( Shortcode_View_Model $vm ) {
                         return $vm->is_error()
-                        && $vm->error_message === 'Invoice not found'
-                        && $vm->error_variant === 'modal';
+                        && 'Invoice not found' === $vm->error_message
+                        && 'modal' === $vm->error_variant;
                     }
                 )
             )
@@ -277,9 +277,9 @@ class General_Shortcode_Adapter_Test extends TestCase {
             ->with(
                 $this->callback(
                     function ( Shortcode_View_Model $vm ) {
-                        return $vm->template === 'player-clubs-custom'
-                        && $vm->vars === [ 'clubs' => [], 'clubs_archive' => [] ]
-                        && $vm->template_type === 'account';
+                        return 'player-clubs-custom' === $vm->template
+                        && [ 'clubs' => [], 'clubs_archive' => [] ] === $vm->vars
+                        && 'account' === $vm->template_type;
                     }
                 )
             )
@@ -311,6 +311,26 @@ class General_Shortcode_Adapter_Test extends TestCase {
 
         $output = $this->adapter->show_team_order( [] );
         $this->assertSame( '<div class="team-order">Order</div>', $output );
+    }
+
+    public function test_show_team_order_supplies_event_types_and_age_groups(): void {
+        $this->team_order_handler
+            ->method( 'handle' )
+            ->willReturn( new Team_Order_Result() );
+        $captured = null;
+        $this->view_presenter
+            ->method( 'render' )
+            ->willReturnCallback(
+                static function ( $vm ) use ( &$captured ): string {
+                    $captured = $vm;
+                    return 'x';
+                }
+            );
+
+        $this->adapter->show_team_order( [] );
+
+        $this->assertSame( \Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup::all(), $captured->vars['event_types'] );
+        $this->assertSame( \Racketmanager\Infrastructure\Wordpress\Messages\Age_Group_Lookup::all(), $captured->vars['age_groups'] );
     }
 
     public function test_show_alert_renders_via_handler(): void {

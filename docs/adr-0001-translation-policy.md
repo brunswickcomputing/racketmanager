@@ -221,6 +221,20 @@ Record that number in the first N-6 PR; if it differs from 470 the committed `.p
 
 **Error codes.** Codes are unique within one enum. Some values collide across enums (for example `email_required` in `Club_Error`, `Tournament_Error` and `Competition_Error`), so every consumer must map a code with the presenter of its own enum. `Admin_Flash_Error_Mapper` only chains `Finance_Error` then `Competition_Error`, whose values do not collide.
 
+## N-6 Step 2 record (Common context): relocated, not converted
+
+**Converted versus relocated.** The 17 `Application/Common/*_Lookup` classes (138 `__()` occurrences, 17 baseline keys) held only pure key to label maps, not failures. They were **relocated unchanged** to `Infrastructure/Wordpress/Messages/` (outer layer, per Decision 2 and 3: labels are not `Application/` concerns). They are **not converted** to enum plus presenter mappings, so the 138 literal `__()` calls still exist, now outside `Application/`. `Entry_Type_Lookup` (2), deferred from Step 1, is included. The per-file table above is the Step 1 snapshot; its `Application/Common/*_Lookup` rows (17 / 138) are now 0 / 0 in `Application/`.
+
+**Baseline after Step 2:** 27 keys / 120 occurrences (44 / 258 minus Common 17 / 138). Remaining: `Application/Admin` 14 / 92, Fixture 2 / 9, General 6 / 8, Matches 3 / 6, Message 2 / 5 (approx. as per the Step 1 table).
+
+**Why `Infrastructure/Wordpress/Messages`.** The lookups call `__()` and are consumed by legacy `Services/*`, `Repositories/User_Repository`, admin controllers, presenters and templates, so a WordPress-adapting home is where they can be reached without `Application/` imports. Moving the pure-presentation subset to `Presentation/Labels/` and converting the rest to enum and presenter mappings is deferred (interim, same status as the Step 1 `*_Message_Lookup` classes). The resulting dependency of `Services/*` and `Presentation/Presenters/*` on `Infrastructure\Wordpress\Messages\*` is acknowledged interim debt.
+
+**Domain rules reused, not copied.** Competition type validation uses `Domain\Competition\Competition_Type`; age-group keys come from the new `Domain\Competition\Age_Group` enum (also driving `Age_Group_Lookup::all()` labels); the `LD` to `XD` team-type rule lives once in `Domain\Competition\Event_Team_Type` and is called by `Event_Type_Lookup::team_type_for_event()` and `Get_Competition_Entry_Handler`.
+
+**Adapter wiring moved out of handlers** (covered by adapter tests): `Login_Shortcode_Adapter::generate_member_account_form()` supplies `opt_in_choices`; `Competition_Shortcode_Adapter::present_entry()` supplies `match_days` for cup and league; `General_Shortcode_Adapter` supplies `event_types` and `age_groups` for team order. `Competition_Entry_Result::$match_days` and the `Team_Order_Result` fields were removed.
+
+**make-pot.** `wp` is still unavailable; no msgid changed (files moved, text untouched), so the approximate count of 2120 is unchanged by construction. A real run is still owed.
+
 ## References
 
 - `docs/ddd-architecture-audit-2026-12-16.md` §3.2 (APP-4), §5 (N-4, N-6), §5.1 (original ADR text), §7.

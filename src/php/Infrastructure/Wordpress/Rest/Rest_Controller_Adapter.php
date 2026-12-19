@@ -16,7 +16,7 @@ use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Common\Match_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Status_Lookup;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Services\Export\Formatters\Export_Formatter_Interface;
 use WP_Error;

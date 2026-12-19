@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Event_Config_Page_View_Model;
-use Racketmanager\Application\Common\Match_Day_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 
 /** @var Tournament_Event_Config_Page_View_Model|null $vm */
 /** @var bool   $is_invalid */

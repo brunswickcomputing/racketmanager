@@ -8,7 +8,7 @@ use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\View_Models\Club_Competition_View_Model;
 use Racketmanager\Presentation\View_Models\Club_Event_View_Model;
 use Racketmanager\Presentation\View_Models\Club_Roster_Player_View_Model;
-use Racketmanager\Application\Common\Match_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Type_Lookup;
 use Racketmanager\Presentation\View_Models\Club_View_Model;
 
 /**

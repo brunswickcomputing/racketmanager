@@ -10,7 +10,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
 use Racketmanager\Domain\Competition\Event;
 use stdClass;
 

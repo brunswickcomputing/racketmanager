@@ -7,7 +7,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Application\Common\Standing_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Standing_Status_Lookup;
 /** @var object $league */
 /** @var array  $teams */
 $league = $league ?? $vm->league ?? null;

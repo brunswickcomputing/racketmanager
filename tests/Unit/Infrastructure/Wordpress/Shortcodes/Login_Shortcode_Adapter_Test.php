@@ -145,6 +145,16 @@ class Login_Shortcode_Adapter_Test extends TestCase {
         $this->assertStringContainsString( 'member-account-form', $output );
     }
 
+    public function test_member_account_form_template_receives_opt_in_choices(): void {
+        $this->member_account_form_handler->method( 'handle' )
+            ->willReturn( Member_Account_Form_Result::template( 'form-member-account', [ 'user' => 'u' ] ) );
+
+        $this->adapter->generate_member_account_form( [] );
+
+        $this->assertSame( 'forms/form-member-account', $this->renderer_capture->template );
+        $this->assertSame( \Racketmanager\Infrastructure\Wordpress\Messages\Email_Opt_In_Lookup::all(), $this->renderer_capture->vars['opt_in_choices'] );
+    }
+
     public function test_render_login_form_with_empty_action_override_passes_get_action_to_handler(): void {
         $_GET['action'] = 'register';
 

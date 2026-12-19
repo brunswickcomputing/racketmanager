@@ -3,12 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Validators;
 
-use Racketmanager\Application\Common\Age_Group_Lookup;
-use Racketmanager\Application\Common\Competition_Type_Lookup;
 use Racketmanager\Application\Competition\Competition_Error;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Domain\Competition\Age_Group;
 use Racketmanager\Domain\Competition\Competition_Config_Policy;
+use Racketmanager\Domain\Competition\Competition_Type;
 use stdClass;
 use Throwable;
 
@@ -89,7 +89,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
         if ( empty( $type ) ) {
             $this->add_error( 'type', Competition_Error::COMPETITION_TYPE_NOT_SPECIFIED );
         } else {
-            $valid = Competition_Type_Lookup::label( $type );
+            $valid = null !== Competition_Type::tryFrom( $type );
             if ( ! $valid ) {
                 $this->add_error( 'type', Competition_Error::COMPETITION_TYPE_NOT_VALID );
             }
@@ -139,7 +139,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
         if ( empty( $age_group ) ) {
             $this->add_error( 'age_group', Competition_Error::AGE_GROUP_NOT_SPECIFIED );
         } else {
-            $valid = Age_Group_Lookup::label( $age_group );
+            $valid = null !== Age_Group::tryFrom( $age_group );
             if ( ! $valid ) {
                 $this->add_error( 'age_group', Competition_Error::AGE_GROUP_NOT_VALID );
             }

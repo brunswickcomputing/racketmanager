@@ -13,7 +13,7 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Player_Presenter_I
 use Racketmanager\Presentation\View_Models\Club_Link_View_Model;
 use Racketmanager\Presentation\View_Models\Club_Membership_View_Model;
 use Racketmanager\Presentation\View_Models\Competition_List_Item_View_Model;
-use Racketmanager\Application\Common\Match_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Type_Lookup;
 use Racketmanager\Presentation\View_Models\Player_View_Model;
 use function mysql2date;
 use function str_starts_with;

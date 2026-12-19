@@ -8,7 +8,7 @@
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
-use Racketmanager\Application\Common\Scoring_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Scoring_Type_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 $tab_name   = 'matches';

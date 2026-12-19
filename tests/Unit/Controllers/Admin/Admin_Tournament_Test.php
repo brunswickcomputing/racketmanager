@@ -131,8 +131,8 @@ final class Admin_Tournament_Test extends TestCase {
             $this->config_club_service,
             $guard,
             new Wp_Http_Request(),
-            new \Racketmanager\Application\Common\Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
-            new \Racketmanager\Application\Common\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() )
+            new \Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
+            new \Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() )
         );
 
         // Team controller and collaborators.

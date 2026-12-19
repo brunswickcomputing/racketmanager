@@ -9,7 +9,7 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\League_Constitution_Page_View_Model;
-use Racketmanager\Application\Common\Standing_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Standing_Status_Lookup;
 use stdClass;
 
 /** @var object $event */

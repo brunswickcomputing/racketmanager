@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Infrastructure\Wordpress\Messages\Email_Opt_In_Lookup;
 use Racketmanager\Presentation\Presenters\Auth_Error_Presenter;
 use Racketmanager\Application\Login\Queries\Get_Login_Form_Handler;
 use Racketmanager\Application\Login\Queries\Get_Member_Account_Form_Handler;
@@ -184,7 +185,19 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             return $this->view_presenter->render( Shortcode_View_Model::for_html( $result->raw_html ) );
         }
 
-        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-member-account', $this->with_error_messages( $result->vars ), $result->template_type ?? 'form' ) );
+        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-member-account', $this->with_opt_in_choices( $this->with_error_messages( $result->vars ) ), $result->template_type ?? 'form' ) );
+    }
+
+    /**
+     * Adds localised opt-in choices to the member account form vars.
+     *
+     * @param array<string, mixed> $vars Template vars.
+     *
+     * @return array<string, mixed>
+     */
+    private function with_opt_in_choices( array $vars ): array {
+        $vars['opt_in_choices'] = Email_Opt_In_Lookup::all();
+        return $vars;
     }
 
     /**

@@ -25,14 +25,13 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\Competition\Event_Team_Type;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Application\Common\Event_Type_Lookup;
-use Racketmanager\Application\Common\Match_Day_Lookup;
 use stdClass;
 use function array_column;
 use function in_array;
@@ -471,7 +470,6 @@ final readonly class Get_Competition_Entry_Handler {
             ladies_teams: $ladies_teams,
             mens_teams: $mens_teams,
             mixed_teams: $mixed_teams,
-            match_days: Match_Day_Lookup::all(),
             date_closing: $this->resolve_closing_date( $competition_season ),
             template: ! empty( $template ) ? 'entry-cup-' . $template : 'entry-cup'
         );
@@ -591,7 +589,6 @@ final readonly class Get_Competition_Entry_Handler {
             season: $season,
             competition_season: $competition_season,
             events: $events,
-            match_days: Match_Day_Lookup::all(),
             date_closing: $this->resolve_closing_date( $competition_season ),
             template: ! empty( $template ) ? 'entry-league-' . $template : 'entry-league'
         );
@@ -654,7 +651,7 @@ final readonly class Get_Competition_Entry_Handler {
             }
         }
 
-        $event_type = Event_Type_Lookup::team_type_for_event( $event->type );
+        $event_type = Event_Team_Type::for_event( (string) $event->type );
         $all_teams  = $this->team_service->get_teams_for_club( $club_id, $event_type );
 
         $entered_team_ids = array_flip( array_column( $event_teams, 'team_id' ) );

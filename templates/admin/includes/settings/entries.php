@@ -9,7 +9,7 @@ declare( strict_types=1 );
 namespace Racketmanager;
 
 use Racketmanager\Admin\View_Models\Options_Page_View_Model;
-use Racketmanager\Application\Common\Competition_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Type_Lookup;
 
 /** @var Options_Page_View_Model|\stdClass $vm */
 $options           = $options ?? ( $vm->options ?? array() );

@@ -11,8 +11,8 @@ use BackedEnum;
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
-use Racketmanager\Application\Common\Age_Limit_Lookup;
-use Racketmanager\Application\Common\Event_Type_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Limit_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
 
 /** @var Tournament_Competition_Config_Page_View_Model $vm */
 /** @var Competition $competition */

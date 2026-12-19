@@ -16,7 +16,7 @@ use Racketmanager\Admin\View_Models\Competitions_Page_View_Model;
 use Racketmanager\Admin\View_Models\Error_Bag;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Common\Age_Group_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Group_Lookup;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 
 /**

@@ -30,7 +30,7 @@ use Racketmanager\Domain\Match\Set_Type_Rules;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Presentation\View_Models\Team_Match_Row_View_Model;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
-use Racketmanager\Application\Common\Match_Status_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Status_Lookup;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use stdClass;
 

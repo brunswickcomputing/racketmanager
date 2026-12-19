@@ -4,6 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
 use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
+use Racketmanager\Infrastructure\Wordpress\Messages\Age_Group_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
 use Racketmanager\Application\General\Queries\Get_Invoice_Handler;
@@ -342,8 +344,8 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
                 [
                     'clubs'       => $result->clubs,
                     'events'      => $result->events,
-                    'event_types' => $result->event_types,
-                    'age_groups'  => $result->age_groups,
+                    'event_types' => Event_Type_Lookup::all(),
+                    'age_groups'  => Age_Group_Lookup::all(),
                 ]
             )
         );

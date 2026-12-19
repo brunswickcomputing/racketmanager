@@ -9,8 +9,8 @@ use Racketmanager\Admin\Controllers\Tournament_Competition_Config_Admin_Controll
 use Racketmanager\Admin\View_Models\Tournament_Competition_Config_Page_View_Model;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Ports\Filter_Gateway_Interface;
-use Racketmanager\Application\Common\Point_Format_Lookup;
-use Racketmanager\Application\Common\Sport_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition_Service;

@@ -505,22 +505,22 @@ parameters:
 			path: src/php/Application/Club/Validators/Club_Input_Validator.php
 
 		-
-			message: '#^Method Racketmanager\\Application\\Common\\Email_Opt_In_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			message: '#^Method Racketmanager\\Infrastructure\\Wordpress\\Messages\\Email_Opt_In_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: src/php/Application/Common/Email_Opt_In_Lookup.php
+			path: src/php/Infrastructure/Wordpress/Messages/Email_Opt_In_Lookup.php
 
 		-
-			message: '#^Method Racketmanager\\Application\\Common\\Match_Day_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			message: '#^Method Racketmanager\\Infrastructure\\Wordpress\\Messages\\Match_Day_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: src/php/Application/Common/Match_Day_Lookup.php
+			path: src/php/Infrastructure/Wordpress/Messages/Match_Day_Lookup.php
 
 		-
-			message: '#^Method Racketmanager\\Application\\Common\\Match_Status_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
+			message: '#^Method Racketmanager\\Infrastructure\\Wordpress\\Messages\\Match_Status_Lookup\:\:all\(\) should return array\<string, string\> but returns array\<int, string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: src/php/Application/Common/Match_Status_Lookup.php
+			path: src/php/Infrastructure/Wordpress/Messages/Match_Status_Lookup.php
 
 		-
 			message: '#^Method Racketmanager\\Application\\Competition\\Commands\\Submit_Club_Entry_Authorizer\:\:__construct\(\) has Throwable in PHPDoc @throws tag but it''s not thrown\.$#'

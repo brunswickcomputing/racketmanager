@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 use Racketmanager\Presentation\Presenters\Query_Label_Presenter;
 use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Domain\Ports\Clock_Interface;
@@ -468,7 +469,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
                 'ladies_teams'       => $result->ladies_teams,
                 'mens_teams'         => $result->mens_teams,
                 'mixed_teams'        => $result->mixed_teams,
-                'match_days'         => $result->match_days,
+                'match_days'         => Match_Day_Lookup::all(),
                 'rules_url'          => $comp_presenter->get_rules_url( $result->competition ),
                 'back_url'           => $comp_presenter->get_club_url( $result->club ),
             ];
@@ -495,7 +496,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
                 'season'             => $result->season,
                 'competition_season' => $result->competition_season,
                 'events'             => $result->events,
-                'match_days'         => $result->match_days,
+                'match_days'         => Match_Day_Lookup::all(),
                 'rules_url'          => $comp_presenter->get_rules_url( $result->competition ),
                 'back_url'           => $comp_presenter->get_club_url( $result->club ),
             ];

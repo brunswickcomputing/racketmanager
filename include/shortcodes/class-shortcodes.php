@@ -357,11 +357,17 @@ class Shortcodes {
 		if ( $id ) {
 			$invoice = get_invoice( $id );
 			if ( $invoice ) {
-                if ( empty( $invoice->club ) ) {
+                if ( ! empty( $invoice->club ) ) {
+                    $target = get_club( $invoice->club );
+                } elseif ( ! empty( $invoice->player ) ) {
                     $target       = get_player( $invoice->player );
                     $target->name = $invoice->player->display_name;
                 } else {
-                    $target = get_club( $invoice->club );
+                    $target = null;
+                }
+                if ( empty( $target ) ) {
+                    $target       = new \stdClass();
+                    $target->name = empty( $invoice->club_id ) ? __( 'Unknown player', 'racketmanager' ) : __( 'Unknown club', 'racketmanager' );
                 }
                 $billing  = $racketmanager->get_options( 'billing' );
                 $filename = ( ! empty( $template ) ) ? 'invoice-' . $template : 'invoice';

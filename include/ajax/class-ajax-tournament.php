@@ -88,10 +88,13 @@ class Ajax_Tournament extends Ajax {
                 $btm           = ! empty( $_POST['btm'] ) ? intval( $_POST['btm'] ) : null;
                 $comments      = isset( $_POST['commentDetails'] ) ? sanitize_textarea_field( wp_unslash( $_POST['commentDetails'] ) ) : '';
                 $validator     = $validator->player( $player_id );
-                if ( ! current_user_can( 'manage_racketmanager' ) ) {
-                    $validator     = $validator->telephone( $contactno );
+                if ( current_user_can( 'manage_racketmanager' ) ) {
+                    $email_required = false;
+                } else {
+                    $validator      = $validator->telephone( $contactno );
+                    $email_required = true;
                 }
-                $validator     = $validator->email( $contactemail, $player_id, true, 'contactemail' );
+                $validator     = $validator->email( $contactemail, $player_id, $email_required );
                 $validator     = $validator->btm( $btm, $player_id );
                 $club_id       = isset( $_POST['clubId'] ) ? sanitize_text_field( wp_unslash( $_POST['clubId'] ) ) : '';
                 $validator     = $validator->club( $club_id );
@@ -361,6 +364,9 @@ class Ajax_Tournament extends Ajax {
             if ( ! $invoice ) {
                 $valid = false;
                 $msg   = __( 'Payment request not found', 'racketmanager' );
+            } elseif ( 'cancelled' === $invoice->status ) {
+                $valid = false;
+                $msg   = __( 'Payment request has been cancelled', 'racketmanager' );
             }
         } else {
             $valid = false;

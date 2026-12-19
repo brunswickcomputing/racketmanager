@@ -42,7 +42,7 @@ if ( get_current_user_id() !== intval( $player->id ) && ! current_user_can( 'man
         if ( $entered ) {
             $confirm_allowed = true;
         }
-    } elseif ( $tournament->is_withdrawal || $tournament->is_started ) {
+    } elseif ( $tournament->is_withdrawal || $tournament->is_started || $tournament->is_complete ) {
         $changes_allowed    = false;
         $withdrawal_allowed = false;
         if ( $entered ) {
@@ -112,6 +112,14 @@ if ( $entered ) {
                         } elseif ( $tournament->is_started ) {
                             $alert_class = 'info';
                             $alert_msg[] = __( 'Tournament has started. Entries and withdrawals are now closed.', 'racketmanager' );
+                            if ( $confirm_allowed && $entry_is_pending ) {
+                                $alert_msg[] = __( 'You can still confirm your entry and pay any outstanding fees.', 'racketmanager' );
+                            } elseif ( $confirm_allowed ) {
+                                $alert_msg[] = __( 'You can still pay any outstanding fees.', 'racketmanager' );
+                            }
+                        } elseif ( $tournament->is_complete ) {
+                            $alert_class = 'info';
+                            $alert_msg[] = __( 'Tournament has finished. Entries and withdrawals are now closed.', 'racketmanager' );
                             if ( $confirm_allowed && $entry_is_pending ) {
                                 $alert_msg[] = __( 'You can still confirm your entry and pay any outstanding fees.', 'racketmanager' );
                             } elseif ( $confirm_allowed ) {

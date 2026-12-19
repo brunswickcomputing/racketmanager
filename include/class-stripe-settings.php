@@ -78,7 +78,23 @@ final class Stripe_Settings {
         if ( 1 === count( $invoices ) ) {
             $invoice = $invoices[0];
             if ( $status !== $invoice->status ) {
-                $invoice->set_status( $status );
+                if ( 'cancelled' === $invoice->status ) {
+                    if ( 'paid' === $status ) {
+                        $existing = $invoice->details ?? null;
+                        if ( is_string( $existing ) ) {
+                            $existing = json_decode( $existing );
+                        }
+                        $details = is_object( $existing ) ? clone $existing : new \stdClass();
+                        $details->paid_after_cancellation = gmdate( 'Y-m-d H:i:s' );
+                        $invoice->set_details( $details );
+                        $invoice->set_status( 'paid', true );
+                        if ( empty( $invoice->payment_reference ) || $payment_ref !== $invoice->payment_reference ) {
+                            $invoice->set_payment_reference( $payment_ref );
+                        }
+                    }
+                } else {
+                    $invoice->set_status( $status );
+                }
             }
         }
     }

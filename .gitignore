@@ -16,6 +16,11 @@
 !/tests/test-competition-scheduler.php
 !/tests/test-stripe-checkout.js
 !/tests/test-tournament-partner-removal-email.php
+!/tests/test-invoice-cancellation.php
+!/tests/test-invoice-cancel-admin.php
+!/tests/test-invoice-cancel-payments.php
+!/tests/test-invoice-cancel-stripe.php
+!/tests/test-invoice-cancel-regeneration.php
 /my-tests
 *phpunit.*
 /bin/*

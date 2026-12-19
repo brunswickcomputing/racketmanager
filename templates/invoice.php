@@ -154,7 +154,7 @@ if ( is_user_logged_in() ) {
             <div class="invoice-date"><?php echo esc_html( mysql2date( $racketmanager->date_format, $invoice->date ) ); ?></div>
             <div class="invoice-due">
             <?php
-            if ( $invoice->date_due === $invoice->date ) {
+            if ( empty( $invoice->date_due ) || $invoice->date_due === $invoice->date ) {
                 esc_html_e( 'Payment due on receipt', 'racketmanager' );
             } else {
                 echo esc_html( __( 'Payment Due', 'racketmanager' ) . ': ' . mysql2date( $racketmanager->date_format, $invoice->date_due ) );
@@ -168,6 +168,15 @@ if ( is_user_logged_in() ) {
                 ?>
                 <div class="text-end"><?php echo esc_html( strtoupper( $invoice->status ) ); ?></div>
                 <?php
+            } elseif ( 'cancelled' === $invoice->status ) {
+                ?>
+                <div class="text-end"><span class="badge bg-danger"><?php esc_html_e( 'Cancelled', 'racketmanager' ); ?></span></div>
+                <?php
+                if ( ! empty( $invoice->details->cancelled_reason ) ) {
+                    ?>
+                    <div class="text-end"><?php echo esc_html( $invoice->details->cancelled_reason ); ?></div>
+                    <?php
+                }
             }
             ?>
             </div>
@@ -193,10 +202,10 @@ if ( is_user_logged_in() ) {
             </div>
             <div id="invoice-items">
                 <div id="invoice-item">
-                    <h2 class="invoice-item-detail"><?php echo esc_html( ucfirst( $invoice->charge->competition->name ) . ' ' . $invoice->charge->season ); ?></h2>
+                    <h2 class="invoice-item-detail"><?php echo esc_html( ucfirst( $invoice->charge?->competition?->name ?? '' ) . ' ' . ( $invoice->charge?->season ?? '' ) ); ?></h2>
                 </div>
                 <?php
-                if ( '0.00' !== $invoice->charge->fee_competition ) {
+                if ( ! empty( $invoice->charge ) && '0.00' !== $invoice->charge->fee_competition ) {
                     ?>
                     <div id="invoice-item">
                         <div class="invoice-item-detail"><?php echo esc_html( ucwords( __( 'Competition entry fee', 'racketmanager' ) ) ); ?></div>
@@ -213,7 +222,7 @@ if ( is_user_logged_in() ) {
                     <div id="invoice-item">
                     <div class="invoice-item-detail"><?php echo esc_html( Util::get_event_type( $racketmanager_event->type ) ); ?></div>
                     <div class="invoice-item-quantity"><?php echo esc_html( $racketmanager_event->count ); ?></div>
-                    <div class="invoice-item-unit-price"><?php the_currency_amount( $invoice->charge->fee_event ); ?></div>
+                    <div class="invoice-item-unit-price"><?php the_currency_amount( $invoice->charge?->fee_event ?? 0 ); ?></div>
                     <div class="invoice-item-net-price"><?php the_currency_amount( $racketmanager_event->fee ); ?></div>
                     </div>
                     <?php
@@ -239,6 +248,9 @@ if ( is_user_logged_in() ) {
                 <?php
             }
             ?>
+            <?php
+            if ( 'cancelled' !== $invoice->status ) {
+                ?>
             <div id="payment-details">
                 <h2><?php esc_html_e( 'Payment Details', 'racketmanager' ); ?></h2>
                 <div id="bank-name">
@@ -257,6 +269,9 @@ if ( is_user_logged_in() ) {
                     <?php echo esc_html( $invoice_number ); ?>
                 </div>
             </div>
+                <?php
+            }
+            ?>
         </div>
     </div>
     <?php

@@ -2531,9 +2531,11 @@ class RacketManager {
         }
         if ( $status ) {
             if ( 'open' === $status ) {
-                $search_terms[] = "`status` != ('paid')";
+                $search_terms[] = "`status` NOT IN ('paid','cancelled')";
             } elseif ( 'overdue' === $status ) {
-                $search_terms[] = "(`status` != ('paid') AND `date_due` < CURDATE())";
+                $search_terms[] = "(`status` NOT IN ('paid','cancelled') AND `date_due` < CURDATE())";
+            } elseif ( 'cancelled' === $status ) {
+                $search_terms[] = "`status` = 'cancelled'";
             } else {
                 $search_terms[] = $wpdb->prepare( '`status` = %s', $status );
             }

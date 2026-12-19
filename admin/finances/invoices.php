@@ -77,6 +77,7 @@ $invoices = $finance_invoices;
                             <option value="open" <?php echo esc_html( 'open' === $status ? 'selected' : '' ); ?>><?php esc_html_e( 'Open', 'racketmanager' ); ?></option>
                             <option value="overdue" <?php echo esc_html( 'overdue' === $status ? 'selected' : '' ); ?>><?php esc_html_e( 'Overdue', 'racketmanager' ); ?></option>
                             <option value="paid" <?php echo esc_html( 'paid' === $status ? 'selected' : '' ); ?>><?php esc_html_e( 'Paid', 'racketmanager' ); ?></option>
+                            <option value="cancelled" <?php echo esc_html( 'cancelled' === $status ? 'selected' : '' ); ?>><?php esc_html_e( 'Cancelled', 'racketmanager' ); ?></option>
                         </select>
                     </label>
                 </div>
@@ -100,8 +101,13 @@ $invoices = $finance_invoices;
                             <select class="form-select" name="action">
                                 <option value="-1" selected="selected"><?php esc_html_e( 'Change Status', 'racketmanager' ); ?></option>
                                 <option value="paid"><?php esc_html_e( 'Paid', 'racketmanager' ); ?></option>
+                                <option value="cancelled"><?php esc_html_e( 'Cancelled', 'racketmanager' ); ?></option>
                             </select>
                         </label>
+                    </div>
+                    <div class="col-auto">
+                        <label for="bulk_cancelled_reason" class="visually-hidden"><?php esc_html_e( 'Cancellation reason', 'racketmanager' ); ?></label>
+                        <input type="text" class="form-control" name="bulk_cancelled_reason" id="bulk_cancelled_reason" placeholder="<?php esc_attr_e( 'Cancellation reason (optional)', 'racketmanager' ); ?>" />
                     </div>
                     <div class="col-auto">
                         <button name="doActionInvoices" id="doActionInvoices" class="btn btn-secondary"><?php esc_html_e( 'Apply', 'racketmanager' ); ?></button>
@@ -125,18 +131,24 @@ $invoices = $finance_invoices;
                     <tbody>
                         <?php
                         foreach ( $invoices as $invoice ) {
-                            $invoices_total += $invoice->amount;
+                            if ( 'cancelled' !== $invoice->status ) {
+                                $invoices_total += $invoice->amount;
+                            }
                             ?>
                             <tr>
                                 <td class="check-column"><label for="invoice-<?php echo esc_html( $invoice->id ); ?>" class="visually-hidden"><?php esc_html_e( 'Check', 'racketmanager' ); ?></label><input type="checkbox" value="<?php echo esc_html( $invoice->id ); ?>" name="invoice[<?php echo esc_html( $invoice->id ); ?>]" id="invoice-<?php echo esc_html( $invoice->id ); ?>" /></td>
                                 <td class="text-center"><a href="/wp-admin/admin.php?page=racketmanager-finances&amp;view=invoice&amp;invoice=<?php echo esc_html( $invoice->id ); ?>"><?php echo esc_html( $invoice->invoice_number ); ?></a></td>
-                                <td class=""><?php echo esc_html( ucfirst( $invoice->charge->competition->name ) . ' ' . $invoice->charge->season ); ?></td>
+                                <td class=""><?php echo esc_html( ucfirst( $invoice->charge?->competition?->name ?? '' ) . ' ' . ( $invoice->charge?->season ?? '' ) ); ?></td>
                                 <td class="">
                                     <?php
-                                    if ( empty( $invoice->player ) ) {
-                                        echo esc_html( $invoice->club->shortcode );
-                                    } else {
+                                    if ( ! empty( $invoice->player ) ) {
                                         echo esc_html( $invoice->player->display_name );
+                                    } elseif ( ! empty( $invoice->club ) ) {
+                                        echo esc_html( $invoice->club->shortcode );
+                                    } elseif ( ! empty( $invoice->player_id ) ) {
+                                        esc_html_e( 'Unknown player', 'racketmanager' );
+                                    } else {
+                                        esc_html_e( 'Unknown club', 'racketmanager' );
                                     }
                                     ?>
                                 </td>

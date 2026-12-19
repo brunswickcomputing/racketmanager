@@ -428,6 +428,23 @@ final class Charges {
         }
     }
     /**
+     * Does a cancelled invoice already exist for this charge and club/player
+     *
+     * @param string $type 'club' or 'player'.
+     * @param int    $id club or player id.
+     */
+    public function has_cancelled_invoice( string $type, int $id ): bool {
+        global $wpdb;
+        $column = 'player' === $type ? 'player_id' : 'club_id';
+        return (bool) $wpdb->get_var( //phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->prepare(
+                "SELECT count(*) FROM $wpdb->racketmanager_invoices WHERE `charge_id` = %d AND `$column` = %d AND `status` = 'cancelled'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+                $this->id,
+                $id
+            )
+        );
+    }
+    /**
      * Generate and send invoices
      */
     public function send_invoices(): void {
@@ -435,6 +452,9 @@ final class Charges {
         $sent            = false;
         $charges_entries = $this->get_club_entries();
         foreach ( $charges_entries as $entry ) {
+            if ( $this->has_cancelled_invoice( 'club', $entry->id ) ) {
+                continue;
+            }
             $invoice                 = new stdClass();
             $invoice->charge_id      = $this->id;
             $invoice->club_id        = $entry->id;

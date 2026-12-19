@@ -2103,7 +2103,9 @@ final class Tournament {
                 } else {
                     $status = 2;
                 }
-                $this->create_player_invoice( $entry->player_id, $fee_due );
+                if ( ! $this->has_cancelled_player_invoice( $entry->player_id ) ) {
+                    $this->create_player_invoice( $entry->player_id, $fee_due );
+                }
             }
         }
         if ( $updates ) {
@@ -2135,6 +2137,19 @@ final class Tournament {
             $status = 3;
         }
         return $status;
+    }
+    /**
+     * Check whether player has a cancelled invoice for the tournament charge
+     *
+     * @param int $player_id player id.
+     * @return bool
+     */
+    public function has_cancelled_player_invoice( int $player_id ): bool {
+        if ( empty( $player_id ) || empty( $this->charge ) ) {
+            return false;
+        }
+        $charge = get_charge( $this->charge );
+        return $charge && $charge->has_cancelled_invoice( 'player', $player_id );
     }
     /**
      * Create invoice for player function

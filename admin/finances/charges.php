@@ -102,6 +102,9 @@ $charges         = $finance_charges;
                             if ( 'final' === $charge->status ) {
                                 $invoices = $charge->get_invoices();
                                 foreach ( $invoices as $invoice ) {
+                                    if ( 'cancelled' === $invoice->status ) {
+                                        continue;
+                                    }
                                     $charge_amount += $invoice->amount;
                                 }
                             }

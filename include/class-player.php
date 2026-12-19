@@ -782,7 +782,13 @@ final class Player {
                 $this->id
             )
         );
-        if ( ! $club_player ) {
+        $invoices    = $wpdb->get_var( //phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
+            $wpdb->prepare(
+                "SELECT count(*) FROM $wpdb->racketmanager_invoices WHERE `player_id` = %d",
+                $this->id
+            )
+        );
+        if ( null !== $club_player && null !== $invoices && 0 === (int) $club_player && 0 === (int) $invoices ) {
             wp_delete_user( $this->id );
         } else {
             update_user_meta( $this->id, 'remove_date', gmdate( 'Y-m-d' ) );

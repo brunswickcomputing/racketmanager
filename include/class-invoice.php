@@ -35,31 +35,31 @@ final class Invoice {
      *
      * @var object
      */
-    public object $club;
+    public ?object $club = null;
     /**
      * Club id
      *
      * @var int|null
      */
-    public ? int $club_id;
+    public ? int $club_id = null;
     /**
      * Player
      *
      * @var object
      */
-    public object $player;
+    public ?object $player = null;
     /**
      * Player id
      *
      * @var int|null
      */
-    public int|null $player_id;
+    public int|null $player_id = null;
     /**
      * Charge
      *
      * @var object
      */
-    public object $charge;
+    public ?object $charge = null;
     /**
      * Charge id
      *
@@ -81,9 +81,9 @@ final class Invoice {
     /**
      * Date due
      *
-     * @var string
+     * @var string|null
      */
-    public string $date_due;
+    public ?string $date_due = null;
     /**
      * Amount
      *
@@ -165,12 +165,17 @@ final class Invoice {
                 $this->add();
             }
             if ( !empty( $this->club_id ) ) {
-                $this->club   = get_club( $this->club_id );
+                $club       = get_club( $this->club_id );
+                $this->club = is_object( $club ) ? $club : null;
             }
             if ( !empty( $this->player_id ) ) {
-                $this->player   = get_player( $this->player_id );
+                $player       = get_player( $this->player_id );
+                $this->player = is_object( $player ) ? $player : null;
             }
-            $this->charge = get_charge( $this->charge_id );
+            if ( ! empty( $this->charge_id ) ) {
+                $charge       = get_charge( $this->charge_id );
+                $this->charge = is_object( $charge ) ? $charge : null;
+            }
         }
     }
 
@@ -267,10 +272,18 @@ final class Invoice {
      * Set invoice status
      *
      * @param string $status status value.
+     * @param bool   $force allow a cancelled invoice to become paid (payment integration only).
      */
-    public function set_status(string $status ): bool {
+    public function set_status( string $status, bool $force = false ): bool {
         global $wpdb;
 
+        $current_status = $this->status ?? '';
+        if ( 'cancelled' === $status && 'paid' === $current_status ) {
+            return false;
+        }
+        if ( 'cancelled' === $current_status && $status !== $current_status && ! ( 'paid' === $status && $force ) ) {
+            return false;
+        }
         if ( 'resent' === $status ) {
             $email = $this->send( $status );
             if ( ! $email ) {
@@ -290,7 +303,89 @@ final class Invoice {
         if ( 'paid' === $status && 'paid' !== $prev_status ) {
             $this->send_payment_receipt();
         }
+        if ( 'cancelled' === $status && 'cancelled' !== $prev_status ) {
+            try {
+                $this->send_cancellation();
+            } catch ( \Throwable ) {
+                // Notification is optional and must not block the status change.
+            }
+        }
         return true;
+    }
+    /**
+     * Cancel invoice
+     *
+     * @param string|null $reason cancellation reason.
+     * @return bool
+     */
+    public function cancel( ?string $reason = null ): bool {
+        $current_status = $this->status ?? '';
+        if ( ! in_array( $current_status, array( 'new', 'final', 'sent', 'resent' ), true ) ) {
+            return false;
+        }
+        $reason  = ( null === $reason || '' === trim( $reason ) ) ? null : $reason;
+        $existing = $this->details ?? null;
+        if ( is_string( $existing ) ) {
+            $existing = json_decode( $existing );
+        }
+        $details = is_object( $existing ) ? clone $existing : new \stdClass();
+        $details->cancelled_reason = $reason;
+        $details->cancelled_date   = gmdate( 'Y-m-d H:i:s' );
+        $this->set_details( $details );
+        return $this->set_status( 'cancelled' );
+    }
+    /**
+     * Send invoice cancellation email
+     *
+     * @return bool
+     */
+    public function send_cancellation(): bool {
+        global $racketmanager;
+        if ( empty( $this->club_id ) ) {
+            if ( empty( $this->player ) && ! empty( $this->player_id ) ) {
+                $this->player = get_player( $this->player_id );
+            }
+            if ( empty( $this->player ) || empty( $this->player->email ) ) {
+                return false;
+            }
+            $email_to = $this->player->display_name . ' <' . $this->player->email . '>';
+            $target   = $this->player->display_name;
+        } else {
+            if ( empty( $this->club ) || empty( $this->club->match_secretary_email ) ) {
+                return false;
+            }
+            $email_to = $this->club->match_secretary_name . ' <' . $this->club->match_secretary_email . '>';
+            $target   = $this->club->name;
+        }
+        if ( empty( $this->charge ) && ! empty( $this->charge_id ) ) {
+            $this->charge = get_charge( $this->charge_id );
+        }
+        $competition_type = $this->charge?->competition?->type ?? '';
+        $billing          = $racketmanager->get_options( 'billing' );
+        $from_email       = $racketmanager->get_confirmation_email( $competition_type );
+        if ( empty( $from_email ) ) {
+            return false;
+        }
+        $headers   = array();
+        $headers[] = 'From: ' . ucfirst( $competition_type ) . 'Secretary <' . $from_email . '>';
+        $headers[] = 'cc: ' . ucfirst( $competition_type ) . 'Secretary <' . $from_email . '>';
+        if ( ! empty( $billing['billingEmail'] ) ) {
+            $headers[] = 'cc: Treasurer <' . $billing['billingEmail'] . '>';
+        }
+        $email_subject = $racketmanager->site_name . ' - ' . ucfirst( $this->charge?->competition?->name ?? '' ) . ' ' . ( $this->charge?->season ?? '' ) . ' ' . __( 'Invoice Cancelled', 'racketmanager' ) . ' - ' . $target;
+        $email_message = $racketmanager->shortcodes->load_template(
+            'invoice-cancelled',
+            array(
+                'email_subject' => $email_subject,
+                'action_url'    => $racketmanager->site_url . '/invoice/' . $this->id . '/',
+                'organisation'  => $racketmanager->site_name,
+                'invoice'       => $this,
+                'reason'        => $this->details->cancelled_reason ?? null,
+                'from_email'    => $from_email,
+            ),
+            'email'
+        );
+        return (bool) wp_mail( $email_to, $email_subject, $email_message, $headers );
     }
     /**
      * Set payment reference status
@@ -358,22 +453,31 @@ final class Invoice {
     public function send( bool $resend = false ): bool {
         global $racketmanager;
         if ( empty( $this->club_id ) ) {
+            if ( empty( $this->player ) || empty( $this->player->email ) ) {
+                return false;
+            }
             $email_to = $this->player->display_name . ' <' . $this->player->email . '>';
             $target   = $this->player->display_name;
         } else {
+            if ( empty( $this->club ) || empty( $this->club->match_secretary_email ) ) {
+                return false;
+            }
             $email_to = $this->club->match_secretary_name . ' <' . $this->club->match_secretary_email . '>';
             $target   = $this->club->name;
         }
+        $competition_type = $this->charge?->competition?->type ?? '';
         $billing    = $racketmanager->get_options( 'billing' );
         $headers    = array();
-        $from_email = $racketmanager->get_confirmation_email( $this->charge->competition->type );
+        $from_email = $racketmanager->get_confirmation_email( $competition_type );
         if ( $from_email ) {
-            $headers[]         = 'From: ' . ucfirst( $this->charge->competition->type ) . 'Secretary <' . $from_email . '>';
-            $headers[]         = 'cc: ' . ucfirst( $this->charge->competition->type ) . 'Secretary <' . $from_email . '>';
+            $headers[]         = 'From: ' . ucfirst( $competition_type ) . 'Secretary <' . $from_email . '>';
+            $headers[]         = 'cc: ' . ucfirst( $competition_type ) . 'Secretary <' . $from_email . '>';
             $organisation_name = $racketmanager->site_name;
-            $headers[]         = 'cc: Treasurer <' . $billing['billingEmail'] . '>';
+            if ( ! empty( $billing['billingEmail'] ) ) {
+                $headers[]     = 'cc: Treasurer <' . $billing['billingEmail'] . '>';
+            }
             $action_url        = $racketmanager->site_url . '/invoice/' . $this->id . '/';
-            $email_subject     = $racketmanager->site_name . ' - ' . ucfirst( $this->charge->competition->name ) . ' ' . $this->charge->season . ' Entry Fees Invoice - ' . $target;
+            $email_subject     = $racketmanager->site_name . ' - ' . ucfirst( $this->charge?->competition?->name ?? '' ) . ' ' . ( $this->charge?->season ?? '' ) . ' Entry Fees Invoice - ' . $target;
             $email_message     = $racketmanager->shortcodes->load_template(
                 'send-invoice',
                 array(

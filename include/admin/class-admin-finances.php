@@ -302,11 +302,16 @@ final class Admin_Finances extends Admin_Display {
                 }
                 if ( isset( $_POST['invoice_id'] ) ) {
                     $invoice = get_invoice( intval( $_POST['invoice_id'] ) );
-                    $updates = false;
+                    $updates      = false;
+                    $status_error = false;
                     if ( isset( $_POST['status'] ) && $invoice->status !== $_POST['status'] ) {
-                        $invoice_update = $invoice->set_status( sanitize_text_field( wp_unslash( $_POST['status'] ) ) );
+                        $new_status     = sanitize_text_field( wp_unslash( $_POST['status'] ) );
+                        $reason         = isset( $_POST['cancelled_reason'] ) ? sanitize_textarea_field( wp_unslash( $_POST['cancelled_reason'] ) ) : null;
+                        $invoice_update = $this->apply_invoice_status( $invoice, $new_status, $reason );
                         if ( $invoice_update ) {
                             $updates = true;
+                        } else {
+                            $status_error = true;
                         }
                     }
                     if ( isset( $_POST['purchaseOrder'] ) && $invoice->purchase_order !== $_POST['purchaseOrder'] ) {
@@ -315,7 +320,9 @@ final class Admin_Finances extends Admin_Display {
                             $updates = true;
                         }
                     }
-                    if ( $updates ) {
+                    if ( $status_error ) {
+                        $this->set_message( __( 'Invoice status could not be changed', 'racketmanager' ) . ' (' . $invoice->status . ')', true );
+                    } elseif ( $updates ) {
                         $this->set_message( __( 'Invoice updated', 'racketmanager' ) );
                     } else {
                         $this->set_message( $this->no_updates, true );
@@ -370,25 +377,33 @@ final class Admin_Finances extends Admin_Display {
      * @return array
      */
     public function get_invoice_actions( string $status, ?int $club_id, ?int $charge_id ): array {
-        if ( isset( $_POST['doActionInvoices'] ) && isset( $_POST['action'] ) && - 1 !== $_POST['action'] ) {
+        if ( isset( $_POST['doActionInvoices'] ) && isset( $_POST['action'] ) && ! in_array( (string) $_POST['action'], array( '-1', '' ), true ) ) {
             check_admin_referer( 'invoices-bulk' );
             if ( ! current_user_can( 'del_teams' ) ) {
                 $this->set_message( __( 'You do not have permission to perform this task', 'racketmanager' ), true );
             } else {
                 $messages = array();
+                $skipped  = 0;
                 if ( isset( $_POST['invoice'] ) ) {
+                    $new_status = sanitize_text_field( wp_unslash( $_POST['action'] ) );
+                    $reason     = isset( $_POST['bulk_cancelled_reason'] ) ? sanitize_textarea_field( wp_unslash( $_POST['bulk_cancelled_reason'] ) ) : null;
                     foreach ( $_POST['invoice'] as $invoice_id ) { //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-                        $invoice = get_invoice( $invoice_id );
-                        if ( $invoice->status !== $_POST['action'] ) {
-                            $new_status = sanitize_text_field( wp_unslash( $_POST['action'] ) );
-                            if ( $new_status ) {
-                                $invoice->set_status( $new_status );
+                        $invoice = get_invoice( intval( $invoice_id ) );
+                        if ( $invoice && $new_status && $invoice->status !== $new_status ) {
+                            if ( $this->apply_invoice_status( $invoice, $new_status, $reason ) ) {
                                 $messages[] = __( 'Invoice', 'racketmanager' ) . ' ' . $invoice->invoice_number . ' ' . __( 'updated', 'racketmanager' );
+                            } else {
+                                ++$skipped;
+                                $messages[] = __( 'Invoice', 'racketmanager' ) . ' ' . $invoice->invoice_number . ' ' . __( 'not updated', 'racketmanager' ) . ' (' . $invoice->status . ')';
                             }
                         }
                     }
+                    if ( $skipped ) {
+                        /* translators: %d: number of skipped invoices */
+                        $messages[] = sprintf( __( '%d invoice(s) skipped', 'racketmanager' ), $skipped );
+                    }
                     $message = implode( '<br>', $messages );
-                    $this->set_message( $message );
+                    $this->set_message( $message, $skipped > 0 );
                 }
             }
         }
@@ -405,6 +420,23 @@ final class Admin_Finances extends Admin_Display {
         }
 
         return $args;
+    }
+
+    /**
+     * Apply status change to invoice, routing cancellation to cancel()
+     *
+     * @param object      $invoice invoice object.
+     * @param string      $status new status.
+     * @param string|null $reason cancellation reason.
+     *
+     * @return bool
+     */
+    public function apply_invoice_status( object $invoice, string $status, ?string $reason = null ): bool {
+        if ( 'cancelled' === $status ) {
+            $reason = ( null === $reason || '' === trim( $reason ) ) ? null : $reason;
+            return (bool) $invoice->cancel( $reason );
+        }
+        return (bool) $invoice->set_status( $status );
     }
 
     /**

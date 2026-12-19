@@ -411,9 +411,9 @@ class Account_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->reset_password( array( 'racketmanager_nonce' => 'bad', 'user_login' => 'test@example.test' ) );
         $this->assertSame( 500, $response->get_status_code() );
         $content = $response->get_content();
-        $this->assertSame( 'Unable to request password reset', $content[0] );
-        $this->assertSame( array( 'Form has expired. Please refresh the page and resubmit' ), $content[1] );
-        $this->assertSame( array( '' ), $content[2] );
+        $this->assertSame( 'Unable to request password reset. Form has expired. Please refresh the page and resubmit', $content->msg );
+        $this->assertSame( array( 'Form has expired. Please refresh the page and resubmit' ), $content->err_msgs );
+        $this->assertSame( array(), $content->err_flds );
 
         // Valid nonce, missing email
         $this->security_service = $this->createMock( Security_Service_Interface::class );
@@ -426,9 +426,9 @@ class Account_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->reset_password( array( 'racketmanager_nonce' => 'valid', 'user_login' => '' ) );
         $this->assertSame( 500, $response->get_status_code() );
         $content = $response->get_content();
-        $this->assertSame( 'Unable to request password reset', $content[0] );
-        $this->assertSame( array( 'Email address not supplied' ), $content[1] );
-        $this->assertSame( array( 'user_login' ), $content[2] );
+        $this->assertSame( 'Unable to request password reset', $content->msg );
+        $this->assertSame( array( 'Email address not supplied' ), $content->err_msgs );
+        $this->assertSame( array( 'reset_user_login' ), $content->err_flds );
 
         // Valid nonce, retrieve error
         $this->security_service = $this->createMock( Security_Service_Interface::class );
@@ -441,9 +441,9 @@ class Account_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->reset_password( array( 'racketmanager_nonce' => 'valid', 'user_login' => 'error@example.test' ) );
         $this->assertSame( 500, $response->get_status_code() );
         $content = $response->get_content();
-        $this->assertSame( 'Unable to request password reset', $content[0] );
-        $this->assertSame( array( 'Invalid email' ), $content[1] );
-        $this->assertSame( array( 'user_login' ), $content[2] );
+        $this->assertSame( 'Unable to request password reset', $content->msg );
+        $this->assertSame( array( 'Invalid email' ), $content->err_msgs );
+        $this->assertSame( array( 'reset_user_login' ), $content->err_flds );
 
         // Valid nonce, success
         $this->security_service = $this->createMock( Security_Service_Interface::class );

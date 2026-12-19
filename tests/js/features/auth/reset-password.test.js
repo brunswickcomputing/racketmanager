@@ -79,6 +79,96 @@ describe('features/auth/reset-password', () => {
         expect(resetAlertText.textContent).toContain('User does not exist');
     });
 
+    test('shows readable alert and inline reset feedback for structured server errors', async () => {
+        document.body.innerHTML = `
+            <form id="login">
+                <input type="email" id="user_login" name="log" />
+                <div id="user_loginFeedback" class="invalid-feedback"></div>
+            </form>
+            <div id="resetPasswordModal">
+                <div id="resetAlert" style="display: none;">
+                    <div id="resetAlertResponse"></div>
+                </div>
+                <form id="reset-password">
+                    <input type="email" id="reset_user_login" name="user_login" value="" />
+                    <div id="reset_user_loginFeedback" class="invalid-feedback"></div>
+                    <button type="button" data-action="reset-password">Reset</button>
+                </form>
+            </div>
+        `;
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            status: 500,
+            statusText: 'Internal Server Error',
+            json: async () => ({
+                success: false,
+                data: {
+                    error: true,
+                    msg: 'Unable to request password reset',
+                    err_msgs: ['Email address not supplied'],
+                    err_flds: ['reset_user_login'],
+                    status: 500
+                }
+            })
+        });
+
+        const btn = document.querySelector('[data-action="reset-password"]');
+        await submitResetPassword(btn);
+
+        const resetAlert = document.getElementById('resetAlert');
+        const resetAlertText = document.getElementById('resetAlertResponse');
+        expect(resetAlert.style.display).not.toBe('none');
+        expect(resetAlertText.textContent).toContain('Unable to request password reset');
+        expect(resetAlertText.textContent).not.toContain('[');
+        expect(resetAlertText.textContent).not.toContain('{');
+
+        expect(document.getElementById('reset_user_login').classList.contains('is-invalid')).toBe(true);
+        expect(document.getElementById('reset_user_loginFeedback').textContent).toContain('Email address not supplied');
+
+        expect(document.getElementById('user_login').classList.contains('is-invalid')).toBe(false);
+        expect(document.getElementById('user_loginFeedback').textContent).toBe('');
+    });
+
+    test('shows refresh instruction in alert for expired form errors without flagging fields', async () => {
+        document.body.innerHTML = `
+            <div id="resetPasswordModal">
+                <div id="resetAlert" style="display: none;">
+                    <div id="resetAlertResponse"></div>
+                </div>
+                <form id="reset-password">
+                    <input type="email" id="reset_user_login" name="user_login" value="a@b.test" />
+                    <div id="reset_user_loginFeedback" class="invalid-feedback"></div>
+                    <button type="button" data-action="reset-password">Reset</button>
+                </form>
+            </div>
+        `;
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            status: 500,
+            statusText: 'Internal Server Error',
+            json: async () => ({
+                success: false,
+                data: {
+                    error: true,
+                    msg: 'Unable to request password reset. Form has expired. Please refresh the page and resubmit',
+                    err_msgs: ['Form has expired. Please refresh the page and resubmit'],
+                    err_flds: [],
+                    status: 500
+                }
+            })
+        });
+
+        await submitResetPassword(document.querySelector('[data-action="reset-password"]'));
+
+        const resetAlertText = document.getElementById('resetAlertResponse');
+        expect(document.getElementById('resetAlert').style.display).not.toBe('none');
+        expect(resetAlertText.textContent).toContain('Form has expired');
+        expect(resetAlertText.textContent).toContain('refresh the page');
+        expect(resetAlertText.textContent).not.toContain('[');
+        expect(document.querySelectorAll('.is-invalid').length).toBe(0);
+        expect(document.getElementById('reset_user_loginFeedback').textContent).toBe('');
+    });
+
     test('displays error alert on network failure', async () => {
         global.fetch.mockRejectedValueOnce(new Error('Network error'));
 

@@ -286,33 +286,23 @@ class Account_Ajax_Adapter {
     public function reset_password( array $request = [] ): Json_Result {
         $details = $this->verify_nonce_details( self::NONCE_FIELD, 'reset_password', $request );
         if ( null !== $details ) {
-            $return = array(
-                __( 'Unable to request password reset', 'racketmanager' ),
-                array( __( 'Form has expired. Please refresh the page and resubmit', 'racketmanager' ) ),
-                array( '' ),
-            );
+            $expired      = __( 'Form has expired. Please refresh the page and resubmit', 'racketmanager' );
+            $return       = $this->reset_password_error( $expired, array() );
+            $return->msg .= '. ' . $expired;
 
             return $this->response_factory->create_error_response( $return, 500 );
         }
 
         $command = Account_Request_Parser::reset_password( $request );
         if ( ! $command->user_login ) {
-            $return = array(
-                __( 'Unable to request password reset', 'racketmanager' ),
-                array( __( 'Email address not supplied', 'racketmanager' ) ),
-                array( 'user_login' ),
-            );
+            $return = $this->reset_password_error( __( 'Email address not supplied', 'racketmanager' ), array( 'reset_user_login' ) );
 
             return $this->response_factory->create_error_response( $return, 500 );
         }
 
         $reset = retrieve_password( $command->user_login );
         if ( is_wp_error( $reset ) ) {
-            $return = array(
-                __( 'Unable to request password reset', 'racketmanager' ),
-                array( $reset->get_error_message() ),
-                array( 'user_login' ),
-            );
+            $return = $this->reset_password_error( $reset->get_error_message(), array( 'reset_user_login' ) );
 
             return $this->response_factory->create_error_response( $return, 500 );
         }
@@ -320,6 +310,25 @@ class Account_Ajax_Adapter {
         $return = array( __( 'Check your email for a link to reset your password', 'racketmanager' ) );
 
         return $this->response_factory->create_success_response( $return );
+    }
+
+    /**
+     * Builds a structured password reset error payload understood by the front-end error handler.
+     *
+     * @param string $message Error message to display.
+     * @param array  $fields  Field identifiers to mark as invalid.
+     *
+     * @return stdClass Error details containing msg, err_msgs, err_flds and status.
+     */
+    private function reset_password_error( string $message, array $fields ): stdClass {
+        $details           = new stdClass();
+        $details->error    = true;
+        $details->msg      = __( 'Unable to request password reset', 'racketmanager' );
+        $details->err_msgs = array( $message );
+        $details->err_flds = $fields;
+        $details->status   = 500;
+
+        return $details;
     }
 
     /**

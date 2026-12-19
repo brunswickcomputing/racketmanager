@@ -97,17 +97,11 @@ $redirect_val     = $redirect ?? $vm->redirect ?? '';
                         </div>
                     </div>
                     <div class="form-floating mb-3">
-                        <input type="email" class="form-control <?php echo empty( $email_error ) ? null : 'is-invalid'; ?>" placeholder="<?php esc_html_e( 'Email', 'racketmanager' ); ?>" name="user_login" id="reset_user_login" aria-describedby="emailFeedback"/>
+                        <input type="email" class="form-control <?php echo empty( $email_error ) ? null : 'is-invalid'; ?>" placeholder="<?php esc_html_e( 'Email', 'racketmanager' ); ?>" name="user_login" id="reset_user_login" aria-describedby="reset_user_loginFeedback"/>
                         <label for="reset_user_login"><?php esc_html_e( 'Email', 'racketmanager' ); ?></label>
-                        <?php
-                        if ( $email_error ) {
-                            ?>
-                            <div id="emailFeedback" class="<?php echo empty( $email_error ) ? null : 'invalid-feedback'; ?>">
-                                <?php echo esc_html( $email_message ); ?>
-                            </div>
-                            <?php
-                        }
-                        ?>
+                        <div id="reset_user_loginFeedback" class="invalid-feedback">
+                            <?php echo empty( $email_error ) ? '' : esc_html( $email_message ); ?>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">

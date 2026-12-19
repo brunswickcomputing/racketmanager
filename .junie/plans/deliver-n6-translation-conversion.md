@@ -61,7 +61,7 @@ Run `./vendor/bin/phpunit` (Unit and Architecture suites), `composer phpcs -- <f
 
 # Delivery Steps
 
-###   Step 1: Establish baseline and shared error infrastructure
+### ✓ Step 1: Establish baseline and shared error infrastructure
 Fresh make-pot count is recorded, and shared error plumbing exists.
 
 - Run `wp i18n make-pot` (before count) and record it.
@@ -70,7 +70,7 @@ Fresh make-pot count is recorded, and shared error plumbing exists.
 - Convert Auth/Login (`Auth_Service`, Login queries) as the pilot.
 - Regenerate the baseline.
 
-###   Step 2: Convert Tournament, Competition, Event and League contexts
+### ✓ Step 2: Convert Tournament, Competition, Event and League contexts
 Those Application directories have zero translation calls.
 
 - Add `Tournament_Error`, `Competition_Error` and similar enums.
@@ -78,7 +78,7 @@ Those Application directories have zero translation calls.
 - Move Tournament Notifications email text to mail templates or presenters.
 - Add mapping tests, update affected unit tests, and regenerate the baseline.
 
-###   Step 3: Convert Club, Player, Team, Fixture, Matches, Finance, Message, General
+### * Step 3: Convert Club, Player, Team, Fixture, Matches, Finance, Message, General
 Those Application directories have zero translation calls.
 
 - Add per-context enums.

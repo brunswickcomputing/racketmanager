@@ -92,6 +92,8 @@ final class Player_Details_Validator_Test extends TestCase {
         } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
             $this->assertArrayHasKey( 'firstname', $e->errors );
             $this->assertArrayHasKey( 'surname', $e->errors );
+            $this->assertSame( 'First name is required', $e->errors['firstname'] );
+            $this->assertSame( 'Surname is required', $e->errors['surname'] );
             $this->assertSame( $e->errors['firstname'], $e->getMessage() );
             $this->assertSame( 400, $e->getCode() );
         }

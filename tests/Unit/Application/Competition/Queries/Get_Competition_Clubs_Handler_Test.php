@@ -59,7 +59,7 @@ final class Get_Competition_Clubs_Handler_Test extends TestCase {
         $result = $this->handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Competition not found', $result->error_message );
+        $this->assertSame( 'competition_not_found', $result->error_message );
         $this->assertNull( $result->competition );
         $this->assertNull( $result->competition_club );
         $this->assertSame( [], $result->clubs );
@@ -135,7 +135,7 @@ final class Get_Competition_Clubs_Handler_Test extends TestCase {
         $result = $this->handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Club not found', $result->error_message );
+        $this->assertSame( 'club_not_found', $result->error_message );
         $this->assertNull( $result->competition );
         $this->assertNull( $result->competition_club );
         $this->assertSame( [], $result->clubs );
@@ -169,7 +169,7 @@ final class Get_Competition_Clubs_Handler_Test extends TestCase {
         $result = $this->handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Club not found', $result->error_message );
+        $this->assertSame( 'club_not_found', $result->error_message );
         $this->assertNull( $result->competition );
         $this->assertNull( $result->competition_club );
         $this->assertSame( [], $result->clubs );

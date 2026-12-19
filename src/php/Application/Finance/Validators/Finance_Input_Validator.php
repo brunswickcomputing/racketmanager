@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Finance\Validators;
 
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
+use Racketmanager\Application\Finance\Finance_Error;
 use Racketmanager\Application\Finance\Ports\Finance_Validator_Interface;
 use stdClass;
 use Throwable;
@@ -30,11 +31,18 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
     private array $err_flds = [];
 
     /**
-     * List of validation error messages.
+     * List of validation error codes.
      *
      * @var array<int, string>
      */
     private array $err_msgs = [];
+
+    /**
+     * Scalar context per error, parallel to the codes.
+     *
+     * @var array<int, array<string, scalar|null>>
+     */
+    private array $err_context = [];
 
     /**
      * HTTP response status.
@@ -62,7 +70,7 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
      */
     public function modal( ?string $modal, string $error_field = 'purchaseOrder' ): self {
         if ( empty( $modal ) ) {
-            $this->add_error( $error_field, __( 'Modal name not supplied', 'racketmanager' ) );
+            $this->add_error( $error_field, Finance_Error::MODAL_NOT_SUPPLIED );
         }
 
         return $this;
@@ -76,7 +84,7 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
      */
     public function status( ?string $status ): self {
         if ( empty( $status ) ) {
-            $this->add_error( 'status', __( 'Status must be set', 'racketmanager' ) );
+            $this->add_error( 'status', Finance_Error::STATUS_REQUIRED );
         }
 
         return $this;
@@ -92,11 +100,11 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
      */
     public function compare( int|string|null $passed, int|string|null $original, string $error_field = 'compare' ): self {
         if ( empty( $passed ) ) {
-            $this->add_error( $error_field, __( 'New value not found', 'racketmanager' ) );
+            $this->add_error( $error_field, Finance_Error::NEW_VALUE_NOT_FOUND );
         } elseif ( empty( $original ) ) {
-            $this->add_error( $error_field, __( 'Original value not found', 'racketmanager' ) );
+            $this->add_error( $error_field, Finance_Error::ORIGINAL_VALUE_NOT_FOUND );
         } elseif ( $passed !== $original ) {
-            $this->add_error( $error_field, __( 'Passed values do not match', 'racketmanager' ) );
+            $this->add_error( $error_field, Finance_Error::VALUES_DO_NOT_MATCH );
         }
 
         return $this;
@@ -112,7 +120,7 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
     public function competition( int|string|null $competition, bool $exists = true ): self {
         $error_field = 'competition';
         if ( empty( $competition ) ) {
-            $this->add_error( $error_field, __( 'Competition not specified', 'racketmanager' ), 404 );
+            $this->add_error( $error_field, Finance_Error::COMPETITION_NOT_SPECIFIED, 404 );
         } else {
             $found = null;
             try {
@@ -126,9 +134,9 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
             }
 
             if ( ! $found && $exists ) {
-                $this->add_error( $error_field, __( 'Competition not found', 'racketmanager' ), 404 );
+                $this->add_error( $error_field, Finance_Error::COMPETITION_NOT_FOUND, 404 );
             } elseif ( $found && ! $exists ) {
-                $this->add_error( $error_field, __( 'Competition already found', 'racketmanager' ) );
+                $this->add_error( $error_field, Finance_Error::COMPETITION_ALREADY_FOUND );
             }
         }
 
@@ -143,7 +151,7 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
      */
     public function season( ?string $season ): self {
         if ( empty( $season ) || '' === trim( $season ) ) {
-            $this->add_error( 'season', __( 'Season is required', 'racketmanager' ) );
+            $this->add_error( 'season', Finance_Error::SEASON_REQUIRED );
         }
 
         return $this;
@@ -163,18 +171,21 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
         $error_field  = 'date' . $field_suffix;
 
         if ( empty( $date ) ) {
-            $error_message = $type
-                ? ucfirst( $type ) . ' ' . __( 'date must be set', 'racketmanager' )
-                : __( 'Date must be set', 'racketmanager' );
-            $this->add_error( $error_field, $error_message );
+            if ( $type ) {
+                $this->add_error( $error_field, Finance_Error::TYPED_DATE_REQUIRED, 400, array( 'type' => $type ) );
+            } else {
+                $this->add_error( $error_field, Finance_Error::DATE_REQUIRED );
+            }
         } elseif ( ! empty( $prev_date ) && $date <= $prev_date ) {
-            $error_message = sprintf(
-                // translators: %1$s is the date, %2$s is the previous date.
-                __( '%1$s date must be after %2$s date', 'racketmanager' ),
-                ucfirst( (string) $type ),
-                (string) $prev_type
+            $this->add_error(
+                $error_field,
+                Finance_Error::DATE_ORDER,
+                400,
+                array(
+                    'type'      => (string) $type,
+                    'prev_type' => (string) $prev_type,
+                )
             );
-            $this->add_error( $error_field, $error_message );
         }
 
         return $this;
@@ -183,14 +194,16 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
     /**
      * Record a field-level validation error.
      *
-     * @param string   $field   Error field name.
-     * @param string   $message Error message.
-     * @param int|null $status  HTTP status code (default 400).
+     * @param string        $field   Error field name.
+     * @param Finance_Error $error   Error code.
+     * @param int|null      $status  HTTP status code (default 400).
+     * @param array         $context Scalar context for the presenter.
      */
-    private function add_error( string $field, string $message, ?int $status = 400 ): void {
-        $this->error      = true;
-        $this->err_flds[] = $field;
-        $this->err_msgs[] = $message;
+    private function add_error( string $field, Finance_Error $error, ?int $status = 400, array $context = [] ): void {
+        $this->error         = true;
+        $this->err_flds[]    = $field;
+        $this->err_msgs[]    = $error->value;
+        $this->err_context[] = $context;
         if ( null === $this->status && null !== $status ) {
             $this->status = $status;
         }
@@ -212,6 +225,15 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
      */
     public function get_error_messages(): array {
         return $this->err_msgs;
+    }
+
+    /**
+     * Get scalar context per error.
+     *
+     * @return array<int, array<string, scalar|null>>
+     */
+    public function get_error_context(): array {
+        return $this->err_context;
     }
 
     /**
@@ -249,12 +271,13 @@ final class Finance_Input_Validator implements Finance_Validator_Interface {
      * @return object
      */
     public function get_details(): object {
-        $details           = new stdClass();
-        $details->error    = $this->error;
-        $details->err_flds = $this->err_flds;
-        $details->err_msgs = $this->err_msgs;
-        $details->msg      = null;
-        $details->status   = $this->error ? ( $this->status ?? 400 ) : null;
+        $details              = new stdClass();
+        $details->error       = $this->error;
+        $details->err_flds    = $this->err_flds;
+        $details->err_msgs    = $this->err_msgs;
+        $details->err_context = $this->err_context;
+        $details->msg         = null;
+        $details->status      = $this->error ? ( $this->status ?? 400 ) : null;
 
         return $details;
     }

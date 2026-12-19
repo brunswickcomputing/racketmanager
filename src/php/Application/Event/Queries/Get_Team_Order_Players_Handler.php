@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_Team_Order_Query_Interface;
@@ -43,23 +44,23 @@ readonly class Get_Team_Order_Players_Handler {
     public function handle( Get_Team_Order_Players_Query $query ): Team_Order_Players_Result {
         $identifier = $query->event_id ?? $query->event_name;
         if ( null === $identifier || '' === $identifier ) {
-            return Team_Order_Players_Result::error( __( 'No event id supplied', 'racketmanager' ) );
+            return Team_Order_Players_Result::error( Query_Error::NO_EVENT_ID_SUPPLIED->value );
         }
 
         try {
             $event = $this->competition_service->get_event_by_id( $identifier );
         } catch ( Competition_Not_Found_Exception ) {
-            return Team_Order_Players_Result::error( __( 'Event not found', 'racketmanager' ) );
+            return Team_Order_Players_Result::error( Query_Error::EVENT_NOT_FOUND->value );
         }
 
         $this->event_query_service->set_season( $event, $query->season ?? null );
 
         if ( ! Event_Allowlist_Guard::is_event_allowed( $event, $event->current_season['name'] ?? null, $this->competition_service ) ) {
-            return Team_Order_Players_Result::error( __( 'Event not found for competition', 'racketmanager' ) );
+            return Team_Order_Players_Result::error( Query_Error::EVENT_NOT_FOUND_FOR_COMPETITION->value );
         }
 
         if ( empty( $query->club_id ) ) {
-            return Team_Order_Players_Result::error( __( 'Club id not supplied', 'racketmanager' ) );
+            return Team_Order_Players_Result::error( Query_Error::CLUB_ID_NOT_SUPPLIED->value );
         }
 
         try {
@@ -69,7 +70,7 @@ readonly class Get_Team_Order_Players_Handler {
                 $club = $this->club_service->get_club_by_shortcode( (string) $query->club_id );
             }
         } catch ( Club_Not_Found_Exception ) {
-            return Team_Order_Players_Result::error( __( 'Club not found', 'racketmanager' ) );
+            return Team_Order_Players_Result::error( Query_Error::CLUB_NOT_FOUND->value );
         }
 
         $club_id_val  = method_exists( $club, 'get_id' ) ? $club->get_id() : ( $club->id ?? null );

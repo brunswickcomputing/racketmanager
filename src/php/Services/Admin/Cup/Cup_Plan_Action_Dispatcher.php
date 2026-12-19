@@ -93,7 +93,7 @@ class Cup_Plan_Action_Dispatcher implements Cup_Plan_Action_Dispatcher_Interface
                     tab_override: 'config',
                     flash_data: array(
                         'err_flds'  => array_keys( $e->errors ),
-                        'err_msgs'  => $e->messages,
+                        'err_codes' => array_map( static fn( $field ): string => (string) ( $e->codes[ $field ] ?? $e->errors[ $field ] ), array_keys( $e->errors ) ),
                         'form_data' => $this->sanitize_form_data( $post ),
                     )
                 );

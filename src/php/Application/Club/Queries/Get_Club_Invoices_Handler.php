@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Invoices_Result;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -11,7 +12,6 @@ use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 use stdClass;
-use function __;
 use function trim;
 
 /**
@@ -58,7 +58,7 @@ readonly class Get_Club_Invoices_Handler {
             if ( ! empty( $query->invoice_ref ) ) {
                 $invoice = $this->finance_service->get_invoice( (int) $query->invoice_ref );
                 if ( $invoice->billable_id !== $club->id ) {
-                    return Club_Invoices_Result::error( __( 'Invoice not for this club', 'racketmanager' ) );
+                    return Club_Invoices_Result::error( Query_Error::INVOICE_NOT_FOR_CLUB->value );
                 }
                 $template_ref = 'invoice';
             } else {

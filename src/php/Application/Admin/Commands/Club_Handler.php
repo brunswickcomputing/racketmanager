@@ -72,6 +72,7 @@ final readonly class Club_Handler {
             return new Action_Result_DTO(
                 message: $error_message,
                 message_type: Admin_Message_Type::ERROR,
+                error_context: $validator->get_first_error_context(),
             );
         }
 
@@ -119,9 +120,10 @@ final readonly class Club_Handler {
 
         if ( null !== $validation_error ) {
             return new Action_Result_DTO(
-                message: $validation_error,
+                message: $validation_error[0],
                 message_type: Admin_Message_Type::ERROR,
                 query_params: $query_params,
+                error_context: $validation_error[1],
             );
         }
 
@@ -187,10 +189,10 @@ final readonly class Club_Handler {
      *
      * @param object $club Club entity to validate.
      *
-     * @return string|null First error message or null if valid.
+     * @return array{0: string, 1: array<string, scalar|null>}|null First error code and context, or null if valid.
      * @throws Invalid_Factory_Exception If club validator factory is missing.
      */
-    private function validate_club( object $club ): ?string {
+    private function validate_club( object $club ): ?array {
         if ( null === $this->club_validator_factory ) {
             throw new Invalid_Factory_Exception( 'Club validator factory is required to validate club.' );
         }
@@ -205,7 +207,7 @@ final readonly class Club_Handler {
                                                   ->email( $club->match_secretary->email, $club->match_secretary->id );
 
         return $validator->has_errors()
-            ? ( $validator->get_first_error_message() ?? __( 'Unable to update club', 'racketmanager' ) )
+            ? array( $validator->get_first_error_message() ?? __( 'Unable to update club', 'racketmanager' ), $validator->get_first_error_context() )
             : null;
     }
 

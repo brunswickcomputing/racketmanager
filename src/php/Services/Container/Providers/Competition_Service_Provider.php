@@ -127,6 +127,7 @@ use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_R
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Pending_Entry_Email_Handler;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Unpaid_Entry_Email_Handler;
+use Racketmanager\Application\Tournament\Ports\Tournament_Notification_Mailer_Interface;
 use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Accepted_Event;
 use Racketmanager\Domain\Tournament\Events\Tournament_Entry_Submitted_Event;
@@ -149,6 +150,7 @@ use Racketmanager\Domain\Competition\Scheduling\Round_Robin_Scheduler;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Mail\Tournament_Notification_Mailer;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Tournament_Ajax_Controller;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Site_Info_Interface;
@@ -1212,14 +1214,15 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
 
+        $container->set( Tournament_Notification_Mailer_Interface::class, Tournament_Notification_Mailer::class );
+
         $container->set(
             Send_Tournament_Partner_Removed_Email_Handler::class,
             fn( Simple_Container $c ): Send_Tournament_Partner_Removed_Email_Handler => new Send_Tournament_Partner_Removed_Email_Handler(
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
-                $c->get( Mailer_Interface::class ),
                 $c->get( Site_Info_Interface::class ),
-                $c->get( Template_Renderer_Interface::class )
+                $c->get( Tournament_Notification_Mailer_Interface::class )
             )
         );
 
@@ -1230,10 +1233,9 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Charge_Repository_Interface::class ),
-                $c->get( Mailer_Interface::class ),
                 $c->get( Site_Info_Interface::class ),
-                $c->get( Template_Renderer_Interface::class ),
-                $c->get( Option_Gateway_Interface::class )
+                $c->get( Option_Gateway_Interface::class ),
+                $c->get( Tournament_Notification_Mailer_Interface::class )
             )
         );
 
@@ -1242,9 +1244,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             fn( Simple_Container $c ): Send_Tournament_Pending_Entry_Email_Handler => new Send_Tournament_Pending_Entry_Email_Handler(
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
-                $c->get( Mailer_Interface::class ),
                 $c->get( Site_Info_Interface::class ),
-                $c->get( Template_Renderer_Interface::class )
+                $c->get( Tournament_Notification_Mailer_Interface::class )
             )
         );
 
@@ -1253,9 +1254,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             fn( Simple_Container $c ): Send_Tournament_Unpaid_Entry_Email_Handler => new Send_Tournament_Unpaid_Entry_Email_Handler(
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
-                $c->get( Mailer_Interface::class ),
                 $c->get( Site_Info_Interface::class ),
-                $c->get( Template_Renderer_Interface::class )
+                $c->get( Tournament_Notification_Mailer_Interface::class )
             )
         );
     }

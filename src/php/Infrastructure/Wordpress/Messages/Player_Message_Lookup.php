@@ -8,7 +8,7 @@ declare( strict_types=1 );
  * @subpackage Application
  */
 
-namespace Racketmanager\Application\Player;
+namespace Racketmanager\Infrastructure\Wordpress\Messages;
 
 /**
  * Provides localised player-related user message lookup by error code.
@@ -24,7 +24,11 @@ final class Player_Message_Lookup {
     public static function player_not_found( int|string|null $player_id = null ): string {
         if ( $player_id ) {
             // Translators: %s is a player ID.
-            return sprintf( __( 'Player with ID %s not found', 'racketmanager' ), $player_id );
+            return sprintf(
+                /* translators: %s is the value inserted into the message. */
+                __( 'Player with ID %s not found', 'racketmanager' ),
+                $player_id
+            );
         } else {
             return __( 'Player not found', 'racketmanager' );
         }

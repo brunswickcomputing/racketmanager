@@ -11,6 +11,7 @@ use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Admin\View_Models\Upgrade_Page_View_Model;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
@@ -70,7 +71,7 @@ final class Admin_Upgrade_Delivery_Test extends TestCase {
         $this->container->set( Club_Service::class, $club_service );
 
         $message_service = new Admin_Message_Service( $this->flash_store );
-        $actions         = new Admin_Action_Adapter( $message_service, $this->redirector, new Wp_Http_Request() );
+        $actions         = new Admin_Action_Adapter( $message_service, $this->redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
         $screens         = new Admin_Screen_Presenter( $this->renderer, $message_service );
 
         $controller = new Upgrade_Admin_Controller(

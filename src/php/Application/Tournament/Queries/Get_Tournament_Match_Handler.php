@@ -3,12 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Match_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Fixture\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
-use function __;
 
 /**
  * Get Tournament Match Handler.
@@ -34,7 +34,7 @@ class Get_Tournament_Match_Handler {
      */
     public function handle( Get_Tournament_Match_Query $query ): Tournament_Match_Result {
         if ( ! $query->tournament || ! $query->fixture_id ) {
-            return Tournament_Match_Result::error( __( 'Fixture not found', 'racketmanager' ) );
+            return Tournament_Match_Result::error( Query_Error::FIXTURE_NOT_FOUND->value );
         }
 
         try {

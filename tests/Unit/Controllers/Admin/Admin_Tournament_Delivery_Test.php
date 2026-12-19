@@ -17,6 +17,7 @@ use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
@@ -89,7 +90,7 @@ final class Admin_Tournament_Delivery_Test extends TestCase {
 
         $this->screen = new Admin_Tournament(
             message_service: $message_service,
-            actions: new Admin_Action_Adapter( $message_service, $this->redirector, new Wp_Http_Request() ),
+            actions: new Admin_Action_Adapter( $message_service, $this->redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() ),
             screens: new Admin_Screen_Presenter( $this->renderer, $message_service ),
             information_controller: fn() => $this->container->get( Tournament_Information_Admin_Controller::class ),
             draw_controller: fn() => $this->container->get( Tournament_Draw_Admin_Controller_Interface::class ),

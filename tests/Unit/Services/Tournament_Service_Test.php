@@ -8,7 +8,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Tournament_Message_Lookup;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
@@ -71,7 +71,7 @@ final class Tournament_Service_Test extends TestCase {
 
         self::assertInstanceOf( Validation_Failed_Exception::class, $result );
         self::assertSame( 'venue', array_key_first( $result->errors ) );
-        self::assertSame( [ 'Venue is required' ], $result->messages );
+        self::assertSame( [ 'venue_required' ], $result->messages );
     }
 
     public function test_add_tournament_surfaces_every_field_error_in_raised_order(): void {
@@ -101,7 +101,7 @@ final class Tournament_Service_Test extends TestCase {
         self::assertInstanceOf( Validation_Failed_Exception::class, $result );
         self::assertSame( [ 'tournamentName', 'venue', 'grade' ], array_keys( $result->errors ) );
         self::assertSame(
-            [ 'Name must be specified', 'Venue is required', 'Grade must be specified' ],
+            [ 'name_required', 'venue_required', 'grade_required' ],
             $result->messages
         );
         self::assertSame( 400, $result->getCode() );
@@ -213,7 +213,9 @@ final class Tournament_Service_Test extends TestCase {
 
         self::assertInstanceOf( Validation_Failed_Exception::class, $result );
         self::assertSame( 'date_closing', array_key_first( $result->errors ) );
-        self::assertSame( 'Closing date must be a valid date in Y-m-d format', $result->errors['date_closing'] );
+        self::assertSame( 'date_format_invalid', $result->errors['date_closing'] );
+        self::assertSame( 'date_format_invalid', $result->codes['date_closing'] );
+        self::assertSame( array( 'type' => 'closing' ), $result->contexts['date_closing'] );
     }
 
     public function test_update_tournament_accepts_integer_venue_and_reaches_persistence(): void {
@@ -244,7 +246,8 @@ final class Tournament_Service_Test extends TestCase {
 
         self::assertInstanceOf( Validation_Failed_Exception::class, $result );
         self::assertSame( 'venue', array_key_first( $result->errors ) );
-        self::assertSame( [ 'Venue is required' ], $result->messages );
+        self::assertSame( [ 'venue_required' ], $result->messages );
+        self::assertSame( array( 'venue' => 'venue_required' ), $result->codes );
     }
 
     public function test_update_tournament_rejects_unavailable_entry_events_without_saving(): void {
@@ -456,9 +459,9 @@ final class Tournament_Service_Test extends TestCase {
         self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], array_keys( $result->errors ) );
         self::assertSame(
             [
-                'Start time must be specified',
-                'You must specify the number of courts available',
-                'Time increment must be specified',
+                'start_time_must_be_specified',
+                'you_must_specify_the_number_of_courts_available',
+                'time_increment_must_be_specified',
             ],
             $result->messages
         );

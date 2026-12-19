@@ -26,7 +26,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $invalid->name( '' );
         $this->assertTrue( $invalid->has_errors() );
         $this->assertSame( [ 'club' ], $invalid->get_error_fields() );
-        $this->assertSame( 'Name must be specified', $invalid->get_first_error_message() );
+        $this->assertSame( 'name_required', $invalid->get_first_error_message() );
 
         $invalid_null = new Club_Input_Validator();
         $invalid_null->name( null );
@@ -46,7 +46,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $invalid->short_code( null );
         $this->assertTrue( $invalid->has_errors() );
         $this->assertSame( [ 'shortcode' ], $invalid->get_error_fields() );
-        $this->assertSame( 'Shortcode must be specified', $invalid->get_first_error_message() );
+        $this->assertSame( 'shortcode_required', $invalid->get_first_error_message() );
 
         $invalid_zero = new Club_Input_Validator();
         $invalid_zero->short_code( '0' );
@@ -62,7 +62,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $invalid->type( '   ' );
         $this->assertTrue( $invalid->has_errors() );
         $this->assertSame( [ 'type' ], $invalid->get_error_fields() );
-        $this->assertSame( 'Type must be specified', $invalid->get_first_error_message() );
+        $this->assertSame( 'type_required', $invalid->get_first_error_message() );
 
         $invalid_zero = new Club_Input_Validator();
         $invalid_zero->type( '0' );
@@ -78,7 +78,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $invalid->address( null );
         $this->assertTrue( $invalid->has_errors() );
         $this->assertSame( [ 'address' ], $invalid->get_error_fields() );
-        $this->assertSame( 'Address must be specified', $invalid->get_first_error_message() );
+        $this->assertSame( 'address_required', $invalid->get_first_error_message() );
 
         $invalid_zero = new Club_Input_Validator();
         $invalid_zero->address( '0' );
@@ -96,14 +96,14 @@ final class Club_Input_Validator_Test extends TestCase {
         // Empty ID
         $validator->match_secretary( 0 );
         $this->assertTrue( $validator->has_errors() );
-        $this->assertSame( 'Match secretary must be specified', $validator->get_first_error_message() );
+        $this->assertSame( 'match_secretary_required', $validator->get_first_error_message() );
 
         // Player not found
         $validator_not_found = new Club_Input_Validator( player_repository: $player_repo );
         $validator_not_found->match_secretary( 999, 'custom_sec' );
         $this->assertTrue( $validator_not_found->has_errors() );
         $this->assertSame( [ 'custom_sec' ], $validator_not_found->get_error_fields() );
-        $this->assertSame( 'Match secretary not found', $validator_not_found->get_first_error_message() );
+        $this->assertSame( 'match_secretary_not_found', $validator_not_found->get_first_error_message() );
 
         // Valid player
         $validator_valid = new Club_Input_Validator( player_repository: $player_repo );
@@ -142,7 +142,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $player_repo = $this->createStub( Player_Repository_Interface::class );
         $other_player = Player::from_array( [ 'id' => 50, 'display_name' => 'Jane Doe' ] );
         $player_repo->method( 'find' )->willReturnCallback(
-            fn( int|string $email, string $field = 'id' ) => 'taken@example.test' === $email ? $other_player : null
+            static fn( int|string $email ) => 'taken@example.test' === $email ? $other_player : null
         );
 
         $validator = new Club_Input_Validator( player_repository: $player_repo );
@@ -151,7 +151,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $validator->email( null, null, true, 'customEmail', true );
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( [ 'customEmail' ], $validator->get_error_fields() );
-        $this->assertSame( 'Email address is required', $validator->get_first_error_message() );
+        $this->assertSame( 'email_required', $validator->get_first_error_message() );
 
         // Optional and empty
         $optional = new Club_Input_Validator( player_repository: $player_repo );
@@ -162,7 +162,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $taken = new Club_Input_Validator( player_repository: $player_repo );
         $taken->email( 'taken@example.test', 20 );
         $this->assertTrue( $taken->has_errors() );
-        $this->assertSame( 'Email address already used by Jane Doe', $taken->get_first_error_message() );
+        $this->assertSame( 'email_already_used', $taken->get_first_error_message() );
 
         // Taken by current player (same ID)
         $same_player = new Club_Input_Validator( player_repository: $player_repo );
@@ -186,7 +186,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $validator->club_role( 0 );
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( [ 'userName' ], $validator->get_error_fields() );
-        $this->assertSame( 'Club role not found', $validator->get_first_error_message() );
+        $this->assertSame( 'club_role_not_found', $validator->get_first_error_message() );
 
         $not_found = new Club_Input_Validator( club_role_repository: $role_repo );
         $not_found->club_role( 99 );
@@ -212,12 +212,12 @@ final class Club_Input_Validator_Test extends TestCase {
         $validator->user( null, 'user_field' );
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( [ 'user_field' ], $validator->get_error_fields() );
-        $this->assertSame( 'User must be specified', $validator->get_first_error_message() );
+        $this->assertSame( 'user_required', $validator->get_first_error_message() );
 
         $not_found = new Club_Input_Validator( user_repository: $user_repo );
         $not_found->user( 99 );
         $this->assertTrue( $not_found->has_errors() );
-        $this->assertSame( 'User not found', $not_found->get_first_error_message() );
+        $this->assertSame( 'user_not_found', $not_found->get_first_error_message() );
 
         $valid = new Club_Input_Validator( user_repository: $user_repo );
         $valid->user( 7 );
@@ -239,7 +239,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $validator->club( null, 'club_id' );
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( [ 'club_id' ], $validator->get_error_fields() );
-        $this->assertSame( 'Club not found', $validator->get_first_error_message() );
+        $this->assertSame( 'club_not_found', $validator->get_first_error_message() );
 
         $not_found = new Club_Input_Validator( club_repository: $club_repo );
         $not_found->club( '99' );
@@ -271,7 +271,7 @@ final class Club_Input_Validator_Test extends TestCase {
         $details = $validator->get_details();
         $this->assertTrue( $details->error );
         $this->assertSame( [ 'club', 'shortcode' ], $details->err_flds );
-        $this->assertSame( [ 'Name must be specified', 'Shortcode must be specified' ], $details->err_msgs );
+        $this->assertSame( [ 'name_required', 'shortcode_required' ], $details->err_msgs );
         $this->assertSame( 400, $details->status );
     }
 }

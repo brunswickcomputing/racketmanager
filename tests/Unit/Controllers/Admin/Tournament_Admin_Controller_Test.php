@@ -213,6 +213,62 @@ final class Tournament_Admin_Controller_Test extends TestCase {
         self::assertSame( [ 'Name must be specified', 'Venue is required', 'Grade must be specified' ], $result['view_model']->err_msgs );
     }
 
+    public function test_post_error_maps_coded_errors_and_headline_to_text(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+
+        $dispatcher          = $this->createMock( Tournament_Action_Dispatcher::class );
+        $club_service        = $this->createStub( Club_Service::class );
+        $competition_service = $this->createStub( Competition_Service::class );
+        $season_service      = $this->createStub( Season_Service::class );
+
+        $error = new Validation_Failed_Exception(
+            array(
+                'date_closing' => 'date_not_after_previous',
+                'venue'        => 'venue_required',
+            ),
+            null,
+            400,
+            array( 'date_not_after_previous', 'venue_required' ),
+            array(
+                'date_closing' => 'date_not_after_previous',
+                'venue'        => 'venue_required',
+            ),
+            array( 'type' => 'closing', 'prev_type' => 'open' ),
+            array(
+                'date_closing' => array( 'type' => 'closing', 'prev_type' => 'open' ),
+                'venue'        => array( 'type' => '' ),
+            )
+        );
+        $dispatcher->method( 'handle' )->willReturn(
+            new Tournament_Action_Result_DTO(
+                intent: Tournament_Action_Result_DTO::INTENT_EDIT,
+                message: $error->getMessage(),
+                message_type: Admin_Message_Type::ERROR,
+                raw_error: $error
+            )
+        );
+        $club_service->method( 'get_clubs' )->willReturn( [] );
+        $competition_service->method( 'get_tournament_competitions' )->willReturn( [] );
+        $season_service->method( 'get_all_seasons' )->willReturn( [] );
+
+        $controller = new Tournament_Admin_Controller(
+            $this->createStub( Tournament_Service::class ),
+            $club_service,
+            $competition_service,
+            $competition_service,
+            $season_service,
+            $dispatcher,
+            $this->createStub( Action_Guard_Interface::class ),
+            new Wp_Http_Request()
+        );
+
+        $result = $controller->modify_page( [], [ 'tournamentName' => '' ] );
+
+        self::assertSame( 'Closing date must be after open date', $result['message'] );
+        self::assertSame( [ 'date_closing', 'venue' ], $result['view_model']->err_flds );
+        self::assertSame( [ 'Closing date must be after open date', 'Venue is required' ], $result['view_model']->err_msgs );
+    }
+
     public function test_post_error_re_renders_form_with_errors(): void {
         $_SERVER['REQUEST_METHOD'] = 'POST';
 

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Crosstable_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
@@ -12,18 +13,31 @@ use Racketmanager\Domain\Competition\League;
  * Query handler for [crosstable] shortcode.
  */
 class Get_League_Crosstable_Handler {
+    /**
+     * Constructor.
+     *
+     * @param League_Service_Interface       $league_service League service.
+     * @param League_Query_Service_Interface $league_query_service League query service.
+     */
     public function __construct(
         private readonly League_Service_Interface $league_service,
         private readonly League_Query_Service_Interface $league_query_service
     ) {}
 
+    /**
+     * Handles the query.
+     *
+     * @param Get_League_Crosstable_Query $query Query.
+     *
+     * @return League_Crosstable_Result
+     */
     public function handle( Get_League_Crosstable_Query $query ): League_Crosstable_Result {
         $league = null;
         if ( ! empty( $query->league_id ) ) {
             $league = $this->league_service->get_league( $query->league_id );
         }
         if ( ! $league ) {
-            return League_Crosstable_Result::error( __( 'League not found', 'racketmanager' ) );
+            return League_Crosstable_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
         $this->league_query_service->set_season( $league, $query->season ?? false );
@@ -55,6 +69,9 @@ class Get_League_Crosstable_Handler {
      * column team from `$league->teams` (populated by get_league_teams()), so the list is
      * capped to that length; a missing column renders as an empty cell.
      *
+     * @param League $league League.
+     * @param array  $teams  Ranked teams.
+     *
      * @return object[] Column teams indexed 0..n-1.
      */
     private function crosstable_columns( League $league, array $teams ): array {
@@ -68,6 +85,7 @@ class Get_League_Crosstable_Handler {
      * Rows come from the ranked `$teams`; columns are exactly the `$columns` list the
      * template iterates, so no cell is computed that is not rendered.
      *
+     * @param League   $league  League.
      * @param object[] $teams   Row teams (ranked).
      * @param object[] $columns Column teams (see crosstable_columns()).
      *

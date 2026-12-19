@@ -4,13 +4,13 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Players_Result;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
-use function __;
 
 /**
  * Handles the [club-players] query: the club's active roster, or a single club player.
@@ -55,11 +55,11 @@ readonly class Get_Club_Players_Handler {
             if ( ! empty( $query->player_name ) ) {
                 $player = $this->player_service->get_player_by_name( $query->player_name );
                 if ( ! $player ) {
-                    throw new Player_Not_Found_Exception( __( 'Player not found', 'racketmanager' ) );
+                    throw new Player_Not_Found_Exception( Query_Error::PLAYER_NOT_FOUND->value );
                 }
                 $club_player = $this->registration_service->get_player_for_club( (int) $club->id, (int) $player->id );
                 if ( ! $club_player ) {
-                    throw new Player_Not_Found_Exception( __( 'Player not found', 'racketmanager' ) );
+                    throw new Player_Not_Found_Exception( Query_Error::PLAYER_NOT_FOUND->value );
                 }
             } else {
                 $raw_players = $this->registration_service->get_registered_players_list( 'active', null, (int) $club->id );

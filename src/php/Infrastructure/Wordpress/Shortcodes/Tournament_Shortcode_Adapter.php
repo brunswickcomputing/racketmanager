@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Presentation\Presenters\Query_Label_Presenter;
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Application\Tournament\DTOs\Latest_Tournament_Result;
 use Racketmanager\Application\Tournament\DTOs\Order_Of_Play_Result;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Draws_Result;
@@ -136,7 +138,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_tournament( Tournament_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) ) );
         }
 
         if ( $result->is_redirect() ) {
@@ -153,7 +155,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
             'tournament_details'  => $tournament_details,
             'tournaments'         => $result->seasons,
             'tab'                 => $result->tab,
-            'menu_options'        => $result->menu_options,
+            'menu_options'        => Query_Label_Presenter::menu( $result->menu_options ),
             'post_id'             => $post_id,
             'form_action'         => $post_id ? (string) get_permalink( (int) $post_id ) : '',
             'tournament_seo_name' => $tournament_seo_name,
@@ -200,7 +202,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_overview( Tournament_Overview_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) ) );
         }
 
         $tournament = $result->tournament;
@@ -248,7 +250,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_events( Tournament_Events_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) ) );
         }
 
         $tournament      = $result->tournament;
@@ -328,7 +330,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_draws( Tournament_Draws_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) ) );
         }
 
         $tournament = $result->tournament;
@@ -473,7 +475,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_players( Tournament_Players_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) ) );
         }
 
         $tournament = $result->tournament;
@@ -556,7 +558,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_winners( Tournament_Winners_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) ) );
         }
 
         $tournament = $result->tournament;
@@ -604,7 +606,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_matches( Tournament_Matches_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) ) );
         }
 
         $tournament          = $result->tournament;
@@ -667,7 +669,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_match( Tournament_Match_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Fixture not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Fixture not found', 'racketmanager' ) ) );
         }
 
         $vars = $this->tournament_presenter->present_tournament_match_data(
@@ -715,7 +717,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_order_of_play( Order_Of_Play_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Competition not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Competition not found', 'racketmanager' ) ) );
         }
 
         $presenter = $this->order_of_play_presenter;
@@ -766,7 +768,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_latest_tournament( Latest_Tournament_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament not found', 'racketmanager' ) ) );
         }
 
         $script = '<script>location.href = "' . esc_url( $result->redirect_url ) . '"</script>';
@@ -803,7 +805,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
      */
     public function present_withdrawal( Tournament_Withdrawal_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'Tournament id not found', 'racketmanager' ), $result->error_type );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Tournament id not found', 'racketmanager' ) ), $result->error_type );
         }
 
         return Shortcode_View_Model::for_template(
@@ -812,7 +814,7 @@ readonly class Tournament_Shortcode_Adapter implements Shortcode_Adapter_Interfa
                 'tournament_id'  => $result->tournament_id,
                 'player_id'      => $result->player_id,
                 'modal'          => $result->modal,
-                'msg'            => $result->msg,
+                'msg'            => null === $result->msg ? null : Query_Label_Presenter::text( (string) $result->msg ),
                 'events_entered' => $result->events_entered,
             ],
             'tournament'

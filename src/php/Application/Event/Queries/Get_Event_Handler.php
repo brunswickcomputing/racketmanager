@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
+use Racketmanager\Application\Common\Query_Label;
 use BackedEnum;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_Selector_Interface;
@@ -42,22 +44,22 @@ readonly class Get_Event_Handler {
     public function handle( Get_Event_Query $query ): Event_Page_Result {
         $identifier = $query->event_id ?? $query->event_name;
         if ( null === $identifier || '' === $identifier ) {
-            return Event_Page_Result::error( __( 'Event not found', 'racketmanager' ) );
+            return Event_Page_Result::error( Query_Error::EVENT_NOT_FOUND->value );
         }
 
         try {
             $event = $this->competition_service->get_event_by_id( $identifier );
         } catch ( Competition_Not_Found_Exception ) {
-            return Event_Page_Result::error( __( 'Event not found', 'racketmanager' ) );
+            return Event_Page_Result::error( Query_Error::EVENT_NOT_FOUND->value );
         }
 
         $this->event_query_service->set_season( $event, $query->season );
         if ( empty( $event->current_season ) ) {
-            return Event_Page_Result::error( __( 'Season not found for event', 'racketmanager' ) );
+            return Event_Page_Result::error( Query_Error::SEASON_NOT_FOUND_FOR_EVENT->value );
         }
 
         if ( ! Event_Allowlist_Guard::is_event_allowed( $event, $event->current_season['name'] ?? null, $this->competition_service ) ) {
-            return Event_Page_Result::error( __( 'Event not found for competition', 'racketmanager' ) );
+            return Event_Page_Result::error( Query_Error::EVENT_NOT_FOUND_FOR_COMPETITION->value );
         }
 
         $season          = isset( $event->current_season['name'] ) ? (string) $event->current_season['name'] : '';
@@ -81,14 +83,14 @@ readonly class Get_Event_Handler {
                 'selected'    => 'draw' === $tab,
                 'available'   => true,
                 'template'    => null,
-                'description' => __( 'Draw', 'racketmanager' ),
+                'description' => Query_Label::DRAW->value,
             ];
             $menu_options['matches'] = [
                 'name'        => 'matches',
                 'selected'    => 'matches' === $tab,
                 'available'   => true,
                 'template'    => null,
-                'description' => __( 'Matches', 'racketmanager' ),
+                'description' => Query_Label::MATCHES->value,
             ];
         } else {
             $menu_options['standings'] = [
@@ -96,7 +98,7 @@ readonly class Get_Event_Handler {
                 'selected'    => 'standings' === $tab,
                 'available'   => true,
                 'template'    => null,
-                'description' => __( 'Standings', 'racketmanager' ),
+                'description' => Query_Label::STANDINGS->value,
             ];
             if ( ! $is_box ) {
                 $menu_options['clubs'] = [
@@ -104,7 +106,7 @@ readonly class Get_Event_Handler {
                     'selected'    => 'clubs' === $tab,
                     'available'   => true,
                     'template'    => null,
-                    'description' => __( 'Clubs', 'racketmanager' ),
+                    'description' => Query_Label::CLUBS->value,
                 ];
             }
         }
@@ -113,7 +115,7 @@ readonly class Get_Event_Handler {
             'selected'    => 'teams' === $tab,
             'available'   => true,
             'template'    => $is_championship ? 'list' : null,
-            'description' => __( 'Teams', 'racketmanager' ),
+            'description' => Query_Label::TEAMS->value,
         ];
         if ( ! $is_box ) {
             $menu_options['players'] = [
@@ -121,7 +123,7 @@ readonly class Get_Event_Handler {
                 'selected'    => 'players' === $tab,
                 'available'   => true,
                 'template'    => null,
-                'description' => __( 'Players', 'racketmanager' ),
+                'description' => Query_Label::PLAYERS->value,
             ];
         }
 

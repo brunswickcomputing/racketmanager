@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Players_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
@@ -52,7 +53,7 @@ readonly class Get_League_Players_Handler {
             $league = $this->league_service->get_league( $query->league_id );
         }
         if ( ! $league ) {
-            return League_Players_Result::error( __( 'League not found', 'racketmanager' ) );
+            return League_Players_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
         $this->league_query()->set_season( $league, $query->season ?? false );
@@ -71,7 +72,7 @@ readonly class Get_League_Players_Handler {
             }
 
             if ( ! $player ) {
-                return League_Players_Result::error( __( 'Player not found', 'racketmanager' ) );
+                return League_Players_Result::error( Query_Error::PLAYER_NOT_FOUND->value );
             }
 
             $player->set_matches( $this->player_query_service->get_matches( $player, $league, $season_name, 'league' ) );

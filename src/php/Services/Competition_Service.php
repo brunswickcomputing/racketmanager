@@ -13,7 +13,7 @@ namespace Racketmanager\Services;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Competition\League_Rating;
 use Closure;
-use Racketmanager\Application\Competition\Competition_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Message_Lookup;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
@@ -621,7 +621,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         $validator->num_courts_available( $num_courts );
         $validator->time_increment( $time_increment );
         if ( $validator->has_errors() ) {
-            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages(), array(), true ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Codes only.
         }
         $current_season['starttime']      = $start_time;
         $current_season['num_courts']     = $num_courts;
@@ -845,7 +845,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
         $validator = $validator->point_2_format( $config->point_2_format );
         $validator = $validator->num_matches_per_page( $config->num_matches_per_page );
         if ( $validator->has_errors() ) {
-            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw $this->validation_exception( $validator->get_error_fields(), $validator->err_codes, $validator->err_context, true ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Codes and scalar context, no user output.
         }
     }
 
@@ -853,22 +853,29 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
      * Builds a validation exception from parallel field and message lists (first message per field wins).
      *
      * @param array $fields Error fields.
-     * @param array $messages Error messages, parallel to the fields.
+     * @param array $messages Error codes, parallel to the fields.
+     * @param array $contexts Scalar context per error.
+     * @param bool  $coded Whether messages are enum codes.
      *
      * @return Validation_Failed_Exception
      */
-    private function validation_exception( array $fields, array $messages ): Validation_Failed_Exception {
-        $errors = array();
-        $all    = array();
+    private function validation_exception( array $fields, array $messages, array $contexts = array(), bool $coded = false ): Validation_Failed_Exception {
+        $errors         = array();
+        $error_contexts = array();
+        $all            = array();
         foreach ( $fields as $i => $field ) {
             $message = $messages[ $i ] ?? '';
             $all[]   = $message;
             if ( ! array_key_exists( $field, $errors ) ) {
-                $errors[ $field ] = $message;
+                $errors[ $field ]         = $message;
+                $error_contexts[ $field ] = $contexts[ $i ] ?? array();
             }
         }
+        if ( ! $coded ) {
+            return new Validation_Failed_Exception( $errors, null, 400, $all );
+        }
 
-        return new Validation_Failed_Exception( $errors, null, 400, $all );
+        return new Validation_Failed_Exception( $errors, null, 400, $all, $errors, $contexts[0] ?? array(), $error_contexts );
     }
 
     /**

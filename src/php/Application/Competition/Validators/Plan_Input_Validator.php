@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Validators;
 
+use Racketmanager\Application\Competition\Competition_Error;
 use Racketmanager\Application\Competition\Ports\Plan_Validator_Interface;
 use stdClass;
 
@@ -49,7 +50,7 @@ final class Plan_Input_Validator implements Plan_Validator_Interface {
      */
     public function start_time( ?string $start_time ): self {
         if ( empty( $start_time ) ) {
-            $this->add_error( 'start_time', __( 'Start time must be specified', 'racketmanager' ) );
+            $this->add_error( 'start_time', Competition_Error::START_TIME_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -63,7 +64,7 @@ final class Plan_Input_Validator implements Plan_Validator_Interface {
      */
     public function num_courts_available( ?int $num_courts_available ): self {
         if ( empty( $num_courts_available ) ) {
-            $this->add_error( 'numCourtsAvailable', __( 'You must specify the number of courts available', 'racketmanager' ) );
+            $this->add_error( 'numCourtsAvailable', Competition_Error::COURTS_AVAILABLE_REQUIRED );
         }
 
         return $this;
@@ -77,7 +78,7 @@ final class Plan_Input_Validator implements Plan_Validator_Interface {
      */
     public function time_increment( ?string $time_increment ): self {
         if ( empty( $time_increment ) ) {
-            $this->add_error( 'timeIncrement', __( 'Time increment must be specified', 'racketmanager' ) );
+            $this->add_error( 'timeIncrement', Competition_Error::TIME_INCREMENT_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -86,14 +87,14 @@ final class Plan_Input_Validator implements Plan_Validator_Interface {
     /**
      * Record a field-level validation error.
      *
-     * @param string   $field   Error field name.
-     * @param string   $message Error message.
-     * @param int|null $status  HTTP status code (default 400).
+     * @param string            $field   Error field name.
+     * @param Competition_Error $error Error code.
+     * @param int|null          $status  HTTP status code (default 400).
      */
-    private function add_error( string $field, string $message, ?int $status = 400 ): void {
+    private function add_error( string $field, Competition_Error $error, ?int $status = 400 ): void {
         $this->error      = true;
         $this->err_flds[] = $field;
-        $this->err_msgs[] = $message;
+        $this->err_msgs[] = $error->value;
         if ( null === $this->status && null !== $status ) {
             $this->status = $status;
         }

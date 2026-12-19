@@ -398,7 +398,11 @@ class Club_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( 'club/club-role-modal', $this->rendered[0]['path'] );
         $this->assertSame( $role, $this->rendered[0]['vars']['club_role'] );
         $this->assertSame( 'edit', $this->rendered[0]['vars']['modal'] );
-        $this->assertArrayHasKey( 'club_roles', $this->rendered[0]['vars'] );
+        $roles = $this->rendered[0]['vars']['club_roles'];
+        $this->assertSame( [ 1, 2, 3 ], array_keys( $roles ) );
+        $this->assertSame( 'Match secretary', $roles[1]->desc );
+        $this->assertSame( 'Coach', $roles[2]->desc );
+        $this->assertSame( 'Treasurer', $roles[3]->desc );
     }
 
     public function test_show_club_role_modal_error_renders_modal_alert(): void {

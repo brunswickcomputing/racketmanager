@@ -310,7 +310,8 @@ final class Competition_Season_Handler_Test extends TestCase {
         $details           = new \stdClass();
         $details->error    = true;
         $details->err_flds = array( 'date_start' );
-        $details->err_msgs = array( 'Invalid start date' );
+        $details->err_codes   = array( 'date_must_be_set' );
+        $details->err_context = array( array( 'type' => 'start' ) );
         $dates_validator->expects( self::once() )
             ->method( 'get_details' )
             ->willReturn( $details );
@@ -363,7 +364,8 @@ final class Competition_Season_Handler_Test extends TestCase {
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertSame( 'Errors found', $result->message );
         self::assertIsArray( $result->flash_data );
-        self::assertSame( array( 'date_start' => 'Invalid start date' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'date_start' => 'date_must_be_set' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'date_start' => array( 'type' => 'start' ) ), $result->flash_data['error_context'] );
         self::assertSame( $form_data, $result->flash_data['form_data'] );
     }
 
@@ -612,7 +614,8 @@ final class Competition_Season_Handler_Test extends TestCase {
         $details           = new \stdClass();
         $details->error    = true;
         $details->err_flds = array( 'date_start' );
-        $details->err_msgs = array( 'Invalid start date' );
+        $details->err_codes   = array( 'date_must_be_set' );
+        $details->err_context = array( array( 'type' => 'start' ) );
         $dates_validator->expects( self::once() )
             ->method( 'get_details' )
             ->willReturn( $details );
@@ -665,7 +668,8 @@ final class Competition_Season_Handler_Test extends TestCase {
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertSame( 'Errors found', $result->message );
         self::assertIsArray( $result->flash_data );
-        self::assertSame( array( 'date_start' => 'Invalid start date' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'date_start' => 'date_must_be_set' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'date_start' => array( 'type' => 'start' ) ), $result->flash_data['error_context'] );
         self::assertSame( $form_data, $result->flash_data['form_data'] );
     }
 

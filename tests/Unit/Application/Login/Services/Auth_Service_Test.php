@@ -67,6 +67,7 @@ final class Auth_Service_Test extends TestCase {
 
         $this->assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
         $this->assertSame( 'email', array_key_first( $result->errors ) );
+        $this->assertSame( array( 'email' => \Racketmanager\Application\Auth\Auth_Error::EMAIL->value ), $result->codes );
     }
 
     public function test_register_user_returns_email_exists_error_when_account_already_exists(): void {
@@ -82,6 +83,7 @@ final class Auth_Service_Test extends TestCase {
             $this->service->register_user( $email, 'John', 'Doe' );
         } catch ( Validation_Failed_Exception $e ) {
             $this->assertSame( 'email_exists', array_key_first( $e->errors ) );
+            $this->assertSame( array( 'email_exists' => \Racketmanager\Application\Auth\Auth_Error::EMAIL_EXISTS->value ), $e->codes );
             throw $e;
         }
     }

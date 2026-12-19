@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Domain\Enums;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Club\Club_Role_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Role_Lookup;
 use Racketmanager\Application\Common\Standing_Status_Lookup;
 use Racketmanager\Domain\Enums\Club_Role;
 
@@ -42,12 +42,21 @@ final class Club_Role_Enum_Test extends TestCase {
         }
     }
 
-    public function test_ref_from_description_matches_application_lookup_for_known_and_unknown_values(): void {
-        foreach ( [ 'Match secretary', 'Coach', 'Treasurer', 'Unknown role', '' ] as $description ) {
-            $this->assertSame(
-                Club_Role_Lookup::ref( $description ),
-                Club_Role::ref_from_description( $description )
-            );
+    public function test_role_id_does_not_depend_on_translated_display_label(): void {
+        $previous_callback = $GLOBALS['wp_stubs_translate_callback'] ?? null;
+        $GLOBALS['wp_stubs_translate_callback'] = static fn( string $text ): string => 'translated ' . $text;
+
+        try {
+            foreach ( Club_Role::cases() as $role ) {
+                $this->assertSame( $role, Club_Role::tryFrom( $role->value ) );
+                $this->assertSame( 'translated ' . $role->role_object()->desc, Club_Role_Lookup::role( (string) $role->value )->desc );
+            }
+        } finally {
+            if ( null === $previous_callback ) {
+                unset( $GLOBALS['wp_stubs_translate_callback'] );
+            } else {
+                $GLOBALS['wp_stubs_translate_callback'] = $previous_callback;
+            }
         }
     }
 

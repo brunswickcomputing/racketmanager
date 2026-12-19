@@ -5,6 +5,8 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Shortcodes;
 
 use Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Application\Competition\DTOs\Competition_Entry_Result;
+use Racketmanager\Application\Competition\DTOs\Competitions_List_Result;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Dropdown_Handler;
@@ -794,5 +796,80 @@ class Competition_Shortcode_Adapter_Test extends TestCase {
         );
 
         $adapter->present_clubs( new \Racketmanager\Application\Competition\DTOs\Competition_Clubs_Result( competition: Competition_Test_Factory::create(), competition_club: $club ) );
+    }
+
+    public function test_present_entry_maps_placeholder_team_name_and_preserves_real_team_name(): void {
+        $adapter          = $this->create_competition_adapter();
+        $placeholder_team = (object) [
+            'team_id' => 0,
+            'name'    => 'new_team',
+        ];
+        $real_team        = (object) [
+            'team_id' => 5,
+            'name'    => 'clubs',
+        ];
+        $event            = (object) [
+            'id'          => 1,
+            'event_teams' => [ $placeholder_team, $real_team ],
+        ];
+        $competition      = Competition_Test_Factory::create( name: 'Premier League' );
+        $club             = Club_Test_Factory::create( id: 10, name: 'Main Club', shortcode: 'MC' );
+        $result           = new Competition_Entry_Result(
+            template: 'entry-league',
+            type: 'league',
+            competition: $competition,
+            club: $club,
+            events: [ $event ],
+        );
+
+        $vm = $adapter->present_entry( $result );
+
+        $this->assertSame( 'New team', $placeholder_team->name );
+        $this->assertSame( 'clubs', $real_team->name );
+        $this->assertSame( [ $event ], $vm->vars['events'] );
+    }
+
+    public function test_present_competitions_maps_type_label(): void {
+        $adapter = $this->create_competition_adapter();
+
+        $result_leagues = new Competitions_List_Result(
+            template: 'competitions-list',
+            type: 'leagues',
+            competition_type: 'league',
+            competitions: [],
+            user_competitions: []
+        );
+        $vm_leagues     = $adapter->present_competitions( $result_leagues );
+        $this->assertSame( 'Leagues', $vm_leagues->vars['type'] );
+
+        $result_cups = new Competitions_List_Result(
+            template: 'competitions-list',
+            type: 'cups',
+            competition_type: 'cup',
+            competitions: [],
+            user_competitions: []
+        );
+        $vm_cups     = $adapter->present_competitions( $result_cups );
+        $this->assertSame( 'Cups', $vm_cups->vars['type'] );
+
+        $result_tournaments = new Competitions_List_Result(
+            template: 'competitions-list',
+            type: 'tournaments',
+            competition_type: 'tournament',
+            competitions: [],
+            user_competitions: []
+        );
+        $vm_tournaments     = $adapter->present_competitions( $result_tournaments );
+        $this->assertSame( 'Tournaments', $vm_tournaments->vars['type'] );
+
+        $result_competitions = new Competitions_List_Result(
+            template: 'competitions-list',
+            type: 'competitions',
+            competition_type: 'all',
+            competitions: [],
+            user_competitions: []
+        );
+        $vm_competitions     = $adapter->present_competitions( $result_competitions );
+        $this->assertSame( 'Competitions', $vm_competitions->vars['type'] );
     }
 }

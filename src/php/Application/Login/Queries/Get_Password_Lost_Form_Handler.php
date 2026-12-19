@@ -4,8 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Login\Queries;
 
 use Racketmanager\Application\Login\DTOs\Password_Lost_Form_Result;
-use Racketmanager\Application\Auth\Auth_Error_Lookup;
-use function __;
+use Racketmanager\Application\Auth\Auth_Error;
 
 /**
  * Handles requests for the lost password form.
@@ -24,18 +23,13 @@ class Get_Password_Lost_Form_Handler {
      */
     public function handle( Get_Password_Lost_Form_Query $query ): Password_Lost_Form_Result {
         if ( $query->is_logged_in ) {
-            return Password_Lost_Form_Result::html(
-                __( 'You are already signed in', 'racketmanager' )
-            );
+            return Password_Lost_Form_Result::notice( Auth_Error::ALREADY_SIGNED_IN );
         }
 
         $errors      = [];
         $error_codes = [];
         if ( ! empty( $query->errors ) ) {
             $error_codes = explode( ',', $query->errors );
-            foreach ( $error_codes as $code ) {
-                $errors[] = Auth_Error_Lookup::message( trim( $code ) );
-            }
         }
 
         $vars = [

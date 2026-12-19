@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Domain\Competition\Competition;
-use WP_Error;
 
 #[AllowMockObjectsWithoutExpectations]
 final class Competition_Config_Input_Validator_Test extends TestCase {
@@ -27,7 +26,7 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $this->validator->name( '' );
         $this->assertTrue( $this->validator->has_errors() );
         $this->assertContains( 'name', $this->validator->get_error_fields() );
-        $this->assertContains( 'Name must be specified', $this->validator->get_error_messages() );
+        $this->assertContains( 'name_must_be_specified', $this->validator->get_error_messages() );
     }
 
     public function test_sport_validation(): void {
@@ -37,7 +36,7 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $this->validator->sport( null );
         $this->assertTrue( $this->validator->has_errors() );
         $this->assertContains( 'sport', $this->validator->get_error_fields() );
-        $this->assertContains( 'Sport must be specified', $this->validator->get_error_messages() );
+        $this->assertContains( 'sport_must_be_specified', $this->validator->get_error_messages() );
     }
 
     public function test_competition_type_validation(): void {
@@ -48,13 +47,13 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $v1->competition_type( '' );
         $this->assertTrue( $v1->has_errors() );
         $this->assertContains( 'type', $v1->get_error_fields() );
-        $this->assertContains( 'Competition type not specified', $v1->get_error_messages() );
+        $this->assertContains( 'competition_type_not_specified', $v1->get_error_messages() );
 
         $v2 = new Competition_Config_Input_Validator();
         $v2->competition_type( 'invalid_type' );
         $this->assertTrue( $v2->has_errors() );
         $this->assertContains( 'type', $v2->get_error_fields() );
-        $this->assertContains( 'Competition type not valid', $v2->get_error_messages() );
+        $this->assertContains( 'competition_type_not_valid', $v2->get_error_messages() );
     }
 
     public function test_entry_type_and_grade_validation(): void {
@@ -72,12 +71,12 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $v1 = new Competition_Config_Input_Validator();
         $v1->age_group( '' );
         $this->assertTrue( $v1->has_errors() );
-        $this->assertContains( 'Age group not specified', $v1->get_error_messages() );
+        $this->assertContains( 'age_group_not_specified', $v1->get_error_messages() );
 
         $v2 = new Competition_Config_Input_Validator();
         $v2->age_group( 'unknown_group' );
         $this->assertTrue( $v2->has_errors() );
-        $this->assertContains( 'Age group not valid', $v2->get_error_messages() );
+        $this->assertContains( 'age_group_not_valid', $v2->get_error_messages() );
     }
 
     public function test_league_team_and_promotion_validation(): void {
@@ -93,7 +92,7 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $v->teams_prom_relg( 3, 2 );
         $v->lowest_promotion( null );
         $this->assertTrue( $v->has_errors() );
-        $this->assertContains( 'Number of promoted/relegated teams must be at most number of teams per club', $v->get_error_messages() );
+        $this->assertContains( 'number_of_promoted_relegated_teams_must_be_at_most_number_of', $v->get_error_messages() );
     }
 
     public function test_scoring_sets_and_rubbers_validation(): void {
@@ -140,22 +139,22 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
 
         $v1 = new Competition_Config_Input_Validator();
         $v1->default_match_start_time( null );
-        $this->assertContains( 'Default match start time must be set', $v1->get_error_messages() );
+        $this->assertContains( 'default_match_start_time_must_be_set', $v1->get_error_messages() );
 
         $v2 = new Competition_Config_Input_Validator();
         $v2->default_match_start_time( [ 'minutes' => '30' ] );
-        $this->assertContains( 'Default match start time hour not set', $v2->get_error_messages() );
+        $this->assertContains( 'default_match_start_time_hour_not_set', $v2->get_error_messages() );
 
         $v3 = new Competition_Config_Input_Validator();
         $v3->default_match_start_time( [ 'hour' => '18' ] );
-        $this->assertContains( 'Default match start time minutes not set', $v3->get_error_messages() );
+        $this->assertContains( 'default_match_start_time_minutes_not_set', $v3->get_error_messages() );
     }
 
     public function test_match_day_restriction_validation(): void {
         $v1 = new Competition_Config_Input_Validator();
         $v1->match_day_restriction( true, [], null );
         $this->assertContains( 'match_day_restriction', $v1->get_error_fields() );
-        $this->assertContains( 'Fixture types must be set', $v1->get_error_messages() );
+        $this->assertContains( 'fixture_types_must_be_set', $v1->get_error_messages() );
 
         $v2 = new Competition_Config_Input_Validator();
         $v2->match_day_restriction(
@@ -167,7 +166,7 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
             ]
         );
         $this->assertContains( 'max_start_time_weekday', $v2->get_error_fields() );
-        $this->assertContains( 'Maximum weekday start time must be greater than minimum', $v2->get_error_messages() );
+        $this->assertContains( 'maximum_weekday_start_time_must_be_greater_than_minimum', $v2->get_error_messages() );
 
         $v3 = new Competition_Config_Input_Validator();
         $v3->match_day_restriction(
@@ -179,18 +178,18 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
             ]
         );
         $this->assertContains( 'max_start_time_weekend', $v3->get_error_fields() );
-        $this->assertContains( 'Maximum weekend start time must be greater than minimum', $v3->get_error_messages() );
+        $this->assertContains( 'maximum_weekend_start_time_must_be_greater_than_minimum', $v3->get_error_messages() );
 
         $v4 = new Competition_Config_Input_Validator();
         $v4->match_day_restriction( false, null, [] );
         $this->assertContains( 'min_start_time_weekday', $v4->get_error_fields() );
-        $this->assertContains( 'Minimum weekday start time must be set', $v4->get_error_messages() );
+        $this->assertContains( 'minimum_weekday_start_time_must_be_set', $v4->get_error_messages() );
         $this->assertContains( 'max_start_time_weekday', $v4->get_error_fields() );
-        $this->assertContains( 'Maximum weekday start time must be set', $v4->get_error_messages() );
+        $this->assertContains( 'maximum_weekday_start_time_must_be_set', $v4->get_error_messages() );
         $this->assertContains( 'min_start_time_weekend', $v4->get_error_fields() );
-        $this->assertContains( 'Minimum weekend start time must be set', $v4->get_error_messages() );
+        $this->assertContains( 'minimum_weekend_start_time_must_be_set', $v4->get_error_messages() );
         $this->assertContains( 'max_start_time_weekend', $v4->get_error_fields() );
-        $this->assertContains( 'Maximum weekend start time must be set', $v4->get_error_messages() );
+        $this->assertContains( 'maximum_weekend_start_time_must_be_set', $v4->get_error_messages() );
 
         $v5 = new Competition_Config_Input_Validator();
         $v5->match_day_restriction(
@@ -328,12 +327,12 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $v1 = new Competition_Config_Input_Validator();
         $v1->date( '', 'open' );
         $this->assertContains( 'date_open', $v1->get_error_fields() );
-        $this->assertContains( 'Open date must be set', $v1->get_error_messages() );
+        $this->assertContains( 'date_must_be_set', $v1->get_error_messages() );
 
         $v2 = new Competition_Config_Input_Validator();
         $v2->date( '2026-04-01', 'end', '2026-05-01', 'start' );
         $this->assertContains( 'date_end', $v2->get_error_fields() );
-        $this->assertContains( 'End date must be after start date', $v2->get_error_messages() );
+        $this->assertContains( 'date_order', $v2->get_error_messages() );
     }
 
     public function test_fees_validation(): void {
@@ -344,7 +343,7 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $v->fees( '', '10.00', null );
         $this->assertTrue( $v->has_errors() );
         $this->assertContains( 'feeLeadTime', $v->get_error_fields() );
-        $this->assertContains( 'Fee lead time must be set', $v->get_error_messages() );
+        $this->assertContains( 'fee_lead_time_must_be_set', $v->get_error_messages() );
 
         $v_zero_lead = new Competition_Config_Input_Validator();
         $v_zero_lead->fees( '0', '10', '5' );
@@ -365,8 +364,8 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $v->event_name_unique( 'Men\'s Singles', $events );
         $this->assertTrue( $v->has_errors() );
         $this->assertContains( 'name', $v->get_error_fields() );
-        $this->assertContains( 'Event already exists', $v->get_error_messages() );
-        $this->assertSame( 'Event already exists', $v->msg );
+        $this->assertContains( 'event_already_exists', $v->get_error_messages() );
+        $this->assertSame( 'event_already_exists', $v->msg_code );
     }
 
     public function test_competition_lookup_validation(): void {
@@ -382,33 +381,38 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $v_missing->competition( 99, exists: true );
         $this->assertTrue( $v_missing->has_errors() );
         $this->assertSame( 404, $v_missing->get_status() );
-        $this->assertContains( 'Competition not found', $v_missing->get_error_messages() );
+        $this->assertContains( 'competition_not_found', $v_missing->get_error_messages() );
 
         $v_dup = new Competition_Config_Input_Validator( $service );
         $v_dup->competition( 5, exists: false );
         $this->assertTrue( $v_dup->has_errors() );
         $this->assertSame( 400, $v_dup->get_status() );
-        $this->assertContains( 'Competition already found', $v_dup->get_error_messages() );
+        $this->assertContains( 'competition_already_found', $v_dup->get_error_messages() );
     }
 
-    public function test_boundary_wp_error_mapping(): void {
+    public function test_details_contain_only_codes_fields_context_and_status(): void {
         $this->validator->name( '' );
         $this->validator->sport( '' );
 
         $this->assertTrue( $this->validator->has_errors() );
-        $this->assertSame( 'Name must be specified', $this->validator->get_first_error_message() );
-
-        $wp_error = new WP_Error();
-        foreach ( $this->validator->get_error_fields() as $i => $field ) {
-            $wp_error->add( $field, $this->validator->get_error_messages()[ $i ] ?? '' );
-        }
-
-        $this->assertSame( 'Name must be specified', $wp_error->get_error_message( 'name' ) );
-        $this->assertSame( 'Sport must be specified', $wp_error->get_error_message( 'sport' ) );
+        $this->assertSame( 'name_must_be_specified', $this->validator->get_first_error_message() );
 
         $details = $this->validator->get_details();
         $this->assertTrue( $details->error );
         $this->assertSame( [ 'name', 'sport' ], $details->err_flds );
+        $this->assertSame( [ 'name_must_be_specified', 'sport_must_be_specified' ], $details->err_codes );
+        $this->assertSame( [ [], [] ], $details->err_context );
+        $this->assertFalse( property_exists( $details, 'err_msgs' ) );
+        $this->assertFalse( property_exists( $details, 'msg' ) );
         $this->assertSame( 400, $details->status );
+    }
+
+    public function test_dynamic_date_messages_and_codes_are_preserved(): void {
+        $v = new Competition_Config_Input_Validator();
+        $v->date( '', 'start' );
+        $v->date( '', null );
+        $v->date( '2026-01-01', 'end', '2026-02-01', 'start' );
+        $this->assertSame( [ 'date_must_be_set', 'untyped_date_required', 'date_order' ], $v->err_codes );
+        $this->assertSame( [ [ 'type' => 'start' ], [], [ 'type' => 'End', 'prev_type' => 'start' ] ], $v->err_context );
     }
 }

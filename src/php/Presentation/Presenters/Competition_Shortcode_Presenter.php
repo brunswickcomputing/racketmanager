@@ -83,7 +83,7 @@ readonly class Competition_Shortcode_Presenter {
                 tab: $vm->tab,
                 seasons: $vm->seasons,
                 error_message: $vm->error_message,
-                menu_options: $vm->menu_options,
+                menu_options: Query_Label_Presenter::menu( $vm->menu_options ),
                 is_singular: $vm->is_singular,
                 post_id: $vm->post_id ?? '',
                 pagename: $vm->pagename,
@@ -100,7 +100,7 @@ readonly class Competition_Shortcode_Presenter {
             $vars = array_merge(
                 $default_vars,
                 [
-                    'msg'   => $vm->error_message,
+                    'msg'   => Query_Error_Presenter::message( $vm->error_message ),
                     'class' => self::ALERT_CLASS_DANGER,
                 ]
             );

@@ -9,6 +9,7 @@ use Racketmanager\Domain\Club\Club;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\Player\Player;
+use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Domain\Player\User_Factory;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
@@ -279,7 +280,15 @@ class Club_Ajax_Adapter_Test extends TestCase {
 
     public function test_update_club_validation_error_returns_status_and_message(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
-        $request = array( 'racketmanager_nonce' => 'valid', 'club_id' => 0 );
+        $request = array(
+            'racketmanager_nonce'     => 'valid',
+            'club_id'                 => 0,
+            'address'                 => '1 High Street',
+            'matchSecretaryId'        => 5,
+            'matchSecretaryContactNo' => '07700',
+            'matchSecretaryEmail'     => 'secretary@example.test',
+        );
+        $this->validator_players[5] = Player_Factory::from_array( array( 'ID' => 5 ) );
         $this->club_service = $this->createMock( Club_Service::class );
         $this->club_service->expects( $this->never() )->method( 'update_club' );
         $this->adapter = $this->make_adapter();
@@ -288,7 +297,30 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $data     = $response->get_content();
         $this->assertTrue( $data->error );
         $this->assertSame( 'Error in club update', $data->msg );
+        $this->assertSame( array( 'Club not found' ), $data->err_msgs );
         $this->assertSame( $data->status, $response->get_status_code() );
+    }
+
+    public function test_update_club_maps_email_conflict_with_player_name(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $player = Player_Factory::from_array( array( 'ID' => 17, 'display_name' => 'Jane' ) );
+        $this->validator_clubs[12] = $this->createStub( Club::class );
+        $this->player_repository = $this->createStub( Player_Repository_Interface::class );
+        $this->player_repository->method( 'find' )->willReturn( $player );
+        $this->adapter = $this->make_adapter();
+
+        $data = $this->adapter->update_club(
+            array(
+                'racketmanager_nonce' => 'valid',
+                'club_id'              => 12,
+                'address'              => '1 High Street',
+                'matchSecretaryId'     => 5,
+                'matchSecretaryContactNo' => '07700',
+                'matchSecretaryEmail'  => 'taken@example.test',
+            )
+        )->get_content();
+
+        $this->assertSame( array( 'Email address already used by Jane' ), $data->err_msgs );
     }
 
     public function test_club_player_remove_rejects_invalid_nonce(): void {
@@ -347,6 +379,8 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $request = $this->role_post();
         unset( $request['clubRoleId'] );
+        $this->validator_clubs[12] = $this->createStub( Club::class );
+        $this->user_repository->method( 'find_by_id' )->willReturn( User_Factory::from_array( array( 'id' => 5 ) ) );
         $this->club_service = $this->createMock( Club_Service::class );
         $this->club_service->expects( $this->never() )->method( 'reassign_role_user' );
         $this->adapter = $this->make_adapter();
@@ -354,6 +388,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->set_club_role( $request );
         $this->assertSame( 'Unable to set club role', $response->get_content()->msg );
         $this->assertTrue( $response->get_content()->error );
+        $this->assertSame( array( 'Club role not found' ), $response->get_content()->err_msgs );
     }
 
     public function test_set_club_role_reassigns_when_user_changes(): void {

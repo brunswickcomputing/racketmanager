@@ -93,6 +93,7 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Setup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Scheduled_Tasks_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
@@ -247,7 +248,7 @@ trait Creates_Admin_Delivery_Container {
 
         $http_request         = $services['http_request'] ?? new Wp_Http_Request();
         $message_service      = $services['admin_message_service'] ?? new Admin_Message_Service( $flash_store_instance );
-        $action_adapter       = $services['admin_action_adapter'] ?? new Admin_Action_Adapter( $message_service, $redirector_instance, $http_request );
+        $action_adapter       = $services['admin_action_adapter'] ?? new Admin_Action_Adapter( $message_service, $redirector_instance, $http_request, new Admin_Flash_Error_Mapper() );
         $screen_presenter     = $services['admin_screen_presenter'] ?? new Admin_Screen_Presenter( $renderer_instance, $message_service );
 
         $container->set( View_Renderer_Interface::class, fn() => $renderer_instance );

@@ -13,8 +13,8 @@ namespace Racketmanager\Services;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use ArrayAccess;
 use Exception;
-use Racketmanager\Application\Club\Club_Message_Lookup;
-use Racketmanager\Application\Competition\Competition_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\DTO\Team\Team_Entry_DTO;
 use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
@@ -183,6 +183,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $texts    = method_exists( $validator, 'get_error_messages' ) ? $validator->get_error_messages() : ( $validator->err_msgs ?? [] );
         $statuses = method_exists( $validator, 'get_error_statuses' ) ? $validator->get_error_statuses() : ( $validator->err_statuses ?? [] );
         $status   = method_exists( $validator, 'get_status' ) ? $validator->get_status() : ( $validator->status ?? 400 );
+        $codes_in = method_exists( $validator, 'get_error_codes' ) ? $validator->get_error_codes() : ( $validator->err_codes ?? [] );
+        $ctx_in   = method_exists( $validator, 'get_error_context' ) ? $validator->get_error_context() : ( $validator->err_context ?? [] );
+        $codes    = array();
+        $contexts = array();
         $first    = null;
 
         foreach ( $fields as $index => $field ) {
@@ -190,8 +194,12 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 continue;
             }
             $errors[ $field ] = $texts[ $index ] ?? $default_message;
-            $messages[]       = $errors[ $field ];
-            $first          ??= $statuses[ $index ] ?? 400;
+            if ( ! empty( $codes_in[ $index ] ) ) {
+                $codes[ $field ]    = $codes_in[ $index ];
+                $contexts[ $field ] = $ctx_in[ $index ] ?? array();
+            }
+            $messages[] = $errors[ $field ];
+            $first    ??= $statuses[ $index ] ?? 400;
         }
 
         if ( empty( $fields ) ) {
@@ -201,7 +209,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $first                      = $status;
         }
 
-        return new Validation_Failed_Exception( $errors, null, (int) $first, $messages );
+        return new Validation_Failed_Exception( $errors, null, (int) $first, $messages, $codes, array(), $contexts );
     }
 
     /**

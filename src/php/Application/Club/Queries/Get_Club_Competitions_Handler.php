@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Competitions_Result;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
@@ -11,7 +12,6 @@ use Racketmanager\Application\Competition\Ports\Event_Team_Reader_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
-use function __;
 use function is_array;
 
 /**
@@ -58,7 +58,7 @@ class Get_Club_Competitions_Handler {
         if ( ! empty( $query->competition_name ) ) {
             $competition = $this->competition_repository->find_by_name( $query->competition_name );
             if ( ! $competition ) {
-                return Club_Competitions_Result::error( __( 'Competition not found', 'racketmanager' ) );
+                return Club_Competitions_Result::error( Query_Error::COMPETITION_NOT_FOUND->value );
             }
 
             $competition_data  = $this->gather_competition_data_for_club( $club, $competition );

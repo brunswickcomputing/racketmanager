@@ -25,6 +25,8 @@ use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
 use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+use Racketmanager\Application\Tournament\Tournament_Error;
+use Racketmanager\Presentation\Presenters\Tournament_Error_Presenter;
 use Racketmanager\Public_Api;
 use stdClass;
 use function intval;
@@ -94,6 +96,41 @@ class Tournament_Ajax_Adapter {
     }
 
     /**
+     * Maps coded entry errors to their user text; legacy text is left unchanged.
+     *
+     * @param Tournament_Entry_Input_Validator $validator Validator holding the errors.
+     *
+     * @return stdClass
+     */
+    private function mapped_details( Tournament_Entry_Input_Validator $validator ): stdClass {
+        $details = $validator->get_details();
+        foreach ( $details->err_codes ?? [] as $index => $code ) {
+            if ( null !== $code ) {
+                $details->err_msgs[ $index ] = Tournament_Error_Presenter::message( (string) $code, $details->err_context[ $index ] ?? [] );
+            }
+        }
+
+        return $details;
+    }
+
+    /**
+     * User text per field for a validation exception; coded errors go through the presenter.
+     *
+     * @param Validation_Failed_Exception $e Exception raised by a service.
+     *
+     * @return array<string,string>
+     */
+    private function exception_messages( Validation_Failed_Exception $e ): array {
+        $messages = [];
+        foreach ( $e->errors as $field => $text ) {
+            $code               = Tournament_Error::tryFrom( (string) ( $e->codes[ $field ] ?? '' ) );
+            $messages[ $field ] = null === $code ? (string) $text : Tournament_Error_Presenter::message_for( $code, $e->contexts[ $field ] ?? [] );
+        }
+
+        return $messages;
+    }
+
+    /**
      * Tournament entry request.
      *
      * @param array $request Request data.
@@ -140,11 +177,8 @@ class Tournament_Ajax_Adapter {
 
                         return $this->response_factory->create_success_response( $return );
                     } catch ( Validation_Failed_Exception $e ) {
-                        $status = $e->getCode() ?: 400;
-                        foreach ( $e->errors as $code => $message ) {
-                            $validator->add_error( $code, $message, $status );
-                        }
-                        $err_msg = $e->errors['tournament'] ?? '';
+                        $validator->import_exception( $e );
+                        $err_msg = $this->exception_messages( $e )['tournament'] ?? '';
                         if ( empty( $err_msg ) ) {
                             $validator->set_message( __( 'Errors in tournament entry form', 'racketmanager' ) );
                         } else {
@@ -157,7 +191,7 @@ class Tournament_Ajax_Adapter {
             }
         }
 
-        $return = $validator->get_details();
+        $return = $this->mapped_details( $validator );
         if ( empty( $return->msg ) ) {
             $return->msg = __( 'Errors in entry form', 'racketmanager' );
         }
@@ -186,7 +220,7 @@ class Tournament_Ajax_Adapter {
         } catch ( Validation_Failed_Exception $e ) {
             $validator = Tournament_Input_Validator::from_errors(
                 array_keys( $e->errors ),
-                $e->messages,
+                array_values( $this->exception_messages( $e ) ),
                 $e->getCode() ?: 400
             );
         }

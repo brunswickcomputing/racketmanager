@@ -366,9 +366,9 @@ class Competition_Service_Test extends TestCase {
         self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], array_keys( $result->errors ) );
         self::assertSame(
             [
-                'Start time must be specified',
-                'You must specify the number of courts available',
-                'Time increment must be specified',
+                'start_time_must_be_specified',
+                'you_must_specify_the_number_of_courts_available',
+                'time_increment_must_be_specified',
             ],
             $result->messages
         );

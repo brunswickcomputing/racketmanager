@@ -11,6 +11,7 @@ use Racketmanager\Application\Admin\Commands\Club_Handler;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
+use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Services\Admin\Club\Club_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
@@ -163,5 +164,40 @@ final class Club_Admin_Controller_Test extends TestCase {
         self::assertStringContainsString( 'page=racketmanager-clubs', $result['redirect'] );
         self::assertSame( 'Club updated', $result['message'] );
         self::assertFalse( $result['message_type'] );
+    }
+
+    public function test_post_edit_club_email_conflict_keeps_display_name_in_message(): void {
+        $club = Club_Test_Factory::create( id: 1, name: 'Test Club' );
+        $this->club_service->method( 'get_club' )->willReturn( $club );
+
+        $player_repo = $this->createStub( Player_Repository_Interface::class );
+        $player_repo->method( 'find' )->willReturnCallback(
+            static fn( int|string $key ) => 'taken@example.test' === $key
+                ? Player::from_array( array( 'id' => 50, 'display_name' => 'Jane Doe' ) )
+                : Player_Test_Factory::create_sparse( array( 'id' => 7 ) )
+        );
+        $dispatcher = new Club_Action_Dispatcher(
+            $this->guard,
+            new Club_Handler( $this->club_service, $this->createMock( Player_Service::class ), new Club_Validator_Factory( player_repository: $player_repo ) )
+        );
+        $controller = new Club_Admin_Controller( $this->club_service, $dispatcher, $this->guard );
+
+        $result = $controller->club_page(
+            array( 'club_id' => '1' ),
+            array(
+                'editClub'                   => '1',
+                'club_id'                    => '1',
+                'club'                       => 'Updated Club',
+                'type'                       => 'tennis',
+                'shortcode'                  => 'UC',
+                'address'                    => '123 High Street',
+                'match_secretary'            => '7',
+                'match_secretary_name'       => 'Sec Name',
+                'match_secretary_contact_no' => '0123456789',
+                'match_secretary_email'      => 'taken@example.test',
+            )
+        );
+
+        self::assertSame( 'Email address already used by Jane Doe', $result['message'] );
     }
 }

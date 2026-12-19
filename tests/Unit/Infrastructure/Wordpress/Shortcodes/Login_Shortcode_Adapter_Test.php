@@ -36,14 +36,20 @@ class Login_Shortcode_Adapter_Test extends TestCase {
     private Get_Password_Lost_Form_Handler $password_lost_form_handler;
     private Get_Password_Reset_Form_Handler $password_reset_form_handler;
     private Get_Member_Account_Form_Handler $member_account_form_handler;
+    private \stdClass $renderer_capture;
 
     protected function setUp(): void {
         parent::setUp();
         $this->backup_globals();
 
-        $renderer = new class() implements View_Renderer_Interface {
+        $this->renderer_capture = new \stdClass();
+        $renderer               = new class( $this->renderer_capture ) implements View_Renderer_Interface {
+            public function __construct( private \stdClass $capture ) {}
+
             public function render( string $template, object|array $data, array $additional_vars = [] ): void {}
             public function render_to_string( string $template, object|array $data, array $additional_vars = [] ): string {
+                $this->capture->template = $template;
+                $this->capture->vars     = $additional_vars;
                 return '<div class="rendered">' . $template . '</div>';
             }
             public function template_exists( string $template ): bool {
@@ -103,6 +109,32 @@ class Login_Shortcode_Adapter_Test extends TestCase {
 
         $output = $this->adapter->render_password_reset_form( [] );
         $this->assertStringContainsString( 'reset-form', $output );
+    }
+
+    public function test_password_lost_error_codes_are_mapped_into_template_vars(): void {
+        $this->password_lost_form_handler->method( 'handle' )
+            ->willReturn( Password_Lost_Form_Result::template( 'form-password-lost', array( 'error_codes' => array( 'expiredkey', ' invalidkey' ) ) ) );
+
+        $this->adapter->render_password_lost_form( [] );
+
+        $this->assertSame( 'forms/form-password-lost', $this->renderer_capture->template );
+        $this->assertSame(
+            array( 'Password reset link has expired.', 'Password reset link has expired.' ),
+            $this->renderer_capture->vars['errors']
+        );
+    }
+
+    public function test_password_reset_error_codes_are_mapped_into_template_vars(): void {
+        $this->password_reset_form_handler->method( 'handle' )
+            ->willReturn( Password_Reset_Form_Result::template( 'form-password-reset', array( 'error_codes' => array( 'expiredkey', ' invalidkey' ) ) ) );
+
+        $this->adapter->render_password_reset_form( [] );
+
+        $this->assertSame( 'forms/form-password-reset', $this->renderer_capture->template );
+        $this->assertSame(
+            array( 'Password reset link has expired.', 'Password reset link has expired.' ),
+            $this->renderer_capture->vars['errors']
+        );
     }
 
     public function test_generate_member_account_form_returns_string(): void {
@@ -275,5 +307,25 @@ class Login_Shortcode_Adapter_Test extends TestCase {
         } finally {
             unset( $_GET['action'], $_REQUEST['register-errors'] );
         }
+    }
+
+    public function test_login_notice_is_mapped_to_text(): void {
+        $this->login_form_handler->method( 'handle' )->willReturn( Login_Form_Result::notice( \Racketmanager\Application\Auth\Auth_Error::REGISTRATION_NOT_ALLOWED ) );
+        $this->assertStringContainsString( 'Registering new users is currently not allowed', $this->adapter->render_login_form( [] ) );
+    }
+
+    public function test_password_lost_notice_is_mapped_to_text(): void {
+        $this->password_lost_form_handler->method( 'handle' )->willReturn( Password_Lost_Form_Result::notice( \Racketmanager\Application\Auth\Auth_Error::ALREADY_SIGNED_IN ) );
+        $this->assertStringContainsString( 'You are already signed in', $this->adapter->render_password_lost_form( [] ) );
+    }
+
+    public function test_password_reset_notice_is_mapped_to_text(): void {
+        $this->password_reset_form_handler->method( 'handle' )->willReturn( Password_Reset_Form_Result::notice( \Racketmanager\Application\Auth\Auth_Error::INVALID_RESET_LINK ) );
+        $this->assertStringContainsString( 'Invalid password reset link.', $this->adapter->render_password_reset_form( [] ) );
+    }
+
+    public function test_member_account_notice_is_mapped_to_text(): void {
+        $this->member_account_form_handler->method( 'handle' )->willReturn( Member_Account_Form_Result::notice( \Racketmanager\Application\Auth\Auth_Error::SIGN_IN_REQUIRED ) );
+        $this->assertStringContainsString( 'You must be signed in to access this page', $this->adapter->generate_member_account_form( [] ) );
     }
 }

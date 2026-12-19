@@ -101,6 +101,7 @@ use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Application\Tournament\Commands\Generate_Tournament_Bracket_Handler;
 use Racketmanager\Services\Container\Exceptions\Interface_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Admin_Ajax_Adapter;
@@ -218,7 +219,8 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
             fn( Simple_Container $c ) => new Admin_Action_Adapter(
                 $c->get( Admin_Message_Service::class ),
                 $c->get( Admin_Redirector_Interface::class ),
-                $c->get( Http_Request_Interface::class )
+                $c->get( Http_Request_Interface::class ),
+                new Admin_Flash_Error_Mapper()
             )
         );
 

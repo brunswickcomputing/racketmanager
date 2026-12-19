@@ -5,7 +5,7 @@ namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Common\Match_Status_Lookup;
-use Racketmanager\Application\Fixture\Fixture_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Fixture_Message_Lookup;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Stage;

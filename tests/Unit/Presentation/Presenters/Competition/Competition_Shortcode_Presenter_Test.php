@@ -805,6 +805,45 @@ final class Competition_Shortcode_Presenter_Test extends TestCase {
         $output = $presenter->render( $page_result );
         $this->assertSame( '<div class="overview">Rendered</div>', $output );
 
+        // 1b. Rendering Competition_Page_Result maps menu option descriptions
+        $renderer_menu  = $this->createMock( View_Renderer_Interface::class );
+        $presenter_menu = $this->create_presenter( renderer: $renderer_menu );
+        $page_result_menu = new Competition_Page_Result(
+            competition: $competition,
+            competition_season: [ 'name' => '2026' ],
+            pagename: 'summer-league',
+            template: 'competition/overview',
+            menu_options: [
+                'overview'      => [ 'name' => 'overview', 'description' => 'overview' ],
+                'draws'         => [ 'name' => 'draws', 'description' => 'draws' ],
+                'order_of_play' => [ 'name' => 'order_of_play', 'description' => 'order_of_play' ],
+            ]
+        );
+
+        $renderer_menu->expects( $this->once() )
+            ->method( 'render_to_string' )
+            ->with(
+                'competition/overview',
+                $this->callback(
+                    static function ( Competition_View_Model $vm ): bool {
+                        return 'Overview' === ( $vm->menu_options['overview']['description'] ?? null )
+                            && 'Draws' === ( $vm->menu_options['draws']['description'] ?? null )
+                            && 'Order of play' === ( $vm->menu_options['order_of_play']['description'] ?? null );
+                    }
+                ),
+                $this->callback(
+                    static function ( array $vars ): bool {
+                        return 'Overview' === ( $vars['menu_options']['overview']['description'] ?? null )
+                            && 'Draws' === ( $vars['menu_options']['draws']['description'] ?? null )
+                            && 'Order of play' === ( $vars['menu_options']['order_of_play']['description'] ?? null );
+                    }
+                )
+            )
+            ->willReturn( '<div class="overview">Rendered with menu</div>' );
+
+        $menu_output = $presenter_menu->render( $page_result_menu );
+        $this->assertSame( '<div class="overview">Rendered with menu</div>', $menu_output );
+
         // 2. Rendering error message renders alert template
         $renderer_alert  = $this->createMock( View_Renderer_Interface::class );
         $presenter_alert = $this->create_presenter( renderer: $renderer_alert );

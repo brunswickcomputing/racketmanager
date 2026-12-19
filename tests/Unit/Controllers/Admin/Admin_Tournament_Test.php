@@ -27,6 +27,7 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector;
@@ -76,7 +77,7 @@ final class Admin_Tournament_Test extends TestCase {
         $flash_store           = $this->createStub( Admin_Flash_Message_Store::class );
         $this->message_service = new Admin_Message_Service( $flash_store );
 
-        $this->actions = new Admin_Action_Adapter( $this->message_service, new Wp_Admin_Redirector(), new Wp_Http_Request() );
+        $this->actions = new Admin_Action_Adapter( $this->message_service, new Wp_Admin_Redirector(), new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
         $this->screens = new Admin_Screen_Presenter( $this->renderer, $this->message_service );
 
         $guard = $this->createStub( Action_Guard_Interface::class );

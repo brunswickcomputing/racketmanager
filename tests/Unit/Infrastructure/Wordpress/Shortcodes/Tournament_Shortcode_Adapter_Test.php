@@ -627,6 +627,88 @@ class Tournament_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( [ [ 42, false, $candidates ], [ 1, false, $candidates ] ], $received );
     }
 
+    public function test_present_tournament_maps_menu_options_labels(): void {
+        $adapter    = $this->create_adapter();
+        $tournament = $this->createStub( Tournament::class );
+        $result     = new Tournament_Result(
+            tournament: $tournament,
+            menu_options: [
+                'overview'      => [ 'name' => 'overview', 'description' => 'overview' ],
+                'order_of_play' => [ 'name' => 'order_of_play', 'description' => 'order_of_play' ],
+                'draws'         => [ 'name' => 'draws', 'description' => 'draws' ],
+            ]
+        );
+
+        $vm = $adapter->present_tournament( $result );
+
+        $this->assertSame( 'Overview', $vm->vars['menu_options']['overview']['description'] );
+        $this->assertSame( 'Order of play', $vm->vars['menu_options']['order_of_play']['description'] );
+        $this->assertSame( 'Draws', $vm->vars['menu_options']['draws']['description'] );
+    }
+
+    public function test_present_withdrawal_maps_withdrawal_notice(): void {
+        $adapter = $this->create_adapter();
+        $result  = new Tournament_Withdrawal_Result(
+            tournament_id: 44,
+            player_id: 12,
+            modal: true,
+            msg: 'not_entered_into_any_event',
+            events_entered: []
+        );
+
+        $vm = $adapter->present_withdrawal( $result );
+
+        $this->assertSame( 'You are not currently entered into any event.', $vm->vars['msg'] );
+    }
+
+    public function test_present_methods_map_query_error_codes(): void {
+        $adapter = $this->create_adapter();
+
+        $vm_tournament = $adapter->present_tournament( Tournament_Result::error( 'tournament_not_found' ) );
+        $this->assertTrue( $vm_tournament->is_error() );
+        $this->assertSame( 'Tournament not found', $vm_tournament->error_message );
+
+        $vm_overview = $adapter->present_overview( Tournament_Overview_Result::error( 'tournament_not_found' ) );
+        $this->assertTrue( $vm_overview->is_error() );
+        $this->assertSame( 'Tournament not found', $vm_overview->error_message );
+
+        $vm_events = $adapter->present_events( Tournament_Events_Result::error( 'tournament_not_found' ) );
+        $this->assertTrue( $vm_events->is_error() );
+        $this->assertSame( 'Tournament not found', $vm_events->error_message );
+
+        $vm_draws = $adapter->present_draws( Tournament_Draws_Result::error( 'tournament_not_found' ) );
+        $this->assertTrue( $vm_draws->is_error() );
+        $this->assertSame( 'Tournament not found', $vm_draws->error_message );
+
+        $vm_players = $adapter->present_players( Tournament_Players_Result::error( 'tournament_not_found' ) );
+        $this->assertTrue( $vm_players->is_error() );
+        $this->assertSame( 'Tournament not found', $vm_players->error_message );
+
+        $vm_winners = $adapter->present_winners( Tournament_Winners_Result::error( 'tournament_not_found' ) );
+        $this->assertTrue( $vm_winners->is_error() );
+        $this->assertSame( 'Tournament not found', $vm_winners->error_message );
+
+        $vm_matches = $adapter->present_matches( Tournament_Matches_Result::error( 'tournament_not_found' ) );
+        $this->assertTrue( $vm_matches->is_error() );
+        $this->assertSame( 'Tournament not found', $vm_matches->error_message );
+
+        $vm_match = $adapter->present_match( Tournament_Match_Result::error( 'fixture_not_found' ) );
+        $this->assertTrue( $vm_match->is_error() );
+        $this->assertSame( 'Fixture not found', $vm_match->error_message );
+
+        $vm_oop = $adapter->present_order_of_play( Order_Of_Play_Result::error( 'competition_not_found' ) );
+        $this->assertTrue( $vm_oop->is_error() );
+        $this->assertSame( 'Competition not found', $vm_oop->error_message );
+
+        $vm_latest = $adapter->present_latest_tournament( Latest_Tournament_Result::error( 'tournament_not_found' ) );
+        $this->assertTrue( $vm_latest->is_error() );
+        $this->assertSame( 'Tournament not found', $vm_latest->error_message );
+
+        $vm_withdrawal = $adapter->present_withdrawal( Tournament_Withdrawal_Result::error( 'tournament_id_not_found' ) );
+        $this->assertTrue( $vm_withdrawal->is_error() );
+        $this->assertSame( 'Tournament id not found', $vm_withdrawal->error_message );
+    }
+
     /**
      * @param bool|null $allow_all When true/false, always allow/deny. When null, allow only IDs in $allowed_ids.
      * @param int[]     $allowed_ids

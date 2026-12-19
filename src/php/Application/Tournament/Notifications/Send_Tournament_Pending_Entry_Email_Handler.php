@@ -3,44 +3,37 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Notifications;
 
-use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
-use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Application\Ports\Site_Info_Interface;
-use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Application\Tournament\Ports\Tournament_Notification_Mailer_Interface;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 
 /**
- * Handles sending pending entry reminder emails for a tournament.
+ * Sends a tournament pending-entry confirmation email.
  */
 final readonly class Send_Tournament_Pending_Entry_Email_Handler {
     /**
-     * Initialises the service with tournament, player, mailing, option, and racket dependencies.
-     *
-     * @param Tournament_Repository_Interface $tournament_repository Repository for tournament data access.
-     * @param Player_Repository_Interface     $player_repository Repository for player data access.
-     * @param Mailer_Interface                $mailer Mailer used to send notifications.
-     * @param Site_Info_Interface             $site_info Site information dependency.
-     * @param Template_Renderer_Interface     $template_renderer Template renderer dependency.
-     *
-     * @return void
+     * @param Tournament_Repository_Interface          $tournament_repository Tournament lookup.
+     * @param Player_Repository_Interface              $player_repository     Player lookup.
+     * @param Site_Info_Interface                      $site_info             Site URLs and sender addresses.
+     * @param Tournament_Notification_Mailer_Interface $notification_mailer   Outgoing tournament mail adapter.
      */
     public function __construct(
         private Tournament_Repository_Interface $tournament_repository,
         private Player_Repository_Interface $player_repository,
-        private Mailer_Interface $mailer,
         private Site_Info_Interface $site_info,
-        private Template_Renderer_Interface $template_renderer,
+        private Tournament_Notification_Mailer_Interface $notification_mailer,
     ) {}
 
     /**
-     * Send pending entry notification to a player (or their partner).
+     * Sends the pending-entry confirmation email.
      *
      * @param int         $tournament_id Tournament identifier.
-     * @param int         $player_id     Player identifier to receive email.
-     * @param string|null $partner_name  Optional unconfirmed partner name without email.
+     * @param int         $player_id     Player identifier.
+     * @param string|null $partner_name  Optional partner display name.
      *
-     * @return bool True if notification sent, false otherwise.
+     * @return bool True if the mailer accepted the message.
      */
     public function handle( int $tournament_id, int $player_id, ?string $partner_name = null ): bool {
         $player = $this->player_repository->find_by_id( $player_id );
@@ -49,12 +42,12 @@ final readonly class Send_Tournament_Pending_Entry_Email_Handler {
         }
 
         $tournament      = $this->tournament_repository->find_by_id( $tournament_id );
-        $tournament_name = $tournament ? $tournament->get_name() : __( 'Tournament', 'racketmanager' );
+        $tournament_name = $tournament ? $tournament->get_name() : null;
 
         $site_url  = rtrim( $this->site_info->get_site_url(), '/' );
         $site_name = $this->site_info->get_site_name();
 
-        $tournament_slug = Seo_Slug::encode( $tournament_name );
+        $tournament_slug = Seo_Slug::encode( $tournament_name ?? 'tournament' );
         $tournament_url  = $site_url . '/tournament/' . $tournament_slug . '/';
         $action_url      = $site_url . '/entry-form/' . $tournament_slug . '-tournament/';
 
@@ -63,40 +56,30 @@ final readonly class Send_Tournament_Pending_Entry_Email_Handler {
             $from_email = $this->site_info->get_admin_email();
         }
 
-        $headers = array();
-        if ( ! empty( $from_email ) ) {
-            $from_header = defined( 'RACKETMANAGER_FROM_EMAIL' ) ? RACKETMANAGER_FROM_EMAIL : 'From: ';
-            $cc_header   = defined( 'RACKETMANAGER_CC_EMAIL' ) ? RACKETMANAGER_CC_EMAIL : 'cc: ';
-            $secretary   = __( 'Tournament Secretary', 'racketmanager' ) . ' <' . $from_email . '>';
-            $headers[]   = $from_header . $secretary;
-            $headers[]   = $cc_header . $secretary;
-        }
-
-        $email_subject = ! empty( $partner_name )
-            ? ( $site_name . ' - ' . ucfirst( $tournament_name ) . ' ' . __( 'Partner Entry Confirmation', 'racketmanager' ) )
-            : ( $site_name . ' - ' . ucfirst( $tournament_name ) . ' ' . __( 'Entry Confirmation Pending', 'racketmanager' ) );
-
         $email_to = $player->get_fullname() . ' <' . $player->get_email() . '>';
+        $subject  = ! empty( $partner_name )
+            ? Tournament_Mail_Subject::PARTNER_ENTRY
+            : Tournament_Mail_Subject::ENTRY_PENDING;
 
-        $template_args = array(
-            'email_subject'   => $email_subject,
-            'tournament_name' => $tournament_name,
-            'tournament_url'  => $tournament_url,
-            'action_url'      => $action_url,
-            'organisation'    => $site_name,
-            'player'          => $player,
-            'tournament'      => $tournament,
-            'partner_name'    => $partner_name ?? '',
-            'from_email'      => $from_email,
-            'contact_email'   => $from_email,
+        return $this->notification_mailer->send(
+            new Tournament_Mail_Request(
+                subject: $subject,
+                recipient: $email_to,
+                template: 'tournament-entry-pending',
+                site_name: $site_name,
+                tournament_name: $tournament_name,
+                from_email: $from_email,
+                template_args: array(
+                    'tournament_url' => $tournament_url,
+                    'action_url'     => $action_url,
+                    'organisation'   => $site_name,
+                    'player'         => $player,
+                    'tournament'     => $tournament,
+                    'partner_name'   => $partner_name ?? '',
+                    'from_email'     => $from_email,
+                    'contact_email'  => $from_email,
+                ),
+            )
         );
-
-        $email_message = $this->template_renderer->render(
-            'tournament-entry-pending',
-            $template_args,
-            'email'
-        );
-
-        return $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
     }
 }

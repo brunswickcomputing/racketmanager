@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Validator;
 
 use Racketmanager\Application\Player\Validators\Player_Input_Validator;
+use Racketmanager\Infrastructure\Wordpress\Messages\Player_Error_Message;
 use Racketmanager\Infrastructure\Wordpress\Request\Request_Context;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
@@ -55,7 +56,7 @@ class Player_Details_Validator {
             return [ true, $player ];
         }
 
-        return [ false, $validator->err_flds, $validator->err_msgs, $player ];
+        return [ false, $validator->err_flds, $this->localised_messages( $validator ), $player ];
     }
 
     /**
@@ -112,6 +113,24 @@ class Player_Details_Validator {
     }
 
     /**
+     * Maps the validator's stored codes to localised text, leaving legacy prose unchanged.
+     *
+     * @param Player_Input_Validator $validator Validator.
+     * @return array<int,string>
+     */
+    private function localised_messages( Player_Input_Validator $validator ): array {
+        $messages = array();
+        foreach ( $validator->err_msgs as $index => $message ) {
+            $code               = $validator->err_codes[ $index ] ?? null;
+            $messages[ $index ] = null === $code
+                ? (string) $message
+                : Player_Error_Message::message( (string) $code, $validator->err_context[ $index ] ?? array() );
+        }
+
+        return $messages;
+    }
+
+    /**
      * Build the validation exception from a failed validator.
      *
      * @param Player_Input_Validator $validator Failed validator.
@@ -119,7 +138,7 @@ class Player_Details_Validator {
      */
     private function create_exception_from_validator( Player_Input_Validator $validator ): Validation_Failed_Exception {
         $errors     = array();
-        $messages   = $validator->get_error_messages();
+        $messages   = $this->localised_messages( $validator );
         $statuses   = $validator->get_error_statuses();
         $status     = $validator->get_status();
         $first_seen = false;

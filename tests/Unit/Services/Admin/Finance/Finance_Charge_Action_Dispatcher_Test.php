@@ -543,4 +543,50 @@ final class Finance_Charge_Action_Dispatcher_Test extends TestCase {
         $this->assertFalse( $params['generate_charge_invoices_handler']->allowsNull(), 'generate_charge_invoices_handler must not allow null.' );
         $this->assertSame( Generate_Charge_Invoices_Handler::class, (string) $params['generate_charge_invoices_handler']->getType() );
     }
+
+    private function deliver_flash( Validation_Failed_Exception $exception, bool $edit ): array {
+        $this->guard->method( 'assert_allowed' );
+        $method = $edit ? 'amend_charge' : 'add_charge';
+        $this->finance_service->method( $method )->willThrowException( $exception );
+        $post   = array(
+            'saveCharge'     => '1',
+            $edit ? 'editCharge' : 'addCharge' => '1',
+            'charge_id'      => '5',
+            'competition_id' => '1',
+            'season'         => '',
+            'status'         => 'draft',
+        );
+        $result = $this->dispatcher->handle( array(), $post );
+        $store  = new \Racketmanager\Tests\Helpers\In_Memory_Admin_Flash_Message_Store();
+        $adapter = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter(
+            new \Racketmanager\Services\Admin\Admin_Message_Service( $store ),
+            $this->createStub( \Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface::class ),
+            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request(),
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper()
+        );
+        $adapter->deliver_redirect(
+            array(
+                'redirect'     => 'https://example.test/x',
+                'message'      => $result->message,
+                'message_type' => 'error',
+                'flash_data'   => $result->flash_data,
+            )
+        );
+
+        return $store->pop();
+    }
+
+    public function test_add_charge_coded_errors_reach_flash_as_text(): void {
+        $flash = $this->deliver_flash( Validation_Failed_Exception::coded( 'season', \Racketmanager\Application\Finance\Finance_Error::SEASON_REQUIRED ), false );
+        self::assertSame( 'Season is required', $this->find_errors( $flash )['season'] );
+    }
+
+    public function test_edit_charge_duplicate_reaches_flash_as_text(): void {
+        $flash = $this->deliver_flash( Validation_Failed_Exception::coded( 'competition', \Racketmanager\Application\Finance\Finance_Error::CHARGE_ALREADY_EXISTS ), true );
+        self::assertSame( 'Charge already exists', $this->find_errors( $flash )['competition'] );
+    }
+
+    private function find_errors( array $flash ): array {
+        return $flash['flash_data']['errors'] ?? $flash['errors'] ?? array();
+    }
 }

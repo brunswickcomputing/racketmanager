@@ -54,7 +54,7 @@ final class Competition_Commands_Test extends TestCase {
                 $handler->handle( $command );
                 $this->fail( 'Expected Not_Permitted_Exception' );
             } catch ( Not_Permitted_Exception $e ) {
-                $this->assertSame( 'User not authorised for club entry for this competition', $e->getMessage() );
+                $this->assertSame( 'user_not_authorised_for_club_entry', $e->error_code );
                 $this->assertSame( 'club', $e->field );
             }
         }
@@ -78,7 +78,7 @@ final class Competition_Commands_Test extends TestCase {
                 $handler->handle( $command );
                 $this->fail( 'Expected Not_Permitted_Exception' );
             } catch ( Not_Permitted_Exception $e ) {
-                $this->assertSame( 'User not authorised for club entry for this competition', $e->getMessage() );
+                $this->assertSame( 'user_not_authorised_for_club_entry', $e->error_code );
                 $this->assertSame( 'club', $e->field );
             }
         }
@@ -100,7 +100,7 @@ final class Competition_Commands_Test extends TestCase {
                 $handler->handle( $command );
                 $this->fail( 'Expected Not_Permitted_Exception' );
             } catch ( Not_Permitted_Exception $e ) {
-                $this->assertSame( 'User not authorised for club entry for this competition', $e->getMessage() );
+                $this->assertSame( 'user_not_authorised_for_club_entry', $e->error_code );
                 $this->assertSame( 'club', $e->field );
             }
         }

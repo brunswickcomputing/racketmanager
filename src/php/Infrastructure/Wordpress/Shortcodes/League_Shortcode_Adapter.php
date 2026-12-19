@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\League\DTOs\League_Archive_Result;
 use Racketmanager\Application\League\DTOs\League_Championship_Result;
@@ -136,7 +137,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_championship( League_Championship_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league        = $result->league;
@@ -235,7 +236,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_archive( League_Archive_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() || ! $result->league || ! $result->event ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league = $result->league;
@@ -378,7 +379,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_crosstable( League_Crosstable_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league = $result->league;
@@ -428,7 +429,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_matches( League_Matches_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league      = $result->league;
@@ -517,7 +518,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_teams( League_Teams_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league = $result->league;
@@ -622,7 +623,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_players( League_Players_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league       = $result->league;
@@ -688,7 +689,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_season_dropdown( League_Season_Dropdown_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league = $result->league;
@@ -743,7 +744,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_match_dropdown( League_Match_Dropdown_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league = $result->league;
@@ -798,7 +799,7 @@ readonly class League_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      */
     public function present_last_5( League_Last_Five_Result $result ): Shortcode_View_Model {
         if ( $result->is_error() ) {
-            return Shortcode_View_Model::for_error( $result->error_message ?? __( 'League not found', 'racketmanager' ) );
+            return Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? __( 'League not found', 'racketmanager' ) ) );
         }
 
         $league         = $result->league;

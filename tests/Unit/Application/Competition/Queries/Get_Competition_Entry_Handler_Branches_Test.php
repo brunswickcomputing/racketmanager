@@ -93,7 +93,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Tournament not found', $result->error_message );
+        $this->assertSame( 'tournament_not_found', $result->error_message );
     }
 
     public function test_competition_is_tournament_without_tournament_returns_error(): void {
@@ -119,7 +119,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Tournament not found', $result->error_message );
+        $this->assertSame( 'tournament_not_found', $result->error_message );
     }
 
     public function test_competition_not_found_exception_returns_error(): void {
@@ -356,7 +356,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Club not found', $result->error_message );
+        $this->assertSame( 'club_not_found', $result->error_message );
     }
 
     public function test_no_club_specified_and_no_available_clubs_returns_error(): void {
@@ -399,7 +399,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'No club specified', $result->error_message );
+        $this->assertSame( 'no_club_specified', $result->error_message );
     }
 
     public function test_invalid_competition_type_returns_error(): void {
@@ -445,7 +445,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Invalid competition type specified', $result->error_message );
+        $this->assertSame( 'invalid_competition_type', $result->error_message );
     }
 
     public function test_all_handler_methods_have_maximum_three_return_statements(): void {

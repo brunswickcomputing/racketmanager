@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Application\Common\Query_Label;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Player\Player_Age;
 use Racketmanager\Domain\Shared\Utc_Year;
@@ -39,7 +41,6 @@ use function is_object;
 use function method_exists;
 use function str_starts_with;
 use function substr;
-use function __;
 
 /**
  * Handles retrieval and preparation of competition entry data.
@@ -118,7 +119,7 @@ final readonly class Get_Competition_Entry_Handler {
 
         return $tournament
             ? $this->handle_tournament_flow( $tournament, $competition, $query )
-            : Competition_Entry_Result::error( __( 'Tournament not found', 'racketmanager' ) );
+            : Competition_Entry_Result::error( Query_Error::TOURNAMENT_NOT_FOUND->value );
     }
 
     /**
@@ -152,7 +153,7 @@ final readonly class Get_Competition_Entry_Handler {
             }
             $tournament = $tournament_result;
         } elseif ( ! $query->competition_name ) {
-            return Competition_Entry_Result::error( __( 'Competition not found', 'racketmanager' ) );
+            return Competition_Entry_Result::error( Query_Error::COMPETITION_NOT_FOUND->value );
         }
 
         $competition_ref = $tournament ? $tournament->get_competition_id() : $query->competition_name;
@@ -238,12 +239,12 @@ final readonly class Get_Competition_Entry_Handler {
      */
     private function resolve_competition_season( Competition $competition, ?string $season ): Competition_Entry_Result|array {
         if ( ! $season ) {
-            return Competition_Entry_Result::error( __( 'No season specified', 'racketmanager' ) );
+            return Competition_Entry_Result::error( Query_Error::NO_SEASON_SPECIFIED->value );
         }
 
         $competition_season = $competition->get_season_by_name( $season );
         if ( ! $competition_season ) {
-            return Competition_Entry_Result::error( __( 'Season not found', 'racketmanager' ) );
+            return Competition_Entry_Result::error( Query_Error::SEASON_NOT_FOUND->value );
         }
 
         $competition->set_current_season( $this->clock->now(), $season );
@@ -292,7 +293,7 @@ final readonly class Get_Competition_Entry_Handler {
             $club = null;
         }
         if ( ! $club ) {
-            return Competition_Entry_Result::error( __( 'Club not found', 'racketmanager' ) );
+            return Competition_Entry_Result::error( Query_Error::CLUB_NOT_FOUND->value );
         }
 
         $club_id   = $this->resolve_club_id( $club );
@@ -304,7 +305,7 @@ final readonly class Get_Competition_Entry_Handler {
         );
 
         if ( ! $can_enter ) {
-            return Competition_Entry_Result::error( __( 'User not authorised for club entry for this competition', 'racketmanager' ) );
+            return Competition_Entry_Result::error( Query_Error::USER_NOT_AUTHORISED_FOR_CLUB_ENTRY->value );
         }
 
         return $club;
@@ -338,7 +339,7 @@ final readonly class Get_Competition_Entry_Handler {
             );
         }
 
-        return Competition_Entry_Result::error( __( 'No club specified', 'racketmanager' ) );
+        return Competition_Entry_Result::error( Query_Error::NO_CLUB_SPECIFIED->value );
     }
 
     /**
@@ -359,7 +360,7 @@ final readonly class Get_Competition_Entry_Handler {
         return match ( $type_key ) {
             'league' => $this->build_league_entry( $competition, $season, $competition_season, $club, $template ),
             'cup'    => $this->build_cup_entry( $competition, $season, $competition_season, $club, $template ),
-            default  => Competition_Entry_Result::error( __( 'Invalid competition type specified', 'racketmanager' ) ),
+            default  => Competition_Entry_Result::error( Query_Error::INVALID_COMPETITION_TYPE->value ),
         };
     }
 
@@ -671,7 +672,7 @@ final readonly class Get_Competition_Entry_Handler {
             }
         }
 
-        $event_teams[] = $this->create_team_placeholder( 0, __( 'New team', 'racketmanager' ) );
+        $event_teams[] = $this->create_team_placeholder( 0, Query_Label::NEW_TEAM->value );
 
         $event->set_event_teams( $event_teams );
         $event->set_teams( $available_teams );

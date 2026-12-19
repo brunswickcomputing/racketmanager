@@ -12,7 +12,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Application\Club\Club_Role_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Role_Lookup;
 
 /** @var object $club */
 /** @var array $roles */
@@ -50,23 +50,23 @@ require RACKETMANAGER_PATH . 'templates/includes/club-header.php';
                     </div>
                 </div>
                 <?php
-                foreach ( $roles as $role ) {
-                    $role_details = Club_Role_Lookup::role( (string) ( $role->role_id ?? '' ) );
-                    $role_label   = is_object( $role_details ) ? $role_details->desc : (string) ( $role->role->desc ?? '' );
+                foreach ( $roles as $club_assignment ) {
+                    $role_details = Club_Role_Lookup::role( (string) ( $club_assignment->role_id ?? '' ) );
+                    $role_label   = is_object( $role_details ) ? $role_details->desc : (string) ( $club_assignment->role->desc ?? '' );
                     ?>
                     <div class="row mb-2 row-list">
                         <div class="col-2 col-md-2"><?php echo esc_html( $role_label ); ?></div>
                         <div class="col-6 col-md-3">
-                            <a href="#" class="club-role" data-action="open-club-role-modal" data-club-role-id="<?php echo esc_attr( $role->id ); ?>"><span><?php echo esc_html( $role->user->display_name ); ?></span></a>
+                            <a href="#" class="club-role" data-action="open-club-role-modal" data-club-role-id="<?php echo esc_attr( $club_assignment->id ); ?>"><span><?php echo esc_html( $club_assignment->user->display_name ); ?></span></a>
                         </div>
                         <?php
                         if ( is_user_logged_in() ) {
                             ?>
                             <div class="col-6 col-md-3">
-                                <span class=""><?php echo empty( $role->user->email ) ? null : esc_html( $role->user->email ); ?></span>
+                                <span class=""><?php echo empty( $club_assignment->user->email ) ? null : esc_html( $club_assignment->user->email ); ?></span>
                             </div>
                             <div class="col-6 col-md-2">
-                                <span class=""><?php echo empty( $role->user->contactno ) ? null : esc_html( $role->user->contactno ); ?></span>
+                                <span class=""><?php echo empty( $club_assignment->user->contactno ) ? null : esc_html( $club_assignment->user->contactno ); ?></span>
                             </div>
                             <?php
                         }

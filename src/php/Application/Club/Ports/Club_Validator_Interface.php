@@ -118,6 +118,13 @@ interface Club_Validator_Interface {
     public function get_first_error_message(): ?string;
 
     /**
+     * Get scalar context of the first error.
+     *
+     * @return array<string, scalar|null>
+     */
+    public function get_first_error_context(): array;
+
+    /**
      * Get error field names.
      *
      * @return array<int, string>

@@ -19,14 +19,14 @@ use DateTimeImmutable;
 use DateTimeZone;
 use DomainException;
 use Exception;
-use Racketmanager\Application\Finance\Finance_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Finance_Message_Lookup;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Ports\Locale_Currency_Interface;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
-use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Tournament_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
@@ -59,6 +59,7 @@ use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Application\Finance\Finance_Error;
 use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use stdClass;
 
@@ -231,22 +232,25 @@ class Finance_Service implements Finance_Service_Interface {
         $validator->status( $charge->status );
         $validator->date( $charge->date );
         if ( $validator->has_errors() ) {
-            $errors = array();
-            $all    = array();
+            $errors         = array();
+            $error_contexts = array();
+            $all            = array();
+            $contexts       = $validator->get_error_context();
             foreach ( $validator->get_error_fields() as $i => $field ) {
                 $message = $validator->get_error_messages()[ $i ] ?? '';
                 $all[]   = $message;
                 if ( ! array_key_exists( $field, $errors ) ) {
-                    $errors[ $field ] = $message;
+                    $errors[ $field ]         = $message;
+                    $error_contexts[ $field ] = $contexts[ $i ] ?? array();
                 }
             }
-            throw new Validation_Failed_Exception( $errors, null, 400, $all ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new Validation_Failed_Exception( $errors, null, 400, $all, $errors, $contexts[0] ?? array(), $error_contexts ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Codes only.
         }
 
         $key             = $charge->competition_id . '_' . $charge->season;
         $existing_charge = $this->charge_repository->find_by_id( $key );
         if ( $existing_charge && ( empty( $charge->id ) || $charge->id !== $existing_charge->id ) ) {
-            throw new Validation_Failed_Exception( array( 'competition' => __( 'Charge already exists', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw Validation_Failed_Exception::coded( 'competition', Finance_Error::CHARGE_ALREADY_EXISTS ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code only.
         }
     }
 

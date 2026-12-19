@@ -5,6 +5,7 @@ namespace Racketmanager\Tests\Unit\Services;
 
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Club\Club_Role;
+use Racketmanager\Domain\Enums\Club_Role as Club_Role_Id;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Repositories\Club_Repository;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
@@ -75,6 +76,22 @@ class Club_Service_Test extends TestCase {
         $result = $club_service->reassign_role_user( 999, 30 );
 
         $this->assertNull( $result );
+    }
+
+    public function test_set_club_role_uses_domain_limit_for_match_secretary(): void {
+        $role = new Club_Role();
+        $role->set_id( 12 );
+        $club_role_repository = $this->createMock( Club_Role_Repository_Interface::class );
+        $club_role_repository->expects( $this->once() )->method( 'search' )
+            ->with( array( 'club' => 3, 'role' => Club_Role_Id::MATCH_SECRETARY->value ) )
+            ->willReturn( array( $role ) );
+        $club_role_repository->expects( $this->once() )->method( 'find' )->with( 12 )->willReturn( $role );
+        $club_role_repository->expects( $this->once() )->method( 'save' )->with( $role );
+
+        $result = $this->make_club_service( $club_role_repository )->set_club_role( 3, Club_Role_Id::MATCH_SECRETARY->value, 7 );
+
+        $this->assertSame( $role, $result );
+        $this->assertSame( 7, $role->get_user_id() );
     }
 
     private function make_club_service( Club_Role_Repository_Interface $club_role_repository ): Club_Service {

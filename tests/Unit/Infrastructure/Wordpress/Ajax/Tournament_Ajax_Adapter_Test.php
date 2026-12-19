@@ -232,6 +232,81 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $this->assertContains( 'event', $data->err_flds );
     }
 
+    public function test_tournament_entry_coded_failure_maps_codes_to_text_and_keeps_legacy_text(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $tournament         = $this->createStub( Tournament::class );
+        $tournament_service = $this->createStub( Tournament_Service::class );
+        $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $error = new Validation_Failed_Exception(
+            array(
+                'contactemail' => 'email_used_by',
+                'event'        => 'Legacy event text',
+                'season'       => 'season_not_found',
+            ),
+            null,
+            400,
+            null,
+            array(
+                'contactemail' => 'email_used_by',
+                'season'       => 'season_not_found',
+            ),
+            array(),
+            array( 'contactemail' => array( 'name' => 'Jo Bloggs' ) )
+        );
+        $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
+        $this->competition_entry_service->method( 'request_tournament_entry' )->willThrowException( $error );
+        $this->adapter = $this->make_adapter( $tournament_service );
+
+        $response = $this->adapter->tournament_entry_request( array( 'racketmanager_nonce' => 'valid', 'tournament_id' => 8 ) );
+        $data     = $response->get_content();
+        $this->assertSame( 400, $response->get_status_code() );
+        $this->assertSame( array( 'contactemail', 'event', 'season' ), $data->err_flds );
+        $this->assertSame( array( 'Email address already used by Jo Bloggs', 'Legacy event text', 'Season not found' ), $data->err_msgs );
+    }
+
+    public function test_tournament_entry_coded_headline_maps_code_to_text(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $tournament         = $this->createStub( Tournament::class );
+        $tournament_service = $this->createStub( Tournament_Service::class );
+        $tournament_service->method( 'get_tournament' )->willReturn( $tournament );
+        $error = new Validation_Failed_Exception(
+            array( 'tournament' => 'not_open_for_entries' ),
+            null,
+            400,
+            null,
+            array( 'tournament' => 'not_open_for_entries' )
+        );
+        $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
+        $this->competition_entry_service->method( 'request_tournament_entry' )->willThrowException( $error );
+        $this->adapter = $this->make_adapter( $tournament_service );
+
+        $response = $this->adapter->tournament_entry_request( array( 'racketmanager_nonce' => 'valid', 'tournament_id' => 8 ) );
+        $data     = $response->get_content();
+        $this->assertSame( 400, $response->get_status_code() );
+        $this->assertSame( 'Tournament not open for entries', $data->msg );
+        $this->assertSame( array( 'Tournament not open for entries' ), $data->err_msgs );
+    }
+
+    public function test_validate_partner_coded_failure_maps_codes_to_text(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $error = new Validation_Failed_Exception(
+            array( 'partner' => 'partner_too_old' ),
+            null,
+            422,
+            null,
+            array( 'partner' => 'partner_too_old' )
+        );
+        $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
+        $this->competition_entry_service->method( 'validate_tournament_partner' )->willThrowException( $error );
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->validate_partner( array( 'racketmanager_nonce' => 'valid', 'partner' => 'Jane', 'partnerId' => 15, 'eventId' => 4 ) );
+        $data     = $response->get_content();
+        $this->assertSame( 422, $response->get_status_code() );
+        $this->assertSame( array( 'Partner is too old' ), $data->err_msgs );
+        $this->assertSame( 'Partner is too old', $data->msg );
+    }
+
     public function test_validate_partner_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $post = array(

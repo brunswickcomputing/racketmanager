@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Club\Validators;
 
 use LogicException;
+use Racketmanager\Application\Club\Club_Error;
 use Racketmanager\Application\Club\Ports\Club_Validator_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
@@ -39,6 +40,13 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      * @var array<int, string>
      */
     private array $err_msgs = [];
+
+    /**
+     * Scalar context per error.
+     *
+     * @var array<int, array<string, scalar|null>>
+     */
+    private array $err_context = [];
 
     /**
      * Top-level summary message.
@@ -78,7 +86,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      */
     public function name( ?string $name ): self {
         if ( empty( $name ) || '' === trim( $name ) ) {
-            $this->add_error( 'club', __( 'Name must be specified', 'racketmanager' ) );
+            $this->add_error( 'club', Club_Error::NAME_REQUIRED );
         }
 
         return $this;
@@ -92,7 +100,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      */
     public function short_code( ?string $shortcode ): self {
         if ( empty( $shortcode ) || '' === trim( $shortcode ) ) {
-            $this->add_error( 'shortcode', __( 'Shortcode must be specified', 'racketmanager' ) );
+            $this->add_error( 'shortcode', Club_Error::SHORTCODE_REQUIRED );
         }
 
         return $this;
@@ -106,7 +114,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      */
     public function type( ?string $type ): self {
         if ( empty( $type ) || '' === trim( $type ) ) {
-            $this->add_error( 'type', __( 'Type must be specified', 'racketmanager' ) );
+            $this->add_error( 'type', Club_Error::TYPE_REQUIRED );
         }
 
         return $this;
@@ -120,7 +128,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      */
     public function address( ?string $address ): self {
         if ( empty( $address ) || '' === trim( $address ) ) {
-            $this->add_error( 'address', __( 'Address must be specified', 'racketmanager' ) );
+            $this->add_error( 'address', Club_Error::ADDRESS_REQUIRED );
         }
 
         return $this;
@@ -137,7 +145,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      */
     public function match_secretary( ?int $match_secretary, string $error_field = 'match_secretary' ): self {
         if ( empty( $match_secretary ) ) {
-            $this->add_error( $error_field, __( 'Match secretary must be specified', 'racketmanager' ) );
+            $this->add_error( $error_field, Club_Error::MATCH_SECRETARY_REQUIRED );
             return $this;
         }
 
@@ -147,7 +155,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
 
         $player = $this->player_repository->find( $match_secretary );
         if ( ! $player ) {
-            $this->add_error( $error_field, __( 'Match secretary not found', 'racketmanager' ) );
+            $this->add_error( $error_field, Club_Error::MATCH_SECRETARY_NOT_FOUND );
         }
 
         return $this;
@@ -170,7 +178,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
         }
 
         if ( empty( $telephone ) ) {
-            $this->add_error( $field, __( 'Telephone number required', 'racketmanager' ) );
+            $this->add_error( $field, Club_Error::TELEPHONE_REQUIRED );
         }
 
         return $this;
@@ -198,7 +206,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
 
         if ( empty( $email ) ) {
             if ( $email_required ) {
-                $this->add_error( $err_field, __( 'Email address is required', 'racketmanager' ) );
+                $this->add_error( $err_field, Club_Error::EMAIL_REQUIRED );
             }
         } else {
             if ( null === $this->player_repository ) {
@@ -208,8 +216,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
             $player_id = $player->ID ?? $player->id ?? 0;
             if ( $player && $user_id !== $player_id ) {
                 $display_name = $player->display_name ?? '';
-                // translators: %s is the player's display name.
-                $this->add_error( $err_field, sprintf( __( 'Email address already used by %s', 'racketmanager' ), $display_name ) );
+                $this->add_error( $err_field, Club_Error::EMAIL_ALREADY_USED, 400, [ 'display_name' => $display_name ] );
             }
         }
 
@@ -226,7 +233,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      */
     public function club_role( ?int $club_role_id ): self {
         if ( empty( $club_role_id ) ) {
-            $this->add_error( 'userName', __( 'Club role not found', 'racketmanager' ) );
+            $this->add_error( 'userName', Club_Error::CLUB_ROLE_NOT_FOUND );
             return $this;
         }
 
@@ -236,7 +243,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
 
         $club_role = $this->club_role_repository->find( $club_role_id );
         if ( ! $club_role ) {
-            $this->add_error( 'userName', __( 'Club role not found', 'racketmanager' ) );
+            $this->add_error( 'userName', Club_Error::CLUB_ROLE_NOT_FOUND );
         }
 
         return $this;
@@ -253,7 +260,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      */
     public function user( ?int $user_id, string $error_field = 'userName' ): self {
         if ( empty( $user_id ) ) {
-            $this->add_error( $error_field, __( 'User must be specified', 'racketmanager' ) );
+            $this->add_error( $error_field, Club_Error::USER_REQUIRED );
             return $this;
         }
 
@@ -263,7 +270,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
 
         $user = $this->user_repository->find_by_id( $user_id );
         if ( ! $user ) {
-            $this->add_error( $error_field, __( 'User not found', 'racketmanager' ) );
+            $this->add_error( $error_field, Club_Error::USER_NOT_FOUND );
         }
 
         return $this;
@@ -280,7 +287,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      */
     public function club( ?string $club_id, string $error_field = 'club' ): self {
         if ( empty( $club_id ) ) {
-            $this->add_error( $error_field, __( 'Club not found', 'racketmanager' ) );
+            $this->add_error( $error_field, Club_Error::CLUB_NOT_FOUND );
             return $this;
         }
 
@@ -290,7 +297,7 @@ final class Club_Input_Validator implements Club_Validator_Interface {
 
         $club = $this->club_repository->find_by_id( $club_id );
         if ( ! $club ) {
-            $this->add_error( $error_field, __( 'Club not found', 'racketmanager' ) );
+            $this->add_error( $error_field, Club_Error::CLUB_NOT_FOUND );
         }
 
         return $this;
@@ -324,6 +331,15 @@ final class Club_Input_Validator implements Club_Validator_Interface {
     }
 
     /**
+     * Get scalar context of the first error.
+     *
+     * @return array<string, scalar|null>
+     */
+    public function get_first_error_context(): array {
+        return $this->err_context[0] ?? array();
+    }
+
+    /**
      * Get list of error field names.
      *
      * @return array<int, string>
@@ -347,12 +363,13 @@ final class Club_Input_Validator implements Club_Validator_Interface {
      * @return object
      */
     public function get_details(): object {
-        $details           = new stdClass();
-        $details->error    = $this->error;
-        $details->err_flds = $this->err_flds;
-        $details->err_msgs = $this->err_msgs;
-        $details->msg      = $this->msg;
-        $details->status   = $this->status;
+        $details              = new stdClass();
+        $details->error       = $this->error;
+        $details->err_flds    = $this->err_flds;
+        $details->err_msgs    = $this->err_msgs;
+        $details->err_context = $this->err_context;
+        $details->msg         = $this->msg;
+        $details->status      = $this->status;
 
         return $details;
     }
@@ -360,14 +377,16 @@ final class Club_Input_Validator implements Club_Validator_Interface {
     /**
      * Record an error.
      *
-     * @param string $field   Field name.
-     * @param string $message Error message.
-     * @param int    $status  HTTP status code.
+     * @param string     $field   Field name.
+     * @param Club_Error $error   Error code.
+     * @param int        $status  HTTP status code.
+     * @param array      $context Scalar context.
      */
-    private function add_error( string $field, string $message, int $status = 400 ): void {
-        $this->error      = true;
-        $this->err_flds[] = $field;
-        $this->err_msgs[] = $message;
-        $this->status     = $status;
+    private function add_error( string $field, Club_Error $error, int $status = 400, array $context = [] ): void {
+        $this->error         = true;
+        $this->err_flds[]    = $field;
+        $this->err_msgs[]    = $error->value;
+        $this->err_context[] = $context;
+        $this->status        = $status;
     }
 }

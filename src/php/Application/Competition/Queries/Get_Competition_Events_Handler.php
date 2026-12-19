@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\DTOs\Competition_Events_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
@@ -12,7 +13,6 @@ use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Season\Exceptions\Season_Not_Found_Exception;
 use Throwable;
 use function is_numeric;
-use function __;
 
 /**
  * Handler for resolving [competition-events] shortcode data into a view model.
@@ -46,7 +46,7 @@ readonly class Get_Competition_Events_Handler {
     public function handle( Get_Competition_Events_Query $query ): Competition_Events_Result {
         $comp_id = $query->competition_id ?? $query->competition_name;
         if ( null === $comp_id || '' === $comp_id ) {
-            return Competition_Events_Result::error( __( 'Competition not found', 'racketmanager' ) );
+            return Competition_Events_Result::error( Query_Error::COMPETITION_NOT_FOUND->value );
         }
 
         if ( is_string( $comp_id ) ) {

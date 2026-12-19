@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Favourites_Handler;
 use Racketmanager\Application\General\Queries\Get_Invoice_Handler;
@@ -88,7 +89,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->players_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->render_error( $result->error_message ?? '' );
+            return $this->render_error( Query_Error_Presenter::message( $result->error_message ?? '' ) );
         }
 
         $search_results = $this->render_players_list( $result->players, $result->search_string );
@@ -121,7 +122,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->player_handler->handle( $query );
         if ( $result->is_error() || null === $result->player ) {
-            return $this->render_error( $result->error_message ?? __( 'Player not found', 'racketmanager' ) );
+            return $this->render_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Player not found', 'racketmanager' ) ) );
         }
 
         $filename = $this->resolve_template( 'player', $result->template );
@@ -158,7 +159,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->favourites_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->render_error( $result->error_message ?? '' );
+            return $this->render_error( Query_Error_Presenter::message( $result->error_message ?? '' ) );
         }
 
         $filename = $this->resolve_template( 'form-favourites', $result->template );
@@ -185,7 +186,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->invoice_handler->handle( $query );
         if ( $result->is_error() || null === $result->invoice ) {
-            return $this->render_error( $result->error_message ?? __( 'Invoice not found', 'racketmanager' ) );
+            return $this->render_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Invoice not found', 'racketmanager' ) ) );
         }
 
         $invoice_vm = $this->invoice_presenter->present_invoice(
@@ -232,7 +233,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->purchase_order_handler->handle( $query );
         if ( $result->is_error() || null === $result->invoice ) {
-            return $this->render_error( $result->error_message ?? __( 'Invoice not found', 'racketmanager' ), 'modal' );
+            return $this->render_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Invoice not found', 'racketmanager' ) ), 'modal' );
         }
 
         $filename = $this->resolve_template( 'purchase-order-modal', $result->template );
@@ -273,7 +274,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->memberships_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->render_error( $result->error_message ?? __( 'Player not found', 'racketmanager' ) );
+            return $this->render_error( Query_Error_Presenter::message( $result->error_message ?? __( 'Player not found', 'racketmanager' ) ) );
         }
 
         $template_args['clubs']         = array_map( fn( $c ) => $this->player_presenter->present_club_membership( $c ), $result->clubs );
@@ -302,7 +303,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->player_search_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->render_error( $result->error_message ?? '' );
+            return $this->render_error( Query_Error_Presenter::message( $result->error_message ?? '' ) );
         }
 
         $filename = $this->resolve_template( 'players-list', $result->template );
@@ -330,7 +331,7 @@ readonly class General_Shortcode_Adapter implements Shortcode_Adapter_Interface 
 
         $result = $this->team_order_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->render_error( $result->error_message ?? '' );
+            return $this->render_error( Query_Error_Presenter::message( $result->error_message ?? '' ) );
         }
 
         $filename = $this->resolve_template( 'team-order', $result->template );

@@ -13,6 +13,7 @@ use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Infrastructure\Wordpress\Mail\Tournament_Notification_Mailer;
 
 final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase {
     private Tournament_Repository_Interface $tournament_repository;
@@ -34,9 +35,8 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
         $handler = new Send_Tournament_Partner_Removed_Email_Handler(
             $this->tournament_repository,
             $this->player_repository,
-            $this->mailer,
             $this->site_info,
-            $this->template_renderer
+            new Tournament_Notification_Mailer( $this->mailer, $this->template_renderer )
         );
 
         $this->player_repository->expects( $this->once() )
@@ -63,9 +63,8 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
         $handler = new Send_Tournament_Partner_Removed_Email_Handler(
             $this->tournament_repository,
             $this->player_repository,
-            $this->mailer,
             $this->site_info,
-            $this->template_renderer
+            new Tournament_Notification_Mailer( $this->mailer, $this->template_renderer )
         );
 
         $partner = $this->createStub( Player::class );
@@ -100,9 +99,8 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
         $handler = new Send_Tournament_Partner_Removed_Email_Handler(
             $tournament_repository,
             $this->player_repository,
-            $mailer,
             $site_info,
-            $template_renderer
+            new Tournament_Notification_Mailer( $mailer, $template_renderer )
         );
 
         $partner = $this->createStub( Player::class );
@@ -194,9 +192,8 @@ final class Send_Tournament_Partner_Removed_Email_Handler_Test extends TestCase 
         $handler = new Send_Tournament_Partner_Removed_Email_Handler(
             $tournament_repository,
             $this->player_repository,
-            $mailer,
             $site_info,
-            $template_renderer
+            new Tournament_Notification_Mailer( $mailer, $template_renderer )
         );
 
         $partner = $this->createStub( Player::class );

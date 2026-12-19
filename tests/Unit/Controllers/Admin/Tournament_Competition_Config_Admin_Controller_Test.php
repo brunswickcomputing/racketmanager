@@ -160,4 +160,30 @@ final class Tournament_Competition_Config_Admin_Controller_Test extends TestCase
         self::assertArrayHasKey( 'view_model', $result );
         self::assertInstanceOf( Tournament_Competition_Config_Page_View_Model::class, $result['view_model'] );
     }
+
+    public function test_handle_update_coded_validation_failure_returns_english_text(): void {
+        $_GET['competition_id']           = '123';
+        $_POST['updateCompetitionConfig'] = '1';
+        $_POST['competition_id']          = '123';
+
+        $this->competition_service->method( 'get_by_id' )->willReturn( Competition_Test_Factory::create( id: 123 ) );
+        $this->competition_service->method( 'get_rules_options' )->willReturn( [] );
+        $this->club_service->method( 'get_clubs' )->willReturn( [] );
+        $this->competition_service->method( 'amend_details' )
+            ->willThrowException(
+                new \Racketmanager\Domain\Shared\Validation_Failed_Exception(
+                    [ 'name' => 'name_must_be_specified' ],
+                    null,
+                    400,
+                    null,
+                    [ 'name' => 'name_must_be_specified' ],
+                    [],
+                    [ 'name' => [] ]
+                )
+            );
+
+        $result = $this->controller->handle();
+
+        self::assertSame( 'Name must be specified', $result['message'] );
+    }
 }

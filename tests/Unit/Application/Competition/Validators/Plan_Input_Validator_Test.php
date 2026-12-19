@@ -17,9 +17,9 @@ final class Plan_Input_Validator_Test extends TestCase {
         self::assertSame( [ 'start_time', 'numCourtsAvailable', 'timeIncrement' ], $validator->get_error_fields() );
         self::assertSame(
             [
-                'Start time must be specified',
-                'You must specify the number of courts available',
-                'Time increment must be specified',
+                'start_time_must_be_specified',
+                'you_must_specify_the_number_of_courts_available',
+                'time_increment_must_be_specified',
             ],
             $validator->get_error_messages()
         );

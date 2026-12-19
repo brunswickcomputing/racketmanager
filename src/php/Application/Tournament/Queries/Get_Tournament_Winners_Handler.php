@@ -3,11 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Winners_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Fixture_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
-use function __;
 
 /**
  * Get Tournament Winners Handler.
@@ -33,7 +33,7 @@ class Get_Tournament_Winners_Handler {
      */
     public function handle( Get_Tournament_Winners_Query $query ): Tournament_Winners_Result {
         if ( ! $query->tournament_id ) {
-            return Tournament_Winners_Result::error( __( 'Tournament not found', 'racketmanager' ) );
+            return Tournament_Winners_Result::error( Query_Error::TOURNAMENT_NOT_FOUND->value );
         }
 
         try {

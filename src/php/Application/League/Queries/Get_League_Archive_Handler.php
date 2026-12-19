@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_League_Query_Interface;
 use Racketmanager\Application\League\DTOs\League_Archive_Result;
@@ -42,12 +43,12 @@ readonly class Get_League_Archive_Handler {
             $league = $this->league_service->get_league( $query->league_name );
         }
         if ( ! $league ) {
-            return League_Archive_Result::error( __( 'League not found', 'racketmanager' ) );
+            return League_Archive_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
         $event = isset( $league->event_id ) ? $this->competition_service->get_event_by_id( $league->event_id ) : null;
         if ( ! $event ) {
-            return League_Archive_Result::error( __( 'Event not found', 'racketmanager' ) );
+            return League_Archive_Result::error( Query_Error::EVENT_NOT_FOUND->value );
         }
 
         $league_query_service = $this->league_query_service;

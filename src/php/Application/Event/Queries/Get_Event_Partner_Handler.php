@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_Selector_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Partner_Result;
@@ -90,14 +91,14 @@ readonly class Get_Event_Partner_Handler {
         }
 
         if ( null === $event ) {
-            return Event_Partner_Result::error( __( 'Event not found', 'racketmanager' ) );
+            return Event_Partner_Result::error( Query_Error::EVENT_NOT_FOUND->value );
         }
 
         $season = $query->season;
         $this->event_query_service->set_season( $event, $season );
 
         if ( ! Event_Allowlist_Guard::is_event_allowed( $event, $event->current_season['name'] ?? $season, $this->competition_service ) ) {
-            return Event_Partner_Result::error( __( 'Event not found for competition', 'racketmanager' ) );
+            return Event_Partner_Result::error( Query_Error::EVENT_NOT_FOUND_FOR_COMPETITION->value );
         }
 
         return $event;

@@ -29,6 +29,7 @@ final readonly class Admin_Action_Adapter {
      * @param Admin_Message_Service      $message_service Service used to manage admin messages.
      * @param Admin_Redirector_Interface $redirector Service used to perform admin redirects.
      * @param Http_Request_Interface     $request Request source used to read HTTP parameters.
+     * @param Admin_Flash_Error_Mapper   $error_mapper Maps error codes in flash data to display text.
      *
      * @return void
      */
@@ -36,6 +37,7 @@ final readonly class Admin_Action_Adapter {
         private Admin_Message_Service $message_service,
         private Admin_Redirector_Interface $redirector,
         private Http_Request_Interface $request,
+        private Admin_Flash_Error_Mapper $error_mapper,
     ) {
     }
 
@@ -91,16 +93,29 @@ final readonly class Admin_Action_Adapter {
             return false;
         }
 
+        $flash_data = $result['flash_data'] ?? array();
+        $contexts   = array();
+        if ( array_key_exists( 'error_context', $flash_data ) ) {
+            $contexts = is_array( $flash_data['error_context'] ) ? $flash_data['error_context'] : array();
+            unset( $flash_data['error_context'] );
+            if ( isset( $flash_data['errors'] ) && is_array( $flash_data['errors'] ) ) {
+                foreach ( $flash_data['errors'] as $field => $code ) {
+                    $flash_data['errors'][ $field ] = $this->error_mapper->message( (string) $code, $contexts[ $field ] ?? array() );
+                }
+            }
+        }
+
         if ( ! empty( $result['message'] ) ) {
-            if ( ! empty( $result['flash_data'] ) ) {
+            $message = $this->error_mapper->message( strval( $result['message'] ), array_values( $contexts )[0] ?? array() );
+            if ( ! empty( $flash_data ) ) {
                 $this->message_service->set_flash_message(
-                    strval( $result['message'] ),
+                    $message,
                     $result['message_type'] ?? false,
-                    $result['flash_data']
+                    $flash_data
                 );
             } else {
                 $this->message_service->set_flash_message(
-                    strval( $result['message'] ),
+                    $message,
                     $result['message_type'] ?? false
                 );
             }

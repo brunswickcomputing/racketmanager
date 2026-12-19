@@ -16,6 +16,10 @@ use Racketmanager\Application\Player\Commands\Update_Player_Handler;
 use Racketmanager\Application\Player\Queries\Get_Player_Details_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Player\Player_Request_Parser;
+use Racketmanager\Application\Common\Query_Error;
+use Racketmanager\Application\Player\Player_Error;
+use Racketmanager\Infrastructure\Wordpress\Messages\Player_Error_Message;
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Domain\Shared\Not_Permitted_Exception;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
@@ -28,6 +32,8 @@ use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
+use Racketmanager\Application\Competition\Competition_Error;
+use Racketmanager\Presentation\Presenters\Competition_Error_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -119,6 +125,35 @@ class Frontend_Ajax_Adapter {
      * @return Competition_Entry_Input_Validator Validator used to validate competition entry input data.
      */
     private function create_competition_entry_validator(): Competition_Entry_Input_Validator {
+        return $this->new_entry_validator();
+    }
+
+    /**
+     * Reads validator details, mapping coded errors to localised text for the client.
+     *
+     * @param object $validator Validator exposing get_details().
+     *
+     * @return stdClass
+     */
+    private function mapped_details( object $validator ): stdClass {
+        $details = $validator->get_details();
+        foreach ( $details->err_codes ?? [] as $index => $code ) {
+            if ( null !== $code && null !== Competition_Error::tryFrom( (string) $code ) ) {
+                $details->err_msgs[ $index ] = Competition_Error_Presenter::message( (string) $code, $details->err_context[ $index ] ?? [] );
+            } elseif ( null !== $code && null !== Player_Error::tryFrom( (string) $code ) ) {
+                $details->err_msgs[ $index ] = Player_Error_Message::message( (string) $code, $details->err_context[ $index ] ?? [] );
+            }
+        }
+
+        return $details;
+    }
+
+    /**
+     * Builds the entry validator with its repositories.
+     *
+     * @return Competition_Entry_Input_Validator
+     */
+    private function new_entry_validator(): Competition_Entry_Input_Validator {
         return new Competition_Entry_Input_Validator(
             team_repository: $this->team_repository,
             player_repository: $this->player_repository,
@@ -220,7 +255,7 @@ class Frontend_Ajax_Adapter {
             }
         }
 
-        $return = $validator->get_details();
+        $return = $this->mapped_details( $validator );
         if ( empty( $return->msg ) ) {
             $return->msg = __( 'Unable to update team', 'racketmanager' );
         }
@@ -287,7 +322,7 @@ class Frontend_Ajax_Adapter {
             $validator->mark_error( $e->getMessage() );
         }
 
-        $return = $validator->get_details();
+        $return = $this->mapped_details( $validator );
 
         return $this->response_factory->create_error_response( $return, (int) $return->status );
     }
@@ -323,7 +358,7 @@ class Frontend_Ajax_Adapter {
         } catch ( Event_Not_Found_Exception | Team_Not_Found_Exception $e ) {
             $validator = $this->create_competition_entry_validator();
             $validator->mark_error( $e->getMessage() );
-            $return = $validator->get_details();
+            $return = $this->mapped_details( $validator );
 
             return $this->response_factory->create_error_response( $return, (int) $return->status );
         }
@@ -363,20 +398,20 @@ class Frontend_Ajax_Adapter {
 
                 return $this->response_factory->create_success_response( $msg );
             } catch ( Validation_Failed_Exception $e ) {
-                $validator->import_errors( array_keys( $e->errors ), $e->messages );
+                $validator->import_exception( $e );
                 $validator->mark_error( __( 'Errors in cup entry form', 'racketmanager' ) );
             } catch ( Not_Permitted_Exception $e ) {
-                $validator->import_errors( array( $e->field ), array( $e->getMessage() ) );
+                $validator->import_errors( array( $e->field ), array( $this->permission_message( $e ) ) );
                 $validator->mark_error( __( 'Errors in cup entry form', 'racketmanager' ) );
             } catch ( Competition_Not_Found_Exception ) {
                 $validator->mark_error();
             }
-            $return = $validator->get_details();
+            $return = $this->mapped_details( $validator );
 
             return $this->response_factory->create_error_response( $return, (int) $return->status );
         }
 
-        $return = $validator->get_details();
+        $return = $this->mapped_details( $validator );
         if ( empty( $return->msg ) ) {
             $return->msg = __( 'Errors in entry form', 'racketmanager' );
         }
@@ -419,20 +454,20 @@ class Frontend_Ajax_Adapter {
 
                 return $this->response_factory->create_success_response( $msg );
             } catch ( Validation_Failed_Exception $e ) {
-                $validator->import_errors( array_keys( $e->errors ), $e->messages );
+                $validator->import_exception( $e );
                 $validator->mark_error( __( 'Errors in league entry form', 'racketmanager' ) );
             } catch ( Not_Permitted_Exception $e ) {
-                $validator->import_errors( array( $e->field ), array( $e->getMessage() ) );
+                $validator->import_errors( array( $e->field ), array( $this->permission_message( $e ) ) );
                 $validator->mark_error( __( 'Errors in league entry form', 'racketmanager' ) );
             } catch ( Competition_Not_Found_Exception $e ) {
                 $validator->mark_error( $e->getMessage() );
             }
-            $return = $validator->get_details();
+            $return = $this->mapped_details( $validator );
 
             return $this->response_factory->create_error_response( $return, (int) $return->status );
         }
 
-        $return = $validator->get_details();
+        $return = $this->mapped_details( $validator );
         if ( empty( $return->msg ) ) {
             $return->msg = __( 'Errors in entry form', 'racketmanager' );
         }
@@ -472,7 +507,7 @@ class Frontend_Ajax_Adapter {
             $vm       = Shortcode_View_Model::for_template(
                 $filename,
                 [
-                    'msg'   => $result->msg,
+                    'msg'   => Player_Error_Message::message( $result->msg ),
                     'class' => $result->type,
                 ]
             );
@@ -1084,5 +1119,18 @@ class Frontend_Ajax_Adapter {
             : __( 'Sorry, the action could not be completed. The link or form you are using has expired or is invalid. Please try again, or go back to the previous page and try again', 'racketmanager' );
 
         return $details;
+    }
+
+    /**
+     * Maps a permission exception to user-visible text.
+     *
+     * @param Not_Permitted_Exception $e Exception.
+     *
+     * @return string
+     */
+    private function permission_message( Not_Permitted_Exception $e ): string {
+        $code = null === $e->error_code ? null : Query_Error::tryFrom( $e->error_code );
+
+        return null === $code ? $e->getMessage() : Query_Error_Presenter::message_for( $code );
     }
 }

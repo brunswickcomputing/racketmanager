@@ -10,9 +10,9 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
-use Racketmanager\Application\Club\Club_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Message_Lookup;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Team\Team_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Team_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Club_Factory;
 use Racketmanager\Domain\Club\Club_Role;
@@ -30,7 +30,6 @@ use Racketmanager\Domain\Club\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Application\Club\Club_Role_Lookup;
 use stdClass;
 
 /**
@@ -266,9 +265,9 @@ class Club_Service implements Club_Service_Interface {
      * @return bool|Club_Role Club role assignment on success, or false if the role details cannot be found.
      */
     public function set_club_role( int $club_id, ?int $role_id, ?int $user_id ): bool|Club_Role {
-        $role_details = Club_Role_Lookup::role( (string) $role_id );
+        $role_details = null === $role_id ? null : \Racketmanager\Domain\Enums\Club_Role::tryFrom( $role_id );
         if ( $role_details ) {
-            if ( 1 === $role_details->limit ) {
+            if ( 1 === $role_details->limit() ) {
                 $club_role = $this->club_role_repository->search(
                     array(
                         'club' => $club_id,

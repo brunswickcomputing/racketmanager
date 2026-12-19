@@ -93,8 +93,8 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         $this->assertTrue( $data['logged_out'] );
         $this->assertSame( 'http://example.com/matches', $data['redirect'] );
         $this->assertSame( 'site-key-123', $data['recaptcha_site_key'] );
-        $this->assertCount( 2, $data['errors'] );
         $this->assertCount( 2, $data['error_codes'] );
+        $this->assertSame( [], $data['errors'] ?? [] );
     }
 
     public function test_login_form_handler_register_action_when_registration_allowed(): void {
@@ -120,8 +120,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         );
 
         $vm = $handler->handle( $query );
-        $this->assertTrue( $vm->is_raw_html() );
-        $this->assertStringContainsString( 'Registering new users is currently not allowed', $vm->raw_html );
+        $this->assertSame( \Racketmanager\Application\Auth\Auth_Error::REGISTRATION_NOT_ALLOWED, $vm->notice );
     }
 
     public function test_password_lost_form_handler_when_logged_in(): void {
@@ -131,8 +130,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         );
 
         $vm = $handler->handle( $query );
-        $this->assertTrue( $vm->is_raw_html() );
-        $this->assertStringContainsString( 'You are already signed in', $vm->raw_html );
+        $this->assertSame( \Racketmanager\Application\Auth\Auth_Error::ALREADY_SIGNED_IN, $vm->notice );
     }
 
     public function test_password_lost_form_handler_when_logged_out(): void {
@@ -150,7 +148,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         $data = $vm->vars;
         $this->assertTrue( $data['show_title'] );
         $this->assertTrue( $data['lost_password_sent'] );
-        $this->assertCount( 1, $data['errors'] );
+        $this->assertCount( 1, $data['error_codes'] );
     }
 
     public function test_password_reset_form_handler_invalid_link(): void {
@@ -161,8 +159,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         );
 
         $vm = $handler->handle( $query );
-        $this->assertTrue( $vm->is_raw_html() );
-        $this->assertStringContainsString( 'Invalid password reset link.', $vm->raw_html );
+        $this->assertSame( \Racketmanager\Application\Auth\Auth_Error::INVALID_RESET_LINK, $vm->notice );
     }
 
     public function test_password_reset_form_handler_valid_link(): void {
@@ -182,7 +179,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 'secret123', $data['key'] );
         $this->assertArrayHasKey( 'errors', $data );
         $this->assertArrayHasKey( 'error_codes', $data );
-        $this->assertCount( 1, $data['errors'] );
+        $this->assertCount( 1, $data['error_codes'] );
     }
 
     public function test_member_account_form_handler_logged_out(): void {
@@ -194,8 +191,7 @@ class Login_Shortcode_Handlers_Test extends TestCase {
         );
 
         $vm = $handler->handle( $query );
-        $this->assertTrue( $vm->is_raw_html() );
-        $this->assertStringContainsString( 'You must be signed in to access this page', $vm->raw_html );
+        $this->assertSame( \Racketmanager\Application\Auth\Auth_Error::SIGN_IN_REQUIRED, $vm->notice );
     }
 
     public function test_member_account_form_handler_logged_in(): void {

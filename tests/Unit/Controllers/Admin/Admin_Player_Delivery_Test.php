@@ -14,6 +14,7 @@ use Racketmanager\Admin\View_Models\Players_Page_View_Model;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Services\Admin\Admin_Message_Service;
@@ -72,7 +73,7 @@ final class Admin_Player_Delivery_Test extends TestCase {
         $this->player_request_action_dispatcher = new Player_Request_Action_Dispatcher( $this->registration_service, $this->guard );
 
         $message_service = new Admin_Message_Service( $this->flash_store );
-        $actions         = new Admin_Action_Adapter( $message_service, $this->redirector, new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request() );
+        $actions         = new Admin_Action_Adapter( $message_service, $this->redirector, new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
         $screens         = new Admin_Screen_Presenter( $this->renderer, $message_service );
 
         $this->container = $this->create_admin_delivery_container(

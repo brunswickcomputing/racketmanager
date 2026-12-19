@@ -4,8 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Login\Queries;
 
 use Racketmanager\Application\Login\DTOs\Password_Reset_Form_Result;
-use Racketmanager\Application\Auth\Auth_Error_Lookup;
-use function __;
+use Racketmanager\Application\Auth\Auth_Error;
 
 /**
  * Handles requests for rendering the password reset form.
@@ -28,18 +27,13 @@ class Get_Password_Reset_Form_Handler {
      */
     public function handle( Get_Password_Reset_Form_Query $query ): Password_Reset_Form_Result {
         if ( empty( $query->login ) || empty( $query->key ) ) {
-            return Password_Reset_Form_Result::html(
-                __( 'Invalid password reset link.', 'racketmanager' )
-            );
+            return Password_Reset_Form_Result::notice( Auth_Error::INVALID_RESET_LINK );
         }
 
         $errors      = [];
         $error_codes = [];
         if ( ! empty( $query->error ) ) {
             $error_codes = explode( ',', $query->error );
-            foreach ( $error_codes as $code ) {
-                $errors[] = Auth_Error_Lookup::message( trim( $code ) );
-            }
         }
 
         $vars = [

@@ -619,7 +619,8 @@ final class Admin_League_Delivery_Test extends TestCase {
         $actions         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter(
             $message_service,
             new \Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector(),
-            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request()
+            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request(),
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper()
         );
         $screens         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter(
             new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
@@ -643,7 +644,8 @@ final class Admin_League_Delivery_Test extends TestCase {
         $actions         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter(
             $message_service,
             new \Racketmanager\Infrastructure\Wordpress\Admin\Wp_Admin_Redirector(),
-            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request()
+            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request(),
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper()
         );
         $screens         = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter(
             new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),

@@ -48,7 +48,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
 
         $this->assertTrue( $result->has_errors() );
         $this->assertContains( 'clubId', $result->get_error_fields() );
-        $this->assertContains( 'You must be logged in to submit an entry', $result->get_error_messages() );
+        $this->assertContains( 'must_be_logged_in_to_enter', $result->get_error_messages() );
     }
 
     public function test_logged_in_entry_passes_when_user_logged_in(): void {
@@ -62,7 +62,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $this->validator->club_membership( null );
         $this->assertTrue( $this->validator->has_errors() );
         $this->assertContains( 'clubId', $this->validator->get_error_fields() );
-        $this->assertContains( 'Select the club you are a member of', $this->validator->get_error_messages() );
+        $this->assertContains( 'club_membership_required', $this->validator->get_error_messages() );
 
         $empty_validator = new Tournament_Entry_Input_Validator();
         $empty_validator->club_membership( '' );
@@ -80,7 +80,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
 
         $this->assertTrue( $result->has_errors() );
         $this->assertContains( 'event', $result->get_error_fields() );
-        $this->assertContains( 'You must select a event to enter', $result->get_error_messages() );
+        $this->assertContains( 'event_required', $result->get_error_messages() );
     }
 
     public function test_events_entry_passes_with_valid_events(): void {
@@ -95,7 +95,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
 
         $this->assertTrue( $result->has_errors() );
         $this->assertContains( 'event', $result->get_error_fields() );
-        $this->assertContains( 'You have entered too many events', $result->get_error_messages() );
+        $this->assertContains( 'too_many_events', $result->get_error_messages() );
     }
 
     public function test_events_entry_with_allowed_event_ids(): void {
@@ -110,7 +110,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $result_invalid = $fresh->events_entry( [ 1 => $e1, 99 => (object) [] ], null, $allowed );
         $this->assertTrue( $result_invalid->has_errors() );
         $this->assertContains( 'event', $result_invalid->get_error_fields() );
-        $this->assertContains( 'One or more selected events are not available for this season', $result_invalid->get_error_messages() );
+        $this->assertContains( 'events_not_available', $result_invalid->get_error_messages() );
         $this->assertSame( [ 1 => $e1 ], $fresh->validated_events );
     }
 
@@ -126,7 +126,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $result = $this->validator->entry_acceptance( false );
         $this->assertTrue( $result->has_errors() );
         $this->assertContains( 'acceptance', $result->get_error_fields() );
-        $this->assertContains( 'You must agree to the rules', $result->get_error_messages() );
+        $this->assertContains( 'rules_not_accepted', $result->get_error_messages() );
 
         $fresh = new Tournament_Entry_Input_Validator();
         $fresh->entry_acceptance( true );
@@ -140,22 +140,22 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $result_null = $this->validator->season_set( null, $seasons );
         $this->assertTrue( $result_null->has_errors() );
         $this->assertContains( 'season', $result_null->get_error_fields() );
-        $this->assertContains( 'Season is required', $result_null->get_error_messages() );
+        $this->assertContains( 'season_required', $result_null->get_error_messages() );
 
         $fresh        = new Tournament_Entry_Input_Validator();
         $result_empty = $fresh->season_set( '', $seasons );
         $this->assertContains( 'season', $result_empty->get_error_fields() );
-        $this->assertContains( 'Season is required', $result_empty->get_error_messages() );
+        $this->assertContains( 'season_required', $result_empty->get_error_messages() );
     }
 
     public function test_season_set_fails_when_seasons_list_is_empty(): void {
         $result_empty_array = $this->validator->season_set( '2026', [] );
-        $this->assertContains( 'No seasons found', $result_empty_array->get_error_messages() );
+        $this->assertContains( 'no_seasons_found', $result_empty_array->get_error_messages() );
 
         $fresh       = new Tournament_Entry_Input_Validator();
         $result_null = $fresh->season_set( '2026', null );
         $this->assertContains( 'season', $result_null->get_error_fields() );
-        $this->assertContains( 'No seasons found', $result_null->get_error_messages() );
+        $this->assertContains( 'no_seasons_found', $result_null->get_error_messages() );
     }
 
     public function test_season_set_fails_when_season_not_found_in_list(): void {
@@ -164,7 +164,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $result = $this->validator->season_set( '2025', $seasons );
 
         $this->assertContains( 'season', $result->get_error_fields() );
-        $this->assertContains( 'Season not found', $result->get_error_messages() );
+        $this->assertContains( 'season_not_found', $result->get_error_messages() );
     }
 
     public function test_season_set_passes_when_season_exists_in_list(): void {
@@ -185,21 +185,21 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
 
         $this->assertTrue( $result->has_errors() );
         $this->assertContains( 'tournament', $result->get_error_fields() );
-        $this->assertContains( 'Tournament close date not set', $result->get_error_messages() );
+        $this->assertContains( 'close_date_not_set', $result->get_error_messages() );
     }
 
     public function test_tournament_open_fails_for_non_admin_when_not_open_and_not_started(): void {
         $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, false ) );
 
         $this->assertContains( 'tournament', $result->get_error_fields() );
-        $this->assertContains( 'Tournament not open for entries', $result->get_error_messages() );
+        $this->assertContains( 'not_open_for_entries', $result->get_error_messages() );
     }
 
     public function test_tournament_open_fails_for_non_admin_when_started_but_not_open(): void {
         $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, true ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, false ) );
 
         $this->assertContains( 'tournament', $result->get_error_fields() );
-        $this->assertContains( 'Tournament not open for entries', $result->get_error_messages() );
+        $this->assertContains( 'not_open_for_entries', $result->get_error_messages() );
     }
 
     public function test_tournament_open_passes_for_admin_when_started_and_not_open(): void {
@@ -214,7 +214,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $result = $this->validator->tournament_open( $this->tournament( '2026-10-31', false, false, false ), new \Racketmanager\Tests\Support\Fixed_Current_User( 5, true ) );
 
         $this->assertContains( 'tournament', $result->get_error_fields() );
-        $this->assertContains( 'Tournament not open for entries', $result->get_error_messages() );
+        $this->assertContains( 'not_open_for_entries', $result->get_error_messages() );
     }
 
     public function test_tournament_open_passes_when_tournament_is_open(): void {
@@ -250,7 +250,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v1->partner_eligibility( $partner_m_young, $senior_event, 2026, 'partner-1' );
         $this->assertTrue( $v1->has_errors() );
         $this->assertContains( 'partner-1', $v1->get_error_fields() );
-        $this->assertContains( 'Partner is too young', $v1->get_error_messages() );
+        $this->assertContains( 'partner_too_young', $v1->get_error_messages() );
 
         $partner_f_offset = (object) [ 'gender' => 'F', 'year_of_birth' => 1985 ];
         $v2               = new Tournament_Entry_Input_Validator();
@@ -260,23 +260,23 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $women_event = (object) [ 'type' => 'WD', 'age_limit' => null, 'age_offset' => 0 ];
         $v3          = new Tournament_Entry_Input_Validator();
         $v3->partner_eligibility( $partner_m_young, $women_event, 2026, 'partner-1' );
-        $this->assertContains( 'Partner is not eligible for this event', $v3->get_error_messages() );
+        $this->assertContains( 'partner_not_eligible', $v3->get_error_messages() );
 
         $partner_unknown_gender = (object) [ 'gender' => '', 'year_of_birth' => 1985 ];
         $v_unknown              = new Tournament_Entry_Input_Validator();
         $v_unknown->partner_eligibility( $partner_unknown_gender, $senior_event, 2026, 'partner-1' );
-        $this->assertContains( 'Partner is not eligible for this event', $v_unknown->get_error_messages() );
+        $this->assertContains( 'partner_not_eligible', $v_unknown->get_error_messages() );
 
         $partner_no_age = (object) [ 'gender' => 'M', 'year_of_birth' => 0 ];
         $v4             = new Tournament_Entry_Input_Validator();
         $v4->partner_eligibility( $partner_no_age, $senior_event, 2026, 'partner-1' );
-        $this->assertContains( 'Partner has no age specified', $v4->get_error_messages() );
+        $this->assertContains( 'partner_no_age', $v4->get_error_messages() );
 
         $junior_event = (object) [ 'type' => 'BD', 'age_limit' => 18, 'age_offset' => 0 ];
         $partner_old  = (object) [ 'gender' => 'M', 'year_of_birth' => 2000 ];
         $v5           = new Tournament_Entry_Input_Validator();
         $v5->partner_eligibility( $partner_old, $junior_event, 2026, 'partner-1' );
-        $this->assertContains( 'Partner is too old', $v5->get_error_messages() );
+        $this->assertContains( 'partner_too_old', $v5->get_error_messages() );
     }
 
     #[DataProvider( 'junior_age_boundary_provider' )]
@@ -293,7 +293,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         if ( $expected_eligible ) {
             $this->assertFalse( $validator->has_errors() );
         } else {
-            $this->assertContains( 'Partner is too old', $validator->get_error_messages() );
+            $this->assertContains( 'partner_too_old', $validator->get_error_messages() );
         }
     }
 
@@ -319,7 +319,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         if ( $expected_eligible ) {
             $this->assertFalse( $validator->has_errors() );
         } else {
-            $this->assertContains( 'Partner is too young', $validator->get_error_messages() );
+            $this->assertContains( 'partner_too_young', $validator->get_error_messages() );
         }
     }
 
@@ -375,7 +375,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $this->assertTrue( $details->error );
         $this->assertSame( 400, $details->status );
         $this->assertSame( [ 'clubId' ], $details->err_flds );
-        $this->assertSame( [ 'Select the club you are a member of' ], $details->err_msgs );
+        $this->assertSame( [ 'club_membership_required' ], $details->err_msgs );
     }
 
     public function test_missing_player_repository_throws_logic_exception_for_player_lookup(): void {
@@ -437,7 +437,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v1->telephone( '' );
         $this->assertTrue( $v1->has_errors() );
         $this->assertSame( [ 'contactno' ], $v1->get_error_fields() );
-        $this->assertSame( [ 'Telephone number required' ], $v1->get_error_messages() );
+        $this->assertSame( [ 'telephone_required' ], $v1->get_error_messages() );
 
         // Null phone adds error to default field 'contactno'
         $v_null = new Tournament_Entry_Input_Validator();
@@ -450,14 +450,14 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v2->telephone( '', 'partner' );
         $this->assertTrue( $v2->has_errors() );
         $this->assertSame( [ 'contactno-partner' ], $v2->get_error_fields() );
-        $this->assertSame( [ 'Telephone number required' ], $v2->get_error_messages() );
+        $this->assertSame( [ 'telephone_required' ], $v2->get_error_messages() );
 
         // Empty phone with $field_ref and $field_ref_override = true overrides error field directly
         $v3 = new Tournament_Entry_Input_Validator();
         $v3->telephone( '', 'emergency', true );
         $this->assertTrue( $v3->has_errors() );
         $this->assertSame( [ 'emergency' ], $v3->get_error_fields() );
-        $this->assertSame( [ 'Telephone number required' ], $v3->get_error_messages() );
+        $this->assertSame( [ 'telephone_required' ], $v3->get_error_messages() );
     }
 
     public function test_set_errors_and_error_statuses(): void {
@@ -544,14 +544,14 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $this->assertSame( $v_empty_req, $res );
         $this->assertTrue( $v_empty_req->has_errors() );
         $this->assertSame( [ 'contactemail' ], $v_empty_req->get_error_fields() );
-        $this->assertSame( [ 'Email address is required' ], $v_empty_req->get_error_messages() );
+        $this->assertSame( [ 'email_required' ], $v_empty_req->get_error_messages() );
 
         // Null email when required adds error
         $v_null_req = new Tournament_Entry_Input_Validator( player_repository: $repo_mock );
         $v_null_req->email( null, null, true );
         $this->assertTrue( $v_null_req->has_errors() );
         $this->assertSame( [ 'contactemail' ], $v_null_req->get_error_fields() );
-        $this->assertSame( [ 'Email address is required' ], $v_null_req->get_error_messages() );
+        $this->assertSame( [ 'email_required' ], $v_null_req->get_error_messages() );
 
         // Empty/null email with suffix when required
         $v_empty_suffix = new Tournament_Entry_Input_Validator( player_repository: $repo_mock );
@@ -605,7 +605,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v_diff->email( 'taken@example.com', 20 );
         $this->assertTrue( $v_diff->has_errors() );
         $this->assertSame( [ 'contactemail' ], $v_diff->get_error_fields() );
-        $this->assertSame( [ 'Email address already used by John Doe' ], $v_diff->get_error_messages() );
+        $this->assertSame( [ 'email_used_by' ], $v_diff->get_error_messages() );
 
         // Repository lookup returns existing player with different player ID with suffix and field override
         $repo_diff_suffix = $this->createMock( Player_Repository_Interface::class );
@@ -617,7 +617,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v_diff_suffix = new Tournament_Entry_Input_Validator( player_repository: $repo_diff_suffix );
         $v_diff_suffix->email( 'partner@example.com', null, true, 'partner' );
         $this->assertSame( [ 'contactemail-partner' ], $v_diff_suffix->get_error_fields() );
-        $this->assertSame( [ 'Email address already used by John Doe' ], $v_diff_suffix->get_error_messages() );
+        $this->assertSame( [ 'email_used_by' ], $v_diff_suffix->get_error_messages() );
 
         // Repository lookup with fallback to get_fullname() if display_name is null
         $repo_diff_fullname = $this->createMock( Player_Repository_Interface::class );
@@ -637,7 +637,9 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v_diff_fullname = new Tournament_Entry_Input_Validator( player_repository: $repo_diff_fullname );
         $v_diff_fullname->email( 'alice@example.com', 40 );
         $this->assertTrue( $v_diff_fullname->has_errors() );
-        $this->assertSame( [ 'Email address already used by Alice Smith' ], $v_diff_fullname->get_error_messages() );
+        $this->assertSame( [ 'email_used_by' ], $v_diff_fullname->get_error_messages() );
+        $this->assertSame( [ [ 'name' => 'Alice Smith' ] ], $v_diff_fullname->get_error_context() );
+        $this->assertSame( [ 'email_used_by' ], $v_diff_fullname->get_error_codes() );
     }
 
     public function test_btm_validation_with_roster_policy_and_repository(): void {
@@ -653,13 +655,13 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $this->assertSame( $v_req, $res );
         $this->assertTrue( $v_req->has_errors() );
         $this->assertSame( [ 'btm' ], $v_req->get_error_fields() );
-        $this->assertSame( [ 'LTA Tennis Number is required' ], $v_req->get_error_messages() );
+        $this->assertSame( [ 'lta_number_required' ], $v_req->get_error_messages() );
 
         $v_req_zero = new Tournament_Entry_Input_Validator( player_repository: $repo_mock, roster_policy: $policy_required );
         $v_req_zero->btm( 0 );
         $this->assertTrue( $v_req_zero->has_errors() );
         $this->assertSame( [ 'btm' ], $v_req_zero->get_error_fields() );
-        $this->assertSame( [ 'LTA Tennis Number is required' ], $v_req_zero->get_error_messages() );
+        $this->assertSame( [ 'lta_number_required' ], $v_req_zero->get_error_messages() );
 
         // Policy NOT requiring LTA number: null/empty btm passes without error and short-circuits repository
         $policy_optional = $this->createStub( Player_Roster_Policy_Interface::class );
@@ -711,7 +713,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v_diff->btm( 12345678, 20 );
         $this->assertTrue( $v_diff->has_errors() );
         $this->assertSame( [ 'btm' ], $v_diff->get_error_fields() );
-        $this->assertSame( [ 'LTA Tennis Number already used by Jane Doe' ], $v_diff->get_error_messages() );
+        $this->assertSame( [ 'lta_number_used_by' ], $v_diff->get_error_messages() );
 
         // Repository lookup with fallback to get_fullname() if display_name is null
         $repo_diff_fullname = $this->createMock( Player_Repository_Interface::class );
@@ -731,7 +733,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $v_diff_fullname = new Tournament_Entry_Input_Validator( player_repository: $repo_diff_fullname );
         $v_diff_fullname->btm( 87654321, 50 );
         $this->assertTrue( $v_diff_fullname->has_errors() );
-        $this->assertSame( [ 'LTA Tennis Number already used by Bob Brown' ], $v_diff_fullname->get_error_messages() );
+        $this->assertSame( [ 'lta_number_used_by' ], $v_diff_fullname->get_error_messages() );
     }
 
     public function test_player_validation_with_repository(): void {
@@ -744,14 +746,14 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $this->assertSame( $v_null, $res );
         $this->assertTrue( $v_null->has_errors() );
         $this->assertSame( [ 'contactno' ], $v_null->get_error_fields() );
-        $this->assertSame( [ 'Player id required' ], $v_null->get_error_messages() );
+        $this->assertSame( [ 'player_id_required' ], $v_null->get_error_messages() );
         $this->assertSame( 404, $v_null->get_status() );
 
         $v_zero = new Tournament_Entry_Input_Validator( player_repository: $repo_mock );
         $v_zero->player( 0 );
         $this->assertTrue( $v_zero->has_errors() );
         $this->assertSame( [ 'contactno' ], $v_zero->get_error_fields() );
-        $this->assertSame( [ 'Player id required' ], $v_zero->get_error_messages() );
+        $this->assertSame( [ 'player_id_required' ], $v_zero->get_error_messages() );
         $this->assertSame( 404, $v_zero->get_status() );
 
         // Non-existent player ID in repository adds 404 error
@@ -766,7 +768,7 @@ final class Tournament_Entry_Input_Validator_Test extends TestCase {
         $this->assertSame( $v_not_found, $res_nf );
         $this->assertTrue( $v_not_found->has_errors() );
         $this->assertSame( [ 'contactno' ], $v_not_found->get_error_fields() );
-        $this->assertSame( [ 'Player not found' ], $v_not_found->get_error_messages() );
+        $this->assertSame( [ 'player_not_found' ], $v_not_found->get_error_messages() );
         $this->assertSame( 404, $v_not_found->get_status() );
 
         // Existing player ID resolved via repository passes without error

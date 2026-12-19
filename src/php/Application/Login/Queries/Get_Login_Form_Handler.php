@@ -8,9 +8,8 @@ use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Redirect_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Ports\Site_Info_Interface;
-use Racketmanager\Application\Auth\Auth_Error_Lookup;
+use Racketmanager\Application\Auth\Auth_Error;
 use function str_starts_with;
-use function __;
 
 /**
  * Handles requests for rendering the login and registration form.
@@ -118,18 +117,14 @@ readonly class Get_Login_Form_Handler {
      *
      * @param ?string $csv csv.
      *
-     * @return array{0: list<string>, 1: list<string>} [ $errors, $error_codes ]
+     * @return array{0: list<string>, 1: list<string>} [ $errors (resolved by the shortcode adapter), $error_codes ]
      */
     private function parse_error_codes( ?string $csv ): array {
         if ( empty( $csv ) ) {
             return [ [], [] ];
         }
         $error_codes = explode( ',', $csv );
-        $errors      = array_map(
-            static fn ( string $code ): string => Auth_Error_Lookup::message( trim( $code ) ),
-            $error_codes
-        );
-        return [ $errors, $error_codes ];
+        return [ [], $error_codes ];
     }
 
     /**
@@ -144,9 +139,7 @@ readonly class Get_Login_Form_Handler {
         [ $vars['errors'], $vars['error_codes'] ] = $this->parse_error_codes( $query->register_errors );
 
         if ( ! $vars['users_can_register'] ) {
-            return Login_Form_Result::html(
-                __( 'Registering new users is currently not allowed', 'racketmanager' )
-            );
+            return Login_Form_Result::notice( Auth_Error::REGISTRATION_NOT_ALLOWED );
         }
         return Login_Form_Result::template( 'form-login', $vars );
     }

@@ -23,11 +23,11 @@ final class Finance_Input_Validator_Test extends TestCase {
         self::assertSame( [ 'purchaseOrder', 'status', 'compare', 'season', 'date_start' ], $validator->get_error_fields() );
         self::assertSame(
             [
-                'Modal name not supplied',
-                'Status must be set',
-                'New value not found',
-                'Season is required',
-                'Start date must be set',
+                'finance_modal_not_supplied',
+                'finance_status_required',
+                'finance_new_value_not_found',
+                'finance_season_required',
+                'finance_typed_date_required',
             ],
             $validator->get_error_messages()
         );
@@ -45,7 +45,7 @@ final class Finance_Input_Validator_Test extends TestCase {
         $validator->compare( '12', 12, 'competition' );
 
         self::assertSame( [ 'competition' ], $validator->get_error_fields() );
-        self::assertSame( [ 'Passed values do not match' ], $validator->get_error_messages() );
+        self::assertSame( [ 'finance_values_do_not_match' ], $validator->get_error_messages() );
 
         $valid = new Finance_Input_Validator();
         $valid->compare( 12, 12 );
@@ -72,12 +72,12 @@ final class Finance_Input_Validator_Test extends TestCase {
 
         $missing = new Finance_Input_Validator( $missing_service );
         $missing->competition( 'Summer-League' );
-        self::assertSame( [ 'Competition not found' ], $missing->get_error_messages() );
+        self::assertSame( [ 'finance_competition_not_found' ], $missing->get_error_messages() );
         self::assertSame( 404, $missing->get_status() );
 
         $unspecified = new Finance_Input_Validator();
         $unspecified->competition( null );
-        self::assertSame( [ 'Competition not specified' ], $unspecified->get_error_messages() );
+        self::assertSame( [ 'finance_competition_not_specified' ], $unspecified->get_error_messages() );
         self::assertSame( 404, $unspecified->get_status() );
     }
 
@@ -91,7 +91,7 @@ final class Finance_Input_Validator_Test extends TestCase {
         $validator = new Finance_Input_Validator( $service );
         $validator->competition( 3, false );
 
-        self::assertSame( [ 'Competition already found' ], $validator->get_error_messages() );
+        self::assertSame( [ 'finance_competition_already_found' ], $validator->get_error_messages() );
         self::assertSame( 400, $validator->get_status() );
     }
 
@@ -108,7 +108,8 @@ final class Finance_Input_Validator_Test extends TestCase {
         $validator->date( '2026-05-01', 'end', '2026-05-01', 'start' );
 
         self::assertSame( [ 'date_end' ], $validator->get_error_fields() );
-        self::assertSame( [ 'End date must be after start date' ], $validator->get_error_messages() );
+        self::assertSame( [ 'finance_date_order' ], $validator->get_error_messages() );
+        self::assertSame( [ [ 'type' => 'end', 'prev_type' => 'start' ] ], $validator->get_error_context() );
         self::assertSame( 400, $validator->get_status() );
     }
 
@@ -117,7 +118,8 @@ final class Finance_Input_Validator_Test extends TestCase {
         $validator->date( '2026-04-01', 'end', '2026-05-01', 'start' );
 
         self::assertSame( [ 'date_end' ], $validator->get_error_fields() );
-        self::assertSame( [ 'End date must be after start date' ], $validator->get_error_messages() );
+        self::assertSame( [ 'finance_date_order' ], $validator->get_error_messages() );
+        self::assertSame( [ [ 'type' => 'end', 'prev_type' => 'start' ] ], $validator->get_error_context() );
     }
 
     public function test_compare_reports_missing_original_value(): void {
@@ -125,7 +127,7 @@ final class Finance_Input_Validator_Test extends TestCase {
         $validator->compare( 5, null, 'compare' );
 
         self::assertSame( [ 'compare' ], $validator->get_error_fields() );
-        self::assertSame( [ 'Original value not found' ], $validator->get_error_messages() );
+        self::assertSame( [ 'finance_original_value_not_found' ], $validator->get_error_messages() );
     }
 
     public function test_competition_without_service_reports_not_found(): void {
@@ -133,7 +135,7 @@ final class Finance_Input_Validator_Test extends TestCase {
         $validator->competition( 12 );
 
         self::assertSame( [ 'competition' ], $validator->get_error_fields() );
-        self::assertSame( [ 'Competition not found' ], $validator->get_error_messages() );
+        self::assertSame( [ 'finance_competition_not_found' ], $validator->get_error_messages() );
         self::assertSame( 404, $validator->get_status() );
     }
 
@@ -142,6 +144,6 @@ final class Finance_Input_Validator_Test extends TestCase {
         $validator->modal( '' );
 
         self::assertNull( $validator->get_details()->msg );
-        self::assertSame( 'Modal name not supplied', $validator->get_first_error_message() );
+        self::assertSame( 'finance_modal_not_supplied', $validator->get_first_error_message() );
     }
 }

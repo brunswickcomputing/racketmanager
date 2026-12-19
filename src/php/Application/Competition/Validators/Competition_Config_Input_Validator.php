@@ -5,6 +5,7 @@ namespace Racketmanager\Application\Competition\Validators;
 
 use Racketmanager\Application\Common\Age_Group_Lookup;
 use Racketmanager\Application\Common\Competition_Type_Lookup;
+use Racketmanager\Application\Competition\Competition_Error;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Domain\Competition\Competition_Config_Policy;
@@ -19,8 +20,8 @@ use Throwable;
  * generation options, point formats, and match scheduling defaults.
  *
  * Validation failures are accumulated internally so callers can inspect whether any
- * error occurred, which fields failed validation, and the associated translated error
- * messages. The validator does not stop at the first failure, allowing multiple input
+ * error occurred, which fields failed validation, and their codes and scalar context.
+ * The validator does not stop at the first failure, allowing multiple input
  * problems to be reported together.
  *
  * An optional competition service may be supplied for validations that require access
@@ -28,11 +29,12 @@ use Throwable;
  */
 final class Competition_Config_Input_Validator implements Competition_Season_Config_Validator_Interface {
 
-    public private(set) bool $error     = false;
-    public private(set) array $err_flds = [];
-    public private(set) array $err_msgs = [];
-    public private(set) ?int $status    = null;
-    public ?string $msg                 = null;
+    public private(set) bool $error        = false;
+    public private(set) array $err_flds    = [];
+    public private(set) array $err_codes   = [];
+    public private(set) array $err_context = [];
+    public private(set) ?int $status       = null;
+    public private(set) ?string $msg_code  = null;
 
     /**
      * Initialises the instance with an optional competition service.
@@ -55,7 +57,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function name( ?string $name ): self {
         if ( ! $name ) {
-            $this->add_error( 'name', __( 'Name must be specified', 'racketmanager' ) );
+            $this->add_error( 'name', Competition_Error::NAME_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -70,7 +72,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function sport( ?string $sport ): self {
         if ( ! $sport ) {
-            $this->add_error( 'sport', __( 'Sport must be specified', 'racketmanager' ) );
+            $this->add_error( 'sport', Competition_Error::SPORT_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -85,11 +87,11 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function competition_type( ?string $type ): self {
         if ( empty( $type ) ) {
-            $this->add_error( 'type', __( 'Competition type not specified', 'racketmanager' ) );
+            $this->add_error( 'type', Competition_Error::COMPETITION_TYPE_NOT_SPECIFIED );
         } else {
             $valid = Competition_Type_Lookup::label( $type );
             if ( ! $valid ) {
-                $this->add_error( 'type', __( 'Competition type not valid', 'racketmanager' ) );
+                $this->add_error( 'type', Competition_Error::COMPETITION_TYPE_NOT_VALID );
             }
         }
 
@@ -105,7 +107,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function type( ?string $type ): self {
         if ( ! $type ) {
-            $this->add_error( 'type', __( 'Type must be specified', 'racketmanager' ) );
+            $this->add_error( 'type', Competition_Error::TYPE_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -120,7 +122,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function entry_type( ?string $entry_type ): self {
         if ( ! $entry_type ) {
-            $this->add_error( 'entry_type', __( 'Entry type must be specified', 'racketmanager' ) );
+            $this->add_error( 'entry_type', Competition_Error::ENTRY_TYPE_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -135,11 +137,11 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function age_group( ?string $age_group ): self {
         if ( empty( $age_group ) ) {
-            $this->add_error( 'age_group', __( 'Age group not specified', 'racketmanager' ) );
+            $this->add_error( 'age_group', Competition_Error::AGE_GROUP_NOT_SPECIFIED );
         } else {
             $valid = Age_Group_Lookup::label( $age_group );
             if ( ! $valid ) {
-                $this->add_error( 'age_group', __( 'Age group not valid', 'racketmanager' ) );
+                $this->add_error( 'age_group', Competition_Error::AGE_GROUP_NOT_VALID );
             }
         }
 
@@ -155,7 +157,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function grade( ?string $grade ): self {
         if ( ! $grade ) {
-            $this->add_error( 'grade', __( 'Grade must be specified', 'racketmanager' ) );
+            $this->add_error( 'grade', Competition_Error::GRADE_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -170,7 +172,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function max_teams( ?int $max_teams ): self {
         if ( ! $max_teams ) {
-            $this->add_error( 'max_teams', __( 'Maximum teams must be specified', 'racketmanager' ) );
+            $this->add_error( 'max_teams', Competition_Error::MAXIMUM_TEAMS_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -185,7 +187,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function teams_per_club( ?int $teams_per_club ): self {
         if ( ! $teams_per_club ) {
-            $this->add_error( 'teams_per_club', __( 'Number of teams per club must be set', 'racketmanager' ) );
+            $this->add_error( 'teams_per_club', Competition_Error::NUMBER_OF_TEAMS_PER_CLUB_MUST_BE_SET );
         }
 
         return $this;
@@ -201,9 +203,9 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function teams_prom_relg( ?int $teams_prom_relg, ?int $teams_per_club ): self {
         if ( ! $teams_prom_relg ) {
-            $this->add_error( 'teams_prom_relg', __( 'Number of promoted/relegated teams must be set', 'racketmanager' ) );
+            $this->add_error( 'teams_prom_relg', Competition_Error::PROMOTED_RELEGATED_REQUIRED );
         } elseif ( ! Competition_Config_Policy::is_valid_promotion_relegation_count( $teams_prom_relg, $teams_per_club ) ) {
-            $this->add_error( 'teams_prom_relg', __( 'Number of promoted/relegated teams must be at most number of teams per club', 'racketmanager' ) );
+            $this->add_error( 'teams_prom_relg', Competition_Error::PROMOTED_RELEGATED_EXCEEDS_TEAMS );
         }
 
         return $this;
@@ -218,7 +220,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function lowest_promotion( ?int $lowest_promotion ): self {
         if ( ! $lowest_promotion ) {
-            $this->add_error( 'lowest_promotion', __( 'Lowest promotion position must be set', 'racketmanager' ) );
+            $this->add_error( 'lowest_promotion', Competition_Error::LOWEST_PROMOTION_POSITION_MUST_BE_SET );
         }
 
         return $this;
@@ -233,7 +235,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function num_entries( ?int $num_entries ): self {
         if ( ! $num_entries ) {
-            $this->add_error( 'num_entries', __( 'Maximum number of entries must be set', 'racketmanager' ) );
+            $this->add_error( 'num_entries', Competition_Error::MAXIMUM_NUMBER_OF_ENTRIES_MUST_BE_SET );
         }
 
         return $this;
@@ -248,7 +250,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function team_ranking( ?string $team_ranking ): self {
         if ( ! $team_ranking ) {
-            $this->add_error( 'team_ranking', __( 'Ranking type must be set', 'racketmanager' ) );
+            $this->add_error( 'team_ranking', Competition_Error::RANKING_TYPE_MUST_BE_SET );
         }
 
         return $this;
@@ -263,7 +265,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function point_rule( ?string $point_rule ): self {
         if ( ! $point_rule ) {
-            $this->add_error( 'point_rule', __( 'Point rule must be set', 'racketmanager' ) );
+            $this->add_error( 'point_rule', Competition_Error::POINT_RULE_MUST_BE_SET );
         }
 
         return $this;
@@ -278,7 +280,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function scoring( ?string $scoring ): self {
         if ( ! $scoring ) {
-            $this->add_error( 'scoring', __( 'Scoring method must be set', 'racketmanager' ) );
+            $this->add_error( 'scoring', Competition_Error::SCORING_METHOD_MUST_BE_SET );
         }
 
         return $this;
@@ -293,7 +295,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function num_sets( ?int $num_sets ): self {
         if ( ! $num_sets ) {
-            $this->add_error( 'num_sets', __( 'Number of sets must be set', 'racketmanager' ) );
+            $this->add_error( 'num_sets', Competition_Error::NUMBER_OF_SETS_MUST_BE_SET );
         }
 
         return $this;
@@ -308,7 +310,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function num_rubbers( ?int $num_rubbers ): self {
         if ( ! $num_rubbers ) {
-            $this->add_error( 'num_rubbers', __( 'Number of rubbers must be set', 'racketmanager' ) );
+            $this->add_error( 'num_rubbers', Competition_Error::NUMBER_OF_RUBBERS_MUST_BE_SET );
         }
 
         return $this;
@@ -323,7 +325,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function match_date_option( ?bool $match_date_option ): self {
         if ( is_null( $match_date_option ) ) {
-            $this->add_error( 'fixed_match_dates', __( 'Match date option must be set', 'racketmanager' ) );
+            $this->add_error( 'fixed_match_dates', Competition_Error::MATCH_DATE_OPTION_MUST_BE_SET );
         }
 
         return $this;
@@ -338,7 +340,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function fixture_type( ?bool $fixture_type ): self {
         if ( is_null( $fixture_type ) ) {
-            $this->add_error( 'home_away', __( 'Fixture types must be set', 'racketmanager' ) );
+            $this->add_error( 'home_away', Competition_Error::FIXTURE_TYPES_MUST_BE_SET );
         }
 
         return $this;
@@ -353,7 +355,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function round_length( ?int $round_length ): self {
         if ( ! $round_length ) {
-            $this->add_error( 'round_length', __( 'Round length must be set', 'racketmanager' ) );
+            $this->add_error( 'round_length', Competition_Error::ROUND_LENGTH_MUST_BE_SET );
         }
 
         return $this;
@@ -368,7 +370,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function fixture_gap( ?int $fixture_gap ): self {
         if ( is_null( $fixture_gap ) ) {
-            $this->add_error( 'home_away_diff', __( 'Difference between fixtures must be set', 'racketmanager' ) );
+            $this->add_error( 'home_away_diff', Competition_Error::DIFFERENCE_BETWEEN_FIXTURES_MUST_BE_SET );
         }
 
         return $this;
@@ -383,7 +385,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function filler_weeks( ?int $filler_weeks ): self {
         if ( is_null( $filler_weeks ) ) {
-            $this->add_error( 'filler_weeks', __( 'Number of filler weeks must be set', 'racketmanager' ) );
+            $this->add_error( 'filler_weeks', Competition_Error::NUMBER_OF_FILLER_WEEKS_MUST_BE_SET );
         }
 
         return $this;
@@ -398,7 +400,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function point_format( ?string $point_format ): self {
         if ( ! $point_format ) {
-            $this->add_error( 'point_format', __( 'Point format must be set', 'racketmanager' ) );
+            $this->add_error( 'point_format', Competition_Error::POINT_FORMAT_MUST_BE_SET );
         }
 
         return $this;
@@ -413,7 +415,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function point_2_format( ?string $point_format ): self {
         if ( ! $point_format ) {
-            $this->add_error( 'point_2_format', __( 'Secondary point format must be set', 'racketmanager' ) );
+            $this->add_error( 'point_2_format', Competition_Error::SECONDARY_POINT_FORMAT_MUST_BE_SET );
         }
 
         return $this;
@@ -428,7 +430,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function num_matches_per_page( ?int $num_matches_per_page ): self {
         if ( ! $num_matches_per_page ) {
-            $this->add_error( 'num_matches_per_page', __( 'Number of matches per page must be set', 'racketmanager' ) );
+            $this->add_error( 'num_matches_per_page', Competition_Error::NUMBER_OF_MATCHES_PER_PAGE_MUST_BE_SET );
         }
 
         return $this;
@@ -443,11 +445,11 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function default_match_start_time( ?array $default_match_start_time ): self {
         if ( ! $default_match_start_time ) {
-            $this->add_error( 'default_match_start_time', __( 'Default match start time must be set', 'racketmanager' ) );
+            $this->add_error( 'default_match_start_time', Competition_Error::DEFAULT_MATCH_START_TIME_MUST_BE_SET );
         } elseif ( ! isset( $default_match_start_time['hour'] ) ) {
-            $this->add_error( 'default_match_start_time', __( 'Default match start time hour not set', 'racketmanager' ) );
+            $this->add_error( 'default_match_start_time', Competition_Error::DEFAULT_MATCH_START_TIME_HOUR_NOT_SET );
         } elseif ( ! isset( $default_match_start_time['minutes'] ) ) {
-            $this->add_error( 'default_match_start_time', __( 'Default match start time minutes not set', 'racketmanager' ) );
+            $this->add_error( 'default_match_start_time', Competition_Error::DEFAULT_MATCH_START_TIME_MINUTES_NOT_SET );
         }
 
         return $this;
@@ -464,7 +466,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function match_day_restriction( ?bool $match_day_restriction, ?array $match_days_allowed, ?array $start_time ): self {
         if ( ! empty( $match_day_restriction ) && empty( $match_days_allowed ) ) {
-            $this->add_error( 'match_day_restriction', __( 'Fixture types must be set', 'racketmanager' ) );
+            $this->add_error( 'match_day_restriction', Competition_Error::FIXTURE_TYPES_MUST_BE_SET );
         }
 
         foreach ( $this->get_applicable_time_periods( $match_day_restriction, $match_days_allowed ) as $period ) {
@@ -513,14 +515,14 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
 
         $messages = [
             'weekday' => [
-                'min'   => __( 'Minimum weekday start time must be set', 'racketmanager' ),
-                'max'   => __( 'Maximum weekday start time must be set', 'racketmanager' ),
-                'range' => __( 'Maximum weekday start time must be greater than minimum', 'racketmanager' ),
+                'min'   => Competition_Error::MINIMUM_WEEKDAY_START_TIME_MUST_BE_SET,
+                'max'   => Competition_Error::MAXIMUM_WEEKDAY_START_TIME_MUST_BE_SET,
+                'range' => Competition_Error::WEEKDAY_MAX_START_BEFORE_MIN,
             ],
             'weekend' => [
-                'min'   => __( 'Minimum weekend start time must be set', 'racketmanager' ),
-                'max'   => __( 'Maximum weekend start time must be set', 'racketmanager' ),
-                'range' => __( 'Maximum weekend start time must be greater than minimum', 'racketmanager' ),
+                'min'   => Competition_Error::MINIMUM_WEEKEND_START_TIME_MUST_BE_SET,
+                'max'   => Competition_Error::MAXIMUM_WEEKEND_START_TIME_MUST_BE_SET,
+                'range' => Competition_Error::WEEKEND_MAX_START_BEFORE_MIN,
             ],
         ];
 
@@ -544,7 +546,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function num_match_days( ?int $num_match_days ): self {
         if ( ! $num_match_days ) {
-            $this->add_error( 'num_match_days', __( 'Number of match days must be set', 'racketmanager' ) );
+            $this->add_error( 'num_match_days', Competition_Error::NUMBER_OF_MATCH_DAYS_MUST_BE_SET );
         }
 
         return $this;
@@ -565,14 +567,21 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
         $error_field  = 'date' . $field_suffix;
 
         if ( empty( $date ) ) {
-            $error_message = $type
-                ? ucfirst( $type ) . ' ' . __( 'date must be set', 'racketmanager' )
-                : __( 'Date must be set', 'racketmanager' );
-            $this->add_error( $error_field, $error_message );
+            if ( $type ) {
+                $this->add_error( $error_field, Competition_Error::DATE_MUST_BE_SET, 400, [ 'type' => $type ] );
+            } else {
+                $this->add_error( $error_field, Competition_Error::UNTYPED_DATE_REQUIRED );
+            }
         } elseif ( ! empty( $prev_date ) && ! Competition_Config_Policy::is_chronological_date_order( $date, $prev_date ) ) {
-            // translators: %1$s is the current date type, %2$s is the previous date type.
-            $error_message = sprintf( __( '%1$s date must be after %2$s date', 'racketmanager' ), ucfirst( (string) $type ), (string) $prev_type );
-            $this->add_error( $error_field, $error_message );
+            $this->add_error(
+                $error_field,
+                Competition_Error::DATE_ORDER,
+                400,
+                [
+                    'type'      => ucfirst( (string) $type ),
+                    'prev_type' => (string) $prev_type,
+                ]
+            );
         }
 
         return $this;
@@ -589,7 +598,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function fees( ?string $lead_time, ?string $competition, ?string $event ): self {
         if ( Competition_Config_Policy::is_fee_lead_time_missing( $lead_time, $competition, $event ) ) {
-            $this->add_error( 'feeLeadTime', __( 'Fee lead time must be set', 'racketmanager' ) );
+            $this->add_error( 'feeLeadTime', Competition_Error::FEE_LEAD_TIME_MUST_BE_SET );
         }
 
         return $this;
@@ -604,7 +613,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function age_limit( ?string $age_limit ): self {
         if ( ! $age_limit ) {
-            $this->add_error( 'age_limit', __( 'Age limit must be specified', 'racketmanager' ) );
+            $this->add_error( 'age_limit', Competition_Error::AGE_LIMIT_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -619,7 +628,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function age_offset( ?string $age_offset ): self {
         if ( is_null( $age_offset ) ) {
-            $this->add_error( 'age_offset', __( 'Age offset must be specified', 'racketmanager' ) );
+            $this->add_error( 'age_offset', Competition_Error::AGE_OFFSET_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -634,7 +643,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function offset( ?string $offset ): self {
         if ( is_null( $offset ) ) {
-            $this->add_error( 'offset', __( 'Offset must be specified', 'racketmanager' ) );
+            $this->add_error( 'offset', Competition_Error::OFFSET_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -649,7 +658,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function primary_league( ?int $primary_league ): self {
         if ( empty( $primary_league ) ) {
-            $this->add_error( 'primary_league', __( 'Primary league must be specified', 'racketmanager' ) );
+            $this->add_error( 'primary_league', Competition_Error::PRIMARY_LEAGUE_MUST_BE_SPECIFIED );
         }
 
         return $this;
@@ -666,7 +675,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
     public function competition( int|string|null $competition, bool $exists = true ): self {
         $error_field = 'competition';
         if ( empty( $competition ) ) {
-            $this->add_error( $error_field, __( 'Competition not specified', 'racketmanager' ), 404 );
+            $this->add_error( $error_field, Competition_Error::COMPETITION_NOT_SPECIFIED, 404 );
             return $this;
         }
 
@@ -684,10 +693,10 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
 
         if ( ! $comp ) {
             if ( $exists ) {
-                $this->add_error( $error_field, __( 'Competition not found', 'racketmanager' ), 404 );
+                $this->add_error( $error_field, Competition_Error::COMPETITION_NOT_FOUND, 404 );
             }
         } elseif ( ! $exists ) {
-                $this->add_error( $error_field, __( 'Competition already found', 'racketmanager' ), 400 );
+                $this->add_error( $error_field, Competition_Error::COMPETITION_ALREADY_FOUND, 400 );
         }
 
         return $this;
@@ -702,7 +711,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function season( ?string $season ): self {
         if ( empty( $season ) ) {
-            $this->add_error( 'season', __( 'Season is required', 'racketmanager' ), 400 );
+            $this->add_error( 'season', Competition_Error::SEASON_IS_REQUIRED, 400 );
         }
 
         return $this;
@@ -717,7 +726,7 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function venue( ?int $venue ): self {
         if ( empty( $venue ) ) {
-            $this->add_error( 'venue', __( 'Venue is required', 'racketmanager' ) );
+            $this->add_error( 'venue', Competition_Error::VENUE_IS_REQUIRED );
         }
 
         return $this;
@@ -733,8 +742,8 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      */
     public function event_name_unique( ?string $name, array $events ): self {
         if ( ! Competition_Config_Policy::is_event_name_unique( $name, $events ) ) {
-            $this->add_error( 'name', __( 'Event already exists', 'racketmanager' ) );
-            $this->msg = __( 'Event already exists', 'racketmanager' );
+            $this->add_error( 'name', Competition_Error::EVENT_ALREADY_EXISTS );
+            $this->msg_code = Competition_Error::EVENT_ALREADY_EXISTS->value;
         }
 
         return $this;
@@ -743,16 +752,18 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
     /**
      * Records an error for the specified field and sets the response status when applicable.
      *
-     * @param string $error_field Field associated with the error.
-     * @param string $error_message Error message to record.
-     * @param int    $status Status code to set when no status has been set or the current status is the default.
+     * @param string            $error_field Field associated with the error.
+     * @param Competition_Error $error Error code to record.
+     * @param int               $status Status code to set when no status has been set or the current status is the default.
+     * @param array             $context Scalar placeholder values for the message.
      *
      * @return void
      */
-    private function add_error( string $error_field, string $error_message, int $status = 400 ): void {
-        $this->error      = true;
-        $this->err_flds[] = $error_field;
-        $this->err_msgs[] = $error_message;
+    private function add_error( string $error_field, Competition_Error $error, int $status = 400, array $context = [] ): void {
+        $this->error         = true;
+        $this->err_flds[]    = $error_field;
+        $this->err_codes[]   = $error->value;
+        $this->err_context[] = $context;
 
         if ( null === $this->status || 400 === $this->status ) {
             $this->status = $status;
@@ -778,12 +789,12 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
     }
 
     /**
-     * Retrieves the stored error messages.
+     * Retrieves the stored error codes.
      *
-     * @return array Error messages.
+     * @return array Error codes.
      */
     public function get_error_messages(): array {
-        return $this->err_msgs;
+        return $this->err_codes;
     }
 
     /**
@@ -796,12 +807,12 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
     }
 
     /**
-     * Gets the first stored error message.
+     * Gets the first stored error code.
      *
-     * @return string|null First error message, or null if no error messages exist.
+     * @return string|null First error code, or null if no errors exist.
      */
     public function get_first_error_message(): ?string {
-        return $this->err_msgs[0] ?? null;
+        return $this->err_codes[0] ?? null;
     }
 
     /**
@@ -810,11 +821,12 @@ final class Competition_Config_Input_Validator implements Competition_Season_Con
      * @return object Details object containing error state, error fields, error messages, message, and status.
      */
     public function get_details(): object {
-        $details           = new stdClass();
-        $details->error    = $this->error;
-        $details->err_flds = $this->err_flds;
-        $details->err_msgs = $this->err_msgs;
-        $details->msg      = $this->msg;
+        $details              = new stdClass();
+        $details->error       = $this->error;
+        $details->err_flds    = $this->err_flds;
+        $details->err_codes   = $this->err_codes;
+        $details->err_context = $this->err_context;
+        $details->msg_code    = $this->msg_code;
         if ( $this->error && empty( $this->status ) ) {
             $this->status = 400;
         }

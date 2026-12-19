@@ -17,6 +17,7 @@ use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Competition\League_Hydration_DTO;
@@ -74,7 +75,7 @@ final class Admin_Result_Delivery_Test extends TestCase {
         $this->redirector          = $this->createMock( Admin_Redirector_Interface::class );
         $this->flash_store         = $this->createMock( Admin_Flash_Message_Store::class );
         $message_service           = new Admin_Message_Service( $this->flash_store );
-        $action_adapter            = new Admin_Action_Adapter( $message_service, $this->redirector, new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request() );
+        $action_adapter            = new Admin_Action_Adapter( $message_service, $this->redirector, new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
         $this->dispatcher          = $this->createMock( Results_Checker_Action_Dispatcher_Interface::class );
         $this->competition_service = $this->createStub( Competition_Service::class );
         $this->season_service      = $this->createStub( Season_Service::class );

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Presentation\Presenters\Auth_Error_Presenter;
 use Racketmanager\Application\Login\Queries\Get_Login_Form_Handler;
 use Racketmanager\Application\Login\Queries\Get_Member_Account_Form_Handler;
 use Racketmanager\Application\Login\Queries\Get_Password_Lost_Form_Handler;
@@ -82,11 +83,14 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
 
         $result = $this->login_form_handler->handle( $query );
+        if ( null !== $result->notice ) {
+            return $this->view_presenter->render( Shortcode_View_Model::for_html( Auth_Error_Presenter::message_for( $result->notice ) ) );
+        }
         if ( null !== $result->raw_html ) {
             return $this->view_presenter->render( Shortcode_View_Model::for_html( $result->raw_html ) );
         }
 
-        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-login', $result->vars, $result->template_type ?? 'form' ) );
+        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-login', $this->with_error_messages( $result->vars ), $result->template_type ?? 'form' ) );
     }
 
     /**
@@ -119,11 +123,14 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
 
         $result = $this->password_lost_form_handler->handle( $query );
+        if ( null !== $result->notice ) {
+            return $this->view_presenter->render( Shortcode_View_Model::for_html( Auth_Error_Presenter::message_for( $result->notice ) ) );
+        }
         if ( null !== $result->raw_html ) {
             return $this->view_presenter->render( Shortcode_View_Model::for_html( $result->raw_html ) );
         }
 
-        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-password-lost', $result->vars, $result->template_type ?? 'form' ) );
+        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-password-lost', $this->with_error_messages( $result->vars ), $result->template_type ?? 'form' ) );
     }
 
     /**
@@ -142,11 +149,14 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
 
         $result = $this->password_reset_form_handler->handle( $query );
+        if ( null !== $result->notice ) {
+            return $this->view_presenter->render( Shortcode_View_Model::for_html( Auth_Error_Presenter::message_for( $result->notice ) ) );
+        }
         if ( null !== $result->raw_html ) {
             return $this->view_presenter->render( Shortcode_View_Model::for_html( $result->raw_html ) );
         }
 
-        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-password-reset', $result->vars, $result->template_type ?? 'form' ) );
+        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-password-reset', $this->with_error_messages( $result->vars ), $result->template_type ?? 'form' ) );
     }
 
     /**
@@ -167,11 +177,28 @@ readonly class Login_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
 
         $result = $this->member_account_form_handler->handle( $query );
+        if ( null !== $result->notice ) {
+            return $this->view_presenter->render( Shortcode_View_Model::for_html( Auth_Error_Presenter::message_for( $result->notice ) ) );
+        }
         if ( null !== $result->raw_html ) {
             return $this->view_presenter->render( Shortcode_View_Model::for_html( $result->raw_html ) );
         }
 
-        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-member-account', $result->vars, $result->template_type ?? 'form' ) );
+        return $this->view_presenter->render( Shortcode_View_Model::for_template( $result->template ?? 'form-member-account', $this->with_error_messages( $result->vars ), $result->template_type ?? 'form' ) );
+    }
+
+    /**
+     * Resolves error codes in template vars to localised messages.
+     *
+     * @param array<string, mixed> $vars Template vars.
+     *
+     * @return array<string, mixed>
+     */
+    private function with_error_messages( array $vars ): array {
+        if ( ! empty( $vars['error_codes'] ) ) {
+            $vars['errors'] = Auth_Error_Presenter::messages( $vars['error_codes'] );
+        }
+        return $vars;
     }
 
     /**

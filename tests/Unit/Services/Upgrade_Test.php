@@ -9,6 +9,7 @@ use Racketmanager\Admin\Admin_Upgrade;
 use Racketmanager\Admin\Controllers\Upgrade_Admin_Controller;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
@@ -252,7 +253,7 @@ final class Upgrade_Test extends TestCase {
             );
 
         $message_service = new Admin_Message_Service( $flash_store );
-        $actions         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request() );
+        $actions         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
         $guard           = new Wp_Action_Guard();
 
         $controller = new Upgrade_Admin_Controller( $plugin, $guard, \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service ) );
@@ -298,7 +299,7 @@ final class Upgrade_Test extends TestCase {
                 }
             );
 
-        $serialized_roster = serialize( [ 101, 102, 103 ] );
+        $serialized_roster = serialize( [ 101, 102, 103 ] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data.
         $db->expects( self::atLeastOnce() )
             ->method( 'get_results' )
             ->willReturnCallback(
@@ -443,9 +444,9 @@ final class Upgrade_Test extends TestCase {
             ->method( 'query' )
             ->with( 'ALTER TABLE `wp_racketmanager_competitions` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL' );
 
-        $serialized_array  = serialize( [ '2025' => [ 'name' => '2025' ] ] );
-        $serialized_scalar = serialize( 'not-an-array' );
-        $serialized_null   = serialize( null ); // N;
+        $serialized_array  = serialize( [ '2025' => [ 'name' => '2025' ] ] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data.
+        $serialized_scalar = serialize( 'not-an-array' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data.
+        $serialized_null   = serialize( null ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data (N;).
         $corrupt           = 'a:2:{invalid';
         $already_json      = '{"2024":{"name":"2024"}}';
 
@@ -491,9 +492,9 @@ final class Upgrade_Test extends TestCase {
             ->method( 'query' )
             ->with( 'ALTER TABLE `wp_racketmanager_events` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL' );
 
-        $serialized_array  = serialize( [ 'summer-2025' ] );
-        $serialized_scalar = serialize( 'single-string' );
-        $serialized_null   = serialize( null ); // N;
+        $serialized_array  = serialize( [ 'summer-2025' ] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data.
+        $serialized_scalar = serialize( 'single-string' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data.
+        $serialized_null   = serialize( null ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data (N;).
         $corrupt           = 'a:2:{invalid';
         $already_json_arr  = '["summer-2024"]';
         $empty_string      = '';
@@ -554,9 +555,9 @@ final class Upgrade_Test extends TestCase {
         $db         = $this->createMock( wpdb::class );
         $db->prefix = 'wp_';
 
-        $serialized_array  = serialize( [ 'rule' => 'standard', 'max' => 5 ] );
-        $serialized_scalar = serialize( 'simple_string' );
-        $serialized_null   = serialize( null ); // N;
+        $serialized_array  = serialize( [ 'rule' => 'standard', 'max' => 5 ] ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data.
+        $serialized_scalar = serialize( 'simple_string' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data.
+        $serialized_null   = serialize( null ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- Legacy fixture data (N;).
         $corrupt           = 'a:2:{invalid';
         $already_json      = '{"rule":"standard","max":5}';
         $empty_string      = '';

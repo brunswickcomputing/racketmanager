@@ -38,7 +38,7 @@ require_once __DIR__ . '/../../wp-stubs.php';
 #[AllowMockObjectsWithoutExpectations]
 final class Strict_Types_Boundary_Regression_Test extends TestCase {
 
-    public function test_set_club_role_resolves_int_role_id_against_string_keyed_lookup(): void {
+    public function test_set_club_role_resolves_int_role_id_using_domain_enum(): void {
         $club_role_repository = $this->createMock( Club_Role_Repository_Interface::class );
         $club_role_repository->expects( self::once() )->method( 'save' )->with( self::isInstanceOf( Club_Role::class ) );
         $service = $this->make_club_service( $club_role_repository );
@@ -57,6 +57,29 @@ final class Strict_Types_Boundary_Regression_Test extends TestCase {
         $service = $this->make_club_service( $club_role_repository );
 
         self::assertFalse( $service->set_club_role( 3, 999, 7 ) );
+    }
+
+    public function test_player_service_requests_match_secretary_by_enum_not_label(): void {
+        $player_repository = $this->createMock( Player_Repository::class );
+        $player_repository->expects( self::once() )->method( 'find' )->with( 7 )->willReturn( Player_Test_Factory::create_sparse( [ 'id' => 7 ] ) );
+        $club_role_repository = $this->createMock( Club_Role_Repository_Interface::class );
+        $club_role_repository->expects( self::once() )->method( 'find_clubs_by_player_and_role' )
+            ->with( 7, Club_Role_Enum::MATCH_SECRETARY, 3 )->willReturn( [ 3 ] );
+        $service = new Player_Service(
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( Option_Service::class ),
+            $player_repository,
+            $this->createStub( Player_Error_Repository_Interface::class ),
+            $club_role_repository,
+            $this->createStub( Rating_Gateway_Interface::class ),
+            $this->createStub( League_Team_Repository::class ),
+            $this->createStub( Club_Repository::class ),
+            $this->createStub( Registration_Repository_Interface::class ),
+            $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
+        );
+
+        $this->assertSame( [], $service->find_all_associated_clubs( 7, 'secretary', 3 ) );
     }
 
     public function test_set_charge_used_builds_not_found_message_from_numeric_and_non_numeric_keys(): void {

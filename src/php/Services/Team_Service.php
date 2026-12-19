@@ -4,11 +4,11 @@ declare( strict_types=1 );
 namespace Racketmanager\Services;
 
 use Exception;
-use Racketmanager\Application\Club\Club_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Message_Lookup;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
-use Racketmanager\Application\Competition\Competition_Message_Lookup;
-use Racketmanager\Application\Team\Team_Message_Lookup;
-use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Team_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Tournament_Message_Lookup;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Domain\DTO\Team\Team_Details_DTO;

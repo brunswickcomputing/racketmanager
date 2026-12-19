@@ -70,9 +70,12 @@ final readonly class Competition_Handler {
             return new Action_Result_DTO(
                 message: __( 'Error with competition details', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
-                flash_data: array(
-                    'errors'    => $e->errors,
-                    'form_data' => $command->form_data,
+                flash_data: array_merge(
+                    array(
+                        'errors'    => $e->errors,
+                        'form_data' => $command->form_data,
+                    ),
+                    $e->codes ? array( 'error_context' => $e->contexts ?: array_fill_keys( array_keys( $e->errors ), $e->context ) ) : array()
                 ),
             );
         } catch ( Competition_Not_Updated_Exception $e ) {

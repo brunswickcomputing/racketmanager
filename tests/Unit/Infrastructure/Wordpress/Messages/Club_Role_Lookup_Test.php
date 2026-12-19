@@ -1,12 +1,12 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Tests\Unit\Application\Club;
+namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Messages;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Club\Club_Role_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Role_Lookup;
 
-require_once dirname( __DIR__, 3 ) . '/wp-stubs.php';
+require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
 
 final class Club_Role_Lookup_Test extends TestCase {
 
@@ -35,12 +35,5 @@ final class Club_Role_Lookup_Test extends TestCase {
 
         $this->assertFalse( Club_Role_Lookup::role( '999' ) );
         $this->assertFalse( Club_Role_Lookup::role( null ) );
-    }
-
-    public function test_ref_returns_role_id_or_legacy_last_role_id_for_unknown_description(): void {
-        $this->assertSame( 1, Club_Role_Lookup::ref( 'Match secretary' ) );
-        $this->assertSame( 2, Club_Role_Lookup::ref( 'Coach' ) );
-        $this->assertSame( 3, Club_Role_Lookup::ref( 'Treasurer' ) );
-        $this->assertSame( 3, Club_Role_Lookup::ref( 'Non-existent' ) );
     }
 }

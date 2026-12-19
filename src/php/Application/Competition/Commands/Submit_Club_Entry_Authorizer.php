@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Competition\Commands;
 
 use Exception;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Shared\Not_Permitted_Exception;
@@ -103,6 +104,6 @@ final readonly class Submit_Club_Entry_Authorizer {
      * Creates the standard unauthorised error.
      */
     private function unauthorised_error(): Not_Permitted_Exception {
-        return new Not_Permitted_Exception( __( 'User not authorised for club entry for this competition', 'racketmanager' ), 'club' );
+        return new Not_Permitted_Exception( Query_Error::USER_NOT_AUTHORISED_FOR_CLUB_ENTRY->value, 'club', Query_Error::USER_NOT_AUTHORISED_FOR_CLUB_ENTRY->value );
     }
 }

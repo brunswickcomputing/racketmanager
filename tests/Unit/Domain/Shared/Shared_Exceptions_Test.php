@@ -17,6 +17,22 @@ final class Shared_Exceptions_Test extends TestCase {
         $this->assertSame( 'Bad email', $e->getMessage() );
     }
 
+    public function test_validation_coded_carries_code_and_context(): void {
+        $e = Validation_Failed_Exception::coded( 'email', \Racketmanager\Application\Auth\Auth_Error::EMAIL, array( 'n' => 3 ), 422 );
+        $this->assertSame( array( 'email' => 'email' ), $e->errors );
+        $this->assertSame( array( 'email' => 'email' ), $e->codes );
+        $this->assertSame( array( 'email' ), $e->messages );
+        $this->assertSame( 'email', $e->getMessage() );
+        $this->assertSame( array( 'n' => 3 ), $e->context );
+        $this->assertSame( 422, $e->getCode() );
+    }
+
+    public function test_validation_legacy_constructor_has_no_codes_or_context(): void {
+        $e = new Validation_Failed_Exception( array( 'a' => 'x' ) );
+        $this->assertSame( array(), $e->codes );
+        $this->assertSame( array(), $e->context );
+    }
+
     public function test_validation_explicit_message_overrides_default(): void {
         $e = new Validation_Failed_Exception( array( 'a' => 'x' ), 'Summary' );
         $this->assertSame( 'Summary', $e->getMessage() );

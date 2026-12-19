@@ -587,7 +587,7 @@ class Php_View_Renderer_Test extends TestCase {
 
         $vm = \Racketmanager\Presentation\View_Models\Shortcode_View_Model::for_template(
             $result->template ?? 'form-login',
-            $result->vars,
+            \Racketmanager\Tests\Unit\Support\Login_Vars::with_messages( $result->vars ),
             $result->template_type ?? 'form'
         );
 
@@ -622,7 +622,7 @@ class Php_View_Renderer_Test extends TestCase {
 
         $vm = \Racketmanager\Presentation\View_Models\Shortcode_View_Model::for_template(
             $result->template ?? 'form-login',
-            $result->vars,
+            \Racketmanager\Tests\Unit\Support\Login_Vars::with_messages( $result->vars ),
             $result->template_type ?? 'form'
         );
 
@@ -651,7 +651,7 @@ class Php_View_Renderer_Test extends TestCase {
 
         $vm = \Racketmanager\Presentation\View_Models\Shortcode_View_Model::for_template(
             $result->template ?? 'form-password-lost',
-            $result->vars,
+            \Racketmanager\Tests\Unit\Support\Login_Vars::with_messages( $result->vars ),
             $result->template_type ?? 'form'
         );
 
@@ -680,7 +680,7 @@ class Php_View_Renderer_Test extends TestCase {
 
         $vm = \Racketmanager\Presentation\View_Models\Shortcode_View_Model::for_template(
             $result->template ?? 'form-password-reset',
-            $result->vars,
+            \Racketmanager\Tests\Unit\Support\Login_Vars::with_messages( $result->vars ),
             $result->template_type ?? 'form'
         );
 

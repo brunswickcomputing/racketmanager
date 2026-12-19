@@ -107,7 +107,7 @@ final class Get_Event_Players_Handler_Test extends TestCase {
 
         $this->assertInstanceOf( Event_Players_Result::class, $result );
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( __( 'Event not found', 'racketmanager' ), $result->error_message );
+        $this->assertSame( \Racketmanager\Application\Common\Query_Error::EVENT_NOT_FOUND->value, $result->error_message );
     }
 
     /**
@@ -120,7 +120,7 @@ final class Get_Event_Players_Handler_Test extends TestCase {
 
         $this->assertInstanceOf( Event_Players_Result::class, $result );
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( __( 'Event not found', 'racketmanager' ), $result->error_message );
+        $this->assertSame( \Racketmanager\Application\Common\Query_Error::EVENT_NOT_FOUND->value, $result->error_message );
     }
 
     /**
@@ -139,7 +139,7 @@ final class Get_Event_Players_Handler_Test extends TestCase {
 
         $this->assertInstanceOf( Event_Players_Result::class, $result );
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( __( 'Event not found', 'racketmanager' ), $result->error_message );
+        $this->assertSame( \Racketmanager\Application\Common\Query_Error::EVENT_NOT_FOUND->value, $result->error_message );
     }
 
     /**
@@ -205,7 +205,7 @@ final class Get_Event_Players_Handler_Test extends TestCase {
 
         $this->assertInstanceOf( Event_Players_Result::class, $result );
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( __( 'Event not found for competition', 'racketmanager' ), $result->error_message );
+        $this->assertSame( \Racketmanager\Application\Common\Query_Error::EVENT_NOT_FOUND_FOR_COMPETITION->value, $result->error_message );
     }
 
     /**
@@ -317,7 +317,7 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         $result = $handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( __( 'Player not found', 'racketmanager' ), $result->error_message );
+        $this->assertSame( \Racketmanager\Application\Common\Query_Error::PLAYER_NOT_FOUND->value, $result->error_message );
     }
 
     /**
@@ -344,7 +344,7 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         $result = $handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( __( 'Player not found', 'racketmanager' ), $result->error_message );
+        $this->assertSame( \Racketmanager\Application\Common\Query_Error::PLAYER_NOT_FOUND->value, $result->error_message );
     }
 
     /**
@@ -371,7 +371,7 @@ final class Get_Event_Players_Handler_Test extends TestCase {
         $result = $handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( __( 'Player not found', 'racketmanager' ), $result->error_message );
+        $this->assertSame( \Racketmanager\Application\Common\Query_Error::PLAYER_NOT_FOUND->value, $result->error_message );
     }
 
     /**

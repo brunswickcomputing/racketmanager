@@ -9,6 +9,7 @@ use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
@@ -19,38 +20,12 @@ use Racketmanager\Services\Admin\League\Season_Delete_Action_Dispatcher;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Services\Competition_Service;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Tests\Helpers\In_Memory_Admin_Flash_Message_Store;
+use Racketmanager\Tests\Helpers\In_Memory_Admin_Redirector;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use ReflectionProperty;
 
 require_once __DIR__ . '/../../../../wp-stubs.php';
-
-final class In_Memory_Admin_Flash_Message_Store extends Admin_Flash_Message_Store {
-    private ?array $data = null;
-
-    public function set( string $message, bool|string $type = false, array $flash_data = array() ): void {
-        $this->data = array(
-            'message'      => $message,
-            'message_type' => $type,
-        );
-        if ( ! empty( $flash_data ) ) {
-            $this->data['flash_data'] = $flash_data;
-        }
-    }
-
-    public function pop(): array {
-        $copy       = $this->data ?? array();
-        $this->data = null;
-        return $copy;
-    }
-}
-
-final class In_Memory_Admin_Redirector implements Admin_Redirector_Interface {
-    public string $redirect_url = '';
-
-    public function redirect( string $url, int $status = 302 ): void {
-        $this->redirect_url = $url;
-    }
-}
 
 #[AllowMockObjectsWithoutExpectations]
 final class League_Admin_Delivery_Test extends TestCase {
@@ -99,7 +74,7 @@ final class League_Admin_Delivery_Test extends TestCase {
         $store           = new In_Memory_Admin_Flash_Message_Store();
         $redirector      = new In_Memory_Admin_Redirector();
         $message_service = new Admin_Message_Service( $store );
-        $adapter         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request() );
+        $adapter         = new Admin_Action_Adapter( $message_service, $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
         $presenter       = new Admin_Screen_Presenter(
             $this->createStub( View_Renderer_Interface::class ),
             $message_service

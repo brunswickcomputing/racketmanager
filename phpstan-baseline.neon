@@ -493,10 +493,10 @@ parameters:
 			path: src/php/Application/Admin/Commands/Results_Checker_Handler.php
 
 		-
-			message: '#^Method Racketmanager\\Application\\Club\\Club_Role_Lookup\:\:roles\(\) should return array\<string, object\> but returns array\<int, object\{desc\: string, limit\: int\|null\}&stdClass\>\.$#'
+			message: '#^Method Racketmanager\\Infrastructure\\Wordpress\\Messages\\Club_Role_Lookup\:\:roles\(\) should return array\<string, object\> but returns array\<int, object\{desc\: string, limit\: int\|null\}&stdClass\>\.$#'
 			identifier: return.type
 			count: 1
-			path: src/php/Application/Club/Club_Role_Lookup.php
+			path: src/php/Infrastructure/Wordpress/Messages/Club_Role_Lookup.php
 
 		-
 			message: '#^Property Racketmanager\\Application\\Club\\Validators\\Club_Input_Validator\:\:\$msg \(string\|null\) is never assigned string so it can be removed from the property type\.$#'

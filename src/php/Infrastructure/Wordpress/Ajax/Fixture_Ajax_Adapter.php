@@ -8,7 +8,7 @@ use Exception;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query;
 use InvalidArgumentException;
-use Racketmanager\Application\Fixture\Fixture_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Fixture_Message_Lookup;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;

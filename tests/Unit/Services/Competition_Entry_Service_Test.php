@@ -10,9 +10,9 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
-use Racketmanager\Application\Club\Club_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Message_Lookup;
 use Racketmanager\Application\Common\Match_Day_Lookup;
-use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Tournament_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
@@ -368,7 +368,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $result = $this->call_service( $this->service, 'request_league_entry', Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
 
-        $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
+        $this->assert_league_entry_error( $result, 'event', 'events_not_available_for_season' );
     }
 
     public function test_request_league_entry_rejects_every_event_when_allowlist_is_explicitly_empty(): void {
@@ -378,7 +378,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $result = $this->call_service( $this->service, 'request_league_entry', Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
 
-        $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
+        $this->assert_league_entry_error( $result, 'event', 'events_not_available_for_season' );
     }
 
     public function test_request_league_entry_does_not_flag_allowlist_error_for_allowed_events(): void {
@@ -418,7 +418,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $request = Competition_Entry_Request_Factory::league( $this->create_league_entry_data( [ 'event' => [ '10abc' ] ] ) );
         $result  = $this->call_service( $this->service, 'request_league_entry', $request );
 
-        $this->assert_league_entry_error( $result, 'event', 'One or more selected events are not available for this season' );
+        $this->assert_league_entry_error( $result, 'event', 'events_not_available_for_season' );
     }
 
     public function test_request_cup_entry_rejects_event_outside_season_allowlist(): void {
@@ -439,7 +439,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'event', array_keys( $result->errors ) );
-        $this->assertContains( 'One or more selected events are not available for this season', $result->messages );
+        $this->assertContains( 'events_not_available_for_season', $result->messages );
     }
 
     public function test_request_cup_entry_rejects_malformed_event_id_from_request_dto(): void {
@@ -459,7 +459,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'event', array_keys( $result->errors ) );
-        $this->assertContains( 'One or more selected events are not available for this season', $result->messages );
+        $this->assertContains( 'events_not_available_for_season', $result->messages );
     }
 
     public function test_request_league_entry_flags_withdrawn_team_hierarchy_violation(): void {
@@ -491,7 +491,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assert_league_entry_error(
             $result,
             'teamEvent-10-102',
-            'A higher ranked team cannot be withdrawn if there are still active lower ranked teams'
+            'higher_team_withdrawn'
         );
     }
 
@@ -657,7 +657,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assert_league_entry_error(
             $result,
             'captainId-10-101',
-            'Captain ID must be numeric'
+            'captain_id_must_be_numeric'
         );
     }
 
@@ -690,7 +690,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'captainId-10', array_keys( $result->errors ) );
-        $this->assertContains( 'Captain ID must be numeric', $result->messages );
+        $this->assertContains( 'captain_id_must_be_numeric', $result->messages );
     }
 
     public function test_request_league_entry_flags_weekend_match_ranking_violation(): void {
@@ -711,7 +711,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assert_league_entry_error(
             $result,
             'matchday-10-101',
-            'Only the highest numbered team(s) can play at the weekend'
+            'only_the_highest_numbered_team_s_can_play_at_the_weekend'
         );
     }
 
@@ -730,7 +730,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $result = $this->call_service( $this->service, 'request_league_entry', Competition_Entry_Request_Factory::league( $post_data ) );
 
-        $this->assert_league_entry_error( $result, 'matchtime-10-102', 'Match overlap' );
+        $this->assert_league_entry_error( $result, 'matchtime-10-102', 'match_overlap' );
     }
 
     public function test_request_league_entry_flags_free_slots_when_weekend_used_with_empty_weekdays(): void {
@@ -753,7 +753,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assert_league_entry_error(
             $result,
             'event',
-            'Weekend games not allowed when free weekday slots'
+            'weekend_games_not_allowed_when_free_weekday_slots'
         );
     }
 
@@ -807,7 +807,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertSame( [ 'event' ], array_keys( $result->errors ) );
-        $this->assertSame( [ 'Weekend games not allowed when free weekday slots' ], $result->messages );
+        $this->assertSame( [ 'weekend_games_not_allowed_when_free_weekday_slots' ], $result->messages );
     }
 
     public function test_forged_post_title_cannot_bypass_team_number_rules(): void {
@@ -864,7 +864,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $post_data = $this->create_single_team_league_entry_data( 999, 'Forged Team 1' );
         $result = $this->call_service( $this->service, 'request_league_entry', Competition_Entry_Request_Factory::league( $post_data ) );
 
-        $this->assert_league_entry_error( $result, 'teamEvent-10-999', 'Team not found' );
+        $this->assert_league_entry_error( $result, 'teamEvent-10-999', 'team_not_found' );
     }
 
     public function test_unknown_club_is_rejected(): void {
@@ -923,7 +923,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertSame( [ 'matchday-20-101' ], array_keys( $result->errors ) );
-        $this->assertSame( [ 'Only the highest numbered team(s) can play at the weekend' ], $result->messages );
+        $this->assertSame( [ 'only_the_highest_numbered_team_s_can_play_at_the_weekend' ], $result->messages );
     }
 
     public function test_weekend_free_weekday_slots_are_counted_across_same_type_events(): void {
@@ -965,7 +965,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertSame( [ 'event' ], array_keys( $result->errors ) );
-        $this->assertSame( [ 'Weekend games not allowed when free weekday slots' ], $result->messages );
+        $this->assertSame( [ 'weekend_games_not_allowed_when_free_weekday_slots' ], $result->messages );
     }
 
     public function test_weekend_free_weekday_check_accepts_same_type_events_when_only_one_weekday_is_allowed(): void {
@@ -1095,7 +1095,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assert_league_entry_error(
             $result,
             'teamEvent-10-101',
-            'Team is already registered in conflicting divisions'
+            'team_is_already_registered_in_conflicting_divisions'
         );
     }
 
@@ -1169,7 +1169,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assert_league_entry_error(
             $result,
             'numCourtsAvailable',
-            'There are not enough courts available for Monday at 19:00:00. You need 2 courts.'
+            'not_enough_courts'
         );
     }
 
@@ -1493,8 +1493,8 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertSame( count( $codes ), count( $messages ) );
         $this->assertContains( 'teamEvent-10-101', $codes );
         $this->assertContains( 'matchday-10-101', $codes );
-        $this->assertSame( 'Team is already registered in conflicting divisions', $result->errors['teamEvent-10-101'] );
-        $this->assertSame( 'Only the highest numbered team(s) can play at the weekend', $result->errors['matchday-10-101'] );
+        $this->assertSame( 'team_is_already_registered_in_conflicting_divisions', $result->errors['teamEvent-10-101'] );
+        $this->assertSame( 'only_the_highest_numbered_team_s_can_play_at_the_weekend', $result->errors['matchday-10-101'] );
         $this->assertSame( [ 'status' => 400 ], [ 'status' => $result->getCode() ] );
     }
 
@@ -1689,7 +1689,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'event', array_keys( $result->errors ) );
-        $this->assertContains( 'One or more selected events are not available for this season', $result->messages );
+        $this->assertContains( 'events_not_available', $result->messages );
     }
 
     public function test_tournament_entry_accepts_woman_41_in_senior_45_event_with_5y_offset(): void {
@@ -1870,7 +1870,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $res_underage = $this->call_service( $this->service, 'request_tournament_entry', $dto_underage );
         $this->assertInstanceOf( Validation_Failed_Exception::class, $res_underage );
         $this->assertContains( 'partner-10', array_keys( $res_underage->errors ) );
-        $this->assertContains( 'Partner is too young', $res_underage->messages );
+        $this->assertContains( 'partner_too_young', $res_underage->messages );
 
         // 2. Submit with eligible partner -> passes
         $this->tournament_service->method( 'get_fees' )->willReturn( (object) [ 'event' => 10.0, 'competition' => 5.0 ] );
@@ -2045,7 +2045,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'tournament', array_keys( $result->errors ) );
-        $this->assertContains( 'Tournament not open for entries', $result->messages );
+        $this->assertContains( 'not_open_for_entries', $result->messages );
     }
 
     private function arrange_tournament_phase( string $phase, bool $is_admin ): Tournament {
@@ -2119,7 +2119,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
     public static function post_closing_new_entry_provider(): array {
         $closed = 'Tournament entries are now closed';
-        $not_open = 'Tournament not open for entries';
+        $not_open = 'not_open_for_entries';
 
         return [
             'non-admin during is_closed'         => [ 'closed', false, $closed ],
@@ -2222,7 +2222,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $result = $this->call_service( $this->service, 'request_tournament_entry', $this->create_tournament_entry_request( [ 'event' => [] ] ) );
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
-        $this->assertContains( 'You must select a event to enter', $result->messages );
+        $this->assertContains( 'event_required', $result->messages );
     }
 
     public function test_tournament_entry_rejects_non_admin_omitting_existing_event_after_close_without_withdrawing(): void {
@@ -2382,7 +2382,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'season', array_keys( $result->errors ) );
-        $this->assertContains( 'Season not found', $result->messages );
+        $this->assertContains( 'season_not_found', $result->messages );
     }
 
     public function test_tournament_entry_rejects_nonexistent_player_with_404(): void {
@@ -2446,7 +2446,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertContains( 'contactno', array_keys( $result->errors ) );
         $this->assertContains( 'clubId', array_keys( $result->errors ) );
         $this->assertSame( 400, $result->getCode() );
-        $this->assertContains( 'Telephone number required', $result->messages );
+        $this->assertContains( 'telephone_required', $result->messages );
         $this->assertContains( 'Club 888 not found', $result->messages );
     }
 
@@ -2490,7 +2490,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'contactno', array_keys( $result->errors ) );
-        $this->assertContains( 'Telephone number required', $result->messages );
+        $this->assertContains( 'telephone_required', $result->messages );
     }
 
     public function test_tournament_entry_bypasses_phone_validation_for_admin(): void {
@@ -2534,7 +2534,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'contactemail', array_keys( $result->errors ) );
-        $this->assertContains( 'Email address is required', $result->messages );
+        $this->assertContains( 'email_required', $result->messages );
     }
 
     public function test_tournament_entry_rejects_invalid_email_format(): void {
@@ -2552,7 +2552,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'contactemail', array_keys( $result->errors ) );
-        $this->assertContains( 'Email address is required', $result->messages );
+        $this->assertContains( 'email_required', $result->messages );
     }
 
     public function test_tournament_entry_rejects_email_already_used_by_another_player(): void {
@@ -2572,7 +2572,9 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'contactemail', array_keys( $result->errors ) );
-        $this->assertContains( 'Email address already used by Taken Player', $result->messages );
+        $this->assertContains( 'email_used_by', $result->messages );
+        $this->assertSame( 'email_used_by', $result->codes['contactemail'] );
+        $this->assertSame( array( 'name' => 'Taken Player' ), $result->contexts['contactemail'] );
     }
 
     public function test_tournament_entry_rejects_exceeding_max_entries(): void {
@@ -2606,7 +2608,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'event', array_keys( $result->errors ) );
-        $this->assertContains( 'You have entered too many events', $result->messages );
+        $this->assertContains( 'too_many_events', $result->messages );
     }
 
     public function test_tournament_entry_rejects_empty_event_selection(): void {
@@ -2624,7 +2626,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'event', array_keys( $result->errors ) );
-        $this->assertContains( 'You must select a event to enter', $result->messages );
+        $this->assertContains( 'event_required', $result->messages );
     }
 
     public function test_tournament_entry_rejects_doubles_without_selected_partner(): void {
@@ -2731,7 +2733,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'partner-10', array_keys( $result->errors ) );
-        $this->assertContains( 'Partner is too old', $result->messages );
+        $this->assertContains( 'partner_too_old', $result->messages );
     }
 
     public function test_tournament_entry_rejects_partner_with_missing_birth_year_in_age_restricted_event(): void {
@@ -2756,7 +2758,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'partner-10', array_keys( $result->errors ) );
-        $this->assertContains( 'Partner has no age specified', $result->messages );
+        $this->assertContains( 'partner_no_age', $result->messages );
     }
 
     public function test_tournament_entry_rejects_wrong_gender_partner_in_womens_doubles(): void {
@@ -2782,7 +2784,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'partner-10', array_keys( $result->errors ) );
-        $this->assertContains( 'Partner is not eligible for this event', $result->messages );
+        $this->assertContains( 'partner_not_eligible', $result->messages );
     }
 
     public function test_tournament_entry_rejects_wrong_gender_partner_in_mens_doubles(): void {
@@ -2808,7 +2810,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
         $this->assertContains( 'partner-10', array_keys( $result->errors ) );
-        $this->assertContains( 'Partner is not eligible for this event', $result->messages );
+        $this->assertContains( 'partner_not_eligible', $result->messages );
     }
 
     public function test_notify_tournament_entry_open_passes_tournament_dates_view_model_to_player_and_club_templates(): void {
@@ -3905,7 +3907,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result_empty );
         $this->assertContains( 'clubId', array_keys( $result_empty->errors ) );
         $this->assertSame( 400, [ 'status' => $result_empty->getCode() ]['status'] ?? null );
-        $this->assertContains( 'Select the club you are a member of', $result_empty->messages );
+        $this->assertContains( 'club_membership_required', $result_empty->messages );
 
         $dto_zero = $this->create_tournament_entry_request(
             [
@@ -3918,7 +3920,7 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertInstanceOf( Validation_Failed_Exception::class, $result_zero );
         $this->assertContains( 'clubId', array_keys( $result_zero->errors ) );
         $this->assertSame( 400, [ 'status' => $result_zero->getCode() ]['status'] ?? null );
-        $this->assertContains( 'Select the club you are a member of', $result_zero->messages );
+        $this->assertContains( 'club_membership_required', $result_zero->messages );
     }
 
     public function test_tournament_entry_updates_existing_entry_status_and_fee_for_club(): void {

@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Player\Validators;
 
 use LogicException;
+use Racketmanager\Application\Player\Player_Error;
 use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use stdClass;
@@ -24,6 +25,8 @@ final class Player_Input_Validator {
     public private(set) bool $error         = false;
     public private(set) array $err_flds     = [];
     public private(set) array $err_msgs     = [];
+    public private(set) array $err_codes    = [];
+    public private(set) array $err_context  = [];
     public private(set) array $err_statuses = [];
     public private(set) ?int $status        = null;
     public private(set) ?string $msg        = null;
@@ -49,7 +52,7 @@ final class Player_Input_Validator {
      */
     public function first_name( ?string $first_name ): self {
         if ( empty( $first_name ) ) {
-            $this->add_error( 'firstname', __( 'First name is required', 'racketmanager' ) );
+            $this->add_error( 'firstname', Player_Error::FIRST_NAME_REQUIRED );
         }
         return $this;
     }
@@ -63,7 +66,7 @@ final class Player_Input_Validator {
      */
     public function surname( ?string $surname ): self {
         if ( empty( $surname ) ) {
-            $this->add_error( 'surname', __( 'Surname is required', 'racketmanager' ) );
+            $this->add_error( 'surname', Player_Error::SURNAME_REQUIRED );
         }
         return $this;
     }
@@ -77,7 +80,7 @@ final class Player_Input_Validator {
      */
     public function gender( ?string $gender ): self {
         if ( empty( $gender ) ) {
-            $this->add_error( 'gender', __( 'Gender is required', 'racketmanager' ) );
+            $this->add_error( 'gender', Player_Error::GENDER_REQUIRED );
         }
         return $this;
     }
@@ -99,7 +102,7 @@ final class Player_Input_Validator {
             $err_field .= '-' . $field_ref;
         }
         if ( empty( $telephone ) ) {
-            $this->add_error( $err_field, __( 'Telephone number required', 'racketmanager' ) );
+            $this->add_error( $err_field, Player_Error::TELEPHONE_REQUIRED );
         }
         return $this;
     }
@@ -126,7 +129,7 @@ final class Player_Input_Validator {
 
         if ( empty( $email ) ) {
             if ( $email_required ) {
-                $this->add_error( $err_field, __( 'Email address is required', 'racketmanager' ) );
+                $this->add_error( $err_field, Player_Error::EMAIL_REQUIRED );
             }
             return $this;
         }
@@ -138,8 +141,7 @@ final class Player_Input_Validator {
             $id = (int) ( $player->ID ?? $player->id ?? ( method_exists( $player, 'get_id' ) ? $player->get_id() : 0 ) );
             if ( $player_id !== $id ) {
                 $name = $player->display_name ?? ( method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : '' );
-                // translators: %s is the player's name.
-                $this->add_error( $err_field, sprintf( __( 'Email address already used by %s', 'racketmanager' ), $name ) );
+                $this->add_error( $err_field, Player_Error::EMAIL_ALREADY_USED, null, [ 'name' => (string) $name ] );
             }
         }
 
@@ -161,7 +163,7 @@ final class Player_Input_Validator {
 
         if ( empty( $btm ) ) {
             if ( $btm_required ) {
-                $this->add_error( 'btm', __( 'LTA Tennis Number is required', 'racketmanager' ), 404 );
+                $this->add_error( 'btm', Player_Error::LTA_NUMBER_REQUIRED, 404 );
             }
 
             return $this;
@@ -180,8 +182,7 @@ final class Player_Input_Validator {
         if ( $player_id !== $existing_player_id ) {
             $existing_player_name = $existing_player->display_name ?? ( method_exists( $existing_player, 'get_fullname' ) ? $existing_player->get_fullname() : '' );
 
-            // translators: %s is the player's name.
-            $this->add_error( 'btm', sprintf( __( 'LTA Tennis Number already used by %s', 'racketmanager' ), $existing_player_name ), 404 );
+            $this->add_error( 'btm', Player_Error::LTA_NUMBER_ALREADY_USED, 404, [ 'name' => (string) $existing_player_name ] );
         }
 
         return $this;
@@ -197,7 +198,7 @@ final class Player_Input_Validator {
      */
     public function player( ?int $player_id ): self {
         if ( empty( $player_id ) ) {
-            $this->add_error( 'contactno', __( 'Player id required', 'racketmanager' ), 404 );
+            $this->add_error( 'contactno', Player_Error::PLAYER_ID_REQUIRED, 404 );
             return $this;
         }
         if ( null === $this->player_repository ) {
@@ -205,7 +206,7 @@ final class Player_Input_Validator {
         }
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
-            $this->add_error( 'contactno', __( 'Player not found', 'racketmanager' ), 404 );
+            $this->add_error( 'contactno', Player_Error::PLAYER_NOT_FOUND, 404 );
         }
 
         return $this;
@@ -226,16 +227,19 @@ final class Player_Input_Validator {
     /**
      * Adds a validation error for the specified field and optionally records an associated status code.
      *
-     * @param string   $field Field name associated with the error.
-     * @param string   $message Error message to store.
-     * @param int|null $status Optional status code for the error.
+     * @param string              $field Field name associated with the error.
+     * @param Player_Error|string $message Error code, or legacy prose from an imported exception.
+     * @param int|null            $status Optional status code for the error.
+     * @param array               $context Scalar context for the code.
      *
      * @return self Validator instance for method chaining.
      */
-    public function add_error( string $field, string $message, ?int $status = null ): self {
+    public function add_error( string $field, Player_Error|string $message, ?int $status = null, array $context = [] ): self {
         $this->error      = true;
         $this->err_flds[] = $field;
-        $this->err_msgs[] = $message;
+        $this->err_msgs[] = $message instanceof Player_Error ? $message->value : $message;
+        $this->err_codes[ array_key_last( $this->err_flds ) ]   = $message instanceof Player_Error ? $message->value : null;
+        $this->err_context[ array_key_last( $this->err_flds ) ] = $context;
         if ( null !== $status ) {
             $index                        = array_key_last( $this->err_flds );
             $this->err_statuses[ $index ] = $status;
@@ -294,6 +298,8 @@ final class Player_Input_Validator {
         $this->error      = true;
         $this->err_flds[] = $field;
         $this->err_msgs[] = $message;
+        $this->err_codes[ array_key_last( $this->err_flds ) ]    = null;
+        $this->err_context[ array_key_last( $this->err_flds ) ]  = [];
         $this->err_statuses[ array_key_last( $this->err_flds ) ] = $status;
         $this->status = $status;
     }
@@ -367,11 +373,13 @@ final class Player_Input_Validator {
      * @return stdClass Operation details.
      */
     public function get_details(): stdClass {
-        $details           = new stdClass();
-        $details->error    = $this->error;
-        $details->err_flds = $this->err_flds;
-        $details->err_msgs = $this->err_msgs;
-        $details->msg      = $this->msg;
+        $details              = new stdClass();
+        $details->error       = $this->error;
+        $details->err_flds    = $this->err_flds;
+        $details->err_msgs    = $this->err_msgs;
+        $details->err_codes   = $this->err_codes;
+        $details->err_context = $this->err_context;
+        $details->msg         = $this->msg;
         if ( $this->error && empty( $this->status ) ) {
             $this->status = 400;
         }

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_Player_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Players_Result;
@@ -88,22 +89,22 @@ readonly class Get_Event_Players_Handler {
     private function resolve_event( Get_Event_Players_Query $query ): Event {
         $identifier = $query->event_id ?? $query->event_name;
         if ( null === $identifier || '' === $identifier ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exact unencoded message required for backwards compatibility.
-            throw new Competition_Not_Found_Exception( __( 'Event not found', 'racketmanager' ) );
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
+            throw new Competition_Not_Found_Exception( Query_Error::EVENT_NOT_FOUND->value );
         }
 
         try {
             $event = $this->competition_service->get_event_by_id( $identifier );
         } catch ( Competition_Not_Found_Exception ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exact unencoded message required for backwards compatibility.
-            throw new Competition_Not_Found_Exception( __( 'Event not found', 'racketmanager' ) );
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
+            throw new Competition_Not_Found_Exception( Query_Error::EVENT_NOT_FOUND->value );
         }
 
         $this->event_query_service->set_season( $event, $query->season );
 
         if ( ! Event_Allowlist_Guard::is_event_allowed( $event, $event->current_season['name'] ?? $query->season, $this->competition_service ) ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exact unencoded message required for backwards compatibility.
-            throw new Competition_Not_Found_Exception( __( 'Event not found for competition', 'racketmanager' ) );
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
+            throw new Competition_Not_Found_Exception( Query_Error::EVENT_NOT_FOUND_FOR_COMPETITION->value );
         }
 
         return $event;
@@ -126,13 +127,13 @@ readonly class Get_Event_Players_Handler {
                 $player = $this->player_service->get_player_by_name( (string) $player_id );
             }
         } catch ( Player_Not_Found_Exception ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exact unencoded message required for backwards compatibility.
-            throw new Player_Not_Found_Exception( __( 'Player not found', 'racketmanager' ) );
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
+            throw new Player_Not_Found_Exception( Query_Error::PLAYER_NOT_FOUND->value );
         }
 
         if ( ! is_object( $player ) ) {
-            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Exact unencoded message required for backwards compatibility.
-            throw new Player_Not_Found_Exception( __( 'Player not found', 'racketmanager' ) );
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
+            throw new Player_Not_Found_Exception( Query_Error::PLAYER_NOT_FOUND->value );
         }
 
         $season  = isset( $event->current_season['name'] ) ? (string) $event->current_season['name'] : null;

@@ -469,7 +469,7 @@ class Competition_Entry_Flow_Test extends TestCase {
         );
         $vm = $handler->handle( new Get_Competition_Entry_Query() );
         $this->assertTrue( $vm->is_error() );
-        $this->assertSame( 'Competition not found', $vm->error_message );
+        $this->assertSame( 'competition_not_found', $vm->error_message );
 
         $tournament_service = $this->createStub( Tournament_Service::class );
         $tournament_service->method( 'get_tournament_by_name' )->willThrowException(

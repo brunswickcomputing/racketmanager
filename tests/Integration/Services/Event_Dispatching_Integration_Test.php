@@ -859,9 +859,8 @@ final class Event_Dispatching_Integration_Test extends TestCase {
         return new Send_Tournament_Partner_Removed_Email_Handler(
             $tournament_repo,
             $player_repo,
-            $mailer,
             $site_info,
-            $renderer
+            new \Racketmanager\Infrastructure\Wordpress\Mail\Tournament_Notification_Mailer( $mailer, $renderer )
         );
     }
 

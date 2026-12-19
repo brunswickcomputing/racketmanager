@@ -66,7 +66,7 @@ final class Player_Queries_Test extends TestCase {
 		$search_handler = $this->createMock( Get_Player_Search_Handler::class );
 		$alert_handler  = $this->createMock( Get_Alert_Handler::class );
 
-		$result = new \Racketmanager\Application\General\DTOs\Alert_Result( msg: 'Search string not supplied', type: 'danger' );
+		$result = new \Racketmanager\Application\General\DTOs\Alert_Result( msg: 'player_search_string_not_supplied', type: 'danger' );
 		$alert_handler->expects( $this->once() )
 			->method( 'handle' )
 			->with( $this->callback( fn( Get_Alert_Query $q ) => 'danger' === $q->type ) )
@@ -117,35 +117,40 @@ final class Player_Queries_Test extends TestCase {
 		$repo->expects( $this->once() )
 			->method( 'find_registered_player_autocomplete' )
 			->with( 'Smith', 'name', null, null, 100 )
-			->willReturn( [
-				[
-					'id'         => 101,
-					'playerId'   => 1,
-					'name'       => 'John Smith',
-					'user_email' => 'john@example.com',
-					'club_id'    => 15,
-					'club'       => 'Westcliff',
-					'btm'        => '12345',
-					'contactno'  => '01234 567890',
-				],
-			] );
+			->willReturn(
+                [
+                    [
+                        'id'         => 101,
+                        'playerId'   => 1,
+                        'name'       => 'John Smith',
+                        'user_email' => 'john@example.com',
+                        'club_id'    => 15,
+                        'club'       => 'Westcliff',
+                        'btm'        => '12345',
+                        'contactno'  => '01234 567890',
+                    ],
+                ]
+            );
 
 		$handler = new Get_Player_Details_Handler( $repo );
 		$result  = $handler->handle( new Get_Player_Details_Query( type: 'name', name: 'Smith' ) );
 
 		$this->assertCount( 1, $result );
-		$this->assertSame( [
-			'label'      => 'John Smith - Westcliff',
-			'value'      => 'John Smith',
-			'name'       => 'John Smith',
-			'id'         => 101,
-			'playerId'   => 1,
-			'btm'        => '12345',
-			'contactno'  => '01234 567890',
-			'user_email' => 'john@example.com',
-			'club_id'    => 15,
-			'club'       => 'Westcliff',
-		], $result[0] );
+		$this->assertSame(
+            [
+                'label'      => 'John Smith - Westcliff',
+                'value'      => 'John Smith',
+                'name'       => 'John Smith',
+                'id'         => 101,
+                'playerId'   => 1,
+                'btm'        => '12345',
+                'contactno'  => '01234 567890',
+                'user_email' => 'john@example.com',
+                'club_id'    => 15,
+                'club'       => 'Westcliff',
+            ],
+            $result[0]
+        );
 	}
 
 	public function test_get_player_details_handler_name_lookup_skips_unregistered_players(): void {
@@ -166,18 +171,20 @@ final class Player_Queries_Test extends TestCase {
 		$repo->expects( $this->once() )
 			->method( 'find_registered_player_autocomplete' )
 			->with( '987654', 'btm', null, null, 100 )
-			->willReturn( [
-				[
-					'id'         => 202,
-					'playerId'   => 42,
-					'name'       => 'Andy Murray',
-					'user_email' => 'andy@example.com',
-					'club_id'    => 12,
-					'club'       => 'PTC',
-					'btm'        => '987654',
-					'contactno'  => '07700900000',
-				],
-			] );
+			->willReturn(
+                [
+                    [
+                        'id'         => 202,
+                        'playerId'   => 42,
+                        'name'       => 'Andy Murray',
+                        'user_email' => 'andy@example.com',
+                        'club_id'    => 12,
+                        'club'       => 'PTC',
+                        'btm'        => '987654',
+                        'contactno'  => '07700900000',
+                    ],
+                ]
+            );
 
 		$handler = new Get_Player_Details_Handler( $repo );
 		$result  = $handler->handle( new Get_Player_Details_Query( type: 'btm', name: '987654' ) );
@@ -225,18 +232,20 @@ final class Player_Queries_Test extends TestCase {
 		$repo->expects( $this->once() )
 			->method( 'find_registered_player_autocomplete' )
 			->with( 'jo', 'name', 'F', 15, 100 )
-			->willReturn( [
-				[
-					'id'         => 20,
-					'playerId'   => 2,
-					'name'       => 'Jo Female Club',
-					'user_email' => 'jo@example.com',
-					'club_id'    => 15,
-					'club'       => 'Club 15',
-					'btm'        => '222',
-					'contactno'  => '',
-				],
-			] );
+			->willReturn(
+                [
+                    [
+                        'id'         => 20,
+                        'playerId'   => 2,
+                        'name'       => 'Jo Female Club',
+                        'user_email' => 'jo@example.com',
+                        'club_id'    => 15,
+                        'club'       => 'Club 15',
+                        'btm'        => '222',
+                        'contactno'  => '',
+                    ],
+                ]
+            );
 
 		$handler = new Get_Player_Details_Handler( $repo );
 		$result  = $handler->handle( new Get_Player_Details_Query( type: 'name', name: 'jo', gender: 'F', club_id: 15 ) );
@@ -250,18 +259,20 @@ final class Player_Queries_Test extends TestCase {
 
 	public function test_get_player_details_handler_autocomplete_excludes_sensitive_fields(): void {
 		$repo = $this->createMock( Player_Repository_Interface::class );
-		$repo->method( 'find_registered_player_autocomplete' )->willReturn( [
-			[
-				'id'         => 90,
-				'playerId'   => 9,
-				'name'       => 'Safe Player',
-				'user_email' => 'safe@example.com',
-				'club_id'    => 10,
-				'club'       => 'Safe Club',
-				'btm'        => '55555',
-				'contactno'  => '0123456789',
-			],
-		] );
+		$repo->method( 'find_registered_player_autocomplete' )->willReturn(
+            [
+                [
+                    'id'         => 90,
+                    'playerId'   => 9,
+                    'name'       => 'Safe Player',
+                    'user_email' => 'safe@example.com',
+                    'club_id'    => 10,
+                    'club'       => 'Safe Club',
+                    'btm'        => '55555',
+                    'contactno'  => '0123456789',
+                ],
+            ]
+        );
 
 		$handler = new Get_Player_Details_Handler( $repo );
 		$result  = $handler->handle( new Get_Player_Details_Query( type: 'name', name: 'Safe' ) );

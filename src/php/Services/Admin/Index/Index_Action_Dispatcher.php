@@ -23,7 +23,7 @@ use Racketmanager\Services\Competition_Service;
 /**
  * Handles competition creation and bulk-deletion actions for the admin index screen.
  */
-readonly final class Index_Action_Dispatcher implements Index_Action_Dispatcher_Interface {
+final readonly class Index_Action_Dispatcher implements Index_Action_Dispatcher_Interface {
 
     /**
      * @var Closure():object
@@ -45,8 +45,8 @@ readonly final class Index_Action_Dispatcher implements Index_Action_Dispatcher_
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $post  Typically $_POST.
      */
     public function handle( array $query, array $post ): Action_Result_DTO {
         if ( isset( $post['addCompetition'] ) ) {
@@ -63,7 +63,7 @@ readonly final class Index_Action_Dispatcher implements Index_Action_Dispatcher_
     /**
      * Handle adding a new competition.
      *
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $post Submitted values.
      */
     private function handle_add_competition( array $post ): Action_Result_DTO {
         try {
@@ -85,13 +85,15 @@ readonly final class Index_Action_Dispatcher implements Index_Action_Dispatcher_
         $validator = $validator->age_group( $age_group );
 
         if ( ! empty( $validator->error ) ) {
-            $errors = array();
+            $errors   = array();
+            $contexts = array();
             if ( ! empty( $validator->err_flds ) && is_array( $validator->err_flds ) ) {
                 foreach ( $validator->err_flds as $i => $field ) {
-                    $errors[ strval( $field ) ] = $validator->err_msgs[ $i ] ?? '';
+                    $errors[ strval( $field ) ]   = $validator->err_codes[ $i ] ?? '';
+                    $contexts[ strval( $field ) ] = $validator->err_context[ $i ] ?? array();
                 }
             }
-            $msg = ! empty( $validator->msg ) ? $validator->msg : __( 'Error in competition creation', 'racketmanager' );
+            $msg = $validator->msg_code ?? __( 'Error in competition creation', 'racketmanager' );
 
             return new Action_Result_DTO(
                 message: $msg,
@@ -101,6 +103,7 @@ readonly final class Index_Action_Dispatcher implements Index_Action_Dispatcher_
                     'competition_name' => $name ?? '',
                     'type'             => $type ?? '',
                     'age_group'        => $age_group ?? '',
+                    'error_context'    => $contexts,
                 ),
             );
         }
@@ -129,7 +132,7 @@ readonly final class Index_Action_Dispatcher implements Index_Action_Dispatcher_
     /**
      * Handle bulk deletion of competitions.
      *
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $post Submitted values.
      */
     private function handle_delete_competitions( array $post ): Action_Result_DTO {
         try {
@@ -171,6 +174,7 @@ readonly final class Index_Action_Dispatcher implements Index_Action_Dispatcher_
                     message_type: Admin_Message_Type::ERROR,
                 );
             }
+            /* translators: %d is the ID of the deleted competition. */
             $messages[] = sprintf( __( 'Deleted %d', 'racketmanager' ), $id );
         }
 

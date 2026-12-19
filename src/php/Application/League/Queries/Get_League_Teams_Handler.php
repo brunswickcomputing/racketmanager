@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use BackedEnum;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Ports\Current_User_Interface;
@@ -50,7 +51,7 @@ readonly class Get_League_Teams_Handler {
     public function handle( Get_League_Teams_Query $query ): League_Teams_Result {
         $league = $this->resolve_league( $query );
         if ( ! $league ) {
-            return League_Teams_Result::error( __( 'League not found', 'racketmanager' ) );
+            return League_Teams_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
         return $query->team_id
@@ -89,12 +90,12 @@ readonly class Get_League_Teams_Handler {
     private function handle_team_details( object $league, Get_League_Teams_Query $query ): League_Teams_Result {
         $team_details = $this->fetch_team_details( $query->team_id );
         if ( ! $team_details ) {
-            return League_Teams_Result::error( __( 'Team not found', 'racketmanager' ) );
+            return League_Teams_Result::error( Query_Error::TEAM_NOT_FOUND->value );
         }
 
         $team = $team_details->team ?? null;
         if ( ! $this->init_league_team( $league, $team ) ) {
-            return League_Teams_Result::error( __( 'Team not found in league', 'racketmanager' ) );
+            return League_Teams_Result::error( Query_Error::TEAM_NOT_FOUND_IN_LEAGUE->value );
         }
 
         $raw_matches = $this->get_raw_matches( $league, $team->id );

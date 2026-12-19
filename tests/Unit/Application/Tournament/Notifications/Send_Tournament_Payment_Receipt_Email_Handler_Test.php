@@ -17,6 +17,7 @@ use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Site_Info_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
+use Racketmanager\Infrastructure\Wordpress\Mail\Tournament_Notification_Mailer;
 
 final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase {
     private Invoice_Repository_Interface $invoice_repository;
@@ -48,10 +49,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $this->tournament_repository,
             $this->player_repository,
             $this->charge_repository,
-            $this->mailer,
             $this->site_info,
-            $this->template_renderer,
-            $this->option_gateway
+            $this->option_gateway,
+            new Tournament_Notification_Mailer( $this->mailer, $this->template_renderer )
         );
 
         $invoice_repository->expects( $this->once() )
@@ -70,10 +70,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $this->tournament_repository,
             $this->player_repository,
             $this->charge_repository,
-            $this->mailer,
             $this->site_info,
-            $this->template_renderer,
-            $this->option_gateway
+            $this->option_gateway,
+            new Tournament_Notification_Mailer( $this->mailer, $this->template_renderer )
         );
 
         $invoice = $this->createStub( Invoice::class );
@@ -100,10 +99,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $tournament_repository,
             $player_repository,
             $this->charge_repository,
-            $mailer,
             $site_info,
-            $template_renderer,
-            $this->option_gateway
+            $this->option_gateway,
+            new Tournament_Notification_Mailer( $mailer, $template_renderer )
         );
 
         $charge = (object) array(
@@ -192,10 +190,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $tournament_repository,
             $player_repository,
             $this->charge_repository,
-            $mailer,
             $site_info,
-            $template_renderer,
-            $this->option_gateway
+            $this->option_gateway,
+            new Tournament_Notification_Mailer( $mailer, $template_renderer )
         );
 
         $charge = (object) array(
@@ -286,10 +283,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $tournament_repository,
             $player_repository,
             $charge_repository,
-            $mailer,
             $site_info,
-            $template_renderer,
-            $this->option_gateway
+            $this->option_gateway,
+            new Tournament_Notification_Mailer( $mailer, $template_renderer )
         );
 
         $charge = new Charge();
@@ -354,10 +350,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $tournament_repository,
             $player_repository,
             $charge_repository,
-            $mailer,
             $site_info,
-            $template_renderer,
-            $this->option_gateway
+            $this->option_gateway,
+            new Tournament_Notification_Mailer( $mailer, $template_renderer )
         );
 
         $charge = (object) array(
@@ -447,10 +442,9 @@ final class Send_Tournament_Payment_Receipt_Email_Handler_Test extends TestCase 
             $tournament_repository,
             $player_repository,
             $this->charge_repository,
-            $mailer,
             $site_info,
-            $template_renderer,
-            $gateway
+            $gateway,
+            new Tournament_Notification_Mailer( $mailer, $template_renderer )
         );
         $charge  = (object) array(
             'competition_id' => 5,

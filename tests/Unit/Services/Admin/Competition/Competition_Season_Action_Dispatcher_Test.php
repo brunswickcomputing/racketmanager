@@ -171,10 +171,10 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Competition not specified', $result->message );
+        self::assertSame( 'competition_not_specified', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertIsArray( $result->flash_data );
-        self::assertSame( array( 'competition' => 'Competition not specified' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'competition' => 'competition_not_specified' ), $result->flash_data['errors'] );
         self::assertSame( array( 'season' => '' ), $result->flash_data['form_data'] );
     }
 
@@ -562,10 +562,10 @@ final class Competition_Season_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Season is required', $result->message );
+        self::assertSame( 'season_is_required', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertIsArray( $result->flash_data );
-        self::assertSame( array( 'season' => 'Season is required' ), $result->flash_data['errors'] );
+        self::assertSame( array( 'season' => 'season_is_required' ), $result->flash_data['errors'] );
         self::assertSame(
             array(
                 'competition_id' => '1',

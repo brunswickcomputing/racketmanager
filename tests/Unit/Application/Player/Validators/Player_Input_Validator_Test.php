@@ -35,7 +35,7 @@ final class Player_Input_Validator_Test extends TestCase {
 
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( [ 'firstname', 'surname', 'gender' ], $validator->get_error_fields() );
-        $this->assertSame( 'First name is required', $validator->get_first_error_message() );
+        $this->assertSame( 'player_first_name_required', $validator->get_first_error_message() );
     }
 
     public function test_telephone_validation(): void {
@@ -68,7 +68,8 @@ final class Player_Input_Validator_Test extends TestCase {
         // Different player ID -> error
         $validator->email( 'test@example.com', 20 );
         $this->assertTrue( $validator->has_errors() );
-        $this->assertStringContainsString( 'Email address already used by John Doe', $validator->get_error_messages()[0] );
+        $this->assertSame( 'player_email_already_used', $validator->get_error_messages()[0] );
+        $this->assertSame( [ 'name' => 'John Doe' ], $validator->err_context[0] );
     }
 
     public function test_btm_validation_with_repository_lookup(): void {
@@ -94,7 +95,8 @@ final class Player_Input_Validator_Test extends TestCase {
         // Different player ID -> error
         $validator->btm( 12345678, 20 );
         $this->assertTrue( $validator->has_errors() );
-        $this->assertStringContainsString( 'LTA Tennis Number already used by Jane Doe', $validator->get_error_messages()[0] );
+        $this->assertSame( 'player_lta_number_already_used', $validator->get_error_messages()[0] );
+        $this->assertSame( [ 'name' => 'Jane Doe' ], $validator->err_context[0] );
     }
 
     public function test_player_id_lookup(): void {
@@ -112,7 +114,7 @@ final class Player_Input_Validator_Test extends TestCase {
         $validator2 = new Player_Input_Validator( $player_repo );
         $validator2->player( 999 );
         $this->assertSame( [ 'contactno' ], $validator2->get_error_fields() );
-        $this->assertSame( 'Player not found', $validator2->get_first_error_message() );
+        $this->assertSame( 'player_not_found_validation', $validator2->get_first_error_message() );
         $this->assertSame( 404, $validator2->get_status() );
     }
 

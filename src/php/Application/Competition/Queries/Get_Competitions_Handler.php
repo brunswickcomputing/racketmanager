@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Application\Common\Query_Label;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\DTOs\Competitions_List_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
@@ -10,7 +12,6 @@ use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
-use function __;
 
 /**
  * Handles retrieval of competition lists for presentation.
@@ -50,7 +51,7 @@ readonly class Get_Competitions_Handler {
      */
     public function handle( Get_Competitions_Query $query ): Competitions_List_Result {
         if ( ! $query->type ) {
-            return Competitions_List_Result::error( __( 'Competition type not set', 'racketmanager' ) );
+            return Competitions_List_Result::error( Query_Error::COMPETITION_TYPE_NOT_SET->value );
         }
 
         $type = Seo_Slug::decode( $query->type );
@@ -83,10 +84,10 @@ readonly class Get_Competitions_Handler {
         }
 
         $competition_type = match ( $type ) {
-            'league'     => __( 'Leagues', 'racketmanager' ),
-            'cup'        => __( 'Cups', 'racketmanager' ),
-            'tournament' => __( 'Tournaments', 'racketmanager' ),
-            default      => __( 'Competitions', 'racketmanager' ),
+            'league'     => Query_Label::LEAGUES->value,
+            'cup'        => Query_Label::CUPS->value,
+            'tournament' => Query_Label::TOURNAMENTS->value,
+            default      => Query_Label::COMPETITIONS->value,
         };
 
         return new Competitions_List_Result(

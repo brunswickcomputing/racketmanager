@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Last_Five_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
@@ -48,13 +49,13 @@ class Get_League_Last_Five_Handler {
             $league = $this->league_service->get_league( $query->league_id );
         }
         if ( ! $league ) {
-            return League_Last_Five_Result::error( __( 'League not found', 'racketmanager' ) );
+            return League_Last_Five_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
         $this->league_query_service->set_season( $league );
 
         if ( ! $query->team_id ) {
-            return League_Last_Five_Result::error( __( 'No team ID found', 'racketmanager' ) );
+            return League_Last_Five_Result::error( Query_Error::NO_TEAM_ID_FOUND->value );
         }
 
         $matches = $this->league_query_service->get_matches(

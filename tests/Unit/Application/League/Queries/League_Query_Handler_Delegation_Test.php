@@ -275,13 +275,13 @@ class League_Query_Handler_Delegation_Test extends TestCase {
         $result = $handler->handle( new Get_League_Teams_Query( league_id: 999 ) );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'League not found', $result->error_message );
+        $this->assertSame( 'league_not_found', $result->error_message );
         $this->assertNull( $result->league );
 
         $result_empty = $handler->handle( new Get_League_Teams_Query( league_id: 0 ) );
 
         $this->assertTrue( $result_empty->is_error() );
-        $this->assertSame( 'League not found', $result_empty->error_message );
+        $this->assertSame( 'league_not_found', $result_empty->error_message );
         $this->assertNull( $result_empty->league );
     }
 
@@ -303,7 +303,7 @@ class League_Query_Handler_Delegation_Test extends TestCase {
         $result = $handler->handle( new Get_League_Teams_Query( league_id: 7, team_id: '12' ) );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Team not found', $result->error_message );
+        $this->assertSame( 'team_not_found', $result->error_message );
         $this->assertNull( $result->team );
         $this->assertNull( $result->team_details );
     }
@@ -337,7 +337,7 @@ class League_Query_Handler_Delegation_Test extends TestCase {
         $result = $handler->handle( new Get_League_Teams_Query( league_id: 7, team_id: '12' ) );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Team not found in league', $result->error_message );
+        $this->assertSame( 'team_not_found_in_league', $result->error_message );
     }
 
     public function test_teams_handler_returns_error_when_team_not_in_league_or_unranked(): void {
@@ -370,7 +370,7 @@ class League_Query_Handler_Delegation_Test extends TestCase {
         $result = $handler->handle( new Get_League_Teams_Query( league_id: 7, team_id: '12' ) );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Team not found in league', $result->error_message );
+        $this->assertSame( 'team_not_found_in_league', $result->error_message );
 
         $league_query_empty_rank = $this->createMock( League_Query_Service::class );
         $league_query_empty_rank->expects( $this->once() )
@@ -393,7 +393,7 @@ class League_Query_Handler_Delegation_Test extends TestCase {
         $result_empty_rank = $handler_empty_rank->handle( new Get_League_Teams_Query( league_id: 7, team_id: '12' ) );
 
         $this->assertTrue( $result_empty_rank->is_error() );
-        $this->assertSame( 'Team not found in league', $result_empty_rank->error_message );
+        $this->assertSame( 'team_not_found_in_league', $result_empty_rank->error_message );
     }
 
     public function test_teams_handler_details_populates_matches_players_view_state_and_side_effects(): void {

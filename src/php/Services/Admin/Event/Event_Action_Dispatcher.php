@@ -107,19 +107,20 @@ final readonly class Event_Action_Dispatcher implements Event_Action_Dispatcher_
         $validator = $this->handle_config_update( $config, $competition, true );
 
         if ( ! empty( $validator->error ) ) {
-            $err_flds = $validator->err_flds ?? array();
-            $err_msgs = $validator->err_msgs ?? array();
             $errors   = array();
-            foreach ( $err_flds as $i => $field ) {
-                $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
+            $contexts = array();
+            foreach ( $validator->err_flds ?? array() as $i => $field ) {
+                $errors[ $field ]   = $validator->err_codes[ $i ] ?? '';
+                $contexts[ $field ] = $validator->err_context[ $i ] ?? array();
             }
 
             return new Action_Result_DTO(
-                message: $validator->msg ?? __( 'Errors found', 'racketmanager' ),
+                message: $validator->msg_code ?? __( 'Errors found', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
                 flash_data: array(
-                    'errors'    => $errors,
-                    'form_data' => $this->sanitize_form_data( $post ),
+                    'errors'        => $errors,
+                    'error_context' => $contexts,
+                    'form_data'     => $this->sanitize_form_data( $post ),
                 ),
             );
         }
@@ -275,19 +276,20 @@ final readonly class Event_Action_Dispatcher implements Event_Action_Dispatcher_
         $validator = $this->handle_config_update( $config, $competition, false );
 
         if ( ! empty( $validator->error ) ) {
-            $err_flds = $validator->err_flds ?? array();
-            $err_msgs = $validator->err_msgs ?? array();
             $errors   = array();
-            foreach ( $err_flds as $i => $field ) {
-                $errors[ $field ] = $err_msgs[ $i ] ?? __( 'Invalid field', 'racketmanager' );
+            $contexts = array();
+            foreach ( $validator->err_flds ?? array() as $i => $field ) {
+                $errors[ $field ]   = $validator->err_codes[ $i ] ?? '';
+                $contexts[ $field ] = $validator->err_context[ $i ] ?? array();
             }
 
             return new Action_Result_DTO(
-                message: $validator->msg ?? __( 'Errors found', 'racketmanager' ),
+                message: $validator->msg_code ?? __( 'Errors found', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
                 flash_data: array(
-                    'errors'    => $errors,
-                    'form_data' => $this->sanitize_form_data( $post ),
+                    'errors'        => $errors,
+                    'error_context' => $contexts,
+                    'form_data'     => $this->sanitize_form_data( $post ),
                 ),
             );
         }

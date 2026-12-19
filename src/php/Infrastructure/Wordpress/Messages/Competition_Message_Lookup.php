@@ -8,7 +8,7 @@ declare( strict_types=1 );
  * @subpackage Application
  */
 
-namespace Racketmanager\Application\Competition;
+namespace Racketmanager\Infrastructure\Wordpress\Messages;
 
 /**
  * Provides localised competition-related user message lookup by error code.

@@ -7,7 +7,7 @@ use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use ArrayAccess;
 use DateMalformedStringException;
 use LogicException;
-use Racketmanager\Application\Competition\Competition_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Message_Lookup;
 use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
@@ -19,7 +19,7 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Scheduled_Tasks_Interf
 use Racketmanager\Application\Tournament\Ports\Tournament_Plan_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Setup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
-use Racketmanager\Application\Tournament\Tournament_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Tournament_Message_Lookup;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Application\Tournament\DTO\Tournament_Draw_Data_DTO;
 use Racketmanager\Domain\Finance\Charge;
@@ -534,7 +534,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
                   ->date( $tournament->date_end, 'end' );
 
         if ( $validator->has_errors() ) {
-            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw $this->validation_exception( $validator->get_error_fields(), $validator->err_codes, true, $validator->err_context ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Codes and scalar context only.
         }
     }
 
@@ -1441,22 +1441,26 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      * Builds a validation exception from parallel field and message lists (first message per field wins).
      *
      * @param array $fields Error fields.
-     * @param array $messages Error messages, parallel to the fields.
+     * @param array $messages Error messages (or codes), parallel to the fields.
+     * @param bool  $coded Whether the messages are enum codes.
+     * @param array $contexts Scalar context per error, parallel to the fields.
      *
      * @return Validation_Failed_Exception
      */
-    private function validation_exception( array $fields, array $messages ): Validation_Failed_Exception {
-        $errors = array();
-        $all    = array();
+    private function validation_exception( array $fields, array $messages, bool $coded = false, array $contexts = array() ): Validation_Failed_Exception {
+        $errors         = array();
+        $error_contexts = array();
+        $all            = array();
         foreach ( $fields as $i => $field ) {
             $message = $messages[ $i ] ?? '';
             $all[]   = $message;
             if ( ! array_key_exists( $field, $errors ) ) {
-                $errors[ $field ] = $message;
+                $errors[ $field ]         = $message;
+                $error_contexts[ $field ] = $contexts[ $i ] ?? array();
             }
         }
 
-        return new Validation_Failed_Exception( $errors, null, 400, $all );
+        return new Validation_Failed_Exception( $errors, null, 400, $all, $coded ? $errors : array(), $contexts[0] ?? array(), $error_contexts );
     }
 
     // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
@@ -1481,7 +1485,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         $validator->num_courts_available( $config->num_courts );
         $validator->time_increment( $config->time_increment );
         if ( $validator->has_errors() ) {
-            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw $this->validation_exception( $validator->get_error_fields(), $validator->get_error_messages(), true ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
         $tournament->set_num_courts( $config->num_courts );
         $tournament->set_start_time( $config->start_time );

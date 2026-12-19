@@ -19,6 +19,7 @@ use Racketmanager\Domain\Player\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Domain\Player\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
+use Racketmanager\Presentation\Presenters\Club_Error_Presenter;
 use Racketmanager\Public_Api;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Registration_Service;
@@ -136,7 +137,7 @@ class Club_Ajax_Adapter {
         $validator = $validator->email( $command->match_secretary_email, $command->match_secretary_id, true, 'matchSecretaryEmail', true );
         $validator = $validator->match_secretary( $command->match_secretary_id, 'matchSecretaryName' );
         if ( $validator->has_errors() ) {
-            $return      = $validator->get_details();
+            $return      = $this->mapped_details( $validator );
             $return->msg = __( 'Error in club update', 'racketmanager' );
 
             return $this->response_factory->create_error_response( $return, $validator->get_status() );
@@ -291,7 +292,7 @@ class Club_Ajax_Adapter {
         $validator = $validator->telephone( $command->contact_no, 'contactno', true );
         $validator = $validator->email( $command->email, $command->user_id, true, 'contactemail', true );
         if ( $validator->has_errors() ) {
-            $return = $validator->get_details();
+            $return = $this->mapped_details( $validator );
             if ( empty( $return->msg ) ) {
                 $return->msg = __( 'Unable to set club role', 'racketmanager' );
             }
@@ -393,6 +394,22 @@ class Club_Ajax_Adapter {
         $details->msg      = ! $nonce_set
             ? __( 'There was a problem with your request. Please try again or refresh the page', 'racketmanager' )
             : __( 'Sorry, the action could not be completed. The link or form you are using has expired or is invalid. Please try again, or go back to the previous page and try again', 'racketmanager' );
+
+        return $details;
+    }
+
+    /**
+     * Reads validator details, mapping coded errors to localised text for the client.
+     *
+     * @param Club_Validator_Interface $validator Club validator.
+     *
+     * @return stdClass
+     */
+    private function mapped_details( Club_Validator_Interface $validator ): stdClass {
+        $details = $validator->get_details();
+        foreach ( $details->err_msgs ?? array() as $index => $code ) {
+            $details->err_msgs[ $index ] = Club_Error_Presenter::message( (string) $code, $details->err_context[ $index ] ?? array() );
+        }
 
         return $details;
     }

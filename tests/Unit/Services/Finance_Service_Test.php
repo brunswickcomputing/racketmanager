@@ -918,10 +918,10 @@ class Finance_Service_Test extends TestCase {
         self::assertSame( [ 'competition', 'season', 'status', 'date' ], array_keys( $result->errors ) );
         self::assertSame(
             [
-                'Competition not specified',
-                'Season is required',
-                'Status must be set',
-                'Date must be set',
+                'finance_competition_not_specified',
+                'finance_season_required',
+                'finance_status_required',
+                'finance_date_required',
             ],
             $result->messages
         );
@@ -951,7 +951,7 @@ class Finance_Service_Test extends TestCase {
 
         self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
         self::assertSame( [ 'competition' ], array_keys( $result->errors ) );
-        self::assertSame( [ 'Charge already exists' ], $result->messages );
+        self::assertSame( [ 'finance_charge_already_exists' ], $result->messages );
     }
 
     public function test_amend_charge_returns_field_coded_error_when_charge_id_does_not_match(): void {
@@ -979,7 +979,7 @@ class Finance_Service_Test extends TestCase {
 
         self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
         self::assertSame( [ 'competition' ], array_keys( $result->errors ) );
-        self::assertSame( [ 'Passed values do not match' ], $result->messages );
+        self::assertSame( [ 'finance_values_do_not_match' ], $result->messages );
     }
 
     public function test_send_invoices_clears_scheduled_event_when_requested(): void {

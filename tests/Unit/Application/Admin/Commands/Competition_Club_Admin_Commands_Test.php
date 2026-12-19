@@ -284,7 +284,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
         $res_no_sec = $handler->handle_edit_club( $cmd_no_sec );
         self::assertSame( Admin_Message_Type::ERROR, $res_no_sec->message_type );
-        self::assertSame( 'Match secretary must be specified', $res_no_sec->message );
+        self::assertSame( 'match_secretary_required', $res_no_sec->message );
         self::assertSame( [ 'view' => 'club', 'club_id' => 1 ], $res_no_sec->query_params );
 
         // Missing email
@@ -301,7 +301,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         );
         $res_bad_email = $handler->handle_edit_club( $cmd_bad_email );
         self::assertSame( Admin_Message_Type::ERROR, $res_bad_email->message_type );
-        self::assertSame( 'Email address is required', $res_bad_email->message );
+        self::assertSame( 'email_required', $res_bad_email->message );
         self::assertSame( [ 'view' => 'club', 'club_id' => 1 ], $res_bad_email->query_params );
     }
 
@@ -1023,7 +1023,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
         $result = $handler->handle_add_season( $command );
         self::assertInstanceOf( Action_Result_DTO::class, $result );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
-        self::assertSame( 'Competition not found', $result->message );
+        self::assertSame( 'competition_not_found', $result->message );
     }
 
     public function test_competition_season_handler_uses_injected_validator_factory(): void {

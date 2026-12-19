@@ -15,7 +15,7 @@ use Racketmanager\Application\Admin\Ports\Finance_Charge_Action_Dispatcher_Inter
 use Exception;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Command;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Handler;
-use Racketmanager\Application\Finance\Finance_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Finance_Message_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Domain\Finance\Charge;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
@@ -259,10 +259,7 @@ final readonly class Finance_Charge_Action_Dispatcher implements Finance_Charge_
                 message: __( 'Error updating charge', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
                 query_params: $redirect_params,
-                flash_data: array(
-                    'errors'    => $e->errors,
-                    'form_data' => $form_data,
-                ),
+                flash_data: $this->validation_flash( $e, $form_data ),
             );
         } catch ( Charge_Not_Updated_Exception $e ) {
             $response = new Action_Result_DTO(
@@ -312,10 +309,7 @@ final readonly class Finance_Charge_Action_Dispatcher implements Finance_Charge_
                 message: __( 'Error adding charge', 'racketmanager' ),
                 message_type: Admin_Message_Type::ERROR,
                 query_params: array( 'view' => 'charge' ),
-                flash_data: array(
-                    'errors'    => $e->errors,
-                    'form_data' => $form_data,
-                ),
+                flash_data: $this->validation_flash( $e, $form_data ),
             );
         } catch ( Exception $e ) {
             return new Action_Result_DTO(
@@ -324,6 +318,26 @@ final readonly class Finance_Charge_Action_Dispatcher implements Finance_Charge_
                 query_params: array( 'view' => 'charge' ),
             );
         }
+    }
+
+    /**
+     * Builds flash data for a validation failure, carrying per-field context for coded errors.
+     *
+     * @param Validation_Failed_Exception $e         Exception.
+     * @param array                       $form_data Submitted form data.
+     *
+     * @return array
+     */
+    private function validation_flash( Validation_Failed_Exception $e, array $form_data ): array {
+        $flash = array(
+            'errors'    => $e->errors,
+            'form_data' => $form_data,
+        );
+        if ( ! empty( $e->codes ) ) {
+            $flash['error_context'] = $e->contexts ?: array_fill_keys( array_keys( $e->errors ), $e->context );
+        }
+
+        return $flash;
     }
 
     /**

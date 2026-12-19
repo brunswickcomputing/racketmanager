@@ -10,10 +10,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Repositories;
 
-use Racketmanager\Application\Club\Club_Role_Lookup;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\Club\Club_Role_Factory;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
+use Racketmanager\Domain\Enums\Club_Role as Club_Role_Id;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Repositories\Support\Query_Builder;
 use wpdb;
@@ -29,7 +29,7 @@ class Club_Role_Repository implements Club_Role_Repository_Interface {
      * Initialises the club role repository with required dependencies and database table name.
      *
      * @param User_Repository_Interface $user_repository User repository dependency.
-     * @param wpdb                 $wpdb WordPress database connection.
+     * @param wpdb                      $wpdb WordPress database connection.
      *
      * @return void
      */
@@ -287,28 +287,23 @@ class Club_Role_Repository implements Club_Role_Repository_Interface {
     /**
      * Finds club IDs associated with a player and club role.
      *
-     * @param int      $user_id Player user ID.
-     * @param string   $role_name Club role name.
-     * @param int|null $club_id Optional club ID to restrict the search.
+     * @param int          $user_id Player user ID.
+     * @param Club_Role_Id $role Club role ID.
+     * @param int|null     $club_id Optional club ID to restrict the search.
      *
      * @return array List of matching club IDs.
      */
-    public function find_clubs_by_player_and_role( int $user_id, string $role_name, ?int $club_id ): array {
-        $role_id = Club_Role_Lookup::ref( $role_name );
-        if ( $role_id ) {
-            $sql    = "SELECT club_id FROM $this->table_name WHERE user_id = %d AND role_id= %d";
-            $params = array( $user_id, $role_id );
-            if ( $club_id ) {
-                $sql     .= ' AND club_id = %d';
-                $params[] = $club_id;
-            }
-            $query = $this->wpdb->prepare(
-                $sql, // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-                $params,
-            );
-            return array_map( 'intval', $this->wpdb->get_col( $query ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-        } else {
-            return array();
+    public function find_clubs_by_player_and_role( int $user_id, Club_Role_Id $role, ?int $club_id ): array {
+        $sql    = "SELECT club_id FROM $this->table_name WHERE user_id = %d AND role_id= %d";
+        $params = array( $user_id, $role->value );
+        if ( $club_id ) {
+            $sql     .= ' AND club_id = %d';
+            $params[] = $club_id;
         }
+        $query = $this->wpdb->prepare(
+            $sql, // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+            $params,
+        );
+        return array_map( 'intval', $this->wpdb->get_col( $query ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
     }
 }

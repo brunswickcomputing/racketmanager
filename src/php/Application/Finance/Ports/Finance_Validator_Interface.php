@@ -77,6 +77,13 @@ interface Finance_Validator_Interface {
     public function get_error_messages(): array;
 
     /**
+     * Get scalar context per error.
+     *
+     * @return array<int, array<string, scalar|null>>
+     */
+    public function get_error_context(): array;
+
+    /**
      * Get first error message.
      *
      * @return string|null

@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\League\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Matches_Result;
 use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
@@ -38,7 +39,7 @@ class Get_League_Matches_Handler {
             $league = $this->league_service->get_league( $query->league_id );
         }
         if ( ! $league ) {
-            return League_Matches_Result::error( __( 'League not found', 'racketmanager' ) );
+            return League_Matches_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
         // Always disable match day in template to show matches by matchday.

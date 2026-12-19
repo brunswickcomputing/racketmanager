@@ -6,7 +6,7 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Admin\Presenters\Admin_Entry_Link_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\View_Models\League_Overview_Page_View_Model;
-use Racketmanager\Application\Competition\Competition_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Message_Lookup;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Season\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\League_Contact_Action_Dispatcher_Interface;

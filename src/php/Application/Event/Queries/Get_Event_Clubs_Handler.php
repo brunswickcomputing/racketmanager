@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_Club_Query_Interface;
@@ -80,19 +81,19 @@ readonly class Get_Event_Clubs_Handler {
     private function resolve_event( Get_Event_Clubs_Query $query ): Event {
         $identifier = $query->event_id ?? $query->event_name;
         if ( null === $identifier || '' === $identifier ) {
-            throw new Competition_Not_Found_Exception( esc_html__( 'Event not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( Query_Error::EVENT_NOT_FOUND->value ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
         }
 
         try {
             $event = $this->competition_service->get_event_by_id( $identifier );
         } catch ( Competition_Not_Found_Exception ) {
-            throw new Competition_Not_Found_Exception( esc_html__( 'Event not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( Query_Error::EVENT_NOT_FOUND->value ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
         }
 
         $this->event_query_service->set_season( $event, $query->season );
 
         if ( ! Event_Allowlist_Guard::is_event_allowed( $event, $event->current_season['name'] ?? $query->season, $this->competition_service ) ) {
-            throw new Competition_Not_Found_Exception( esc_html__( 'Event not found for competition', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( Query_Error::EVENT_NOT_FOUND_FOR_COMPETITION->value ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
         }
 
         return $event;
@@ -133,7 +134,7 @@ readonly class Get_Event_Clubs_Handler {
 
             return $event_club;
         } catch ( Club_Not_Found_Exception ) {
-            throw new Club_Not_Found_Exception( esc_html__( 'Club not found', 'racketmanager' ) );
+            throw new Club_Not_Found_Exception( Query_Error::CLUB_NOT_FOUND->value ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
         }
     }
 }

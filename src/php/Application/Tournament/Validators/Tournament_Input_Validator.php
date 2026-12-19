@@ -6,6 +6,7 @@ namespace Racketmanager\Application\Tournament\Validators;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Validator_Interface;
+use Racketmanager\Application\Tournament\Tournament_Error;
 use Racketmanager\Domain\Value_Objects\Date_Range;
 use stdClass;
 use Throwable;
@@ -33,11 +34,13 @@ use Throwable;
  */
 final class Tournament_Input_Validator implements Tournament_Validator_Interface {
 
-    public private(set) bool $error     = false;
-    public private(set) array $err_flds = [];
-    public private(set) array $err_msgs = [];
-    public private(set) ?int $status    = null;
-    public private(set) ?string $msg    = null;
+    public private(set) bool $error        = false;
+    public private(set) array $err_flds    = [];
+    public private(set) array $err_msgs    = [];
+    public private(set) array $err_codes   = [];
+    public private(set) array $err_context = [];
+    public private(set) ?int $status       = null;
+    public private(set) ?string $msg       = null;
 
     /**
      * Initialises the instance with an optional competition service dependency.
@@ -90,7 +93,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
      */
     public function name( ?string $name ): self {
         if ( empty( $name ) ) {
-            $this->add_error( 'tournamentName', __( 'Name must be specified', 'racketmanager' ) );
+            $this->add_error( 'tournamentName', Tournament_Error::NAME_REQUIRED );
         }
         return $this;
     }
@@ -104,7 +107,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
      */
     public function competition( int|string|null $competition ): self {
         if ( empty( $competition ) ) {
-            $this->add_error( 'competition', __( 'Competition not specified', 'racketmanager' ), 404 );
+            $this->add_error( 'competition', Tournament_Error::COMPETITION_NOT_SPECIFIED, 404 );
             return $this;
         }
 
@@ -118,7 +121,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
             }
 
             if ( ! $comp ) {
-                $this->add_error( 'competition', __( 'Competition not found', 'racketmanager' ), 404 );
+                $this->add_error( 'competition', Tournament_Error::COMPETITION_NOT_FOUND, 404 );
             }
         }
 
@@ -134,7 +137,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
      */
     public function season( ?string $season ): self {
         if ( empty( $season ) ) {
-            $this->add_error( 'season', __( 'Season is required', 'racketmanager' ), 400 );
+            $this->add_error( 'season', Tournament_Error::SEASON_REQUIRED, 400 );
         }
         return $this;
     }
@@ -148,7 +151,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
      */
     public function venue( ?int $venue ): self {
         if ( empty( $venue ) ) {
-            $this->add_error( 'venue', __( 'Venue is required', 'racketmanager' ) );
+            $this->add_error( 'venue', Tournament_Error::VENUE_REQUIRED );
         }
         return $this;
     }
@@ -162,7 +165,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
      */
     public function grade( ?string $grade ): self {
         if ( empty( $grade ) ) {
-            $this->add_error( 'grade', __( 'Grade must be specified', 'racketmanager' ) );
+            $this->add_error( 'grade', Tournament_Error::GRADE_REQUIRED );
         }
         return $this;
     }
@@ -176,7 +179,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
      */
     public function num_entries( ?int $num_entries ): self {
         if ( empty( $num_entries ) ) {
-            $this->add_error( 'num_entries', __( 'Maximum number of entries must be set', 'racketmanager' ) );
+            $this->add_error( 'num_entries', Tournament_Error::NUM_ENTRIES_REQUIRED );
         }
         return $this;
     }
@@ -198,14 +201,14 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
         }
 
         if ( empty( $this->competition_event ) || empty( $competition ) || empty( $season ) ) {
-            $this->add_error( 'tournament_entry_events', __( 'Unable to validate entry events for this competition and season', 'racketmanager' ) );
+            $this->add_error( 'tournament_entry_events', Tournament_Error::ENTRY_EVENTS_UNVERIFIABLE );
             return $this;
         }
 
         try {
             $available_events = $this->competition_event->get_events_for_competition( $competition, $season );
         } catch ( Throwable ) {
-            $this->add_error( 'tournament_entry_events', __( 'Unable to validate entry events for this competition and season', 'racketmanager' ) );
+            $this->add_error( 'tournament_entry_events', Tournament_Error::ENTRY_EVENTS_UNVERIFIABLE );
             return $this;
         }
 
@@ -213,7 +216,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
 
         foreach ( $entry_events as $event_id ) {
             if ( ! in_array( (int) $event_id, $available_ids, true ) ) {
-                $this->add_error( 'tournament_entry_events', __( 'Invalid entry event selected', 'racketmanager' ) );
+                $this->add_error( 'tournament_entry_events', Tournament_Error::ENTRY_EVENT_INVALID );
                 break;
             }
         }
@@ -235,20 +238,13 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
         $field_suffix = $type ? '_' . $type : '';
         $error_field  = 'date' . $field_suffix;
 
+        $context = [ 'type' => (string) $type ];
         if ( empty( $date ) ) {
-            $error_message = $type
-                ? ucfirst( $type ) . ' ' . __( 'date must be set', 'racketmanager' )
-                : __( 'Date must be set', 'racketmanager' );
-            $this->add_error( $error_field, $error_message );
+            $this->add_error( $error_field, Tournament_Error::DATE_REQUIRED, null, $context );
         } elseif ( null === Date_Range::try_parse_date( $date ) ) {
-            $error_message = $type
-                ? ucfirst( $type ) . ' ' . __( 'date must be a valid date in Y-m-d format', 'racketmanager' )
-                : __( 'Date must be a valid date in Y-m-d format', 'racketmanager' );
-            $this->add_error( $error_field, $error_message );
+            $this->add_error( $error_field, Tournament_Error::DATE_FORMAT_INVALID, null, $context );
         } elseif ( ! empty( $prev_date ) && $date <= $prev_date ) {
-            // translators: %1$s is the date, %2$s is the previous date.
-            $error_message = sprintf( __( '%1$s date must be after %2$s date', 'racketmanager' ), ucfirst( (string) $type ), (string) $prev_type );
-            $this->add_error( $error_field, $error_message );
+            $this->add_error( $error_field, Tournament_Error::DATE_NOT_AFTER_PREVIOUS, null, $context + [ 'prev_type' => (string) $prev_type ] );
         }
 
         return $this;
@@ -273,7 +269,7 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
     }
 
     /**
-     * Retrieves the stored error messages.
+     * Retrieves the stored error messages (codes for raised errors, text for imported ones).
      *
      * @return array The error messages associated with the current instance.
      */
@@ -305,29 +301,34 @@ final class Tournament_Input_Validator implements Tournament_Validator_Interface
      * @return object An object containing the current error state, messages, fields, status, and message.
      */
     public function get_details(): object {
-        $details           = new stdClass();
-        $details->error    = $this->error;
-        $details->err_flds = $this->err_flds;
-        $details->err_msgs = $this->err_msgs;
-        $details->msg      = $this->msg;
-        $details->status   = $this->status;
+        $details              = new stdClass();
+        $details->error       = $this->error;
+        $details->err_flds    = $this->err_flds;
+        $details->err_msgs    = $this->err_msgs;
+        $details->err_codes   = $this->err_codes;
+        $details->err_context = $this->err_context;
+        $details->msg         = $this->msg;
+        $details->status      = $this->status;
 
         return $details;
     }
 
     /**
-     * Records an error for the specified field and optionally sets the response status.
+     * Records an error code for the specified field and optionally sets the response status.
      *
-     * @param string   $field The field associated with the error.
-     * @param string   $message The error message to store.
-     * @param int|null $status Optional status code to set if no status has been assigned.
+     * @param string           $field   The field associated with the error.
+     * @param Tournament_Error $error   The error code; the outer layer maps it to text.
+     * @param int|null         $status  Optional status code to set if no status has been assigned.
+     * @param array            $context Scalar context for the presenter.
      *
      * @return void
      */
-    private function add_error( string $field, string $message, ?int $status = null ): void {
-        $this->error      = true;
-        $this->err_flds[] = $field;
-        $this->err_msgs[] = $message;
+    private function add_error( string $field, Tournament_Error $error, ?int $status = null, array $context = [] ): void {
+        $this->error         = true;
+        $this->err_flds[]    = $field;
+        $this->err_msgs[]    = $error->value;
+        $this->err_codes[]   = $error->value;
+        $this->err_context[] = $context;
 
         if ( null === $this->status && null !== $status ) {
             $this->status = $status;

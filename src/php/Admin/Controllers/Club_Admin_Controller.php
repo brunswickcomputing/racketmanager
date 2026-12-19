@@ -17,9 +17,20 @@ use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Club_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Presentation\Presenters\Club_Error_Presenter;
 
+/**
+ * Handles display and actions for adding and editing a club.
+ */
 final readonly class Club_Admin_Controller {
 
+    /**
+     * Constructor.
+     *
+     * @param Club_Service_Interface           $club_service           Club service.
+     * @param Club_Action_Dispatcher_Interface $club_action_dispatcher Action dispatcher.
+     * @param Action_Guard_Interface           $action_guard           Capability guard.
+     */
     public function __construct(
         private Club_Service_Interface $club_service,
         private Club_Action_Dispatcher_Interface $club_action_dispatcher,
@@ -28,8 +39,10 @@ final readonly class Club_Admin_Controller {
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $query Query arguments.
+     * @param array<string, mixed> $post  Posted data.
+     *
+     * @throws Club_Not_Found_Exception When the club is missing.
      *
      * @return array{view_model?: Club_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string}
      */
@@ -47,7 +60,7 @@ final readonly class Club_Admin_Controller {
 
             return array(
                 'redirect'     => $redirect,
-                'message'      => $result->message,
+                'message'      => null === $result->message ? null : Club_Error_Presenter::message( $result->message, $result->error_context ),
                 'message_type' => Admin_Message_Mapper::to_legacy( $result->message_type ),
             );
         }
@@ -58,7 +71,7 @@ final readonly class Club_Admin_Controller {
         if ( $club_id ) {
             $club = $this->club_service->get_club( $club_id );
             if ( ! $club ) {
-                throw new Club_Not_Found_Exception( __( 'Club not found', 'racketmanager' ) );
+                throw new Club_Not_Found_Exception( __( 'Club not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Message is not output directly.
             }
             $edit        = true;
             $form_title  = __( 'Edit Club', 'racketmanager' );

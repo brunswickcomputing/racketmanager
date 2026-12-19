@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\DTOs\Competition_Payment_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Finance\DTOs\Stripe_Settings;
@@ -12,7 +13,6 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Finance\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
-use function __;
 
 /**
  * Get competition payment handler.
@@ -42,7 +42,7 @@ readonly class Get_Competition_Payment_Handler {
      */
     public function handle( Get_Competition_Payment_Query $query ): Competition_Payment_Result {
         if ( 'tournament' !== $query->competition_type || '' === $query->tournament_name ) {
-            return Competition_Payment_Result::error( __( 'Tournament not found', 'racketmanager' ) );
+            return Competition_Payment_Result::error( Query_Error::TOURNAMENT_NOT_FOUND->value );
         }
 
         try {

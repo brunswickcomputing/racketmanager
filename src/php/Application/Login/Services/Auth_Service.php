@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Login\Services;
 
+use Racketmanager\Application\Auth\Auth_Error;
 use Racketmanager\Application\Login\DTOs\New_User_Data;
 use Racketmanager\Application\Login\Ports\User_Account_Gateway_Interface;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
@@ -81,11 +82,11 @@ readonly class Auth_Service {
         // Email address is used as both username and email. It is also the only
         // parameter we need to validate.
         if ( ! $this->accounts->is_valid_email( $email ) ) {
-            throw new Validation_Failed_Exception( array( 'email' => __( 'The email address you entered is not valid.', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw Validation_Failed_Exception::coded( 'email', Auth_Error::EMAIL ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         if ( $this->accounts->account_exists( $email ) ) {
-            throw new Validation_Failed_Exception( array( 'email_exists' => __( 'An account exists with this email address.', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw Validation_Failed_Exception::coded( 'email_exists', Auth_Error::EMAIL_EXISTS ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
     }
 

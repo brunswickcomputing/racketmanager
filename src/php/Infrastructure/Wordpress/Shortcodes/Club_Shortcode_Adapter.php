@@ -4,6 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
 use Racketmanager\Application\Club\Queries\Get_Club_Competitions_Handler;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Role_Lookup;
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Application\Club\Queries\Get_Club_Competitions_Query;
 use Racketmanager\Application\Club\Queries\Get_Club_Handler;
 use Racketmanager\Application\Club\Queries\Get_Club_Invoices_Handler;
@@ -55,6 +57,28 @@ use function __;
  * event/team lookups, and rendered through the same presenter.
  */
 class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
+    /**
+     * Constructor.
+     *
+     * @param Club_Service                    $club_service Collaborator.
+     * @param Get_Club_Handler                $get_club_handler Collaborator.
+     * @param Club_Shortcode_Presenter        $club_shortcode_presenter Collaborator.
+     * @param Get_Club_Players_Handler        $players_handler Collaborator.
+     * @param Get_Club_Roles_Handler          $roles_handler Collaborator.
+     * @param Get_Club_Role_Modal_Handler     $role_modal_handler Collaborator.
+     * @param Get_Club_Competitions_Handler   $competitions_handler Collaborator.
+     * @param Get_Club_Invoices_Handler       $invoices_handler Collaborator.
+     * @param Shortcode_View_Presenter        $view_presenter Collaborator.
+     * @param Competition_Shortcode_Presenter $competition_shortcode_presenter Collaborator.
+     * @param Event_Query_Service             $event_query_service Collaborator.
+     * @param Event_Repository_Interface      $event_repository Collaborator.
+     * @param Team_Repository_Interface       $team_repository Collaborator.
+     * @param Club_Presenter                  $club_presenter Collaborator.
+     * @param Player_Presenter                $player_presenter Collaborator.
+     * @param Invoice_Presenter               $invoice_presenter Collaborator.
+     * @param Team_Details_Presenter          $team_details_presenter Collaborator.
+     * @param ?Query_Vars_Interface           $query_vars Collaborator.
+     */
     public function __construct(
         private readonly Club_Service $club_service,
         private readonly Get_Club_Handler $get_club_handler,
@@ -79,6 +103,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [clubs template=X]
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_clubs( array|string $atts = [] ): string {
         $template = $this->template_attribute( $atts );
@@ -98,6 +126,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [club id=ID template=X]
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_club( array|string $atts = [] ): string {
         $query_vars = $this->query_vars?->all() ?? [];
@@ -106,7 +138,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         $result = $this->get_club_handler->handle( $query );
 
         if ( $result->is_error() ) {
-            return $this->club_shortcode_presenter->render( Club_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->club_shortcode_presenter->render( Club_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         if ( ! $result->club_details ) {
@@ -127,6 +159,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [club-players template=X]; the player is taken from the player_id query var.
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_club_players( array|string $atts = [] ): string {
         $player_name = $this->query_vars?->get( 'player_id' );
@@ -141,7 +177,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         $result = $this->players_handler->handle( $query );
 
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         $club_presenter   = $this->club_presenter;
@@ -187,6 +223,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [club-roles template=X]
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_club_roles( array|string $atts = [] ): string {
         $query = new Get_Club_Roles_Query(
@@ -197,7 +237,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         $result = $this->roles_handler->handle( $query );
 
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->view_presenter->render(
@@ -214,6 +254,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [club-role-modal id=role_ID modal=X template=X]
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_club_role_modal( array|string $atts = [] ): string {
         $args  = shortcode_atts(
@@ -233,7 +277,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         $result = $this->role_modal_handler->handle( $query );
 
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '', $result->error_variant ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ), $result->error_variant ) );
         }
 
         return $this->view_presenter->render(
@@ -242,7 +286,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                 vars: [
                     'club_role'  => $result->club_role,
                     'modal'      => $result->modal,
-                    'club_roles' => $result->club_roles,
+                    'club_roles' => Club_Role_Lookup::roles(),
                 ],
                 template_type: 'club'
             )
@@ -251,6 +295,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [club-competitions template=X]; the competition is taken from the competition_name query var.
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_club_competitions( array|string $atts = [] ): string {
         $competition_name = $this->query_vars?->get( 'competition_name' );
@@ -263,7 +311,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         $result = $this->competitions_handler->handle( $query );
 
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         $club_presenter         = $this->club_presenter;
@@ -300,6 +348,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [club-invoices template=X]; the invoice is taken from the invoice query var.
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_club_invoices( array|string $atts = [] ): string {
         $user_id     = null;
@@ -319,7 +371,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         $result = $this->invoices_handler->handle( $query );
 
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         $club_presenter    = $this->club_presenter;
@@ -361,6 +413,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [club-event template=X]; club and event come from the club_name, event and season query vars.
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_club_event( array|string $atts = [] ): string {
         $template = $this->template_attribute( $atts );
@@ -446,6 +502,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [club-team template=X]; club, team and event come from the club_name, team and event query vars.
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_club_team( array|string $atts = [] ): string {
         $template = $this->template_attribute( $atts );
@@ -474,7 +534,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             return $this->view_presenter->render_error( __( 'Event not found', 'racketmanager' ) );
         }
 
-        $season      = $this->query_vars?->get( 'season' );
+        $season = $this->query_vars?->get( 'season' );
         $this->event_query_service->set_season( $event, $season ? (string) $season : null );
         $season_name = $season ? (string) $season : ( is_array( $event->current_season ) && isset( $event->current_season['name'] ) ? (string) $event->current_season['name'] : null );
 
@@ -501,6 +561,10 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
     /**
      * [team-edit id=team_ID event_id=ID modal=X template=X]
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Rendered output.
      */
     public function show_team_edit_modal( array|string $atts = [] ): string {
         $args     = shortcode_atts(
@@ -532,7 +596,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             return $this->view_presenter->render_error( __( 'Event not found', 'racketmanager' ), 'modal' );
         }
 
-        $season      = $this->query_vars?->get( 'season' );
+        $season = $this->query_vars?->get( 'season' );
         $this->event_query_service->set_season( $event, $season ? (string) $season : null );
         $season_name = $season ? (string) $season : ( is_array( $event->current_season ) && isset( $event->current_season['name'] ) ? (string) $event->current_season['name'] : null );
         if ( ! Event_Allowlist_Guard::is_event_allowed( $event, $season_name ) ) {
@@ -554,12 +618,24 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         );
     }
 
+    /**
+     * Reads the template attribute.
+     *
+     * @param array|string $atts Shortcode attributes.
+     *
+     * @return string Template name.
+     */
     private function template_attribute( array|string $atts ): string {
         $args = shortcode_atts( [ 'template' => '' ], is_array( $atts ) ? $atts : [] );
 
         return (string) $args['template'];
     }
 
+    /**
+     * Reads the decoded club name from the request.
+     *
+     * @return string Club name.
+     */
     private function club_name_from_request(): string {
         return Seo_Slug::decode( (string) $this->query_vars?->get( 'club_name' ) );
     }

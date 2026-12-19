@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Competition\DTOs\Competition_Clubs_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
@@ -83,7 +84,7 @@ readonly class Get_Competition_Clubs_Handler {
      */
     private function resolve_competition( int|string|null $comp_id ): Competition {
         if ( null === $comp_id || '' === $comp_id ) {
-            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
+            throw new Competition_Not_Found_Exception( Query_Error::COMPETITION_NOT_FOUND->value ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
         }
 
         if ( is_string( $comp_id ) ) {
@@ -139,7 +140,7 @@ readonly class Get_Competition_Clubs_Handler {
 
             return $this->club_service->get_club_by_shortcode( (string) $identifier );
         } catch ( Club_Not_Found_Exception ) {
-            throw new Club_Not_Found_Exception( esc_html__( 'Club not found', 'racketmanager' ) );
+            throw new Club_Not_Found_Exception( Query_Error::CLUB_NOT_FOUND->value ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Code, not user output.
         }
     }
 

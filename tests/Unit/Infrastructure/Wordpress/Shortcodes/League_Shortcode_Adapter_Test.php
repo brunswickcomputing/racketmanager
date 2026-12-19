@@ -184,6 +184,25 @@ class League_Shortcode_Adapter_Test extends TestCase {
         $this->assertStringContainsString( 'Westcliff 1', $output );
     }
 
+    public function test_present_championship_and_matches_map_league_not_found_code(): void {
+        $adapter = $this->create_adapter();
+        $code    = \Racketmanager\Application\Common\Query_Error::LEAGUE_NOT_FOUND->value;
+
+        $this->assertSame( 'League not found', $adapter->present_championship( League_Championship_Result::error( $code ) )->error_message );
+        $this->assertSame( 'League not found', $adapter->present_matches( League_Matches_Result::error( $code ) )->error_message );
+    }
+
+    public function test_dropdown_crosstable_and_last_five_map_error_codes(): void {
+        $adapter = $this->create_adapter();
+        $code    = static fn( \Racketmanager\Application\Common\Query_Error $e ): string => $e->value;
+        $e       = \Racketmanager\Application\Common\Query_Error::class;
+
+        $this->assertSame( 'League not found', $adapter->present_crosstable( \Racketmanager\Application\League\DTOs\League_Crosstable_Result::error( $code( $e::LEAGUE_NOT_FOUND ) ) )->error_message );
+        $this->assertSame( 'Season not found', $adapter->present_season_dropdown( \Racketmanager\Application\League\DTOs\League_Season_Dropdown_Result::error( $code( $e::SEASON_NOT_FOUND ) ) )->error_message );
+        $this->assertSame( 'Season not found', $adapter->present_match_dropdown( \Racketmanager\Application\League\DTOs\League_Match_Dropdown_Result::error( $code( $e::SEASON_NOT_FOUND ) ) )->error_message );
+        $this->assertSame( 'No team ID found', $adapter->present_last_5( \Racketmanager\Application\League\DTOs\League_Last_Five_Result::error( $code( $e::NO_TEAM_ID_FOUND ) ) )->error_message );
+    }
+
     public function test_show_standings_handles_missing_league(): void {
         $adapter = $this->create_standings_adapter( null );
 

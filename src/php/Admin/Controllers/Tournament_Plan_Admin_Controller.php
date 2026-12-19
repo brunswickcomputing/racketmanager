@@ -12,6 +12,7 @@ namespace Racketmanager\Admin\Controllers;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Tournament\Tournament_Request_Factory;
 use Racketmanager\Admin\Presenters\Admin_Error_Bag_Mapper;
+use Racketmanager\Presentation\Presenters\Competition_Error_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
 use Racketmanager\Admin\View_Models\Tournament_Plan_Page_View_Model;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
@@ -213,7 +214,7 @@ final readonly class Tournament_Plan_Admin_Controller {
             try {
                 $response = $this->tournament_service->set_finals_config_for_tournament( $tournament_id_posted, $config );
             } catch ( Validation_Failed_Exception $e ) {
-                $errors = Admin_Error_Bag_Mapper::from_arrays( array_keys( $e->errors ), $e->messages );
+                $errors = Admin_Error_Bag_Mapper::from_arrays( array_keys( $e->errors ), array_map( static fn( $field ): string => Competition_Error_Presenter::message( (string) ( $e->codes[ $field ] ?? $e->errors[ $field ] ) ), array_keys( $e->errors ) ) );
 
                 return $this->render(
                     tournament_id: $tournament_id_posted,

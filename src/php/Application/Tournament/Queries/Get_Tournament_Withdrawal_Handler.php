@@ -3,11 +3,12 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
+use Racketmanager\Application\Common\Query_Label;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Withdrawal_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Player_Query_Interface;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
-use function __;
 
 /**
  * Get Tournament Withdrawal Handler.
@@ -36,7 +37,7 @@ class Get_Tournament_Withdrawal_Handler {
         $msg           = null;
 
         if ( ! $tournament_id ) {
-            return Tournament_Withdrawal_Result::error( __( 'Tournament id not found', 'racketmanager' ), 'modal' );
+            return Tournament_Withdrawal_Result::error( Query_Error::TOURNAMENT_ID_NOT_FOUND->value, 'modal' );
         }
 
         try {
@@ -46,7 +47,7 @@ class Get_Tournament_Withdrawal_Handler {
         }
 
         if ( empty( $tournament_entries ) ) {
-            $msg = __( 'You are not currently entered into any event.', 'racketmanager' );
+            $msg = Query_Label::NOT_ENTERED_INTO_ANY_EVENT->value;
         }
 
         return new Tournament_Withdrawal_Result(

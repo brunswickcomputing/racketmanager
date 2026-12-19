@@ -3,13 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Draws_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Event\Exceptions\Event_Not_Found_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
-use function __;
 
 /**
  * Get Tournament Draws Handler.
@@ -37,7 +37,7 @@ class Get_Tournament_Draws_Handler {
      */
     public function handle( Get_Tournament_Draws_Query $query ): Tournament_Draws_Result {
         if ( ! $query->tournament_id ) {
-            return Tournament_Draws_Result::error( __( 'Tournament not found', 'racketmanager' ) );
+            return Tournament_Draws_Result::error( Query_Error::TOURNAMENT_NOT_FOUND->value );
         }
 
         try {

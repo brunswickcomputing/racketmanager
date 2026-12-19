@@ -14,12 +14,26 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
  * Query handler for resolving [standings] shortcode data.
  */
 class Get_League_Standings_Handler {
+    /**
+     * Constructor.
+     *
+     * @param League_Service_Interface|null    $league_service League service.
+     * @param League_Repository_Interface|null $league_repository League repository.
+     * @param League_Query_Service_Interface   $league_query_service League query service.
+     */
     public function __construct(
         private readonly ?League_Service_Interface $league_service,
         private readonly ?League_Repository_Interface $league_repository,
         private readonly League_Query_Service_Interface $league_query_service
     ) {}
 
+    /**
+     * Handles the query.
+     *
+     * @param Get_League_Standings_Query $query Query.
+     *
+     * @return League_Standings_Result|null
+     */
     public function handle( Get_League_Standings_Query $query ): ?League_Standings_Result {
         $league = null;
         if ( ! empty( $query->league_id ) ) {
@@ -36,7 +50,10 @@ class Get_League_Standings_Handler {
 
         $this->league_query_service->set_season( $league, $query->season ?? false );
 
-        $team_args           = [ 'orderby' => [ 'rank' => 'ASC' ], 'active' => true ];
+        $team_args = [
+            'orderby' => [ 'rank' => 'ASC' ],
+            'active'  => true,
+        ];
         if ( ! empty( $query->group ) ) {
             $team_args['group'] = $query->group;
         }

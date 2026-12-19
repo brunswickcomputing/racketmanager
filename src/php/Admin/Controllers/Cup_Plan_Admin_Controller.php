@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Error_Bag_Mapper;
+use Racketmanager\Presentation\Presenters\Competition_Error_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
 use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
 use Racketmanager\Admin\View_Models\Cup_Plan_Page_View_Model;
@@ -196,7 +197,10 @@ final readonly class Cup_Plan_Admin_Controller {
     private function build_view_model( array $query, array $flash_data, int $competition_id, int $season ): Cup_Plan_Page_View_Model {
         $err_flds = ! empty( $flash_data['err_flds'] ) && is_array( $flash_data['err_flds'] ) ? $flash_data['err_flds'] : array();
         $err_msgs = ! empty( $flash_data['err_msgs'] ) && is_array( $flash_data['err_msgs'] ) ? $flash_data['err_msgs'] : array();
-        $errors   = Admin_Error_Bag_Mapper::from_arrays( $err_flds, $err_msgs );
+        if ( ! empty( $flash_data['err_codes'] ) && is_array( $flash_data['err_codes'] ) ) {
+            $err_msgs = array_map( static fn( $code ): string => Competition_Error_Presenter::message( (string) $code ), $flash_data['err_codes'] );
+        }
+        $errors = Admin_Error_Bag_Mapper::from_arrays( $err_flds, $err_msgs );
 
         $competition        = $this->competition_lookup->get_competition_by_season( $competition_id, $season );
         $competition_events = $this->competition_event->get_events_for_competition( $competition_id, $season );

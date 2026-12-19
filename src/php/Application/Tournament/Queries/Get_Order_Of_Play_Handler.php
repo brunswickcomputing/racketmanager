@@ -3,13 +3,13 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Application\Tournament\DTOs\Order_Of_Play_Result;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use function __;
 
 /**
  * Get Order Of Play Handler.
@@ -60,16 +60,16 @@ class Get_Order_Of_Play_Handler {
                     if ( $competition_season ) {
                         $finals_order = $competition_season['orderofplay'] ?? [];
                     } else {
-                        return Order_Of_Play_Result::error( __( 'Season not found for competition', 'racketmanager' ) );
+                        return Order_Of_Play_Result::error( Query_Error::SEASON_NOT_FOUND_FOR_COMPETITION->value );
                     }
                 } else {
-                    return Order_Of_Play_Result::error( __( 'Season not found', 'racketmanager' ) );
+                    return Order_Of_Play_Result::error( Query_Error::SEASON_NOT_FOUND->value );
                 }
             } else {
-                return Order_Of_Play_Result::error( __( 'Competition not found', 'racketmanager' ) );
+                return Order_Of_Play_Result::error( Query_Error::COMPETITION_NOT_FOUND->value );
             }
         } else {
-            return Order_Of_Play_Result::error( __( 'Competition not found', 'racketmanager' ) );
+            return Order_Of_Play_Result::error( Query_Error::COMPETITION_NOT_FOUND->value );
         }
 
         $fixtures = [];

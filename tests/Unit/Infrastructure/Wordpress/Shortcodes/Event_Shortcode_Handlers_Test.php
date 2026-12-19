@@ -202,7 +202,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
 
         $result = $handler->handle( $query );
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Season not found for event', $result->error_message );
+        $this->assertSame( 'season_not_found_for_event', $result->error_message );
     }
 
     #[DataProvider( 'repository_backed_handlers' )]
@@ -310,13 +310,13 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         // 1. Missing event id / name
         $vm_missing = $handler->handle( new Get_Event_Query() );
         $this->assertTrue( $vm_missing->is_error() );
-        $this->assertSame( 'Event not found', $vm_missing->error_message );
+        $this->assertSame( 'event_not_found', $vm_missing->error_message );
 
         // 2. Event not found in service
         $comp_service->method( 'get_event_by_id' )->willThrowException( new Competition_Not_Found_Exception( 'Not found' ) );
         $vm_not_found = $handler->handle( new Get_Event_Query( event_id: 999 ) );
         $this->assertTrue( $vm_not_found->is_error() );
-        $this->assertSame( 'Event not found', $vm_not_found->error_message );
+        $this->assertSame( 'event_not_found', $vm_not_found->error_message );
 
         // 3. Season not found
         $comp_service_success = $this->createStub( Competition_Service::class );
@@ -341,7 +341,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
 
         $vm_no_season = $handler_success->handle( new Get_Event_Query( event_id: 10, season: '2026' ) );
         $this->assertTrue( $vm_no_season->is_error() );
-        $this->assertSame( 'Season not found for event', $vm_no_season->error_message );
+        $this->assertSame( 'season_not_found_for_event', $vm_no_season->error_message );
 
         // 4. Success path
         $event_stub->set_current_season( [ 'name' => '2025' ] );
@@ -519,7 +519,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $handler_club_err = new Get_Event_Clubs_Handler( $comp_service, $club_service_err, $this->createStub( Player_Stats_Service::class ), $this->event_query_service() );
         $vm_club_err = $handler_club_err->handle( new Get_Event_Clubs_Query( event_id: 12, club_id: 999 ) );
         $this->assertTrue( $vm_club_err->is_error() );
-        $this->assertSame( 'Club not found', $vm_club_err->error_message );
+        $this->assertSame( 'club_not_found', $vm_club_err->error_message );
     }
 
     public function test_event_teams_handler_success_and_error(): void {
@@ -638,7 +638,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         // 3. Numeric player lookup - not found
         $vm_not_found = $handler->handle( new Get_Event_Players_Query( event_id: 16, player_id: 999 ) );
         $this->assertTrue( $vm_not_found->is_error() );
-        $this->assertSame( 'Player not found', $vm_not_found->error_message );
+        $this->assertSame( 'player_not_found', $vm_not_found->error_message );
 
         // 4. String player name lookup - found
         $player_service->method( 'get_player_by_name' )->willReturnCallback(
@@ -657,7 +657,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         // 5. String player name lookup - not found
         $vm_name_not_found = $handler->handle( new Get_Event_Players_Query( event_id: 16, player_id: 'Unknown Player' ) );
         $this->assertTrue( $vm_name_not_found->is_error() );
-        $this->assertSame( 'Player not found', $vm_name_not_found->error_message );
+        $this->assertSame( 'player_not_found', $vm_name_not_found->error_message );
     }
 
     public function test_event_partner_handler_gender_rules_and_modal_errors(): void {
@@ -668,14 +668,14 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         // 1. Missing event id -> modal error
         $vm_no_event = $handler->handle( new Get_Event_Partner_Query() );
         $this->assertTrue( $vm_no_event->is_error() );
-        $this->assertSame( 'Event not found', $vm_no_event->error_message );
+        $this->assertSame( 'event_not_found', $vm_no_event->error_message );
         $this->assertSame( 'modal', $this->present_partner_error( $vm_no_event )->error_variant );
 
         // 2. Event not found -> modal error
         $comp_service->method( 'get_event_by_id' )->willThrowException( new Competition_Not_Found_Exception( 'Not found' ) );
         $vm_event_404 = $handler->handle( new Get_Event_Partner_Query( event_id: 999 ) );
         $this->assertTrue( $vm_event_404->is_error() );
-        $this->assertSame( 'Event not found', $vm_event_404->error_message );
+        $this->assertSame( 'event_not_found', $vm_event_404->error_message );
         $this->assertSame( 'modal', $this->present_partner_error( $vm_event_404 )->error_variant );
 
         // 3. Success path with gender rule (male event -> partner male)
@@ -715,7 +715,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $handler_empty = new Get_Event_Partner_Handler( $comp_service_empty, $player_service, $this->event_query_service() );
         $err_empty     = $handler_empty->handle( new Get_Event_Partner_Query( event_id: null, event_name: '' ) );
         $this->assertTrue( $err_empty->is_error() );
-        $this->assertSame( 'Event not found', $err_empty->error_message );
+        $this->assertSame( 'event_not_found', $err_empty->error_message );
 
         // 2. Event name fallback when event_id is null
         $competition = $this->create_test_competition( 10, [ 55 ] );
@@ -743,7 +743,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $handler_zero = new Get_Event_Partner_Handler( $comp_service_zero, $player_service, $this->event_query_service() );
         $err_zero     = $handler_zero->handle( new Get_Event_Partner_Query( event_id: 0 ) );
         $this->assertTrue( $err_zero->is_error() );
-        $this->assertSame( 'Event not found', $err_zero->error_message );
+        $this->assertSame( 'event_not_found', $err_zero->error_message );
 
         // 4. Event allowlist rejection
         $blocked_event          = $this->create_test_event( 99, 10, $competition );
@@ -753,7 +753,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $handler_allowlist = new Get_Event_Partner_Handler( $comp_service_allowlist, $player_service, $this->event_query_service() );
         $err_blocked       = $handler_allowlist->handle( new Get_Event_Partner_Query( event_id: 99 ) );
         $this->assertTrue( $err_blocked->is_error() );
-        $this->assertSame( 'Event not found for competition', $err_blocked->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err_blocked->error_message );
 
         // 5. Season side effect: query season updates event season context via event_query_service
         $season_event = $this->create_test_event( 55, 10, $competition );
@@ -981,7 +981,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         // 1. Missing event id
         $vm_no_event = $handler->handle( new Get_Event_Team_Matches_Query() );
         $this->assertTrue( $vm_no_event->is_error() );
-        $this->assertSame( 'No event id supplied', $vm_no_event->error_message );
+        $this->assertSame( 'no_event_id_supplied', $vm_no_event->error_message );
 
         // 2. Missing team id
         $event_stub = new Event();
@@ -993,7 +993,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
 
         $vm_no_team = $handler->handle( new Get_Event_Team_Matches_Query( event_id: 33 ) );
         $this->assertTrue( $vm_no_team->is_error() );
-        $this->assertSame( 'No team id supplied', $vm_no_team->error_message );
+        $this->assertSame( 'no_team_id_supplied', $vm_no_team->error_message );
 
         // 3. Success path
         $vm_ok = $this->create_event_adapter()->present_team_matches( $handler->handle( new Get_Event_Team_Matches_Query( event_id: 33, team_id: 5, template: 'custom' ) ) );
@@ -1014,7 +1014,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         // 1. Missing event id
         $vm_no_event = $handler->handle( new Get_Team_Order_Players_Query() );
         $this->assertTrue( $vm_no_event->is_error() );
-        $this->assertSame( 'No event id supplied', $vm_no_event->error_message );
+        $this->assertSame( 'no_event_id_supplied', $vm_no_event->error_message );
 
         // 2. Missing club id
         $event_stub = new Event();
@@ -1029,13 +1029,13 @@ class Event_Shortcode_Handlers_Test extends TestCase {
 
         $vm_no_club = $handler->handle( new Get_Team_Order_Players_Query( event_id: 44 ) );
         $this->assertTrue( $vm_no_club->is_error() );
-        $this->assertSame( 'Club id not supplied', $vm_no_club->error_message );
+        $this->assertSame( 'club_id_not_supplied', $vm_no_club->error_message );
 
         // 3. Club not found
         $club_service->method( 'get_club' )->willThrowException( new Club_Not_Found_Exception( 'Club not found' ) );
         $vm_club_404 = $handler->handle( new Get_Team_Order_Players_Query( event_id: 44, club_id: 999 ) );
         $this->assertTrue( $vm_club_404->is_error() );
-        $this->assertSame( 'Club not found', $vm_club_404->error_message );
+        $this->assertSame( 'club_not_found', $vm_club_404->error_message );
 
         // 4. Success path with age offset calculation (min_age 45 male, 40 female)
         $club_stub = Club_Test_Factory::create( id: 200 );
@@ -1272,42 +1272,42 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $this->assertFalse( $event_handler->handle( new Get_Event_Query( event_id: 101 ) )->is_error() );
         $err = $event_handler->handle( new Get_Event_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 2. Get_Event_Standings_Handler
         $standings_handler = new Get_Event_Standings_Handler( $comp_service, $this->event_query_service() );
         $this->assertFalse( $standings_handler->handle( new Get_Event_Standings_Query( event_id: 101 ) )->is_error() );
         $err = $standings_handler->handle( new Get_Event_Standings_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 3. Get_Event_Draw_Handler
         $draw_handler = new Get_Event_Draw_Handler( $comp_service, $league_service, $this->createStub( Fixture_Detail_Service::class ), $this->event_query_service(), $this->league_query_service() );
         $this->assertFalse( $draw_handler->handle( new Get_Event_Draw_Query( event_id: 101 ) )->is_error() );
         $err = $draw_handler->handle( new Get_Event_Draw_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 4. Get_Event_Matches_Handler
         $matches_handler = new Get_Event_Matches_Handler( $comp_service, $league_service, $this->event_query_service(), $this->league_query_service() );
         $this->assertFalse( $matches_handler->handle( new Get_Event_Matches_Query( event_id: 101 ) )->is_error() );
         $err = $matches_handler->handle( new Get_Event_Matches_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 5. Get_Event_Clubs_Handler
         $clubs_handler = new Get_Event_Clubs_Handler( $comp_service, $club_service, $this->createStub( Player_Stats_Service::class ), $this->event_query_service() );
         $this->assertFalse( $clubs_handler->handle( new Get_Event_Clubs_Query( event_id: 101 ) )->is_error() );
         $err = $clubs_handler->handle( new Get_Event_Clubs_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 6. Get_Event_Teams_Handler
         $teams_handler = new Get_Event_Teams_Handler( $comp_service, $this->createStub( Player_Stats_Service::class ), null, $this->event_query_service() );
         $this->assertFalse( $teams_handler->handle( new Get_Event_Teams_Query( event_id: 101 ) )->is_error() );
         $err = $teams_handler->handle( new Get_Event_Teams_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 7. Get_Event_Players_Handler
         $players_handler = new Get_Event_Players_Handler(
@@ -1320,28 +1320,28 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $this->assertFalse( $players_handler->handle( new Get_Event_Players_Query( event_id: 101 ) )->is_error() );
         $err = $players_handler->handle( new Get_Event_Players_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 8. Get_Event_Partner_Handler
         $partner_handler = new Get_Event_Partner_Handler( $comp_service, $player_service, $this->event_query_service() );
         $this->assertFalse( $partner_handler->handle( new Get_Event_Partner_Query( event_id: 101, player_id: 5 ) )->is_error() );
         $err = $partner_handler->handle( new Get_Event_Partner_Query( event_id: 103, player_id: 5 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 9. Get_Event_Team_Matches_Handler
         $team_matches_handler = new Get_Event_Team_Matches_Handler( $comp_service, $this->event_query_service() );
         $this->assertFalse( $team_matches_handler->handle( new Get_Event_Team_Matches_Query( event_id: 101, team_id: 2 ) )->is_error() );
         $err = $team_matches_handler->handle( new Get_Event_Team_Matches_Query( event_id: 103, team_id: 2 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 10. Get_Event_Dropdown_Handler
         $dropdown_handler = new Get_Event_Dropdown_Handler( $comp_service, $this->event_query_service() );
         $this->assertFalse( $dropdown_handler->handle( new Get_Event_Dropdown_Query( event_id: 101 ) )->is_error() );
         $err = $dropdown_handler->handle( new Get_Event_Dropdown_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 11. Get_Team_Order_Players_Handler
         $club_stub = Club_Test_Factory::create( id: 50 );
@@ -1350,7 +1350,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $this->assertFalse( $order_handler->handle( new Get_Team_Order_Players_Query( event_id: 101, club_id: 50 ) )->is_error() );
         $err = $order_handler->handle( new Get_Team_Order_Players_Query( event_id: 103, club_id: 50 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
     }
 
     public function test_event_allowlist_guard_fails_closed_when_competition_not_found_or_foreign(): void {
@@ -1363,7 +1363,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $handler = new Get_Event_Handler( $comp_service, $this->event_query_service() );
         $err     = $handler->handle( new Get_Event_Query( event_id: 101 ) );
         $this->assertTrue( $err->is_error() );
-        $this->assertSame( 'Event not found for competition', $err->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // Competition service throwing not found
         $missing_comp_event = $this->create_test_event( 101, 888 ); // no competition object attached
@@ -1374,7 +1374,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $handler_missing = new Get_Event_Handler( $comp_service_missing, $this->event_query_service() );
         $err_missing     = $handler_missing->handle( new Get_Event_Query( event_id: 101 ) );
         $this->assertTrue( $err_missing->is_error() );
-        $this->assertSame( 'Event not found for competition', $err_missing->error_message );
+        $this->assertSame( 'event_not_found_for_competition', $err_missing->error_message );
     }
 
     public function test_event_allowlist_guard_handles_integer_season_without_type_error(): void {

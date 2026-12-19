@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Presentation\Presenters\Query_Label_Presenter;
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use BackedEnum;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
@@ -199,7 +201,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
 
         $result = $this->competitions_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->view_presenter->render( $this->present_competitions( $result ) );
@@ -241,7 +243,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             $result     = $this->overview_handler->handle( $query );
 
             if ( $result->is_error() ) {
-                return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+                return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
             }
 
             return $this->view_presenter->render( $this->present_overview( $result ) );
@@ -266,7 +268,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             $result     = $this->events_handler->handle( $query );
 
             if ( $result->is_error() ) {
-                return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+                return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
             }
 
             return $this->view_presenter->render( $this->present_events( $result ) );
@@ -290,7 +292,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             $result     = $this->teams_handler->handle( $query );
 
             if ( $result->is_error() ) {
-                return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+                return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
             }
 
             return $this->view_presenter->render( $this->present_teams( $result ) );
@@ -314,7 +316,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             $result     = $this->clubs_handler->handle( $query );
 
             if ( $result->is_error() ) {
-                return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+                return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
             }
 
             return $this->view_presenter->render( $this->present_clubs( $result ) );
@@ -338,7 +340,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             $result     = $this->players_handler->handle( $query );
 
             if ( $result->is_error() ) {
-                return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+                return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
             }
 
             return $this->view_presenter->render( $this->present_players( $result ) );
@@ -362,7 +364,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             $result     = $this->winners_handler->handle( $query );
 
             if ( $result->is_error() ) {
-                return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+                return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
             }
 
             return $this->view_presenter->render( $this->present_winners( $result ) );
@@ -409,7 +411,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
 
         $result = $this->entry_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->view_presenter->render( $this->present_entry( $result ) );
@@ -424,6 +426,15 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
      */
     public function present_entry( Competition_Entry_Result $result ): Shortcode_View_Model {
         $comp_presenter = $this->competition_shortcode_presenter;
+        foreach ( (array) $result->events as $entry_event ) {
+            if ( is_object( $entry_event ) && is_array( $entry_event->event_teams ?? null ) ) {
+                foreach ( $entry_event->event_teams as $entry_team ) {
+                    if ( is_object( $entry_team ) && 0 === (int) ( $entry_team->team_id ?? -1 ) && isset( $entry_team->name ) ) {
+                        $entry_team->name = Query_Label_Presenter::text( (string) $entry_team->name );
+                    }
+                }
+            }
+        }
 
         if ( 'clubs_list' === $result->type ) {
             $club_urls                  = $comp_presenter->present_entry_form_club_urls( $result->clubs );
@@ -768,7 +779,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
             vars: [
                 'competitions'           => $result->competitions,
                 'competition_items'      => $competition_items,
-                'type'                   => $result->type,
+                'type'                   => Query_Label_Presenter::text( (string) $result->type ),
                 'competition_type'       => $result->competition_type,
                 'user_competitions'      => $result->user_competitions,
                 'user_competition_items' => $user_competition_items,
@@ -889,7 +900,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
 
         $result = $this->payment_handler->handle( $query );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->view_presenter->render( $this->present_payment( $result ) );
@@ -909,7 +920,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
 
         $result = $this->dropdown_handler->handle( Competition_Request_Parser::competition_dropdown( $atts ) );
         if ( $result->is_error() ) {
-            return $this->view_presenter->render( Shortcode_View_Model::error( $result->error_message ?? '' ) );
+            return $this->view_presenter->render( Shortcode_View_Model::error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->view_presenter->render(

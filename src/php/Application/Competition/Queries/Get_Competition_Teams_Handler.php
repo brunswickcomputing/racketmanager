@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\DTOs\Competition_Teams_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
@@ -11,7 +12,6 @@ use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Season\Exceptions\Season_Not_Found_Exception;
 use function is_numeric;
-use function __;
 
 /**
  * Handler for resolving [competition-teams] shortcode data into a view model.
@@ -40,7 +40,7 @@ class Get_Competition_Teams_Handler {
     public function handle( Get_Competition_Teams_Query $query ): Competition_Teams_Result {
         $comp_id = $query->competition_id ?? $query->competition_name;
         if ( null === $comp_id || '' === $comp_id ) {
-            return Competition_Teams_Result::error( __( 'Competition not found', 'racketmanager' ) );
+            return Competition_Teams_Result::error( Query_Error::COMPETITION_NOT_FOUND->value );
         }
 
         if ( is_string( $comp_id ) ) {
@@ -54,7 +54,7 @@ class Get_Competition_Teams_Handler {
         }
 
         if ( ! $competition ) {
-            return Competition_Teams_Result::error( __( 'Competition not found', 'racketmanager' ) );
+            return Competition_Teams_Result::error( Query_Error::COMPETITION_NOT_FOUND->value );
         }
 
         $this->competition_season_service->resolve_current_season( $competition, (string) ( $query->season ?? '' ) );

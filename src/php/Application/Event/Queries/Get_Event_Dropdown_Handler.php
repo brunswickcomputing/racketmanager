@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Event\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_League_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Dropdown_Result;
@@ -33,19 +34,19 @@ class Get_Event_Dropdown_Handler {
     public function handle( Get_Event_Dropdown_Query $query ): Event_Dropdown_Result {
         $identifier = $query->event_id ?? $query->event_name;
         if ( null === $identifier || '' === $identifier ) {
-            return Event_Dropdown_Result::error( __( 'No event id supplied', 'racketmanager' ) );
+            return Event_Dropdown_Result::error( Query_Error::NO_EVENT_ID_SUPPLIED->value );
         }
 
         try {
             $event = $this->competition_service->get_event_by_id( $identifier );
         } catch ( Competition_Not_Found_Exception ) {
-            return Event_Dropdown_Result::error( __( 'Event not found', 'racketmanager' ) );
+            return Event_Dropdown_Result::error( Query_Error::EVENT_NOT_FOUND->value );
         }
 
         $this->event_query_service->set_season( $event, $query->season ?? null );
 
         if ( ! Event_Allowlist_Guard::is_event_allowed( $event, $event->current_season['name'] ?? null, $this->competition_service ) ) {
-            return Event_Dropdown_Result::error( __( 'Event not found for competition', 'racketmanager' ) );
+            return Event_Dropdown_Result::error( Query_Error::EVENT_NOT_FOUND_FOR_COMPETITION->value );
         }
 
         $leagues  = $this->event_query_service->get_leagues( $event );

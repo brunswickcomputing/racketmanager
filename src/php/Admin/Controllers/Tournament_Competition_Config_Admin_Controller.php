@@ -23,6 +23,8 @@ use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
+use Racketmanager\Presentation\Presenters\Competition_Error_Presenter;
 use stdClass;
 
 /**
@@ -97,6 +99,21 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
     }
     // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
 
+    /**
+     * Maps a validation exception to display text at the admin boundary.
+     *
+     * @param Validation_Failed_Exception $e Exception.
+     * @return string
+     */
+    private function validation_message( Validation_Failed_Exception $e ): string {
+        if ( empty( $e->codes ) ) {
+            return $e->getMessage();
+        }
+        $field = array_key_first( $e->codes );
+
+        return Competition_Error_Presenter::message( $e->codes[ $field ], $e->contexts[ $field ] ?? array() );
+    }
+
     // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- thrown inside try and caught.
     /**
      * Handle the update of the competition config.
@@ -138,6 +155,11 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
             $result = array(
                 'message'      => $e->getMessage(),
                 'message_type' => 'warning',
+            );
+        } catch ( Validation_Failed_Exception $e ) {
+            $result = array(
+                'message'      => $this->validation_message( $e ),
+                'message_type' => true,
             );
         } catch ( Exception $e ) {
             $result = array(

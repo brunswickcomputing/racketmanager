@@ -112,6 +112,32 @@ final class Cup_Plan_Action_Dispatcher_Test extends TestCase {
         $this->assertContains( 'startTime', $result->flash_data['err_flds'] );
     }
 
+    public function test_save_cup_config_coded_failure_flashes_one_code_per_field(): void {
+        $this->action_guard->expects( self::once() )->method( 'assert_allowed' );
+        $exception = new Validation_Failed_Exception(
+            array(
+                'startTime'          => 'start_time_must_be_specified',
+                'numCourtsAvailable' => 'you_must_specify_the_number_of_courts_available',
+            ),
+            null,
+            400,
+            array( 'start_time_must_be_specified', 'start_time_must_be_specified', 'you_must_specify_the_number_of_courts_available' ),
+            array(
+                'startTime'          => 'start_time_must_be_specified',
+                'numCourtsAvailable' => 'you_must_specify_the_number_of_courts_available',
+            )
+        );
+        $this->competition_service->expects( self::once() )->method( 'set_plan_config' )->willThrowException( $exception );
+
+        $result = $this->dispatcher->handle(
+            array( 'competition_id' => 5, 'season' => 2024 ),
+            array( 'saveCup' => 'Save' )
+        );
+
+        $this->assertSame( array( 'startTime', 'numCourtsAvailable' ), $result->flash_data['err_flds'] );
+        $this->assertSame( array( 'start_time_must_be_specified', 'you_must_specify_the_number_of_courts_available' ), $result->flash_data['err_codes'] );
+    }
+
     public function test_save_cup_config_success(): void {
         $this->action_guard->expects( self::once() )
             ->method( 'assert_allowed' );

@@ -563,9 +563,23 @@ final class Tournament_Event_Config_Admin_Controller_Test extends TestCase {
 
         $result = $this->controller->handle();
 
-        $this->assertSame( 'Event already exists', $result['message'] );
+        $this->assertSame( 'event_already_exists', $result['message'] );
         $this->assertTrue( $result['message_type'] );
         $this->assertArrayHasKey( 'redirect', $result );
+        $store = $this->createMock( \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class );
+        $store->expects( $this->once() )->method( 'set' )->with(
+            'Event already exists',
+            true,
+            $this->callback( static fn( array $flash ): bool => 'Event already exists' === ( $flash['errors']['name'] ?? null ) )
+        );
+        $redirector = $this->createStub( \Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface::class );
+        $actions    = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter(
+            new \Racketmanager\Services\Admin\Admin_Message_Service( $store ),
+            $redirector,
+            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request(),
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper()
+        );
+        $this->assertTrue( $actions->deliver_redirect( $result ) );
     }
 
     public function test_handle_populates_leagues_and_renders_championship_options_in_template(): void {

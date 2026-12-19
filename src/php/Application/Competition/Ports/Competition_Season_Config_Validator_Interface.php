@@ -184,14 +184,14 @@ interface Competition_Season_Config_Validator_Interface {
     public function get_error_fields(): array;
 
     /**
-     * Validates or reads get error messages.
+     * Reads error codes in the order raised.
      *
      * @return array Validator for chaining, or the requested result.
      */
     public function get_error_messages(): array;
 
     /**
-     * Validates or reads get first error message.
+     * Reads the first error code.
      *
      * @return ?string Validator for chaining, or the requested result.
      */

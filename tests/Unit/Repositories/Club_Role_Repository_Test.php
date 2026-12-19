@@ -6,6 +6,7 @@ namespace Racketmanager\Tests\Unit\Repositories;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Domain\Club\Club_Role;
+use Racketmanager\Domain\Enums\Club_Role as Club_Role_Id;
 use Racketmanager\Domain\Player\User;
 use Racketmanager\Repositories\Club_Role_Repository;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
@@ -29,7 +30,6 @@ class Club_Role_Repository_Test extends TestCase {
 
         $this->wpdb            = $this->createMock( wpdb::class );
         $this->wpdb->prefix    = 'wp_';
-        $GLOBALS['wpdb']       = $this->wpdb;
 
         $this->user_repository = $this->createMock( User_Repository_Interface::class );
         $this->repository      = new Club_Role_Repository( $this->user_repository, $this->wpdb );
@@ -119,10 +119,12 @@ class Club_Role_Repository_Test extends TestCase {
     public function test_search_and_build_club_roles_hydrates_users(): void {
         $this->wpdb->expects( $this->once() )
             ->method( 'get_results' )
-            ->willReturn( array(
-                (object) array( 'id' => 101 ),
-                (object) array( 'id' => 102 ),
-            ) );
+            ->willReturn(
+                array(
+                    (object) array( 'id' => 101 ),
+                    (object) array( 'id' => 102 ),
+                )
+            );
 
         $this->wpdb->expects( $this->exactly( 2 ) )
             ->method( 'get_row' )
@@ -137,10 +139,12 @@ class Club_Role_Repository_Test extends TestCase {
 
         $this->user_repository->expects( $this->exactly( 2 ) )
             ->method( 'find' )
-            ->willReturnMap( array(
-                array( 50, $user1 ),
-                array( 51, $user2 ),
-            ) );
+            ->willReturnMap(
+                array(
+                    array( 50, $user1 ),
+                    array( 51, $user2 ),
+                )
+            );
 
         $roles = $this->repository->search( array( 'club' => 2 ) );
 
@@ -169,11 +173,13 @@ class Club_Role_Repository_Test extends TestCase {
     }
 
     public function test_save_insert_sets_id_and_flushes_cache(): void {
-        $role = Club_Role::from_object( (object) array(
-            'club_id' => 7,
-            'role_id' => 1,
-            'user_id' => 15,
-        ) );
+        $role = Club_Role::from_object(
+            (object) array(
+                'club_id' => 7,
+                'role_id' => 1,
+                'user_id' => 15,
+            )
+        );
 
         $this->wpdb->insert_id = 77;
         $this->wpdb->expects( $this->once() )
@@ -193,5 +199,17 @@ class Club_Role_Repository_Test extends TestCase {
 
         $result = $this->repository->delete( 10 );
         $this->assertTrue( $result );
+    }
+
+    public function test_find_clubs_by_player_and_role_uses_enum_id_not_localized_label(): void {
+        $this->wpdb->expects( $this->once() )->method( 'prepare' )
+            ->with(
+                $this->stringContains( 'role_id= %d' ),
+                array( 7, Club_Role_Id::MATCH_SECRETARY->value, 4 )
+            )->willReturn( 'prepared query' );
+        $this->wpdb->expects( $this->once() )->method( 'get_col' )
+            ->with( 'prepared query' )->willReturn( array( '4' ) );
+
+        $this->assertSame( array( 4 ), $this->repository->find_clubs_by_player_and_role( 7, Club_Role_Id::MATCH_SECRETARY, 4 ) );
     }
 }

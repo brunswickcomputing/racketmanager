@@ -15,6 +15,7 @@ use Racketmanager\Infrastructure\Wordpress\Presentation\Ports\Shortcode_View_Pre
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
+use Racketmanager\Presentation\Presenters\Finance_Error_Presenter;
 use Racketmanager\Public_Api;
 use Racketmanager\Application\Finance\Validators\Finance_Input_Validator;
 use stdClass;
@@ -123,6 +124,9 @@ class Finance_Ajax_Adapter {
 
         if ( $validator->has_errors() ) {
             $return = $validator->get_details();
+            foreach ( $return->err_msgs as $i => $code ) {
+                $return->err_msgs[ $i ] = Finance_Error_Presenter::message( $code, $return->err_context[ $i ] ?? array() );
+            }
             if ( empty( $return->msg ) ) {
                 $return->msg = __( 'Unable to set purchase order', 'racketmanager' );
             }

@@ -134,10 +134,13 @@ final readonly class Competition_Season_Handler {
         }
 
         if ( $validator->has_errors() ) {
+            $details = $validator->get_details();
+            $fields  = $validator->get_error_fields();
             return $this->format_error_result(
                 $validator->get_first_error_message() ?? __( 'Invalid competition or season', 'racketmanager' ),
-                $this->map_field_errors( $validator->get_error_fields(), $validator->get_error_messages() ),
+                $this->map_field_errors( $fields, $validator->get_error_messages() ),
                 $form_data,
+                $this->map_field_contexts( $fields, $details->err_context ?? array() ),
             );
         }
 
@@ -179,8 +182,9 @@ final readonly class Competition_Season_Handler {
         if ( ! empty( $dates_result->error ) ) {
             return $this->format_error_result(
                 __( 'Errors found', 'racketmanager' ),
-                $this->map_field_errors( $dates_result->err_flds ?? array(), $dates_result->err_msgs ?? array() ),
+                $this->map_field_errors( $dates_result->err_flds ?? array(), $dates_result->err_codes ?? array() ),
                 $form_data,
+                $this->map_field_contexts( $dates_result->err_flds ?? array(), $dates_result->err_context ?? array() ),
             );
         }
 
@@ -205,21 +209,42 @@ final readonly class Competition_Season_Handler {
     }
 
     /**
+     * Maps error fields to their scalar context, keyed by field so it stays aligned with the errors.
+     *
+     * @param array<int, string>                     $err_flds Field names in the order raised.
+     * @param array<int, array<string, scalar|null>> $err_context Scalar context per error in the same order.
+     *
+     * @return array<string, array<string, scalar|null>> Context keyed by field name.
+     */
+    private function map_field_contexts( array $err_flds, array $err_context ): array {
+        $contexts = array();
+        foreach ( $err_flds as $i => $field ) {
+            $contexts[ $field ] = $err_context[ $i ] ?? array();
+        }
+
+        return $contexts;
+    }
+
+    /**
      * Creates an error action result DTO with flash errors and form data.
      *
-     * @param string                $message Flash error message displayed to the admin.
-     * @param array<string, string> $errors Associative array mapping field names to error messages.
-     * @param array<string, mixed>  $form_data Form data submitted with the command.
+     * @param string                                    $message Flash error message displayed to the admin.
+     * @param array<string, string>                     $errors Associative array mapping field names to error codes.
+     * @param array<string, mixed>                      $form_data Form data submitted with the command.
+     * @param array<string, array<string, scalar|null>> $contexts Scalar context keyed by field name.
      *
      * @return Action_Result_DTO Error action result DTO.
      */
-    private function format_error_result( string $message, array $errors, array $form_data ): Action_Result_DTO {
+    private function format_error_result( string $message, array $errors, array $form_data, array $contexts = array() ): Action_Result_DTO {
         return new Action_Result_DTO(
             message: $message,
             message_type: Admin_Message_Type::ERROR,
-            flash_data: array(
-                'errors'    => $errors,
-                'form_data' => $form_data,
+            flash_data: array_merge(
+                array(
+                    'errors'    => $errors,
+                    'form_data' => $form_data,
+                ),
+                $contexts ? array( 'error_context' => $contexts ) : array()
             ),
         );
     }
@@ -287,8 +312,9 @@ final readonly class Competition_Season_Handler {
         if ( ! empty( $dates_result->error ) ) {
             $dto = $this->format_error_result(
                 __( 'Errors found', 'racketmanager' ),
-                $this->map_field_errors( $dates_result->err_flds ?? array(), $dates_result->err_msgs ?? array() ),
+                $this->map_field_errors( $dates_result->err_flds ?? array(), $dates_result->err_codes ?? array() ),
                 $command->form_data,
+                $this->map_field_contexts( $dates_result->err_flds ?? array(), $dates_result->err_context ?? array() ),
             );
         }
 

@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Tournament\Queries;
 
+use Racketmanager\Application\Common\Query_Label;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Ports\Current_Post_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Tournament\DTOs\Tournament_Result;
@@ -10,7 +12,6 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use function __;
 
 /**
  * Handles requests for a tournament page and produces the corresponding tournament result.
@@ -74,7 +75,7 @@ readonly class Get_Tournament_Handler {
         }
 
         if ( ! $tournament_details ) {
-            return Tournament_Result::error( __( 'Tournament not found', 'racketmanager' ) );
+            return Tournament_Result::error( Query_Error::TOURNAMENT_NOT_FOUND->value );
         }
 
         $tournament_args = [
@@ -111,43 +112,43 @@ readonly class Get_Tournament_Handler {
                 'name'        => 'overview',
                 'selected'    => 'overview' === $tab,
                 'available'   => true,
-                'description' => __( 'Overview', 'racketmanager' ),
+                'description' => Query_Label::OVERVIEW->value,
             ],
             'events'        => [
                 'name'        => 'events',
                 'selected'    => 'events' === $tab,
                 'available'   => true,
-                'description' => __( 'Events', 'racketmanager' ),
+                'description' => Query_Label::EVENTS->value,
             ],
             'draws'         => [
                 'name'        => 'draws',
                 'selected'    => 'draws' === $tab,
                 'available'   => true,
-                'description' => __( 'Draws', 'racketmanager' ),
+                'description' => Query_Label::DRAWS->value,
             ],
             'matches'       => [
                 'name'        => 'matches',
                 'selected'    => 'matches' === $tab,
                 'available'   => true,
-                'description' => __( 'Matches', 'racketmanager' ),
+                'description' => Query_Label::MATCHES->value,
             ],
             'players'       => [
                 'name'        => 'players',
                 'selected'    => 'players' === $tab,
                 'available'   => true,
-                'description' => __( 'Players', 'racketmanager' ),
+                'description' => Query_Label::PLAYERS->value,
             ],
             'order_of_play' => [
                 'name'        => 'order_of_play',
                 'selected'    => 'order_of_play' === $tab || 'orderofplay' === $tab,
                 'available'   => $is_order_of_play_available,
-                'description' => __( 'Order of play', 'racketmanager' ),
+                'description' => Query_Label::ORDER_OF_PLAY->value,
             ],
             'winners'       => [
                 'name'        => 'winners',
                 'selected'    => 'winners' === $tab,
                 'available'   => $is_winners_available,
-                'description' => __( 'Winners', 'racketmanager' ),
+                'description' => Query_Label::WINNERS->value,
             ],
         ];
 

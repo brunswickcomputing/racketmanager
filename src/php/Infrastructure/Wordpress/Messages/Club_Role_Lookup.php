@@ -1,16 +1,16 @@
 <?php
 declare( strict_types=1 );
 
-namespace Racketmanager\Application\Club;
+namespace Racketmanager\Infrastructure\Wordpress\Messages;
 
 use Racketmanager\Domain\Enums\Club_Role;
 use function __;
 
 /**
- * Application lookup for localised club roles with descriptor and limit.
+ * Lookup for localised club roles with descriptor and limit.
  *
  * @package RacketManager
- * @subpackage Application\Club
+ * @subpackage Infrastructure
  */
 class Club_Role_Lookup {
 
@@ -46,24 +46,5 @@ class Club_Role_Lookup {
         $roles = self::roles();
 
         return empty( $roles[ $role ] ) ? false : $roles[ $role ];
-    }
-
-    /**
-     * Get club role reference ID from description.
-     *
-     * @param string $desc Club role description.
-     * @return int Club role ID, or the last role ID when no description matches.
-     */
-    public static function ref( string $desc ): int {
-        $roles   = self::roles();
-        $role_id = 0;
-        foreach ( $roles as $id => $details ) {
-            $role_id = $id;
-            if ( $desc === $details->desc ) {
-                break;
-            }
-        }
-
-        return (int) $role_id;
     }
 }

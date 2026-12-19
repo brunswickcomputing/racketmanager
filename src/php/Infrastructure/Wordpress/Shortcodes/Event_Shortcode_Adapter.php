@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
+use Racketmanager\Presentation\Presenters\Query_Label_Presenter;
+use Racketmanager\Presentation\Presenters\Query_Error_Presenter;
 use BackedEnum;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
 use Racketmanager\Domain\Fixture\Fixture;
@@ -144,7 +146,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_event( $result ) );
@@ -167,7 +169,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_standings( $result ) );
@@ -190,7 +192,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_draw( $result ) );
@@ -213,7 +215,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_matches( $result ) );
@@ -236,7 +238,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_clubs( $result ) );
@@ -259,7 +261,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_teams( $result ) );
@@ -282,7 +284,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_players( $result ) );
@@ -305,7 +307,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '', 'modal' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ), 'modal' ) );
         }
 
         return $this->render_vm( $this->present_partner( $result ) );
@@ -328,7 +330,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_team_matches( $result ) );
@@ -351,7 +353,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_team_order_players( $result ) );
@@ -374,7 +376,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         }
 
         if ( $result->is_error() ) {
-            return $this->render_vm( Shortcode_View_Model::for_error( $result->error_message ?? '' ) );
+            return $this->render_vm( Shortcode_View_Model::for_error( Query_Error_Presenter::message( $result->error_message ?? '' ) ) );
         }
 
         return $this->render_vm( $this->present_dropdown( $result ) );
@@ -404,7 +406,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             'seasons'          => $result->seasons,
             'curr_season'      => $result->curr_season,
             'tab'              => $result->tab,
-            'menu_options'     => $result->menu_options,
+            'menu_options'     => Query_Label_Presenter::menu( $result->menu_options ),
             'is_singular'      => $result->is_singular,
             'competition_type' => $result->competition_type,
             'event_seo_name'   => $result->event_seo_name,

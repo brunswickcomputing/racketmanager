@@ -170,7 +170,7 @@ class Get_Competition_Entry_Handler_Season_Test extends TestCase {
         $result = $handler->handle( $query );
 
         $this->assertTrue( $result->is_error() );
-        $this->assertSame( 'Season not found', $result->error_message );
+        $this->assertSame( 'season_not_found', $result->error_message );
         $this->assertSame( 'current', $competition->current_season['name'] );
     }
 

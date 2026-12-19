@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\DTOs\Competition_Players_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
@@ -15,7 +16,6 @@ use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Domain\Player\Player_Index_Util;
 use function asort;
 use function is_numeric;
-use function __;
 
 /**
  * Handler for resolving [competition-players] shortcode data into a view model.
@@ -50,7 +50,7 @@ readonly class Get_Competition_Players_Handler {
     public function handle( Get_Competition_Players_Query $query ): Competition_Players_Result {
         $comp_id = $query->competition_id ?? $query->competition_name;
         if ( null === $comp_id || '' === $comp_id ) {
-            return Competition_Players_Result::error( __( 'Competition not found', 'racketmanager' ) );
+            return Competition_Players_Result::error( Query_Error::COMPETITION_NOT_FOUND->value );
         }
 
         if ( is_string( $comp_id ) ) {
@@ -88,7 +88,7 @@ readonly class Get_Competition_Players_Handler {
                 $player->set_stats( $this->player_stats_service->get_stats( $player ) );
                 $competition->set_player( $player );
             } else {
-                return Competition_Players_Result::error( __( 'Player not found', 'racketmanager' ) );
+                return Competition_Players_Result::error( Query_Error::PLAYER_NOT_FOUND->value );
             }
         } else {
             $players = $this->player_service->get_players_for_competition( (int) $competition->get_id(), $season_str );

@@ -54,12 +54,16 @@ final class Index_Action_Dispatcher_Test extends TestCase {
         $guard   = $this->createStub( Action_Guard_Interface::class );
         $service->expects( self::never() )->method( 'create' );
 
-        $result = new Index_Action_Dispatcher( $service, $guard, $this->validator_factory(
-            true,
-            array( 'competition', 'type' ),
-            array( 'A competition name is required', 'Select a competition type' ),
-            'Please correct the highlighted fields'
-        ) )->handle(
+        $result = new Index_Action_Dispatcher(
+            $service,
+            $guard,
+            $this->validator_factory(
+                true,
+                array( 'competition', 'type' ),
+                array( 'name_must_be_specified', 'type_must_be_specified' ),
+                ''
+            )
+        )->handle(
             array(),
             array(
                 'addCompetition'  => 'competition',
@@ -69,19 +73,84 @@ final class Index_Action_Dispatcher_Test extends TestCase {
             )
         );
 
-        self::assertSame( 'Please correct the highlighted fields', $result->message );
+        self::assertSame( 'Error in competition creation', $result->message );
         self::assertSame( Admin_Message_Type::ERROR, $result->message_type );
         self::assertSame(
             array(
                 'errors'           => array(
-                    'competition' => 'A competition name is required',
-                    'type'        => 'Select a competition type',
+                    'competition' => 'name_must_be_specified',
+                    'type'        => 'type_must_be_specified',
                 ),
                 'competition_name' => 'Summer Cup',
                 'type'             => 'tournament',
                 'age_group'        => 'junior',
+                'error_context'    => array(
+                    'competition' => array(),
+                    'type'        => array(),
+                ),
             ),
             $result->flash_data
+        );
+    }
+
+    public function test_duplicate_field_then_parameterised_error_keeps_context_aligned_through_adapter(): void {
+        $service = $this->createMock( Competition_Service::class );
+        $guard   = $this->createStub( Action_Guard_Interface::class );
+        $service->expects( self::never() )->method( 'create' );
+
+        $result = new Index_Action_Dispatcher(
+            $service,
+            $guard,
+            $this->validator_factory(
+                true,
+                array( 'name', 'name', 'date_end' ),
+                array( 'name_must_be_specified', 'event_already_exists', 'date_order' ),
+                '',
+                array(
+                    array(),
+                    array( 'type' => 'wrong' ),
+                    array(
+                        'type'      => 'End',
+                        'prev_type' => 'Start',
+                    ),
+                )
+            )
+        )->handle( array(), array( 'addCompetition' => 'competition', 'competition_name' => 'Summer Cup' ) );
+
+        $flash = $result->flash_data;
+        self::assertSame(
+            array( 'name', 'date_end' ),
+            array_keys( $flash['errors'] )
+        );
+        self::assertSame( 'event_already_exists', $flash['errors']['name'] );
+        self::assertSame( array( 'type' => 'wrong' ), $flash['error_context']['name'] );
+        self::assertSame(
+            array(
+                'type'      => 'End',
+                'prev_type' => 'Start',
+            ),
+            $flash['error_context']['date_end']
+        );
+
+        $store = $this->createMock( \Racketmanager\Admin\Flash\Admin_Flash_Message_Store::class );
+        $store->expects( self::once() )->method( 'set' )->with(
+            self::anything(),
+            self::anything(),
+            self::callback( static fn( array $f ): bool => 'End date must be after Start date' === ( $f['errors']['date_end'] ?? null ) )
+        );
+        $actions = new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter(
+            new \Racketmanager\Services\Admin\Admin_Message_Service( $store ),
+            $this->createStub( \Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface::class ),
+            new \Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request(),
+            new \Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper()
+        );
+        $actions->deliver_redirect(
+            array(
+                'message'      => $result->message,
+                'message_type' => true,
+                'redirect'     => '/x',
+                'flash_data'   => $flash,
+            )
         );
     }
 
@@ -138,11 +207,12 @@ final class Index_Action_Dispatcher_Test extends TestCase {
         self::assertSame(
             array(
                 'errors'           => array(
-                    'competition' => 'Competition already found',
+                    'competition' => 'competition_already_found',
                 ),
                 'competition_name' => 'Summer Cup',
                 'type'             => 'tournament',
                 'age_group'        => 'junior',
+                'error_context'    => array( 'competition' => array() ),
             ),
             $result->flash_data
         );
@@ -298,11 +368,13 @@ final class Index_Action_Dispatcher_Test extends TestCase {
     public function test_bulk_delete_reports_service_failure_after_completed_items(): void {
         $service = $this->createMock( Competition_Service::class );
         $service->expects( self::exactly( 2 ) )->method( 'remove' )
-            ->willReturnCallback( static function ( int $id ): void {
-                if ( 6 === $id ) {
-                    throw new \RuntimeException( 'Fixture 42 could not be deleted' );
+            ->willReturnCallback(
+                static function ( int $id ): void {
+                    if ( 6 === $id ) {
+                        throw new \RuntimeException( 'Fixture 42 could not be deleted' );
+                    }
                 }
-            } );
+            );
 
         $result = new Index_Action_Dispatcher( $service, $this->createStub( Action_Guard_Interface::class ) )->handle(
             array(),
@@ -317,20 +389,23 @@ final class Index_Action_Dispatcher_Test extends TestCase {
     private function validator_factory(
         bool $error = false,
         array $fields = array(),
-        array $messages = array(),
-        string $message = '',
+        array $codes = array(),
+        string $msg_code = '',
+        ?array $contexts = null,
     ): callable {
-        return static fn (): object => new class( $error, $fields, $messages, $message ) {
+        return static fn (): object => new class( $error, $fields, $codes, $msg_code, $contexts ) {
             public bool $error;
             public array $err_flds;
-            public array $err_msgs;
-            public string $msg;
+            public array $err_codes;
+            public array $err_context;
+            public ?string $msg_code;
 
-            public function __construct( bool $error, array $fields, array $messages, string $message ) {
-                $this->error    = $error;
-                $this->err_flds = $fields;
-                $this->err_msgs = $messages;
-                $this->msg      = $message;
+            public function __construct( bool $error, array $fields, array $codes, string $msg_code, ?array $contexts ) {
+                $this->error       = $error;
+                $this->err_flds    = $fields;
+                $this->err_codes   = $codes;
+                $this->err_context = $contexts ?? array_map( static fn(): array => array(), $fields );
+                $this->msg_code    = '' === $msg_code ? null : $msg_code;
             }
 
             public function competition( ?string $name, bool $exists = true ): self {
@@ -344,6 +419,6 @@ final class Index_Action_Dispatcher_Test extends TestCase {
             public function age_group( ?string $age_group ): self {
                 return $this;
             }
-        };
+        }; // phpcs:ignore Generic.CodeAnalysis.EmptyPHPStatement.SemicolonWithoutCodeDetected -- Required terminator of the arrow function's anonymous class expression.
     }
 }

@@ -114,6 +114,43 @@ class Event_Shortcode_Adapter_Test extends TestCase {
         }
     }
 
+    public function test_every_event_method_maps_query_error_codes_to_text(): void {
+        $methods = [
+            'show_event'              => [ 'event_handler', Get_Event_Handler::class, Event_Page_Result::class ],
+            'show_event_standings'    => [ 'standings_handler', Get_Event_Standings_Handler::class, Event_Standings_Result::class ],
+            'show_event_draw'         => [ 'draw_handler', Get_Event_Draw_Handler::class, Event_Draw_Result::class ],
+            'show_event_matches'      => [ 'matches_handler', Get_Event_Matches_Handler::class, Event_Matches_Result::class ],
+            'show_event_clubs'        => [ 'clubs_handler', Get_Event_Clubs_Handler::class, Event_Clubs_Result::class ],
+            'show_event_teams'        => [ 'teams_handler', Get_Event_Teams_Handler::class, Event_Teams_Result::class ],
+            'show_event_players'      => [ 'players_handler', Get_Event_Players_Handler::class, Event_Players_Result::class ],
+            'show_event_partner'      => [ 'partner_handler', Get_Event_Partner_Handler::class, Event_Partner_Result::class ],
+            'show_event_team_matches' => [ 'team_matches_handler', Get_Event_Team_Matches_Handler::class, Event_Team_Matches_Result::class ],
+            'show_team_order_players' => [ 'team_order_players_handler', Get_Team_Order_Players_Handler::class, Team_Order_Players_Result::class ],
+            'show_dropdown'           => [ 'dropdown_handler', Get_Event_Dropdown_Handler::class, Event_Dropdown_Result::class ],
+        ];
+        foreach ( $methods as $method => [ $key, $class, $dto ] ) {
+            $handler = $this->createStub( $class );
+            $handler->method( 'handle' )->willReturn( $dto::error( \Racketmanager\Application\Common\Query_Error::EVENT_NOT_FOUND_FOR_COMPETITION->value ) );
+            $presenter = $this->createMock( Shortcode_View_Presenter::class );
+            $presenter->expects( $this->once() )->method( 'render' )
+                ->with( $this->callback( fn( Shortcode_View_Model $vm ): bool => 'Event not found for competition' === $vm->error_message ) )
+                ->willReturn( 'ok' );
+            $adapter = $this->create_adapter( [ $key => $handler, 'view_presenter' => $presenter ] );
+            $this->assertSame( 'ok', $adapter->$method( [ 'id' => 10 ] ), $method );
+        }
+    }
+
+    public function test_present_event_maps_menu_label_codes(): void {
+        $vm = $this->create_adapter()->present_event(
+            new Event_Page_Result(
+                template: 'event',
+                menu_options: [ 'draw' => [ 'description' => 'draw' ], 'standings' => [ 'description' => 'standings' ] ]
+            )
+        );
+        $this->assertSame( 'Draw', $vm->vars['menu_options']['draw']['description'] );
+        $this->assertSame( 'Standings', $vm->vars['menu_options']['standings']['description'] );
+    }
+
     public function test_partner_error_is_rendered_as_modal_and_other_errors_as_generic(): void {
         foreach ( [
             [ 'show_event_partner', 'partner_handler', Get_Event_Partner_Handler::class, Event_Partner_Result::error( 'Partner unavailable' ), 'modal', 'Partner unavailable' ],

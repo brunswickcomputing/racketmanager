@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Message_Mapper;
+use Racketmanager\Presentation\Presenters\Tournament_Error_Presenter;
 use Racketmanager\Admin\View_Models\Tournament_Modify_Page_View_Model;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Admin\DTO\Tournament_Action_Result_DTO;
@@ -124,7 +125,7 @@ final readonly class Tournament_Admin_Controller {
     private function handle_post_error( array $query, array $post, ?int $tournament_id, Tournament_Action_Result_DTO $action_result ): array {
         $result = $this->handle_get( $query, $tournament_id );
 
-        $result['message']      = strval( $action_result->message );
+        $result['message']      = $this->display_message( $action_result );
         $result['message_type'] = Admin_Message_Mapper::to_legacy( $action_result->message_type );
 
         if ( $action_result->raw_error instanceof Validation_Failed_Exception ) {
@@ -136,6 +137,41 @@ final readonly class Tournament_Admin_Controller {
         }
 
         return $result;
+    }
+
+    /**
+     * Maps the headline message of a coded validation failure to text.
+     *
+     * @param Tournament_Action_Result_DTO $action_result Action result.
+     *
+     * @return string
+     */
+    private function display_message( Tournament_Action_Result_DTO $action_result ): string {
+        $error   = $action_result->raw_error;
+        $message = strval( $action_result->message );
+        if ( $error instanceof Validation_Failed_Exception && ! empty( $error->codes ) && $message === $error->getMessage() ) {
+            $field = array_key_first( $error->errors );
+            return Tournament_Error_Presenter::message( $message, $error->contexts[ $field ] ?? array() );
+        }
+
+        return $message;
+    }
+
+    /**
+     * Maps each error of a validation failure to text; legacy text passes through.
+     *
+     * @param Validation_Failed_Exception $error Validation failure.
+     *
+     * @return array<int, string>
+     */
+    private function error_texts( Validation_Failed_Exception $error ): array {
+        $fields = array_keys( $error->errors );
+        $texts  = array();
+        foreach ( $error->messages as $index => $message ) {
+            $texts[] = Tournament_Error_Presenter::message( (string) $message, $error->contexts[ $fields[ $index ] ?? '' ] ?? array() );
+        }
+
+        return $texts;
     }
 
     /**
@@ -342,7 +378,7 @@ final readonly class Tournament_Admin_Controller {
             seasons: $vm->seasons,
             form_values: $this->sanitize_form_values( $post ),
             err_flds: array_keys( $error->errors ),
-            err_msgs: $error->messages,
+            err_msgs: $this->error_texts( $error ),
             available_events: $vm->available_events,
             selected_entry_event_ids: $vm->selected_entry_event_ids,
         );

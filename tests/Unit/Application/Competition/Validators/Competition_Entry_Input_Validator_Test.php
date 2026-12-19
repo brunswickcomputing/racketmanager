@@ -47,13 +47,13 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
 
         $validator->team( null );
         $this->assertTrue( $validator->has_errors() );
-        $this->assertSame( [ 'Team id not found' ], $validator->get_error_messages() );
+        $this->assertSame( [ 'team_id_not_found' ], $validator->get_error_messages() );
         $this->assertSame( 404, $validator->get_status() );
 
         $validator2 = new Competition_Entry_Input_Validator( team_repository: $team_repo );
         $validator2->team( 5 );
         $this->assertTrue( $validator2->has_errors() );
-        $this->assertSame( [ 'Team not found' ], $validator2->get_error_messages() );
+        $this->assertSame( [ 'team_not_found' ], $validator2->get_error_messages() );
         $this->assertSame( 404, $validator2->get_status() );
 
         $team_repo_found = $this->createMock( Team_Repository_Interface::class );
@@ -109,7 +109,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
 
         $validator2 = new Competition_Entry_Input_Validator( league_repository: $league_repo );
         $validator2->league( 4 );
-        $this->assertSame( [ 'League not found' ], $validator2->get_error_messages() );
+        $this->assertSame( [ 'league_not_found' ], $validator2->get_error_messages() );
         $this->assertSame( 404, $validator2->get_status() );
 
         $league_repo_found = $this->createMock( League_Repository_Interface::class );
@@ -149,15 +149,15 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
 
         $validator_season = new Competition_Entry_Input_Validator();
         $validator_season->season_set( '', [] );
-        $this->assertSame( [ 'Season is required' ], $validator_season->get_error_messages() );
+        $this->assertSame( [ 'season_is_required' ], $validator_season->get_error_messages() );
 
         $validator_season2 = new Competition_Entry_Input_Validator();
         $validator_season2->season_set( '2026', [] );
-        $this->assertSame( [ 'No seasons found' ], $validator_season2->get_error_messages() );
+        $this->assertSame( [ 'no_seasons_found' ], $validator_season2->get_error_messages() );
 
         $validator_season3 = new Competition_Entry_Input_Validator();
         $validator_season3->season_set( '2026', [ '2025' => '2025' ] );
-        $this->assertSame( [ 'Season not found' ], $validator_season3->get_error_messages() );
+        $this->assertSame( [ 'season_not_found' ], $validator_season3->get_error_messages() );
     }
 
     public function test_entry_form_scheduling_and_courts(): void {
@@ -174,11 +174,11 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         ];
         $validator_time = new Competition_Entry_Input_Validator();
         $validator_time->match_time( '17:00', 'team1', 2, $start_times );
-        $this->assertSame( [ 'Match time less than earliest start' ], $validator_time->get_error_messages() );
+        $this->assertSame( [ 'match_time_less_than_earliest_start' ], $validator_time->get_error_messages() );
 
         $validator_time2 = new Competition_Entry_Input_Validator();
         $validator_time2->match_time( '21:00', 'team1', 2, $start_times );
-        $this->assertSame( [ 'Match time greater than latest start' ], $validator_time2->get_error_messages() );
+        $this->assertSame( [ 'match_time_greater_than_latest_start' ], $validator_time2->get_error_messages() );
 
         // Court needs
         $validator_courts = new Competition_Entry_Input_Validator();
@@ -190,7 +190,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         // Match overlap
         $validator_overlap = new Competition_Entry_Input_Validator();
         $validator_overlap->match_overlap( '19:00:00', '19:30:00', 'overlap_ref' );
-        $this->assertSame( [ 'Match overlap' ], $validator_overlap->get_error_messages() );
+        $this->assertSame( [ 'match_overlap' ], $validator_overlap->get_error_messages() );
 
         // Weekend match and free slots
         $validator_weekend = new Competition_Entry_Input_Validator();
@@ -213,19 +213,19 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $friday = new Competition_Entry_Input_Validator();
         $friday->match_time( '10:00', 'team1', 4, $start_times );
         $this->assertSame( [ 'matchtime-team1' ], $friday->get_error_fields() );
-        $this->assertSame( [ 'Match time less than earliest start' ], $friday->get_error_messages() );
+        $this->assertSame( [ 'match_time_less_than_earliest_start' ], $friday->get_error_messages() );
     }
 
     public function test_set_errors_and_get_details(): void {
         $validator = new Competition_Entry_Input_Validator();
-        $validator->set_errors( 'clubId', 'Club not found', 404 );
+        $validator->set_errors( 'clubId', 'club_not_found', 404 );
         $validator->set_errors( 'event', 'Invalid event', 400 );
 
         $details = $validator->get_details();
         $this->assertTrue( $details->error );
         $this->assertSame( 400, $details->status );
         $this->assertSame( [ 'clubId', 'event' ], $details->err_flds );
-        $this->assertSame( [ 'Club not found', 'Invalid event' ], $details->err_msgs );
+        $this->assertSame( [ 'club_not_found', 'Invalid event' ], $details->err_msgs );
     }
 
     public function test_logged_in_entry(): void {
@@ -233,7 +233,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $validator->logged_in_entry( new \Racketmanager\Tests\Support\Fixed_Current_User( 0 ) );
         $this->assertTrue( $validator->has_errors() );
         $this->assertContains( 'clubId', $validator->get_error_fields() );
-        $this->assertContains( 'You must be logged in to submit an entry', $validator->get_error_messages() );
+        $this->assertContains( 'you_must_be_logged_in_to_submit_an_entry', $validator->get_error_messages() );
 
         $validator_in = new Competition_Entry_Input_Validator();
         $validator_in->logged_in_entry( new \Racketmanager\Tests\Support\Fixed_Current_User( 5 ) );
@@ -245,7 +245,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $validator = new Competition_Entry_Input_Validator();
         $validator->events_entry( [] );
         $this->assertContains( 'event', $validator->get_error_fields() );
-        $this->assertContains( 'You must select a event to enter', $validator->get_error_messages() );
+        $this->assertContains( 'you_must_select_a_event_to_enter', $validator->get_error_messages() );
 
         $valid = new Competition_Entry_Input_Validator();
         $valid->events_entry( [ 1, 2, 3 ] );
@@ -256,7 +256,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $withdrawn = new Competition_Entry_Input_Validator();
         $withdrawn->withdrawn_team( 'event1-team2' );
         $this->assertContains( 'teamEvent-event1-team2', $withdrawn->get_error_fields() );
-        $this->assertContains( 'A higher ranked team cannot be withdrawn if there are still active lower ranked teams', $withdrawn->get_error_messages() );
+        $this->assertContains( 'higher_team_withdrawn', $withdrawn->get_error_messages() );
 
         $withdrawn_alias = new Competition_Entry_Input_Validator();
         $withdrawn_alias->team_withdrawn( 'event1-team3' );
@@ -265,7 +265,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $missing = new Competition_Entry_Input_Validator();
         $missing->team_exists( null, 'event1-team99' );
         $this->assertContains( 'teamEvent-event1-team99', $missing->get_error_fields() );
-        $this->assertContains( 'Team not found', $missing->get_error_messages() );
+        $this->assertContains( 'team_not_found', $missing->get_error_messages() );
 
         $found       = new Competition_Entry_Input_Validator();
         $team        = new stdClass();
@@ -276,14 +276,14 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $duplicate = new Competition_Entry_Input_Validator();
         $duplicate->team_duplicate( 'event1-team2' );
         $this->assertContains( 'teamEvent-event1-team2', $duplicate->get_error_fields() );
-        $this->assertContains( 'Team is already registered in conflicting divisions', $duplicate->get_error_messages() );
+        $this->assertContains( 'team_is_already_registered_in_conflicting_divisions', $duplicate->get_error_messages() );
     }
 
     public function test_events_has_teams(): void {
         $validator = new Competition_Entry_Input_Validator();
         $validator->events_has_teams( null, '9' );
         $this->assertContains( 'event-9', $validator->get_error_fields() );
-        $this->assertContains( 'No teams selected for this event', $validator->get_error_messages() );
+        $this->assertContains( 'no_teams_selected_for_this_event', $validator->get_error_messages() );
 
         $valid = new Competition_Entry_Input_Validator();
         $valid->events_has_teams( 4, '9' );
@@ -312,7 +312,9 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $insufficient->court_needs( 3, $court_data, '2', '19:00:00' );
         $this->assertTrue( $insufficient->has_errors() );
         $this->assertContains( 'numCourtsAvailable', $insufficient->get_error_fields() );
-        $this->assertStringContainsString( 'You need 4 courts', $insufficient->get_error_messages()[0] );
+        $this->assertSame( 'not_enough_courts', $insufficient->get_error_messages()[0] );
+        $this->assertSame( '4', (string) $insufficient->get_error_context()[0]['courts_needed'] );
+        $this->assertStringContainsString( 'You need 4 courts', \Racketmanager\Presentation\Presenters\Competition_Error_Presenter::message( 'not_enough_courts', $insufficient->get_error_context()[0] ) );
 
         $exact = new Competition_Entry_Input_Validator();
         $exact->court_needs( 4, $court_data, '2', '19:00:00' );
@@ -329,7 +331,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
     public function test_num_courts_available(): void {
         $validator = new Competition_Entry_Input_Validator();
         $validator->num_courts_available( null );
-        $this->assertContains( 'You must specify the number of courts available', $validator->get_error_messages() );
+        $this->assertContains( 'you_must_specify_the_number_of_courts_available', $validator->get_error_messages() );
 
         $valid = new Competition_Entry_Input_Validator();
         $valid->num_courts_available( 3 );
@@ -340,7 +342,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $validator = new Competition_Entry_Input_Validator();
         $validator->entry_acceptance( false );
         $this->assertContains( 'acceptance', $validator->get_error_fields() );
-        $this->assertContains( 'You must agree to the rules', $validator->get_error_messages() );
+        $this->assertContains( 'you_must_agree_to_the_rules', $validator->get_error_messages() );
 
         $valid = new Competition_Entry_Input_Validator();
         $valid->entry_acceptance( true );
@@ -352,7 +354,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $overlap = new Competition_Entry_Input_Validator();
         $overlap->match_overlap( '19:00:00', '20:00:00', '1-10' );
         $this->assertContains( 'matchtime-1-10', $overlap->get_error_fields() );
-        $this->assertContains( 'Match overlap', $overlap->get_error_messages() );
+        $this->assertContains( 'match_overlap', $overlap->get_error_messages() );
 
         $clear = new Competition_Entry_Input_Validator();
         $clear->match_overlap( '14:00:00', '19:00:00', '1-10' );
@@ -360,19 +362,19 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
 
         $invalid = new Competition_Entry_Input_Validator();
         $invalid->match_overlap( 'not-a-time', '19:00:00', '1-10' );
-        $this->assertContains( 'Invalid time', $invalid->get_error_messages() );
+        $this->assertContains( 'invalid_time', $invalid->get_error_messages() );
     }
 
     public function test_weekend_match_and_free_slots(): void {
         $weekend = new Competition_Entry_Input_Validator();
         $weekend->weekend_match( 'event1-team1' );
         $this->assertContains( 'matchday-event1-team1', $weekend->get_error_fields() );
-        $this->assertContains( 'Only the highest numbered team(s) can play at the weekend', $weekend->get_error_messages() );
+        $this->assertContains( 'only_the_highest_numbered_team_s_can_play_at_the_weekend', $weekend->get_error_messages() );
 
         $no_slots = new Competition_Entry_Input_Validator();
         $no_slots->free_slots( '0' );
         $this->assertContains( 'event', $no_slots->get_error_fields() );
-        $this->assertContains( 'Weekend games not allowed when free weekday slots', $no_slots->get_error_messages() );
+        $this->assertContains( 'weekend_games_not_allowed_when_free_weekday_slots', $no_slots->get_error_messages() );
 
         $slots = new Competition_Entry_Input_Validator();
         $slots->free_slots( '1.5' );
@@ -383,7 +385,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $validator = new Competition_Entry_Input_Validator();
         $validator->match_day( null, 'e1-t1' );
         $this->assertContains( 'matchday-e1-t1', $validator->get_error_fields() );
-        $this->assertContains( 'Match day not selected', $validator->get_error_messages() );
+        $this->assertContains( 'match_day_not_selected', $validator->get_error_messages() );
 
         $monday = new Competition_Entry_Input_Validator();
         $monday->match_day( 0, 'e1-t1' );
@@ -391,12 +393,12 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
 
         $restricted = new Competition_Entry_Input_Validator();
         $restricted->match_day( 3, 'e1-t1', true, [ 1 => 'Tuesday' ] );
-        $this->assertContains( 'Match day not valid for event', $restricted->get_error_messages() );
+        $this->assertContains( 'match_day_not_valid_for_event', $restricted->get_error_messages() );
 
         $no_time = new Competition_Entry_Input_Validator();
         $no_time->match_time( null, 'e1-t1' );
         $this->assertContains( 'matchtime-e1-t1', $no_time->get_error_fields() );
-        $this->assertContains( 'Match time not selected', $no_time->get_error_messages() );
+        $this->assertContains( 'match_time_not_selected', $no_time->get_error_messages() );
     }
 
     public function test_season_set_null_and_valid(): void {
@@ -405,11 +407,11 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $null_season = new Competition_Entry_Input_Validator();
         $null_season->season_set( null, $seasons );
         $this->assertSame( [ 'season' ], $null_season->get_error_fields() );
-        $this->assertSame( [ 'Season is required' ], $null_season->get_error_messages() );
+        $this->assertSame( [ 'season_is_required' ], $null_season->get_error_messages() );
 
         $null_list = new Competition_Entry_Input_Validator();
         $null_list->season_set( '2026', null );
-        $this->assertSame( [ 'No seasons found' ], $null_list->get_error_messages() );
+        $this->assertSame( [ 'no_seasons_found' ], $null_list->get_error_messages() );
 
         $valid = new Competition_Entry_Input_Validator();
         $valid->season_set( '2026', $seasons );
@@ -426,7 +428,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
 
         $this->assertTrue( $validator->has_errors() );
         $this->assertSame( [ 'event' ], $validator->get_error_fields() );
-        $this->assertSame( [ 'Event not found' ], $validator->get_error_messages() );
+        $this->assertSame( [ 'event_not_found' ], $validator->get_error_messages() );
         $this->assertSame( 404, $validator->get_status() );
     }
 
@@ -448,25 +450,25 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $validator = new Competition_Entry_Input_Validator( team_repository: $team_repo );
         $validator->team( null );
 
-        $this->assertSame( [ 'Team id not found' ], $validator->get_error_messages() );
+        $this->assertSame( [ 'team_id_not_found' ], $validator->get_error_messages() );
         $this->assertSame( 404, $validator->get_status() );
     }
 
     public function test_set_errors_keys_err_statuses_by_err_flds_index(): void {
         $validator = new Competition_Entry_Input_Validator();
         $validator->telephone( '' );
-        $validator->set_errors( 'clubId', 'Club not found', 404 );
+        $validator->set_errors( 'clubId', 'club_not_found', 404 );
         $validator->set_errors( 'event', 'Invalid event', 400 );
 
         $this->assertSame( [ 'contactno', 'clubId', 'event' ], $validator->get_error_fields() );
-        $this->assertSame( [ 'Telephone number required', 'Club not found', 'Invalid event' ], $validator->get_error_messages() );
+        $this->assertSame( [ 'telephone_number_required', 'club_not_found', 'Invalid event' ], $validator->get_error_messages() );
         $this->assertSame( [ 1 => 404, 2 => 400 ], $validator->get_error_statuses() );
         $this->assertSame( 400, $validator->get_status() );
     }
 
     public function test_set_errors_initial_call_sets_status_at_index_zero(): void {
         $validator = new Competition_Entry_Input_Validator();
-        $validator->set_errors( 'contactno', 'Player not found', 404 );
+        $validator->set_errors( 'contactno', 'player_not_found', 404 );
 
         $this->assertSame( [ 0 => 404 ], $validator->get_error_statuses() );
         $this->assertSame( 404, $validator->get_status() );
@@ -484,7 +486,7 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
     public function test_competition_open_passes_when_open(): void {
         $validator = new Competition_Entry_Input_Validator();
         $validator->competition_open( (object) [ 'is_open' => false ] );
-        $this->assertContains( 'Competition not open for entries', $validator->get_error_messages() );
+        $this->assertContains( 'competition_not_open_for_entries', $validator->get_error_messages() );
 
         $open = new Competition_Entry_Input_Validator();
         $open->competition_open( (object) [ 'is_open' => true ] );
@@ -545,21 +547,21 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
         $validator_malformed->captain( 'John Doe', '0123456789', 'john@example.com', '10-101', 'abc' );
         $this->assertTrue( $validator_malformed->has_errors() );
         $this->assertContains( 'captainId-10-101', $validator_malformed->get_error_fields() );
-        $this->assertContains( 'Captain ID must be numeric', $validator_malformed->get_error_messages() );
+        $this->assertContains( 'captain_id_must_be_numeric', $validator_malformed->get_error_messages() );
 
         $validator_negative = new Competition_Entry_Input_Validator();
         $validator_negative->captain( 'John Doe', '0123456789', 'john@example.com', '10-101', -5 );
         $this->assertTrue( $validator_negative->has_errors() );
         $this->assertContains( 'captainId-10-101', $validator_negative->get_error_fields() );
-        $this->assertContains( 'Captain ID must be numeric', $validator_negative->get_error_messages() );
+        $this->assertContains( 'captain_id_must_be_numeric', $validator_negative->get_error_messages() );
     }
 
     public function test_last_status_wins_consistently_across_error_methods(): void {
         $validator = new Competition_Entry_Input_Validator();
-        $validator->add_error( 'first', 'First error', 404 );
+        $validator->add_error( 'first', \Racketmanager\Application\Competition\Competition_Error::CLUB_NOT_FOUND, 404 );
         $this->assertSame( 404, $validator->get_status() );
 
-        $validator->add_error( 'second', 'Second error', 422 );
+        $validator->add_error( 'second', \Racketmanager\Application\Competition\Competition_Error::TEAM_NOT_FOUND, 422 );
         $this->assertSame( 422, $validator->get_status() );
 
         $validator->mark_error( 'General error', 400 );
@@ -568,5 +570,26 @@ final class Competition_Entry_Input_Validator_Test extends TestCase {
 
         $validator->set_message( 'Custom message' );
         $this->assertSame( 'Custom message', $validator->get_message() );
+    }
+
+    public function test_import_exception_keeps_codes_and_context_and_passes_legacy_text_through(): void {
+        $e = new \Racketmanager\Domain\Shared\Validation_Failed_Exception(
+            [ 'a' => 'email_used_by', 'b' => 'Legacy text' ],
+            null,
+            400,
+            null,
+            [ 'a' => 'email_used_by' ],
+            [],
+            [ 'a' => [ 'name' => 'Sam' ] ]
+        );
+        $validator = new Competition_Entry_Input_Validator();
+        $details   = $validator->import_exception( $e )->get_details();
+        $this->assertSame( [ 'email_used_by', null ], $details->err_codes );
+        $this->assertSame( [ 'name' => 'Sam' ], $details->err_context[0] );
+        $this->assertSame( 'Legacy text', $details->err_msgs[1] );
+        $this->assertSame(
+            'Email address already used by Sam',
+            \Racketmanager\Presentation\Presenters\Competition_Error_Presenter::message( 'email_used_by', $details->err_context[0] )
+        );
     }
 }

@@ -6,7 +6,9 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Admin;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Flash\Admin_Flash_Message_Store;
+use Racketmanager\Application\Competition\Validators\Competition_Config_Input_Validator;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Flash_Error_Mapper;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Wp_Http_Request;
@@ -35,7 +37,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $store->expects( self::never() )->method( 'set' );
         $redirector->expects( self::never() )->method( 'redirect' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
 
         self::assertFalse( $adapter->deliver_redirect( array( 'message' => 'Hello' ) ) );
     }
@@ -46,7 +48,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $store->expects( self::once() )->method( 'set' )->with( 'Saved', 'warning' );
         $redirector->expects( self::once() )->method( 'redirect' )->with( 'https://example.test/admin.php?page=x' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
 
         self::assertTrue(
             $adapter->deliver_redirect(
@@ -59,13 +61,86 @@ final class Admin_Action_Adapter_Test extends TestCase {
         );
     }
 
+    public function test_config_validator_date_codes_are_rendered_only_at_admin_delivery(): void {
+        $validator = new Competition_Config_Input_Validator();
+        $validator->date( '', 'start' );
+        $validator->date( '', null );
+        $validator->date( '2026-01-01', 'end', '2026-02-01', 'start' );
+        self::assertSame( array( 'date_must_be_set', 'untyped_date_required', 'date_order' ), $validator->err_codes );
+        self::assertSame( array( array( 'type' => 'start' ), array(), array( 'type' => 'End', 'prev_type' => 'start' ) ), $validator->err_context );
+
+        $store = $this->createMock( Admin_Flash_Message_Store::class );
+        $store->expects( self::once() )->method( 'set' )->with(
+            'Start date must be set',
+            true,
+            array(
+                'errors' => array(
+                    'date_start' => 'Start date must be set',
+                    'date'       => 'Date must be set',
+                    'date_end'   => 'End date must be after start date',
+                ),
+            )
+        );
+        $redirector = $this->createMock( Admin_Redirector_Interface::class );
+        $redirector->expects( self::once() )->method( 'redirect' );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
+
+        self::assertTrue(
+            $adapter->deliver_redirect(
+                array(
+                    'redirect'   => 'https://example.test/admin.php',
+                    'message'    => $validator->get_first_error_message(),
+                    'message_type' => true,
+                    'flash_data' => array(
+                        'errors'        => array_combine( $validator->err_flds, $validator->err_codes ),
+                        'error_context' => array_combine( $validator->err_flds, $validator->err_context ),
+                    ),
+                )
+            )
+        );
+    }
+
+    public function test_duplicate_field_keeps_context_aligned_with_its_error(): void {
+        $store = $this->createMock( Admin_Flash_Message_Store::class );
+        $store->expects( self::once() )->method( 'set' )->with(
+            'Event already exists',
+            true,
+            array(
+                'errors' => array(
+                    'name'     => 'Event already exists',
+                    'date_end' => 'End date must be after Start date',
+                ),
+            )
+        );
+        $redirector = $this->createMock( Admin_Redirector_Interface::class );
+        $redirector->expects( self::once() )->method( 'redirect' );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
+
+        self::assertTrue(
+            $adapter->deliver_redirect(
+                array(
+                    'redirect'     => 'https://example.test/admin.php',
+                    'message'      => 'event_already_exists',
+                    'message_type' => true,
+                    'flash_data'   => array(
+                        'errors'        => array( 'name' => 'event_already_exists', 'date_end' => 'date_order' ),
+                        'error_context' => array(
+                            'name'     => array(),
+                            'date_end' => array( 'type' => 'End', 'prev_type' => 'Start' ),
+                        ),
+                    ),
+                )
+            )
+        );
+    }
+
     public function test_redirect_without_message_does_not_store_flash(): void {
         $store      = $this->createMock( Admin_Flash_Message_Store::class );
         $redirector = $this->createMock( Admin_Redirector_Interface::class );
         $store->expects( self::never() )->method( 'set' );
         $redirector->expects( self::once() )->method( 'redirect' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
 
         self::assertTrue( $adapter->deliver_redirect( array( 'redirect' => 'https://example.test/' ) ) );
     }
@@ -77,7 +152,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $store->expects( self::never() )->method( 'set' );
         $redirector->expects( self::never() )->method( 'redirect' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
 
         self::assertFalse( $adapter->deliver_redirect( array( 'redirect' => 'https://example.test/', 'message' => 'x' ), true ) );
     }
@@ -88,7 +163,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $redirector                = $this->createMock( Admin_Redirector_Interface::class );
         $redirector->expects( self::once() )->method( 'redirect' )->with( 'https://example.test/' );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request() );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, new Wp_Http_Request(), new Admin_Flash_Error_Mapper() );
 
         self::assertTrue( $adapter->is_post_request() );
         self::assertTrue( $adapter->deliver_redirect( array( 'redirect' => 'https://example.test/' ), true ) );
@@ -99,7 +174,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $redirector = $this->createMock( Admin_Redirector_Interface::class );
         $request    = $this->create_request_stub( query: array( 'page' => 'racketmanager' ) );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request, new Admin_Flash_Error_Mapper() );
 
         self::assertSame( array( 'page' => 'racketmanager' ), $adapter->query() );
     }
@@ -109,7 +184,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $redirector = $this->createMock( Admin_Redirector_Interface::class );
         $request    = $this->create_request_stub( post: array( 'submit' => '1' ) );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request, new Admin_Flash_Error_Mapper() );
 
         self::assertSame( array( 'submit' => '1' ), $adapter->post() );
     }
@@ -119,7 +194,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $redirector = $this->createMock( Admin_Redirector_Interface::class );
         $request    = $this->create_request_stub( files: array( 'import' => array( 'name' => 'test.csv' ) ) );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request, new Admin_Flash_Error_Mapper() );
 
         self::assertSame( array( 'import' => array( 'name' => 'test.csv' ) ), $adapter->files() );
     }
@@ -129,7 +204,7 @@ final class Admin_Action_Adapter_Test extends TestCase {
         $redirector = $this->createMock( Admin_Redirector_Interface::class );
         $request    = $this->create_request_stub( is_post: true );
 
-        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request );
+        $adapter = new Admin_Action_Adapter( new Admin_Message_Service( $store ), $redirector, $request, new Admin_Flash_Error_Mapper() );
 
         self::assertTrue( $adapter->is_post_request() );
     }

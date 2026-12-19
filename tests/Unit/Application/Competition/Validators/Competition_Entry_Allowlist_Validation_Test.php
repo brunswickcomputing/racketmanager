@@ -9,7 +9,7 @@ use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Val
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
 
 final class Competition_Entry_Allowlist_Validation_Test extends TestCase {
-    private const MESSAGE = 'One or more selected events are not available for this season';
+    private const MESSAGE = 'events_not_available_for_season';
 
     public function test_null_allowlist_means_unconfigured_and_allows_every_event(): void {
         $validator = ( new Competition_Entry_Input_Validator() )->events_allowed( [ 10 => [], 11 => [] ], null );

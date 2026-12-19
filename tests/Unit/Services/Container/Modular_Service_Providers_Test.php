@@ -368,9 +368,8 @@ class Modular_Service_Providers_Test extends TestCase {
         $handler = new \Racketmanager\Application\Tournament\Notifications\Send_Tournament_Partner_Removed_Email_Handler(
             $this->createStub( \Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface::class ),
             $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class ),
-            $this->createStub( \Racketmanager\Application\Mail\Mailer_Interface::class ),
             $this->createStub( \Racketmanager\Application\Ports\Site_Info_Interface::class ),
-            $this->createStub( \Racketmanager\Application\Ports\Template_Renderer_Interface::class )
+            $this->createStub( \Racketmanager\Application\Tournament\Ports\Tournament_Notification_Mailer_Interface::class )
         );
 
         $provider = new Competition_Service_Provider();

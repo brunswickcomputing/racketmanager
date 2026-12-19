@@ -1146,6 +1146,36 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 404, $response->get_status_code() );
         $data = $response->get_content();
         $this->assertTrue( $data->error );
+        $this->assertSame( [ 'event', 'contactno' ], $data->err_flds );
+        $this->assertSame( [ 'Event not found', 'Team not found' ], $data->err_msgs );
+        $this->assertSame( 'Unable to update team', $data->msg );
+    }
+
+    public function test_update_team_missing_team_input_returns_mapped_text(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $this->validator_teams[20]  = $this->createStub( Team::class );
+        $this->validator_events[10] = $this->createStub( Event::class );
+        $team_service               = $this->createMock( Team_Service::class );
+        $team_service->expects( $this->never() )->method( 'update_team_event' );
+        $this->team_service = $team_service;
+        $this->adapter      = $this->make_adapter();
+
+        $response = $this->adapter->update_team(
+            [
+                'racketmanager_nonce' => 'valid',
+                'event_id'            => 10,
+                'team_id'             => 20,
+            ]
+        );
+
+        $this->assertSame( 400, $response->get_status_code() );
+        $data = $response->get_content();
+        $this->assertSame( [ 'captain-10-20', 'contactno-10-20', 'contactemail-10-20', 'matchday-10-20', 'matchtime-10-20' ], $data->err_flds );
+        $this->assertSame(
+            [ 'Captain not selected', 'Telephone number required', 'Email address is required', 'Match day not selected', 'Match time not selected' ],
+            $data->err_msgs
+        );
+        $this->assertSame( 'Unable to update team', $data->msg );
     }
 
     public function test_update_team_direct_input_success(): void {
@@ -1676,6 +1706,81 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( [ 'Pick an event', 'Captain needed' ], $details->err_msgs );
     }
 
+    /**
+     * A service exception mixing coded errors (with context) and legacy prose.
+     *
+     * @return Validation_Failed_Exception
+     */
+    private function coded_entry_exception(): Validation_Failed_Exception {
+        return new Validation_Failed_Exception(
+            [
+                'contactemail-1'     => 'email_used_by',
+                'club'               => 'Club not found',
+                'numCourtsAvailable' => 'not_enough_courts',
+            ],
+            null,
+            400,
+            null,
+            [
+                'contactemail-1'     => 'email_used_by',
+                'numCourtsAvailable' => 'not_enough_courts',
+            ],
+            [],
+            [
+                'contactemail-1'     => [ 'name' => 'Jo Bloggs' ],
+                'numCourtsAvailable' => [ 'match_day' => '1', 'match_time' => '19:00', 'courts_needed' => 4.0 ],
+            ]
+        );
+    }
+
+    public function test_cup_entry_coded_validation_failure_maps_codes_to_text(): void {
+        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $entry_service = $this->createMock( Competition_Entry_Service::class );
+        $entry_service->expects( $this->once() )->method( 'request_cup_entry' )->willThrowException( $this->coded_entry_exception() );
+        $this->competition_entry_service = $entry_service;
+        $this->adapter                   = $this->make_adapter();
+
+        $response = $this->adapter->cup_entry( [ 'racketmanager_nonce' => 'valid', 'competitionId' => 5, 'season' => '2026', 'clubId' => 12 ] );
+
+        $this->assertSame( 400, $response->get_status_code() );
+        $details = $response->get_content();
+        $this->assertSame( 'Errors in cup entry form', $details->msg );
+        $this->assertSame( [ 'contactemail-1', 'club', 'numCourtsAvailable' ], $details->err_flds );
+        $this->assertSame(
+            [
+                'Email address already used by Jo Bloggs',
+                'Club not found',
+                'There are not enough courts available for Tuesday at 19:00. You need 4 courts.',
+            ],
+            $details->err_msgs
+        );
+    }
+
+    public function test_league_entry_coded_validation_failure_maps_codes_to_text(): void {
+        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $entry_service = $this->createMock( Competition_Entry_Service::class );
+        $entry_service->expects( $this->once() )->method( 'request_league_entry' )->willThrowException( $this->coded_entry_exception() );
+        $this->competition_entry_service = $entry_service;
+        $this->adapter                   = $this->make_adapter();
+
+        $response = $this->adapter->league_entry( [ 'racketmanager_nonce' => 'valid', 'competitionId' => 5, 'season' => '2026', 'clubId' => 12 ] );
+
+        $this->assertSame( 400, $response->get_status_code() );
+        $details = $response->get_content();
+        $this->assertSame( 'Errors in league entry form', $details->msg );
+        $this->assertSame( [ 'contactemail-1', 'club', 'numCourtsAvailable' ], $details->err_flds );
+        $this->assertSame(
+            [
+                'Email address already used by Jo Bloggs',
+                'Club not found',
+                'There are not enough courts available for Tuesday at 19:00. You need 4 courts.',
+            ],
+            $details->err_msgs
+        );
+    }
+
     public function test_cup_entry_unauthorised_club_returns_club_field_error(): void {
         $GLOBALS['wp_stubs_is_user_logged_in'] = true;
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
@@ -1697,7 +1802,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 400, $response->get_status_code() );
         $details = $response->get_content();
         $this->assertSame( [ 'club' ], $details->err_flds );
-        $this->assertCount( 1, $details->err_msgs );
+        $this->assertSame( [ 'User not authorised for club entry for this competition' ], array_values( (array) $details->err_msgs ) );
     }
 
     public function test_league_entry_unauthorised_club_returns_club_field_error(): void {
@@ -1721,7 +1826,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 400, $response->get_status_code() );
         $details = $response->get_content();
         $this->assertSame( [ 'club' ], $details->err_flds );
-        $this->assertCount( 1, $details->err_msgs );
+        $this->assertSame( [ 'User not authorised for club entry for this competition' ], array_values( (array) $details->err_msgs ) );
     }
 
     public function test_cup_entry_fails_when_not_logged_in(): void {

@@ -1,14 +1,14 @@
 # ADR-0001: Translation policy for `Application/` (audit N-4 / APP-4, Option C)
 
 **Status:** Accepted 2026-12-17 (approved in §5.1 of `docs/ddd-architecture-audit-2026-12-16.md`); published as this standalone ADR on 2026-12-18.
-**Scope of this ADR:** the decision and its conventions only. The conversion of call sites is **N-6** and is **not yet done**: no production code, test or baseline was changed by this ADR.
+**Scope of this ADR:** the decision and its conventions only. The conversion of call sites is tracked separately as **N-6**; the step 1 measurement below records its first completed slice. No production code, test or baseline was changed by the ADR itself.
 **Tracking:** audit finding APP-4, roadmap items N-4 (this decision, delivered), N-6 (conversion, pending).
 
 ## Context
 
 `application.no_wordpress_functions` is a ratchet. At the 16 December audit it held 694 occurrences, 651 of them translation calls (`__()` 641, `esc_html__()` 6, `_n()` 4); the 43 non-translation occurrences were removed by N-3 and N-5 (delivered 2026-12-17). Translation calls are WordPress runtime calls in a layer that must be WordPress-agnostic.
 
-After N-3 and N-5, the current `tests/Architecture/baseline.json` entry is 116 keys / 651 occurrences, all translation calls. N-6 is expected to take those 651 occurrences to zero; the 694 / 43 figures above describe the earlier audit state, not the current baseline.
+At the start of N-6, after N-3 and N-5, `tests/Architecture/baseline.json` held 116 keys / 651 occurrences, all translation calls. N-6 is expected to take those 651 occurrences to zero; the 694 / 43 figures above describe the earlier audit state.
 
 `wp i18n make-pot` extracts only literal calls to its built-in functions and has no custom keyword option. A wrapper such as `Translator_Interface::t( $text )` therefore hides every string from extraction unless a different extractor is introduced. N-2 and N-3 already replace `WP_Error` with typed exceptions and result objects (APP-8).
 
@@ -48,8 +48,8 @@ public function message( Tournament_Error $error, array $context ): string {
 - Positive: `Application/` stays free of WordPress and locale concerns; the same error renders as REST, AJAX, admin or mail; tests assert enum cases instead of English text; `make-pot` is untouched.
 - Negative: not mechanical (each message needs an enum case, a throw site and a mapping); parameterised and plural messages need structured context; the work is long-running (N-6, size L, spread over several sprints).
 - `domain.no_wordpress_functions` stays strict and unchanged; `application.no_wordpress_functions` keeps shrinking as call sites convert and flips to strict at zero.
-- Current baseline: `application.no_wordpress_functions` is 116 keys / 651 occurrences; N-6's target is 651 → 0.
-- Guardrail delivered: ratchet `application.no_translation_calls` (116 keys / 651 occurrences) overlaps `application.no_wordpress_functions`; both shrink under N-6 and flip to strict at zero.
+- N-6 starting baseline: `application.no_wordpress_functions` was 116 keys / 651 occurrences; N-6's target is 651 → 0.
+- Guardrail delivered: ratchet `application.no_translation_calls` started at 116 keys / 651 occurrences and overlaps `application.no_wordpress_functions`; both shrink under N-6 and flip to strict at zero.
 
 ## N-6 migration and verification
 
@@ -78,6 +78,148 @@ grep -c '^msgid "' /tmp/before.pot
 ```
 
 Record that number in the first N-6 PR; if it differs from 470 the committed `.pot` is stale, and the fresh figure becomes the reference. Repeat after each PR and compare.
+
+## N-6 Step 1 measurement record (Auth and validation slice)
+
+**Method (approximate, not `make-pot`).** `wp` is not installed here, so extraction was a reproducible perl approximation, not `wp i18n make-pot`: `git archive <rev> src templates racketmanager.php`, then a perl regex over `*.php` for `__`, `_e`, `esc_html__`, `esc_attr__`, `esc_html_e`, `esc_attr_e`, `_x`, `_n`, `_nx` with a single-quoted first argument, then `sort -u | wc -l`. It ignores double-quoted literals, plural second arguments and comments, so it does not equal the `make-pot` msgid count. The approximation found **2120 unique literals before** (`8c95443`) and **2120 after** (`3a49eec`), with none lost. A real `make-pot` run is still owed; the committed `.pot` figure of 470 is unchanged.
+
+**Baseline** (`application.no_translation_calls`, identical to `application.no_wordpress_functions`): 116 keys / 651 occurrences before, 44 keys / 258 after.
+
+**Converted versus relocated (honest split).** 66 `__()` occurrences now sit in `Infrastructure/Wordpress/Messages/*` (the `Club`, `Competition`, `Finance`, `Fixture`, `Player`, `Team` and `Tournament` `*_Message_Lookup` classes, `Club_Role_Lookup`, `Player_Error_Message`). The `*_Message_Lookup` classes moved unchanged and are still imported by legacy `Services/*`. They are an **interim** relocation (Option A by location), not Option C. They flow through `Application/` only as strings built in `Services/`. Of the 393-occurrence drop, about 66 are relocated and about 327 are converted to enum codes, mappings in `Presentation/Presenters/*_Error_Presenter` and mail templates. Converting the lookups to codes is left to a later step. No new translation call was added to `Application/`.
+
+**Deferred.** `Application/Admin/Commands/Competition_Season_Handler.php` (11) and `Club_Handler.php` (11) belong to Step 3 (Admin); `Application/Common/Entry_Type_Lookup.php` (2) belongs to Step 2 (Common). Season and entry validation (`Competition_Config_Input_Validator`, `Competition_Entry_Input_Validator`) is converted.
+
+**Remaining baseline by area (44 keys / 258 occurrences)**
+
+| Area | Keys | Occurrences |
+|---|---|---|
+| `Application/Admin/Commands` and `Validation` | 14 | 92 |
+| `Application/Common/*_Lookup` | 17 | 138 |
+| Fixture | 2 | 9 |
+| General | 6 | 8 |
+| Matches | 3 | 6 |
+| Message | 2 | 5 |
+
+**Complete per-file baseline breakdown.** The following counts are for `application.no_translation_calls`; `application.no_wordpress_functions` has the identical entries and counts. Each cell is `baseline entries / occurrences` for that PHP file. The before snapshot is `8c95443` (116 entries across 114 files / 651 occurrences); the after snapshot is `3a49eec` (44 entries across 42 files / 258 occurrences). Zeroes are shown for files removed from the baseline.
+
+| Application PHP file | Before entries / occurrences | After entries / occurrences |
+|---|---:|---:|
+| `src/php/Application/Admin/Commands/Club_Handler.php` | 1 / 11 | 1 / 11 |
+| `src/php/Application/Admin/Commands/Club_Player_Handler.php` | 1 / 5 | 1 / 5 |
+| `src/php/Application/Admin/Commands/Club_Role_Handler.php` | 1 / 4 | 1 / 4 |
+| `src/php/Application/Admin/Commands/Club_Team_Handler.php` | 1 / 6 | 1 / 6 |
+| `src/php/Application/Admin/Commands/Competition_Handler.php` | 1 / 7 | 1 / 7 |
+| `src/php/Application/Admin/Commands/Competition_Season_Handler.php` | 1 / 11 | 1 / 11 |
+| `src/php/Application/Admin/Commands/League_Constitution_Handler.php` | 2 / 18 | 2 / 18 |
+| `src/php/Application/Admin/Commands/League_Match_Handler.php` | 2 / 11 | 2 / 11 |
+| `src/php/Application/Admin/Commands/League_Setup_Handler.php` | 1 / 4 | 1 / 4 |
+| `src/php/Application/Admin/Commands/League_Team_Handler.php` | 1 / 8 | 1 / 8 |
+| `src/php/Application/Admin/Commands/Results_Checker_Handler.php` | 1 / 5 | 1 / 5 |
+| `src/php/Application/Admin/Validation/Match_Date_Round_Validator.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Auth/Auth_Error_Lookup.php` | 1 / 18 | 0 / 0 |
+| `src/php/Application/Club/Club_Message_Lookup.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Club/Club_Role_Lookup.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Club/Queries/Get_Club_Competitions_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Club/Queries/Get_Club_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Club/Queries/Get_Club_Invoices_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Club/Queries/Get_Club_Players_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Club/Validators/Club_Input_Validator.php` | 1 / 15 | 0 / 0 |
+| `src/php/Application/Common/Age_Group_Lookup.php` | 1 / 3 | 1 / 3 |
+| `src/php/Application/Common/Age_Limit_Lookup.php` | 1 / 23 | 1 / 23 |
+| `src/php/Application/Common/Competition_Type_Lookup.php` | 1 / 3 | 1 / 3 |
+| `src/php/Application/Common/Email_Opt_In_Lookup.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Common/Entry_Type_Lookup.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Common/Event_Grade_Lookup.php` | 1 / 9 | 1 / 9 |
+| `src/php/Application/Common/Event_Type_Lookup.php` | 1 / 17 | 1 / 17 |
+| `src/php/Application/Common/League_Mode_Lookup.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Common/Match_Day_Lookup.php` | 1 / 8 | 1 / 8 |
+| `src/php/Application/Common/Match_Status_Lookup.php` | 1 / 10 | 1 / 10 |
+| `src/php/Application/Common/Match_Type_Lookup.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Common/Message_Status_Lookup.php` | 1 / 5 | 1 / 5 |
+| `src/php/Application/Common/Point_Rule_Lookup.php` | 1 / 11 | 1 / 11 |
+| `src/php/Application/Common/Ranking_Type_Lookup.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Common/Scoring_Type_Lookup.php` | 1 / 11 | 1 / 11 |
+| `src/php/Application/Common/Standing_Status_Lookup.php` | 1 / 19 | 1 / 19 |
+| `src/php/Application/Common/Standings_Display_Option_Lookup.php` | 1 / 9 | 1 / 9 |
+| `src/php/Application/Competition/Commands/Submit_Club_Entry_Authorizer.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Competition/Competition_Message_Lookup.php` | 1 / 13 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Clubs_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Entry_Handler.php` | 1 / 9 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Events_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Handler.php` | 1 / 10 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Overview_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Payment_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Players_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Teams_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competition_Winners_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Competition/Queries/Get_Competitions_Handler.php` | 1 / 5 | 0 / 0 |
+| `src/php/Application/Competition/Validators/Competition_Config_Input_Validator.php` | 1 / 54 | 0 / 0 |
+| `src/php/Application/Competition/Validators/Competition_Entry_Input_Validator.php` | 1 / 42 | 0 / 0 |
+| `src/php/Application/Competition/Validators/Plan_Input_Validator.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Clubs_Handler.php` | 1 / 4 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Draw_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Dropdown_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Handler.php` | 1 / 10 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Matches_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Partner_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Players_Handler.php` | 1 / 5 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Standings_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Team_Matches_Handler.php` | 1 / 4 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Event_Teams_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Event/Queries/Get_Team_Order_Players_Handler.php` | 1 / 5 | 0 / 0 |
+| `src/php/Application/Finance/Finance_Message_Lookup.php` | 1 / 13 | 0 / 0 |
+| `src/php/Application/Finance/Validators/Finance_Input_Validator.php` | 1 / 12 | 0 / 0 |
+| `src/php/Application/Fixture/Fixture_Message_Lookup.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Fixture/Services/Fixture_Details_Assembler.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Fixture/Validators/Fixture_Result_Input_Validator.php` | 1 / 7 | 1 / 7 |
+| `src/php/Application/General/Queries/Get_Favourites_Handler.php` | 1 / 1 | 1 / 1 |
+| `src/php/Application/General/Queries/Get_Invoice_Handler.php` | 1 / 1 | 1 / 1 |
+| `src/php/Application/General/Queries/Get_Memberships_Handler.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/General/Queries/Get_Player_Handler.php` | 1 / 1 | 1 / 1 |
+| `src/php/Application/General/Queries/Get_Purchase_Order_Handler.php` | 1 / 1 | 1 / 1 |
+| `src/php/Application/General/Queries/Get_Team_Order_Handler.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/League/Queries/Get_League_Archive_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/League/Queries/Get_League_Championship_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/League/Queries/Get_League_Crosstable_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/League/Queries/Get_League_Last_Five_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/League/Queries/Get_League_Match_Dropdown_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/League/Queries/Get_League_Matches_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/League/Queries/Get_League_Players_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/League/Queries/Get_League_Season_Dropdown_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/League/Queries/Get_League_Teams_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Login/Queries/Get_Login_Form_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Login/Queries/Get_Member_Account_Form_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Login/Queries/Get_Password_Lost_Form_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Login/Queries/Get_Password_Reset_Form_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Login/Services/Auth_Service.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Matches/Queries/Get_Match_Detail_Handler.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Matches/Queries/Get_Match_Header_Handler.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Matches/Queries/Get_Match_Score_Handler.php` | 1 / 2 | 1 / 2 |
+| `src/php/Application/Message/Queries/Get_Message_Handler.php` | 1 / 4 | 1 / 4 |
+| `src/php/Application/Message/Queries/Get_Messages_Handler.php` | 1 / 1 | 1 / 1 |
+| `src/php/Application/Player/Player_Message_Lookup.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Player/Queries/Search_Players_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Player/Validators/Player_Input_Validator.php` | 1 / 10 | 0 / 0 |
+| `src/php/Application/Team/Team_Message_Lookup.php` | 1 / 6 | 0 / 0 |
+| `src/php/Application/Tournament/Notifications/Send_Tournament_Partner_Removed_Email_Handler.php` | 1 / 4 | 0 / 0 |
+| `src/php/Application/Tournament/Notifications/Send_Tournament_Payment_Receipt_Email_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Tournament/Notifications/Send_Tournament_Pending_Entry_Email_Handler.php` | 1 / 4 | 0 / 0 |
+| `src/php/Application/Tournament/Notifications/Send_Tournament_Unpaid_Entry_Email_Handler.php` | 1 / 3 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Order_Of_Play_Handler.php` | 1 / 4 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Draws_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Events_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Handler.php` | 1 / 8 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Match_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Matches_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Overview_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Players_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Winners_Handler.php` | 1 / 1 | 0 / 0 |
+| `src/php/Application/Tournament/Queries/Get_Tournament_Withdrawal_Handler.php` | 1 / 2 | 0 / 0 |
+| `src/php/Application/Tournament/Tournament_Message_Lookup.php` | 1 / 13 | 0 / 0 |
+| `src/php/Application/Tournament/Validators/Tournament_Entry_Input_Validator.php` | 1 / 23 | 0 / 0 |
+| `src/php/Application/Tournament/Validators/Tournament_Input_Validator.php` | 1 / 15 | 0 / 0 |
+
+**Error codes.** Codes are unique within one enum. Some values collide across enums (for example `email_required` in `Club_Error`, `Tournament_Error` and `Competition_Error`), so every consumer must map a code with the presenter of its own enum. `Admin_Flash_Error_Mapper` only chains `Finance_Error` then `Competition_Error`, whose values do not collide.
 
 ## References
 

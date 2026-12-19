@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Application\Common;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Club\Club_Role_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Role_Lookup;
 use Racketmanager\Application\Common\Age_Limit_Lookup;
 use Racketmanager\Application\Common\Competition_Type_Lookup;
 use Racketmanager\Application\Common\Entry_Type_Lookup;
@@ -71,11 +71,6 @@ final class Application_Lookup_Canonical_Values_Test extends TestCase {
         $this->assertEquals( (object) [ 'desc' => 'Treasurer', 'limit' => 1 ], Club_Role_Lookup::role( '3' ) );
         $this->assertFalse( Club_Role_Lookup::role( 'invalid' ) );
         $this->assertFalse( Club_Role_Lookup::role( null ) );
-
-        $this->assertSame( 1, Club_Role_Lookup::ref( 'Match secretary' ) );
-        $this->assertSame( 2, Club_Role_Lookup::ref( 'Coach' ) );
-        $this->assertSame( 3, Club_Role_Lookup::ref( 'Treasurer' ) );
-        $this->assertSame( 3, Club_Role_Lookup::ref( 'Nonexistent' ) );
     }
 
     public function test_competition_type_canonical_values(): void {

@@ -6,9 +6,11 @@ namespace Racketmanager\Application\Tournament\Validators;
 use LogicException;
 use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
 use Racketmanager\Application\Ports\Current_User_Interface;
+use Racketmanager\Application\Tournament\Tournament_Error;
 use Racketmanager\Domain\Event\Event_Eligibility_Policy;
 use Racketmanager\Domain\Event\Event_Eligibility_Result;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use stdClass;
 
 /**
@@ -35,6 +37,8 @@ final class Tournament_Entry_Input_Validator {
     public private(set) bool $error             = false;
     public private(set) array $err_flds         = [];
     public private(set) array $err_msgs         = [];
+    public private(set) array $err_codes        = [];
+    public private(set) array $err_context      = [];
     public private(set) array $err_statuses     = [];
     public private(set) ?int $status            = null;
     public private(set) ?string $msg            = null;
@@ -63,7 +67,7 @@ final class Tournament_Entry_Input_Validator {
      */
     public function logged_in_entry( Current_User_Interface $current_user ): self {
         if ( $current_user->id() <= 0 ) {
-            $this->add_error( 'clubId', __( 'You must be logged in to submit an entry', 'racketmanager' ) );
+            $this->add_error( 'clubId', Tournament_Error::MUST_BE_LOGGED_IN_TO_ENTER );
         }
         return $this;
     }
@@ -77,7 +81,7 @@ final class Tournament_Entry_Input_Validator {
      */
     public function club_membership( ?string $club_id ): self {
         if ( empty( $club_id ) ) {
-            $this->add_error( 'clubId', __( 'Select the club you are a member of', 'racketmanager' ) );
+            $this->add_error( 'clubId', Tournament_Error::CLUB_MEMBERSHIP_REQUIRED );
         }
         return $this;
     }
@@ -96,7 +100,7 @@ final class Tournament_Entry_Input_Validator {
         $error_field            = 'event';
 
         if ( empty( $events ) ) {
-            $this->add_error( $error_field, __( 'You must select a event to enter', 'racketmanager' ) );
+            $this->add_error( $error_field, Tournament_Error::EVENT_REQUIRED );
         } elseif ( null === $allowed_event_ids ) {
             $this->validated_events = $events;
         } else {
@@ -104,7 +108,7 @@ final class Tournament_Entry_Input_Validator {
             foreach ( $events as $event_key => $event_entry ) {
                 $event_id = (int) $event_key;
                 if ( $event_id < 1 || ! in_array( $event_id, $allowed_event_ids, true ) ) {
-                    $this->add_error( $error_field, __( 'One or more selected events are not available for this season', 'racketmanager' ) );
+                    $this->add_error( $error_field, Tournament_Error::EVENTS_NOT_AVAILABLE );
                     continue;
                 }
                 $this->validated_events[ $event_key ] = $event_entry;
@@ -114,7 +118,7 @@ final class Tournament_Entry_Input_Validator {
         if ( ! empty( $max_entries ) ) {
             $count = ! empty( $this->validated_events ) ? count( $this->validated_events ) : count( $events );
             if ( $count > $max_entries ) {
-                $this->add_error( $error_field, __( 'You have entered too many events', 'racketmanager' ) );
+                $this->add_error( $error_field, Tournament_Error::TOO_MANY_EVENTS );
             }
         }
 
@@ -135,10 +139,10 @@ final class Tournament_Entry_Input_Validator {
         $result = Event_Eligibility_Policy::check( $partner, $event, $tournament_end_year );
         if ( ! $result->is_eligible() ) {
             $message = match ( $result->get_reason() ) {
-                Event_Eligibility_Result::REASON_NO_AGE_SPECIFIED => __( 'Partner has no age specified', 'racketmanager' ),
-                Event_Eligibility_Result::REASON_TOO_YOUNG        => __( 'Partner is too young', 'racketmanager' ),
-                Event_Eligibility_Result::REASON_TOO_OLD          => __( 'Partner is too old', 'racketmanager' ),
-                default                                           => __( 'Partner is not eligible for this event', 'racketmanager' ),
+                Event_Eligibility_Result::REASON_NO_AGE_SPECIFIED => Tournament_Error::PARTNER_NO_AGE,
+                Event_Eligibility_Result::REASON_TOO_YOUNG        => Tournament_Error::PARTNER_TOO_YOUNG,
+                Event_Eligibility_Result::REASON_TOO_OLD          => Tournament_Error::PARTNER_TOO_OLD,
+                default                                           => Tournament_Error::PARTNER_NOT_ELIGIBLE,
             };
             $this->add_error( $err_field, $message );
         }
@@ -157,9 +161,9 @@ final class Tournament_Entry_Input_Validator {
     public function tournament_open( object $tournament, Current_User_Interface $current_user ): self {
         $error_field = 'tournament';
         if ( empty( $tournament->date_closing ) ) {
-            $this->add_error( $error_field, __( 'Tournament close date not set', 'racketmanager' ) );
+            $this->add_error( $error_field, Tournament_Error::CLOSE_DATE_NOT_SET );
         } elseif ( ! $tournament->is_open && ! $tournament->is_closed && ! ( $tournament->is_withdrawal ?? false ) && ( ! $current_user->can( 'manage_racketmanager' ) || ! $tournament->is_started ) ) {
-            $this->add_error( $error_field, __( 'Tournament not open for entries', 'racketmanager' ) );
+            $this->add_error( $error_field, Tournament_Error::NOT_OPEN_FOR_ENTRIES );
         }
         return $this;
     }
@@ -175,11 +179,11 @@ final class Tournament_Entry_Input_Validator {
     public function season_set( ?string $season, ?array $seasons ): self {
         $error_field = 'season';
         if ( empty( $season ) ) {
-            $this->add_error( $error_field, __( 'Season is required', 'racketmanager' ) );
+            $this->add_error( $error_field, Tournament_Error::SEASON_REQUIRED );
         } elseif ( empty( $seasons ) ) {
-            $this->add_error( $error_field, __( 'No seasons found', 'racketmanager' ) );
+            $this->add_error( $error_field, Tournament_Error::NO_SEASONS_FOUND );
         } elseif ( empty( $seasons[ $season ] ) ) {
-            $this->add_error( $error_field, __( 'Season not found', 'racketmanager' ) );
+            $this->add_error( $error_field, Tournament_Error::SEASON_NOT_FOUND );
         }
         return $this;
     }
@@ -201,7 +205,7 @@ final class Tournament_Entry_Input_Validator {
             $err_field .= '-' . $field_ref;
         }
         if ( empty( $telephone ) ) {
-            $this->add_error( $err_field, __( 'Telephone number required', 'racketmanager' ) );
+            $this->add_error( $err_field, Tournament_Error::TELEPHONE_REQUIRED );
         }
         return $this;
     }
@@ -228,7 +232,7 @@ final class Tournament_Entry_Input_Validator {
 
         if ( empty( $email ) ) {
             if ( $email_required ) {
-                $this->add_error( $err_field, __( 'Email address is required', 'racketmanager' ) );
+                $this->add_error( $err_field, Tournament_Error::EMAIL_REQUIRED );
             }
             return $this;
         }
@@ -240,8 +244,7 @@ final class Tournament_Entry_Input_Validator {
             $id = (int) ( $player->ID ?? $player->id ?? ( method_exists( $player, 'get_id' ) ? $player->get_id() : 0 ) );
             if ( $player_id !== $id ) {
                 $name = $player->display_name ?? ( method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : '' );
-                // translators: %s is the player's name.
-                $this->add_error( $err_field, sprintf( __( 'Email address already used by %s', 'racketmanager' ), $name ) );
+                $this->add_error( $err_field, Tournament_Error::EMAIL_USED_BY, null, [ 'name' => (string) $name ] );
             }
         }
 
@@ -261,7 +264,7 @@ final class Tournament_Entry_Input_Validator {
         $btm_required = $this->roster_policy?->is_lta_number_required() ?? false;
         if ( empty( $btm ) ) {
             if ( $btm_required ) {
-                $this->add_error( 'btm', __( 'LTA Tennis Number is required', 'racketmanager' ) );
+                $this->add_error( 'btm', Tournament_Error::LTA_NUMBER_REQUIRED );
             }
             return $this;
         }
@@ -273,8 +276,7 @@ final class Tournament_Entry_Input_Validator {
             $id = (int) ( $player->ID ?? $player->id ?? ( method_exists( $player, 'get_id' ) ? $player->get_id() : 0 ) );
             if ( $player_id !== $id ) {
                 $name = $player->display_name ?? ( method_exists( $player, 'get_fullname' ) ? $player->get_fullname() : '' );
-                // translators: %s is the player's name.
-                $this->add_error( 'btm', sprintf( __( 'LTA Tennis Number already used by %s', 'racketmanager' ), $name ) );
+                $this->add_error( 'btm', Tournament_Error::LTA_NUMBER_USED_BY, null, [ 'name' => (string) $name ] );
             }
         }
 
@@ -291,7 +293,7 @@ final class Tournament_Entry_Input_Validator {
      */
     public function player( ?int $player_id ): self {
         if ( empty( $player_id ) ) {
-            $this->add_error( 'contactno', __( 'Player id required', 'racketmanager' ), 404 );
+            $this->add_error( 'contactno', Tournament_Error::PLAYER_ID_REQUIRED, 404 );
             return $this;
         }
         if ( null === $this->player_repository ) {
@@ -299,7 +301,7 @@ final class Tournament_Entry_Input_Validator {
         }
         $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
-            $this->add_error( 'contactno', __( 'Player not found', 'racketmanager' ), 404 );
+            $this->add_error( 'contactno', Tournament_Error::PLAYER_NOT_FOUND, 404 );
         }
 
         return $this;
@@ -314,7 +316,7 @@ final class Tournament_Entry_Input_Validator {
      */
     public function entry_acceptance( bool $acceptance ): self {
         if ( empty( $acceptance ) ) {
-            $this->add_error( 'acceptance', __( 'You must agree to the rules', 'racketmanager' ) );
+            $this->add_error( 'acceptance', Tournament_Error::RULES_NOT_ACCEPTED );
         }
         return $this;
     }
@@ -325,7 +327,7 @@ final class Tournament_Entry_Input_Validator {
      * @return self Current instance for method chaining.
      */
     public function event(): self {
-        $this->add_error( 'event', __( 'Event id not found', 'racketmanager' ), 404 );
+        $this->add_error( 'event', Tournament_Error::EVENT_ID_NOT_FOUND, 404 );
         return $this;
     }
 
@@ -388,26 +390,31 @@ final class Tournament_Entry_Input_Validator {
      * @return void
      */
     public function set_errors( string $field, string $message, int $status = 400 ): void {
-        $this->error      = true;
-        $this->err_flds[] = $field;
-        $this->err_msgs[] = $message;
+        $this->error         = true;
+        $this->err_flds[]    = $field;
+        $this->err_msgs[]    = $message;
+        $this->err_codes[]   = null;
+        $this->err_context[] = [];
         $this->err_statuses[ array_key_last( $this->err_flds ) ] = $status;
         $this->status = $status;
     }
 
     /**
-     * Adds an error for the specified field and optionally sets the response status.
+     * Adds an error for the specified field; a Tournament_Error is recorded as a code, a string as legacy text.
      *
-     * @param string   $field Field associated with the error.
-     * @param string   $message Error message describing the issue.
-     * @param int|null $status Optional status code to associate with the error.
+     * @param string                  $field   Field associated with the error.
+     * @param Tournament_Error|string $error   Error code, or legacy message text.
+     * @param int|null                $status  Optional status code to associate with the error.
+     * @param array                   $context Scalar context for the presenter.
      *
      * @return self Current instance for method chaining.
      */
-    public function add_error( string $field, string $message, ?int $status = null ): self {
-        $this->error      = true;
-        $this->err_flds[] = $field;
-        $this->err_msgs[] = $message;
+    public function add_error( string $field, Tournament_Error|string $error, ?int $status = null, array $context = [] ): self {
+        $this->error         = true;
+        $this->err_flds[]    = $field;
+        $this->err_msgs[]    = $error instanceof Tournament_Error ? $error->value : $error;
+        $this->err_codes[]   = $error instanceof Tournament_Error ? $error->value : null;
+        $this->err_context[] = $context;
         if ( null !== $status ) {
             $index                        = array_key_last( $this->err_flds );
             $this->err_statuses[ $index ] = $status;
@@ -415,6 +422,41 @@ final class Tournament_Entry_Input_Validator {
         }
 
         return $this;
+    }
+
+    /**
+     * Imports the errors of a validation exception, keeping codes and context and marking legacy text.
+     *
+     * @param Validation_Failed_Exception $e Exception raised by a service.
+     *
+     * @return self Current instance for method chaining.
+     */
+    public function import_exception( Validation_Failed_Exception $e ): self {
+        $status = $e->getCode() ?: 400;
+        foreach ( array_keys( $e->errors ) as $field ) {
+            $code = Tournament_Error::tryFrom( (string) ( $e->codes[ $field ] ?? '' ) );
+            $this->add_error( (string) $field, $code ?? (string) $e->errors[ $field ], $status, $e->contexts[ $field ] ?? [] );
+        }
+
+        return $this;
+    }
+
+    /**
+     * Retrieves the error codes, null for legacy text errors.
+     *
+     * @return array Error codes.
+     */
+    public function get_error_codes(): array {
+        return $this->err_codes;
+    }
+
+    /**
+     * Retrieves the scalar context per error.
+     *
+     * @return array Error context.
+     */
+    public function get_error_context(): array {
+        return $this->err_context;
     }
 
     /**
@@ -486,11 +528,13 @@ final class Tournament_Entry_Input_Validator {
      * @return stdClass Object containing the current detail data.
      */
     public function get_details(): stdClass {
-        $details           = new stdClass();
-        $details->error    = $this->error;
-        $details->err_flds = $this->err_flds;
-        $details->err_msgs = $this->err_msgs;
-        $details->msg      = $this->msg;
+        $details              = new stdClass();
+        $details->error       = $this->error;
+        $details->err_flds    = $this->err_flds;
+        $details->err_msgs    = $this->err_msgs;
+        $details->err_codes   = $this->err_codes;
+        $details->err_context = $this->err_context;
+        $details->msg         = $this->msg;
         if ( $this->error && empty( $this->status ) ) {
             $this->status = 400;
         }

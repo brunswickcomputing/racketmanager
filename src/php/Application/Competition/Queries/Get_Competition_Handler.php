@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Competition\Queries;
 
+use Racketmanager\Application\Common\Query_Label;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Competition\DTOs\Competition_Page_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
@@ -13,7 +15,6 @@ use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
-use function __;
 
 /**
  * Query handler for resolving [competition] shortcode data into a view model.
@@ -49,7 +50,7 @@ readonly class Get_Competition_Handler {
         $comp_id = $query->competition_id ?? $query->competition_name;
         if ( null === $comp_id || '' === $comp_id ) {
             return Competition_Page_Result::error(
-                __( 'Competition not found', 'racketmanager' )
+                Query_Error::COMPETITION_NOT_FOUND->value
             );
         }
 
@@ -68,14 +69,14 @@ readonly class Get_Competition_Handler {
         $seasons = $competition->get_seasons();
         if ( empty( $seasons ) ) {
             return Competition_Page_Result::error(
-                __( 'No seasons found for competition', 'racketmanager' )
+                Query_Error::NO_SEASONS_FOUND_FOR_COMPETITION->value
             );
         }
 
         $competition_season = $this->competition_season_service->resolve_current_season( $competition, $query->season ?? '' );
         if ( empty( array_diff_key( $competition_season, [ 'venue_name' => true ] ) ) ) {
             return Competition_Page_Result::error(
-                __( 'Season not found for competition', 'racketmanager' )
+                Query_Error::SEASON_NOT_FOUND_FOR_COMPETITION->value
             );
         }
 
@@ -92,45 +93,45 @@ readonly class Get_Competition_Handler {
             'name'        => 'overview',
             'selected'    => 'overview' === $tab,
             'available'   => true,
-            'description' => __( 'Overview', 'racketmanager' ),
+            'description' => Query_Label::OVERVIEW->value,
         ];
         $menu_options['events']   = [
             'name'        => 'events',
             'selected'    => 'events' === $tab,
             'available'   => true,
-            'description' => __( 'Events', 'racketmanager' ),
+            'description' => Query_Label::EVENTS->value,
         ];
         $menu_options['clubs']    = [
             'name'        => 'clubs',
             'selected'    => 'clubs' === $tab,
             'available'   => true,
-            'description' => __( 'Clubs', 'racketmanager' ),
+            'description' => Query_Label::CLUBS->value,
         ];
         $menu_options['teams']    = [
             'name'        => 'teams',
             'selected'    => 'teams' === $tab,
             'available'   => true,
-            'description' => __( 'Teams', 'racketmanager' ),
+            'description' => Query_Label::TEAMS->value,
         ];
         $menu_options['players']  = [
             'name'        => 'players',
             'selected'    => 'players' === $tab,
             'available'   => true,
-            'description' => __( 'Players', 'racketmanager' ),
+            'description' => Query_Label::PLAYERS->value,
         ];
         if ( ! empty( $competition->is_cup ) ) {
             $menu_options['order_of_play'] = [
                 'name'        => 'order_of_play',
                 'selected'    => 'order_of_play' === $tab,
                 'available'   => ! empty( $competition_season['orderofplay'] ),
-                'description' => __( 'Order of play', 'racketmanager' ),
+                'description' => Query_Label::ORDER_OF_PLAY->value,
             ];
         }
         $menu_options['winners'] = [
             'name'        => 'winners',
             'selected'    => 'winners' === $tab,
             'available'   => empty( $competition_season['date_end'] ) || gmdate( 'Y-m-d' ) >= $competition_season['date_end'],
-            'description' => __( 'Winners', 'racketmanager' ),
+            'description' => Query_Label::WINNERS->value,
         ];
 
         $is_logged_in = $this->security_service->is_user_logged_in();

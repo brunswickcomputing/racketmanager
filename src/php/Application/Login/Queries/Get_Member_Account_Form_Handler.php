@@ -3,10 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Login\Queries;
 
+use Racketmanager\Application\Auth\Auth_Error;
 use Racketmanager\Application\Login\DTOs\Member_Account_Form_Result;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Application\Common\Email_Opt_In_Lookup;
-use function __;
 
 /**
  * Handles requests to display the member account form.
@@ -36,9 +36,7 @@ readonly class Get_Member_Account_Form_Handler {
      */
     public function handle( Get_Member_Account_Form_Query $query ): Member_Account_Form_Result {
         if ( ! $query->is_logged_in || ! $query->user_id ) {
-            return Member_Account_Form_Result::html(
-                __( 'You must be signed in to access this page', 'racketmanager' )
-            );
+            return Member_Account_Form_Result::notice( Auth_Error::SIGN_IN_REQUIRED );
         }
 
         $user = $this->user_repository->find( $query->user_id );

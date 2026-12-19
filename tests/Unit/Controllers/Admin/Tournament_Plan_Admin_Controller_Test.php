@@ -135,6 +135,47 @@ final class Tournament_Plan_Admin_Controller_Test extends TestCase {
         self::assertSame( '14:30', $result['view_model']->config_values['start_time'] );
     }
 
+    public function test_plan_page_save_config_maps_coded_errors_to_text(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+
+        $tournament_service = $this->createMock( Tournament_Service::class );
+        $guard = $this->createMock( Action_Guard_Interface::class );
+
+        $tournament_id = 123;
+        $post_data = [
+            'saveTournamentFinalsConfig' => '1',
+            'tournamentId' => (string) $tournament_id,
+            'startTime' => '14:30',
+        ];
+
+        $wp_error = new Validation_Failed_Exception(
+            array( 'startTime' => 'start_time_must_be_specified', 'timeIncrement' => 'time_increment_must_be_specified' ),
+            null,
+            400,
+            array( 'start_time_must_be_specified', 'start_time_must_be_specified', 'time_increment_must_be_specified' ),
+            array( 'startTime' => 'start_time_must_be_specified', 'timeIncrement' => 'time_increment_must_be_specified' )
+        );
+        $tournament_service->expects( self::once() )
+            ->method( 'set_finals_config_for_tournament' )
+            ->willThrowException( $wp_error );
+
+        // Mocking render dependencies
+        $tournament_details = $this->createMock( Tournament_Details_DTO::class );
+        $tournament = ( new ReflectionClass( Tournament::class ) )->newInstanceWithoutConstructor();
+        $tournament_details->tournament = $tournament;
+        $tournament_service->method( 'get_tournament_with_details' )->willReturn( $tournament_details );
+        $tournament_service->method( 'get_finals_matches_for_tournament' )->willReturn( [] );
+
+        $controller = $this->make_controller( $tournament_service, $guard );
+
+        $result = $controller->plan_page( [], $post_data );
+
+        self::assertArrayHasKey( 'view_model', $result );
+        self::assertSame( 'Start time must be specified', $result['view_model']->errors->message( 'startTime' ) );
+        self::assertSame( 'Time increment must be specified', $result['view_model']->errors->message( 'timeIncrement' ) );
+        self::assertSame( '14:30', $result['view_model']->config_values['start_time'] );
+    }
+
     public function test_plan_page_reset_plan_redirects(): void {
         $_SERVER['REQUEST_METHOD'] = 'POST';
 

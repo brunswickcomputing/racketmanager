@@ -7,7 +7,7 @@
 
 namespace Racketmanager;
 
-use Racketmanager\Application\Club\Club_Role_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Role_Lookup;
 
 /** @var object $club_role */
 /** @var object $club_roles */

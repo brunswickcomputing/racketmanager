@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Overview_Result;
+use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Club\Ports\Club_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Club\Club;
@@ -38,7 +39,7 @@ readonly class Get_Club_Handler {
         $club_name = $query->club_name;
 
         if ( empty( $club_name ) ) {
-            return Club_Overview_Result::error( __( 'Club not found', 'racketmanager' ) );
+            return Club_Overview_Result::error( Query_Error::CLUB_NOT_FOUND->value );
         }
 
         try {

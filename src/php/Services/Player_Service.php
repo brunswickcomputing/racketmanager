@@ -12,7 +12,7 @@ namespace Racketmanager\Services;
 
 use Racketmanager\Domain\Shared\Utc_Year;
 use Exception;
-use Racketmanager\Application\Player\Player_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Player_Message_Lookup;
 use Racketmanager\Application\Player\Rating_Schedule_Outcome;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Player_Lookup_Interface;
@@ -785,7 +785,7 @@ class Player_Service implements
         }
 
         if ( 'secretary' === $type || 'captain' === $type ) {
-            $secretary_club_ids = $this->club_role_repository->find_clubs_by_player_and_role( $player_id, 'Match Secretary', $club_id );
+            $secretary_club_ids = $this->club_role_repository->find_clubs_by_player_and_role( $player_id, Club_Role::MATCH_SECRETARY, $club_id );
         } else {
             $secretary_club_ids = array();
         }

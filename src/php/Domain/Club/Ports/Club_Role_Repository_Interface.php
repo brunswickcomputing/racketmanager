@@ -12,6 +12,7 @@ namespace Racketmanager\Domain\Club\Ports;
 
 use Racketmanager\Domain\Ports\Repository_Interface;
 use Racketmanager\Domain\Club\Club_Role;
+use Racketmanager\Domain\Enums\Club_Role as Club_Role_Id;
 
 /**
  * Interface to implement the Club_Role repository
@@ -102,11 +103,11 @@ interface Club_Role_Repository_Interface extends Repository_Interface {
     /**
      * Find clubs associated with a player for a specific role.
      *
-     * @param int      $user_id Player user ID.
-     * @param string   $role_name Role name to match.
-     * @param int|null $club_id Optional club ID to limit the search.
+     * @param int          $user_id Player user ID.
+     * @param Club_Role_Id $role Role ID to match.
+     * @param int|null     $club_id Optional club ID to limit the search.
      *
      * @return array Matching clubs.
      */
-    public function find_clubs_by_player_and_role( int $user_id, string $role_name, ?int $club_id ): array;
+    public function find_clubs_by_player_and_role( int $user_id, Club_Role_Id $role, ?int $club_id ): array;
 }

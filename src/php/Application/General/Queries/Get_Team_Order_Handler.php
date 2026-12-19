@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\General\Queries;
 
 use Racketmanager\Application\Common\Query_Error;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\General\DTOs\Team_Order_Result;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 
@@ -19,13 +19,13 @@ readonly class Get_Team_Order_Handler {
     /**
      * Initialises the service with required club and event dependencies.
      *
-     * @param Club_Service_Interface     $club_service Service used to handle club-related operations.
-     * @param Event_Repository_Interface $event_repository Repository used to access event data.
+     * @param Club_Query_Service_Interface $club_service Service used to handle club-related operations.
+     * @param Event_Repository_Interface   $event_repository Repository used to access event data.
      *
      * @return void
      */
     public function __construct(
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Event_Repository_Interface $event_repository
     ) {}
 

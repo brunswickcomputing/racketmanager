@@ -34,7 +34,8 @@ use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
-use Racketmanager\Services\Club_Service;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use function current_user_can;
 use function is_user_logged_in;
@@ -53,34 +54,36 @@ use function __;
  * - [club]: Get_Club_Handler -> Club_Shortcode_Presenter
  * - [club-players], [club-roles], [club-role-modal], [club-competitions], [club-invoices]:
  *   Get_Club_*_Handler -> Shortcode_View_Presenter
- * [clubs], [club-event], [club-team] and [team-edit] are resolved here from Club_Service and the
+ * [clubs], [club-event], [club-team] and [team-edit] are resolved here from Club_Query_Service_Interface and the
  * event/team lookups, and rendered through the same presenter.
  */
 class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
     /**
      * Constructor.
      *
-     * @param Club_Service                    $club_service Collaborator.
-     * @param Get_Club_Handler                $get_club_handler Collaborator.
-     * @param Club_Shortcode_Presenter        $club_shortcode_presenter Collaborator.
-     * @param Get_Club_Players_Handler        $players_handler Collaborator.
-     * @param Get_Club_Roles_Handler          $roles_handler Collaborator.
-     * @param Get_Club_Role_Modal_Handler     $role_modal_handler Collaborator.
-     * @param Get_Club_Competitions_Handler   $competitions_handler Collaborator.
-     * @param Get_Club_Invoices_Handler       $invoices_handler Collaborator.
-     * @param Shortcode_View_Presenter        $view_presenter Collaborator.
-     * @param Competition_Shortcode_Presenter $competition_shortcode_presenter Collaborator.
-     * @param Event_Query_Service             $event_query_service Collaborator.
-     * @param Event_Repository_Interface      $event_repository Collaborator.
-     * @param Team_Repository_Interface       $team_repository Collaborator.
-     * @param Club_Presenter                  $club_presenter Collaborator.
-     * @param Player_Presenter                $player_presenter Collaborator.
-     * @param Invoice_Presenter               $invoice_presenter Collaborator.
-     * @param Team_Details_Presenter          $team_details_presenter Collaborator.
-     * @param ?Query_Vars_Interface           $query_vars Collaborator.
+     * @param Club_Query_Service_Interface         $club_service Collaborator.
+     * @param Club_Authorization_Service_Interface $club_authorization_service Club authorization service.
+     * @param Get_Club_Handler                     $get_club_handler Collaborator.
+     * @param Club_Shortcode_Presenter             $club_shortcode_presenter Collaborator.
+     * @param Get_Club_Players_Handler             $players_handler Collaborator.
+     * @param Get_Club_Roles_Handler               $roles_handler Collaborator.
+     * @param Get_Club_Role_Modal_Handler          $role_modal_handler Collaborator.
+     * @param Get_Club_Competitions_Handler        $competitions_handler Collaborator.
+     * @param Get_Club_Invoices_Handler            $invoices_handler Collaborator.
+     * @param Shortcode_View_Presenter             $view_presenter Collaborator.
+     * @param Competition_Shortcode_Presenter      $competition_shortcode_presenter Collaborator.
+     * @param Event_Query_Service                  $event_query_service Collaborator.
+     * @param Event_Repository_Interface           $event_repository Collaborator.
+     * @param Team_Repository_Interface            $team_repository Collaborator.
+     * @param Club_Presenter                       $club_presenter Collaborator.
+     * @param Player_Presenter                     $player_presenter Collaborator.
+     * @param Invoice_Presenter                    $invoice_presenter Collaborator.
+     * @param Team_Details_Presenter               $team_details_presenter Collaborator.
+     * @param ?Query_Vars_Interface                $query_vars Collaborator.
      */
     public function __construct(
-        private readonly Club_Service $club_service,
+        private readonly Club_Query_Service_Interface $club_service,
+        private readonly Club_Authorization_Service_Interface $club_authorization_service,
         private readonly Get_Club_Handler $get_club_handler,
         private readonly Club_Shortcode_Presenter $club_shortcode_presenter,
         private readonly Get_Club_Players_Handler $players_handler,
@@ -552,7 +555,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
                     'club'            => $club,
                     'event'           => $event,
                     'team'            => $team_view,
-                    'user_can_update' => $this->club_service->can_user_update( (int) $club->get_id() ),
+                    'user_can_update' => $this->club_authorization_service->can_user_update( (int) $club->get_id() ),
                 ],
                 template_type: 'club'
             )

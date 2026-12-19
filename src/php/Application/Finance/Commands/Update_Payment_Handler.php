@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Finance\Commands;
 
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 
 /**
  * Handler for updating payment status on an invoice.
@@ -12,10 +12,10 @@ readonly class Update_Payment_Handler {
     /**
      * Constructor.
      *
-     * @param Finance_Service_Interface $finance_service Finance service port.
+     * @param Payment_Service_Interface $finance_service Finance service port.
      */
     public function __construct(
-        private Finance_Service_Interface $finance_service
+        private Payment_Service_Interface $finance_service
     ) {
     }
 

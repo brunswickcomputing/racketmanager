@@ -22,7 +22,11 @@ use Exception;
 use Racketmanager\Infrastructure\Wordpress\Messages\Finance_Message_Lookup;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
+
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Ports\Locale_Currency_Interface;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
@@ -66,7 +70,7 @@ use stdClass;
 /**
  * Class to implement the Finance Management Service
  */
-class Finance_Service implements Finance_Service_Interface {
+class Finance_Service implements Invoice_Query_Service_Interface, Invoice_Command_Service_Interface, Charge_Service_Interface, Payment_Service_Interface {
     private Charge_Repository_Interface $charge_repository;
     private Invoice_Repository_Interface $invoice_repository;
     private Club_Repository_Interface $club_repository;

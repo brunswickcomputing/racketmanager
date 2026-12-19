@@ -44,7 +44,7 @@ During the lifecycle of a league or team competition, the administrative handler
 - **Trigger:** Scheduled when a season charge is created or updated with a future billing date (`$charge->date`).
 - **Schedule Timing:** Scheduled as a single event at `00:00:01` on the specified charge date (`$charge->date`).
 - **Arguments:** `[ $charge_id ]`
-- **Handler:** `Finance_Service_Interface::send_invoices_for_charge`
+- **Handler:** `Invoice_Command_Service_Interface::send_invoices_for_charge`
 - **Operational Utility:** Consolidates competition and per-event team entry charges across clubs and dispatches itemized invoices with billing metadata. Automating billing minimizes payment lag, protects organizational cash flow, and eliminates tedious manual accounting reconciliation.
 
 ---
@@ -119,7 +119,7 @@ Active league and cup competitions require continuous match result reporting and
 | `rm_notify_team_entry_open` | Single: `00:00:01` on open date | `[ $comp_id, $season ]` | `Competition_Season_Handler` | `Competition_Entry_Service_Interface` | Clubs: Timely notification of registration opening |
 | `rm_notify_team_entry_reminder` | Single: `00:00:01` 7 days prior to close | `[ $comp_id, $season ]` | `Competition_Season_Handler` | `Competition_Entry_Service_Interface` | Clubs: Deadline reminder to prevent missed entries |
 | `rm_calculate_team_ratings` | Single: `23:59:00` on close date | `[ $comp_id, $season ]` | `Competition_Season_Handler` | `Competition_Rating_Interface` | Competition: Objective ratings calculation for division seeding |
-| `rm_send_invoices` | Single: `00:00:01` on charge date | `[ $charge_id ]` | `Competition_Season_Handler` | `Finance_Service_Interface` | Treasury: Automated invoice dispatch and prompt revenue collection |
+| `rm_send_invoices` | Single: `00:00:01` on charge date | `[ $charge_id ]` | `Competition_Season_Handler` | `Invoice_Command_Service_Interface` | Treasury: Automated invoice dispatch and prompt revenue collection |
 | `rm_notify_tournament_entry_open` | Single: `00:00:01` on open date | `[ $tournament_id ]` | `Tournament_Service` | `Competition_Entry_Service_Interface` | Players: Registration open notification |
 | `rm_notify_tournament_entry_reminder` | Single: `00:00:01` 7 days prior to close | `[ $tournament_id ]` | `Tournament_Service` | `Competition_Entry_Service_Interface` | Players: Closing reminder to avoid under-subscribed draws |
 | `rm_calculate_tournament_ratings` | Single: `00:00:01` 1 day after close | `[ $tournament_id ]` | `Tournament_Service` | `Tournament_Scheduled_Tasks_Interface` | Tournament: Accurate seedings based on final entrant list |

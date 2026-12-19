@@ -27,15 +27,18 @@ final class Competition_Request_Boundary_Test extends TestCase {
 
     protected function setUp(): void {
         $this->backup_globals();
-        $_GET = $_POST = [];
+        $_GET  = [];
+        $_POST = [];
         $GLOBALS['query_vars'] = [];
         unset( $GLOBALS['wp_query'] );
+        // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
         $GLOBALS['wp'] = (object) [ 'query_vars' => [] ];
         unset( $GLOBALS['wp_stubs_is_admin'], $GLOBALS['paginate_links_last_args'] );
     }
 
     protected function tearDown(): void {
-        $_GET = $_POST = [];
+        $_GET  = [];
+        $_POST = [];
         $GLOBALS['query_vars'] = [];
         unset( $GLOBALS['wp_query'], $GLOBALS['paginate_links_last_args'] );
         $this->restore_globals();
@@ -261,7 +264,8 @@ final class Competition_Request_Boundary_Test extends TestCase {
         $league = $this->league();
         $service = $this->createStub( League_Service::class );
         $service->method( 'get_league' )->willReturn( $league );
-        $handler = new Get_League_Standings_Handler( $service, null, $this->league_query_service() );
+        $query_service = $this->league_query_service();
+        $handler = new Get_League_Standings_Handler( $service, null, $query_service, $query_service );
         $handler->handle( new Get_League_Standings_Query( league_id: 42, season: '2026' ) );
         self::assertSame( '2025', $league->get_season() );
     }
@@ -283,7 +287,8 @@ final class Competition_Request_Boundary_Test extends TestCase {
         );
         $service = $this->createStub( League_Service::class );
         $service->method( 'get_league' )->willReturn( $league );
-        $handler = new Get_League_Matches_Handler( $service, $this->league_query_service( $repository ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
+        $query_service = $this->league_query_service( $repository );
+        $handler = new Get_League_Matches_Handler( $service, $query_service, $query_service, $query_service, new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $result = $handler->handle( new Get_League_Matches_Query( league_id: 42, template: '', limit: '5' ) );
         self::assertFalse( $result->is_error() );
         self::assertSame( 3, $result->view_state->current_page_matches );

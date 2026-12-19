@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use ArrayAccess;
 use Exception;
@@ -74,7 +76,8 @@ use TypeError;
  */
 class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private Club_Repository_Interface $club_repository;
-    private Club_Service $club_service;
+    private Club_Query_Service_Interface $club_service;
+    private Club_Command_Service_Interface $club_command_service;
     private Competition_Service $competition_service;
     private League_Repository_Interface $league_repository;
     private League_Team_Repository_Interface $league_team_repository;
@@ -104,7 +107,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param Team_Repository_Interface             $team_repository Team repository dependency.
      * @param Tournament_Repository_Interface       $tournament_repository Tournament repository dependency.
      * @param Tournament_Entry_Repository_Interface $tournament_entry_repository Tournament entry repository dependency.
-     * @param Club_Service                          $club_service Club service dependency.
+     * @param Club_Query_Service_Interface          $club_service Club query service dependency.
+     * @param Club_Command_Service_Interface        $club_command_service Club command service dependency.
      * @param Competition_Service                   $competition_service Competition service dependency.
      * @param Finance_Service                       $finance_service Finance service dependency.
      * @param Player_Service                        $player_service Player service dependency.
@@ -128,7 +132,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         Team_Repository_Interface $team_repository,
         Tournament_Repository_Interface $tournament_repository,
         Tournament_Entry_Repository_Interface $tournament_entry_repository,
-        Club_Service $club_service,
+        Club_Query_Service_Interface $club_service,
+        Club_Command_Service_Interface $club_command_service,
         Competition_Service $competition_service,
         Finance_Service $finance_service,
         Player_Service $player_service,
@@ -145,6 +150,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $this->view_renderer               = $view_renderer;
         $this->club_repository             = $club_repository;
         $this->club_service                = $club_service;
+        $this->club_command_service        = $club_command_service;
         $this->competition_service         = $competition_service;
         $this->league_repository           = $league_repository;
         $this->league_team_repository      = $league_team_repository;
@@ -913,7 +919,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $match_day = Match_Day_Lookup::label( (string) $team_entry->match_day );
 
                 if ( empty( $team_entry->id ) ) {
-                    $team    = $this->club_service->create_team( $club_id, $event_entry->type );
+                    $team    = $this->club_command_service->create_team( $club_id, $event_entry->type );
                     $team_id = $team->id;
                 } else {
                     $team_id = $team_entry->id;

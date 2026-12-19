@@ -6,7 +6,9 @@ namespace Racketmanager\Services\Competition;
 use Closure;
 use InvalidArgumentException;
 use LogicException;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Tournament\Championship_Settings;
@@ -46,10 +48,8 @@ use function sprintf;
  * Query methods normalise request arguments, delegate persistence concerns to
  * repositories, and enrich returned records with the associated domain data
  * needed by league-facing workflows.
- *
- * @implements League_Query_Service_Interface
  */
-class League_Query_Service implements League_Query_Service_Interface {
+class League_Query_Service implements League_Match_Query_Interface, League_Team_Query_Interface, League_View_State_Interface {
     private League_Repository_Interface $league_repository;
     private Fixture_Repository_Interface|Closure|null $fixture_repository;
     private Rubber_Repository_Interface|Closure|null $rubber_repository;
@@ -71,6 +71,7 @@ class League_Query_Service implements League_Query_Service_Interface {
      * @param League_Team_Repository_Interface|Closure|null $league_team_repository Optional league-team repository or lazy resolver.
      * @param Club_Repository_Interface|Closure|null        $club_repository Optional club repository or lazy resolver.
      * @param Player_Repository_Interface|Closure|null      $player_repository Optional player repository or lazy resolver.
+     * @param Fixture_Lookup_Interface|Closure|null         $fixture_lookup Optional fixture lookup or lazy resolver.
      *
      * @return void
      */
@@ -106,6 +107,7 @@ class League_Query_Service implements League_Query_Service_Interface {
      * Retrieves the fixture lookup used to read fixtures with their relations attached.
      *
      * @return Fixture_Lookup_Interface Fixture lookup.
+     * @throws LogicException When no fixture lookup is configured.
      */
     private function get_fixture_lookup(): Fixture_Lookup_Interface {
         if ( $this->fixture_lookup instanceof Closure ) {

@@ -366,6 +366,7 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             tournament_repository: $this->createStub( Tournament_Repository_Interface::class ),
             tournament_entry_repository: $this->entry_repository,
             club_service: $this->createMock( Club_Service::class ),
+            club_command_service: $this->createMock( Club_Service::class ),
             competition_service: $this->createMock( Competition_Service::class ),
             finance_service: $finance_service,
             player_service: $player_service,

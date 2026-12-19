@@ -11,7 +11,7 @@ use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Command;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Club_Association_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
@@ -65,7 +65,7 @@ final class Competition_Commands_Test extends TestCase {
         $service->expects( $this->never() )->method( 'request_league_entry' );
         $service->expects( $this->never() )->method( 'request_cup_entry' );
         $players = $this->createStub( Player_Club_Association_Interface::class );
-        $clubs = $this->createMock( Club_Service_Interface::class );
+        $clubs = $this->createMock( Club_Query_Service_Interface::class );
         $clubs->expects( $this->exactly( 2 ) )->method( 'get_clubs' )
             ->with( [ 'type' => 'affiliated', 'club' => 99, 'count' => true ] )->willReturn( 0 );
         $authorizer = $this->authorizer( $players, $clubs );
@@ -106,11 +106,11 @@ final class Competition_Commands_Test extends TestCase {
         }
     }
 
-    private function authorizer( Player_Club_Association_Interface $players, ?Club_Service_Interface $clubs = null ): Submit_Club_Entry_Authorizer {
+    private function authorizer( Player_Club_Association_Interface $players, ?Club_Query_Service_Interface $clubs = null ): Submit_Club_Entry_Authorizer {
         $settings = $this->createStub( Settings_Service_Interface::class );
         $settings->method( 'get_field' )->willReturn( 'secretary' );
         return new Submit_Club_Entry_Authorizer(
-            new Club_Entry_Selection_Service( $clubs ?? $this->createStub( Club_Service_Interface::class ), $players ),
+            new Club_Entry_Selection_Service( $clubs ?? $this->createStub( Club_Query_Service_Interface::class ), $players ),
             $settings
         );
     }
@@ -119,7 +119,7 @@ final class Competition_Commands_Test extends TestCase {
         $players = $this->createMock( Player_Club_Association_Interface::class );
         $players->expects( $this->once() )->method( 'find_all_associated_clubs' )
             ->with( 7, 'secretary', 45 )->willReturn( [ (object) [ 'id' => 45 ] ] );
-        $clubs = $this->createMock( Club_Service_Interface::class );
+        $clubs = $this->createMock( Club_Query_Service_Interface::class );
         $clubs->expects( $this->once() )->method( 'get_clubs' )
             ->with( [ 'type' => 'affiliated', 'club' => 45, 'count' => true ] )->willReturn( 1 );
         $authorizer = $this->authorizer( $players, $clubs );

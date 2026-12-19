@@ -18,7 +18,9 @@ use Racketmanager\Application\Admin\Ports\League_Match_Action_Dispatcher_Interfa
 use Racketmanager\Application\Admin\Ports\League_Team_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
@@ -34,7 +36,9 @@ final readonly class League_Standings_Admin_Controller {
      * Initialises the controller with league services, dispatchers, presenters, repositories, and guards.
      *
      * @param League_Service_Interface                   $league_service Service for league operations.
-     * @param League_Query_Service_Interface             $league_query_service Service for querying league data.
+     * @param League_Match_Query_Interface               $league_match_queries Service for querying league data.
+     * @param League_Team_Query_Interface                $league_team_queries Service for querying league data.
+     * @param League_View_State_Interface                $league_view_state Service for querying league data.
      * @param League_Team_Action_Dispatcher_Interface    $league_team_dispatcher Dispatcher for league team actions.
      * @param League_Match_Action_Dispatcher_Interface   $league_match_dispatcher Dispatcher for league match actions.
      * @param League_Contact_Action_Dispatcher_Interface $league_contact_dispatcher Dispatcher for league contact actions.
@@ -51,7 +55,9 @@ final readonly class League_Standings_Admin_Controller {
      */
     public function __construct(
         private League_Service_Interface $league_service,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Match_Query_Interface $league_match_queries,
+        private League_Team_Query_Interface $league_team_queries,
+        private League_View_State_Interface $league_view_state,
         private League_Team_Action_Dispatcher_Interface $league_team_dispatcher,
         private League_Match_Action_Dispatcher_Interface $league_match_dispatcher,
         private League_Contact_Action_Dispatcher_Interface $league_contact_dispatcher,
@@ -81,7 +87,7 @@ final readonly class League_Standings_Admin_Controller {
 
         $league = $this->resolve_league( $query, $post );
 
-        $this->league_query_service->set_season( $league );
+        $this->league_view_state->set_season( $league );
 
         if ( $is_post ) {
             $post_response = $this->handle_post_request( $query, $post, $league );
@@ -160,11 +166,11 @@ final readonly class League_Standings_Admin_Controller {
 
         if ( isset( $query['match_day'] ) ) {
             $match_day = intval( $query['match_day'] );
-            $this->league_query_service->set_match_day( $league, $match_day );
+            $this->league_match_queries->set_match_day( $league, $match_day );
         } elseif ( 'current_match_day' === ( $league->settings['match_display'] ?? 'current_match_day' ) ) {
-            $this->league_query_service->set_match_day( $league, 'current' );
+            $this->league_match_queries->set_match_day( $league, 'current' );
         } elseif ( 'all' === ( $league->settings['match_display'] ?? '' ) ) {
-            $this->league_query_service->set_match_day( $league, -1 );
+            $this->league_match_queries->set_match_day( $league, -1 );
         }
 
         return $match_day;
@@ -261,7 +267,7 @@ final readonly class League_Standings_Admin_Controller {
 
         $match_args = $this->build_match_query_args( $league, $season, $group, $team_id );
 
-        $teams = $this->league_query_service->get_league_teams(
+        $teams = $this->league_team_queries->get_league_teams(
             $league,
             array(
                 'season' => $season,
@@ -274,7 +280,7 @@ final readonly class League_Standings_Admin_Controller {
         $matches            = array();
         $pagination_matches = null;
         if ( 'championship' === $league_mode ) {
-            $finals = $this->finals_presenter->present_league_finals( $league, $season, $this->league_query_service, $this->fixture_detail_service );
+            $finals = $this->finals_presenter->present_league_finals( $league, $season, $this->league_match_queries, $this->fixture_detail_service );
         } else {
             $match_result       = $this->prepare_league_matches( $league, $match_args, $season, $group );
             $matches            = $match_result['matches'];
@@ -360,7 +366,7 @@ final readonly class League_Standings_Admin_Controller {
         $cells = array();
         foreach ( $teams as $row_team ) {
             foreach ( $teams as $column_team ) {
-                $cells[ (int) $row_team->id ][ (int) $column_team->id ] = $this->league_query_service->get_crosstable_field( $league, (int) $row_team->id, (int) $column_team->id );
+                $cells[ (int) $row_team->id ][ (int) $column_team->id ] = $this->league_match_queries->get_crosstable_field( $league, (int) $row_team->id, (int) $column_team->id );
             }
         }
         return $cells;
@@ -379,8 +385,8 @@ final readonly class League_Standings_Admin_Controller {
      */
     private function prepare_league_matches( League $league, array $match_args, string $season, string $group ): array {
         $match_args['reset_query_args'] = true;
-        $matches                        = $this->league_query_service->get_matches( $league, $match_args );
-        $view_state                     = $this->league_query_service->set_num_matches( $league );
+        $matches                        = $this->league_match_queries->get_matches( $league, $match_args );
+        $view_state                     = $this->league_match_queries->set_num_matches( $league );
 
         return array(
             'matches'            => $this->matches_presenter->present_collection( is_array( $matches ) ? $matches : array(), $league, $season, $group ),

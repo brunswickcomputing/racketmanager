@@ -9,7 +9,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Valida
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
 use Racketmanager\Application\Ports\Logger_Interface;
 use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Application\Ports\Transaction_Manager_Interface;
@@ -35,7 +35,7 @@ final readonly class Competition_Season_Handler {
      * Creates a service instance with its competition, finance, season, event, and validator dependencies.
      *
      * @param Competition_Season_Command_Interface           $competition_service Competition service used to manage competition data.
-     * @param Finance_Service_Interface                      $finance_service Finance service used to handle competition-related financial operations.
+     * @param Charge_Service_Interface                       $finance_service Finance service used to handle competition-related financial operations.
      * @param Competition_Season_Service_Interface           $competition_season_service Season service used to manage competition season data.
      * @param Event_Repository_Interface                     $event_repository Event repository used to access event records.
      * @param Competition_Config_Validator_Factory_Interface $validator_factory Factory used to create competition configuration validators.
@@ -47,7 +47,7 @@ final readonly class Competition_Season_Handler {
      */
     public function __construct(
         private Competition_Season_Command_Interface $competition_service,
-        private Finance_Service_Interface $finance_service,
+        private Charge_Service_Interface $finance_service,
         private Competition_Season_Service_Interface $competition_season_service,
         private Event_Repository_Interface $event_repository,
         private Competition_Config_Validator_Factory_Interface $validator_factory,

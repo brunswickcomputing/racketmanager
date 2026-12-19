@@ -12,7 +12,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Inter
 use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
 use Racketmanager\Application\Ports\Transaction_Manager_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Wp_Scheduler;
@@ -45,7 +45,7 @@ final class Competition_Season_Handler_Transaction_Test extends TestCase {
         $factory->method( 'create' )->willReturn( $validator );
         return new Competition_Season_Handler(
             $service,
-            $this->createMock( Finance_Service_Interface::class ),
+            $this->createMock( Charge_Service_Interface::class ),
             $this->createMock( Competition_Season_Service_Interface::class ),
             $this->createMock( Event_Repository_Interface::class ),
             $factory,

@@ -134,7 +134,7 @@ class League_Shortcode_Adapter_Test extends TestCase {
             $league_repo->method( 'query_league_teams' )->willReturn( $league_obj->teams );
         }
 
-        $handler   = new Get_League_Standings_Handler( $league_service, null, $this->league_query_service( $league_repo ) );
+        $handler   = new Get_League_Standings_Handler( $league_service, null, $this->league_query_service( $league_repo ), $this->league_query_service( $league_repo ) );
         $renderer  = new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' );
         $presenter = $presenter ?? new League_Standings_Presenter( $renderer, new Club_Presenter(), new Player_Presenter() );
 

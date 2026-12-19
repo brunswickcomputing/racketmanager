@@ -21,7 +21,7 @@ use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
@@ -39,7 +39,7 @@ final readonly class Tournament_Setup_Event_Admin_Controller {
      * @param League_Service_Interface         $league_service League service.
      * @param Draw_Action_Dispatcher_Interface $draw_action_dispatcher Draw action dispatcher.
      * @param Action_Guard_Interface           $action_guard Action guard.
-     * @param League_Query_Service_Interface   $league_query_service League query service.
+     * @param League_Match_Query_Interface     $league_match_queries League query service.
      * @param Http_Request_Interface           $request Request.
      */
     public function __construct(
@@ -48,7 +48,7 @@ final readonly class Tournament_Setup_Event_Admin_Controller {
         private League_Service_Interface $league_service,
         private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Match_Query_Interface $league_match_queries,
         private Http_Request_Interface $request,
     ) {
     }
@@ -142,7 +142,7 @@ final readonly class Tournament_Setup_Event_Admin_Controller {
             throw new Invalid_Status_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        $match_count = $this->league_query_service->get_matches(
+        $match_count = $this->league_match_queries->get_matches(
             $league,
             array(
                 'count' => true,

@@ -5,7 +5,7 @@ namespace Racketmanager\Application\League\Queries;
 
 use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Match_Dropdown_Result;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 
 /**
@@ -15,12 +15,12 @@ class Get_League_Match_Dropdown_Handler {
     /**
      * Constructor.
      *
-     * @param League_Service_Interface       $league_service League service.
-     * @param League_Query_Service_Interface $league_query_service League query service.
+     * @param League_Service_Interface     $league_service League service.
+     * @param League_Match_Query_Interface $league_match_queries League query service.
      */
     public function __construct(
         private readonly League_Service_Interface $league_service,
-        private readonly League_Query_Service_Interface $league_query_service
+        private readonly League_Match_Query_Interface $league_match_queries
     ) {}
 
     /**
@@ -43,7 +43,7 @@ class Get_League_Match_Dropdown_Handler {
             return League_Match_Dropdown_Result::error( Query_Error::SEASON_NOT_FOUND->value );
         }
 
-        $matches = $this->league_query_service->get_matches(
+        $matches = $this->league_match_queries->get_matches(
             $league,
             [
                 'limit'            => false,

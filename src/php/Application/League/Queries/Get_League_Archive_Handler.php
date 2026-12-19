@@ -7,7 +7,7 @@ use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_League_Query_Interface;
 use Racketmanager\Application\League\DTOs\League_Archive_Result;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Domain\Competition\Event;
 
@@ -21,13 +21,13 @@ readonly class Get_League_Archive_Handler {
      * @param League_Service_Interface            $league_service league service.
      * @param Competition_Event_Reader_Interface  $competition_service competition service.
      * @param Event_Season_League_Query_Interface $event_query_service event query service.
-     * @param League_Query_Service_Interface      $league_query_service league query service.
+     * @param League_View_State_Interface         $league_view_state league query service.
      */
     public function __construct(
         private League_Service_Interface $league_service,
         private Competition_Event_Reader_Interface $competition_service,
         private Event_Season_League_Query_Interface $event_query_service,
-        private League_Query_Service_Interface $league_query_service,
+        private League_View_State_Interface $league_view_state,
     ) {}
 
     /**
@@ -51,15 +51,14 @@ readonly class Get_League_Archive_Handler {
             return League_Archive_Result::error( Query_Error::EVENT_NOT_FOUND->value );
         }
 
-        $league_query_service = $this->league_query_service;
-        if ( false !== $league_query_service->resolve_requested_season( $league ) ) {
-            $league_query_service->set_season( $league );
+        if ( false !== $this->league_view_state->resolve_requested_season( $league ) ) {
+            $this->league_view_state->set_season( $league );
         }
         $seasons = is_object( $event ) && method_exists( $event, 'get_seasons' ) ? $event->get_seasons() : [];
         $leagues = $event instanceof Event ? $this->event_query_service->get_leagues( $event ) : [];
         $tab     = $query->tab ?? 'standings';
 
-        $tab_state = $league_query_service->set_tab( $league, true );
+        $tab_state = $this->league_view_state->set_tab( $league, true );
         $templates = [
             'standings'  => $query->standings,
             'crosstable' => $query->crosstable,

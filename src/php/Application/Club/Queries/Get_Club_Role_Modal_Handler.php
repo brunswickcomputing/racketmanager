@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Role_Modal_Result;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Domain\Club\Exceptions\Role_Assignment_Not_Found_Exception;
 
 /**
@@ -14,11 +14,11 @@ readonly class Get_Club_Role_Modal_Handler {
     /**
      * Initialises the instance with the club service dependency.
      *
-     * @param Club_Service_Interface $club_service Club service used to manage club-related operations.
+     * @param Club_Role_Service_Interface $club_service Club service used to manage club-related operations.
      *
      * @return void
      */
-    public function __construct( private Club_Service_Interface $club_service ) {}
+    public function __construct( private Club_Role_Service_Interface $club_service ) {}
 
     /**
      * Handles a request to retrieve club role data for a modal result.

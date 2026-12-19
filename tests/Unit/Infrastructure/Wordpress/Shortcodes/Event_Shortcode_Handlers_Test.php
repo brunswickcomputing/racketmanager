@@ -174,7 +174,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
             'teams' => [ new Get_Event_Teams_Handler( $competition_service, $stats, null, $service ), new Get_Event_Teams_Query( event_id: 93, season: '2026' ) ],
             'players' => [ new Get_Event_Players_Handler( $competition_service, $this->createStub( Player_Service::class ), $this->createStub( Player_Query_Service::class ), $stats, $service ), new Get_Event_Players_Query( event_id: 93, season: '2026' ) ],
             'team_matches' => [ new Get_Event_Team_Matches_Handler( $competition_service, $service ), new Get_Event_Team_Matches_Query( event_id: 93, team_id: 1, season: '2026' ) ],
-            'team_order_players' => [ new Get_Team_Order_Players_Handler( $competition_service, $club_service, $this->createStub( Registration_Service::class ), $this->createStub( Settings_Service::class ), $service ), new Get_Team_Order_Players_Query( event_id: 93, club_id: 1, season: '2026' ) ],
+            'team_order_players' => [ new Get_Team_Order_Players_Handler( $competition_service, $club_service, $club_service, $this->createStub( Registration_Service::class ), $this->createStub( Settings_Service::class ), $service ), new Get_Team_Order_Players_Query( event_id: 93, club_id: 1, season: '2026' ) ],
             'dropdown' => [ new Get_Event_Dropdown_Handler( $competition_service, $service ), new Get_Event_Dropdown_Query( event_id: 93, season: '2026' ) ],
         };
         self::assertFalse( $handler->handle( $query )->is_error() );
@@ -227,7 +227,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
             'teams' => [ new Get_Event_Teams_Handler( $competition_service, $stats, null, $service ), new Get_Event_Teams_Query( event_id: 93 ) ],
             'players' => [ new Get_Event_Players_Handler( $competition_service, $this->createStub( Player_Service::class ), $this->createStub( Player_Query_Service::class ), $stats, $service ), new Get_Event_Players_Query( event_id: 93 ) ],
             'team_matches' => [ new Get_Event_Team_Matches_Handler( $competition_service, $service ), new Get_Event_Team_Matches_Query( event_id: 93, team_id: 5 ) ],
-            'order' => [ new Get_Team_Order_Players_Handler( $competition_service, $club_service, $this->createStub( Registration_Service::class ), $this->createStub( Settings_Service::class ), $service ), new Get_Team_Order_Players_Query( event_id: 93, club_id: 50 ) ],
+            'order' => [ new Get_Team_Order_Players_Handler( $competition_service, $club_service, $club_service, $this->createStub( Registration_Service::class ), $this->createStub( Settings_Service::class ), $service ), new Get_Team_Order_Players_Query( event_id: 93, club_id: 50 ) ],
         };
 
         $result = $handler->handle( $query );
@@ -1009,7 +1009,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $reg_service  = $this->createStub( Registration_Service::class );
         $settings_service = $this->createStub( Settings_Service::class );
 
-        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
+        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
 
         // 1. Missing event id
         $vm_no_event = $handler->handle( new Get_Team_Order_Players_Query() );
@@ -1046,7 +1046,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
 
         $reg_service->method( 'get_registered_players_list' )->willReturn( [ (object) [ 'id' => 1 ] ] );
 
-        $handler_ok = new Get_Team_Order_Players_Handler( $comp_service, $club_service_ok, $reg_service, $settings_service, $this->event_query_service() );
+        $handler_ok = new Get_Team_Order_Players_Handler( $comp_service, $club_service_ok, $club_service_ok, $reg_service, $settings_service, $this->event_query_service() );
         $vm_ok = $this->create_event_adapter()->present_team_order_players( $handler_ok->handle( new Get_Team_Order_Players_Query( event_id: 44, club_id: 200 ) ) );
 
         $this->assertFalse( $vm_ok->is_error() );
@@ -1100,7 +1100,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
                 }
             );
 
-        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $reg_service, $settings_svc, $this->event_query_service() );
+        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $club_service, $reg_service, $settings_svc, $this->event_query_service() );
         $vm      = $handler->handle( new Get_Team_Order_Players_Query( event_id: 88, club_id: 50 ) );
 
         $this->assertFalse( $vm->is_error() );
@@ -1164,7 +1164,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
             ->with( 'active', null, 200, 'm', true, $exp_max, $exp_min )
             ->willReturn( [] );
 
-        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
+        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
         $vm      = $handler->handle( new Get_Team_Order_Players_Query( event_id: 61, club_id: 200 ) );
         $this->assertFalse( $vm->is_error() );
     }
@@ -1346,7 +1346,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         // 11. Get_Team_Order_Players_Handler
         $club_stub = Club_Test_Factory::create( id: 50 );
         $club_service->method( 'get_club' )->willReturn( $club_stub );
-        $order_handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
+        $order_handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
         $this->assertFalse( $order_handler->handle( new Get_Team_Order_Players_Query( event_id: 101, club_id: 50 ) )->is_error() );
         $err = $order_handler->handle( new Get_Team_Order_Players_Query( event_id: 103, club_id: 50 ) );
         $this->assertTrue( $err->is_error() );

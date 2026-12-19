@@ -6,7 +6,7 @@ namespace Racketmanager\Application\General\Queries;
 use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\General\DTOs\Invoice_Result;
 use Racketmanager\Application\Ports\Current_User_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Redirect_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
@@ -20,15 +20,15 @@ readonly class Get_Invoice_Handler {
     /**
      * Initialises the handler.
      *
-     * @param Finance_Service_Interface  $finance_service  Finance service port.
-     * @param Settings_Service_Interface $settings_service Settings service port.
-     * @param Option_Gateway_Interface   $option_gateway   Option gateway port.
-     * @param Current_User_Interface     $current_user     Current user port.
-     * @param Redirect_Gateway_Interface $redirects        Redirect gateway port.
-     * @param Site_Info_Interface        $site_info        Site info port.
+     * @param Invoice_Query_Service_Interface $finance_service  Finance service port.
+     * @param Settings_Service_Interface      $settings_service Settings service port.
+     * @param Option_Gateway_Interface        $option_gateway   Option gateway port.
+     * @param Current_User_Interface          $current_user     Current user port.
+     * @param Redirect_Gateway_Interface      $redirects        Redirect gateway port.
+     * @param Site_Info_Interface             $site_info        Site info port.
      */
     public function __construct(
-        private Finance_Service_Interface $finance_service,
+        private Invoice_Query_Service_Interface $finance_service,
         private Settings_Service_Interface $settings_service,
         private Option_Gateway_Interface $option_gateway,
         private Current_User_Interface $current_user,

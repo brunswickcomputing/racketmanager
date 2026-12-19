@@ -571,6 +571,8 @@ class Entry_And_Match_Templates_Test extends TestCase {
             $team_service,
             $stats_service,
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $adapter = new League_Shortcode_Adapter(

@@ -15,7 +15,7 @@ use LogicException;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Command;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
 use Racketmanager\Application\Finance\DTOs\Stripe_Settings;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event as Competition_Event;
 use Racketmanager\Domain\Competition\League;
@@ -164,9 +164,9 @@ class Rest_Resources extends WP_REST_Controller {
      * @throws Throwable If resolving the finance service from the container or constructing the handler fails.
      */
     private function create_handler_from_finance_service(): ?Update_Payment_Handler {
-        $finance_service = $this->get_from_container( Finance_Service_Interface::class );
+        $finance_service = $this->get_from_container( Payment_Service_Interface::class );
 
-        return $finance_service instanceof Finance_Service_Interface
+        return $finance_service instanceof Payment_Service_Interface
             ? new Update_Payment_Handler( $finance_service )
             : null;
     }

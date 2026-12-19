@@ -9,7 +9,7 @@ use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Player\Player_Age;
 use Racketmanager\Domain\Shared\Utc_Year;
 use BackedEnum;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\DTOs\Competition_Entry_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
@@ -17,7 +17,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interfa
 use Racketmanager\Application\Competition\Ports\Event_Club_Team_Query_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
@@ -69,11 +69,11 @@ final readonly class Get_Competition_Entry_Handler {
      * @param Tournament_Overview_Query_Interface $tournament_overview Tournament overview port.
      * @param Tournament_Player_Query_Interface   $tournament_player Tournament player port.
      * @param Player_Reader_Interface             $player_service Service for player operations.
-     * @param Club_Service_Interface              $club_service Service for club operations.
+     * @param Club_Query_Service_Interface        $club_service Service for club operations.
      * @param Team_Service_Interface              $team_service Service for team operations.
      * @param Registration_Service_Interface      $registration_service Service for registration operations.
      * @param Competition_Entry_Service_Interface $competition_entry_service Service for competition entry operations.
-     * @param Finance_Service_Interface           $finance_service Service for finance operations.
+     * @param Payment_Service_Interface           $finance_service Service for finance operations.
      * @param Event_Club_Team_Query_Interface     $event_query_service Service for event query operations.
      * @param Clock_Interface                     $clock Clock port.
      *
@@ -87,11 +87,11 @@ final readonly class Get_Competition_Entry_Handler {
         private Tournament_Overview_Query_Interface $tournament_overview,
         private Tournament_Player_Query_Interface $tournament_player,
         private Player_Reader_Interface $player_service,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Team_Service_Interface $team_service,
         private Registration_Service_Interface $registration_service,
         private Competition_Entry_Service_Interface $competition_entry_service,
-        private Finance_Service_Interface $finance_service,
+        private Payment_Service_Interface $finance_service,
         private Event_Club_Team_Query_Interface $event_query_service,
         private Clock_Interface $clock
     ) {

@@ -22,7 +22,10 @@ use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Message\Queries\Get_Message_Handler;
 use Racketmanager\Application\Message\Queries\Get_Messages_Handler;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Ports\Template_Renderer_Interface;
@@ -272,8 +275,11 @@ class Core_Service_ProviderTest extends TestCase {
     public function test_registers_services_and_exports_by_canonical_ids(): void {
         $this->assertTrue( $this->container->has( Season_Service::class ) );
 
-        $this->assertTrue( $this->container->has( Finance_Service_Interface::class ) );
+        $this->assertTrue( $this->container->has( Invoice_Query_Service_Interface::class ) );
         $this->assertTrue( $this->container->has( Finance_Service::class ) );
+        foreach ( [ Invoice_Query_Service_Interface::class, Invoice_Command_Service_Interface::class, Charge_Service_Interface::class, Payment_Service_Interface::class ] as $port ) {
+            $this->assertTrue( $this->container->has( $port ) );
+        }
 
         $this->assertTrue( $this->container->has( Notification_Service::class ) );
 
@@ -438,8 +444,10 @@ class Core_Service_ProviderTest extends TestCase {
         $this->assertSame( $account_controller, $this->container->get( Account_Ajax_Controller::class ) );
 
         $finance_stub = $this->createStub( Finance_Service::class );
-        $this->container->set( Finance_Service_Interface::class, $finance_stub );
-        $this->container->alias( Finance_Service::class, Finance_Service_Interface::class );
+        $this->container->set( Finance_Service::class, $finance_stub );
+        foreach ( [ Invoice_Query_Service_Interface::class, Invoice_Command_Service_Interface::class, Charge_Service_Interface::class, Payment_Service_Interface::class ] as $port ) {
+            $this->container->alias( $port, Finance_Service::class );
+        }
 
         $view_presenter_stub = $this->createStub( Shortcode_View_Presenter::class );
         $this->container->set( Shortcode_View_Presenter_Interface::class, $view_presenter_stub );

@@ -11,7 +11,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Services;
 
 use Racketmanager\Infrastructure\Wordpress\Messages\Club_Message_Lookup;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Messages\Team_Message_Lookup;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Club_Factory;
@@ -35,7 +38,11 @@ use stdClass;
 /**
  * Class to implement the Club Management Service
  */
-class Club_Service implements Club_Service_Interface {
+class Club_Service implements
+    Club_Query_Service_Interface,
+    Club_Command_Service_Interface,
+    Club_Role_Service_Interface,
+    Club_Authorization_Service_Interface {
     private Club_Role_Repository_Interface $club_role_repository;
     private Club_Repository_Interface $club_repository;
     private Registration_Repository_Interface $club_player_repository;

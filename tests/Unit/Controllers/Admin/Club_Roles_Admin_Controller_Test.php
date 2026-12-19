@@ -39,6 +39,7 @@ final class Club_Roles_Admin_Controller_Test extends TestCase {
 
         $this->controller = new Club_Roles_Admin_Controller(
             $this->club_service,
+            $this->club_service,
             $this->registration_service,
             $this->dispatcher,
             $this->guard

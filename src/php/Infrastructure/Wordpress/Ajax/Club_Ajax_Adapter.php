@@ -21,7 +21,9 @@ use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
 use Racketmanager\Presentation\Presenters\Club_Error_Presenter;
 use Racketmanager\Public_Api;
-use Racketmanager\Services\Club_Service;
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Services\Registration_Service;
 use stdClass;
 
@@ -39,7 +41,9 @@ class Club_Ajax_Adapter {
      *
      * @param Security_Service_Interface            $security_service Security service used for authorization and authentication checks.
      * @param Json_Response_Factory_Interface       $response_factory Factory used to create JSON responses.
-     * @param Club_Service                          $club_service Service used to manage club-related operations.
+     * @param Club_Query_Service_Interface          $club_service Service used to manage club-related operations.
+     * @param Club_Command_Service_Interface        $club_command_service Club command service.
+     * @param Club_Role_Service_Interface           $club_role_service Club role service.
      * @param Registration_Service                  $registration_service Service used to handle registration workflows.
      * @param User_Repository_Interface             $user_repository Repository used to access user data.
      * @param Club_Role_Repository_Interface        $club_role_repository Repository used to access club role data.
@@ -52,7 +56,9 @@ class Club_Ajax_Adapter {
     public function __construct(
         private readonly Security_Service_Interface $security_service,
         private readonly Json_Response_Factory_Interface $response_factory,
-        private readonly Club_Service $club_service,
+        private readonly Club_Query_Service_Interface $club_service,
+        private readonly Club_Command_Service_Interface $club_command_service,
+        private readonly Club_Role_Service_Interface $club_role_service,
         private readonly Registration_Service $registration_service,
         private readonly User_Repository_Interface $user_repository,
         private readonly Club_Role_Repository_Interface $club_role_repository,
@@ -151,7 +157,7 @@ class Club_Ajax_Adapter {
         $club_updated->set_website( $command->website );
         $club_updated->set_address( $command->address );
         $club_updated->set_match_secretary( $command->match_secretary() );
-        $club_updated = $this->club_service->update_club( $club->id, $club_updated );
+        $club_updated = $this->club_command_service->update_club( $club->id, $club_updated );
 
         if ( $club_updated ) {
             $return = array(
@@ -304,7 +310,7 @@ class Club_Ajax_Adapter {
         $user      = $this->user_repository->find( (int) $command->user_id );
         $club_role = $this->club_role_repository->find( (int) $command->club_role_id );
         if ( $club_role && $club_role->user->id !== $command->user_id ) {
-            $club_role = $this->club_service->reassign_role_user( $command->club_role_id, $command->user_id );
+            $club_role = $this->club_role_service->reassign_role_user( $command->club_role_id, $command->user_id );
             if ( $club_role ) {
                 $updates = true;
             }

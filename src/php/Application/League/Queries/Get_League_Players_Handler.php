@@ -5,7 +5,8 @@ namespace Racketmanager\Application\League\Queries;
 
 use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Players_Result;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
@@ -27,7 +28,8 @@ readonly class Get_League_Players_Handler {
      * @param Player_Reader_Interface        $player_service Player service dependency.
      * @param Player_Query_Service_Interface $player_query_service Player query service dependency.
      * @param Player_Stats_Service_Interface $player_stats_service Player statistics service dependency.
-     * @param League_Query_Service_Interface $league_query_service League query service dependency.
+     * @param League_Team_Query_Interface    $league_team_queries League team query service dependency.
+     * @param League_View_State_Interface    $league_view_state League view state service dependency.
      *
      * @return void
      */
@@ -37,7 +39,8 @@ readonly class Get_League_Players_Handler {
         private Player_Reader_Interface $player_service,
         private Player_Query_Service_Interface $player_query_service,
         private Player_Stats_Service_Interface $player_stats_service,
-        private League_Query_Service_Interface $league_query_service
+        private League_Team_Query_Interface $league_team_queries,
+        private League_View_State_Interface $league_view_state
     ) {}
 
     /**
@@ -56,7 +59,7 @@ readonly class Get_League_Players_Handler {
             return League_Players_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
-        $this->league_query()->set_season( $league, $query->season ?? false );
+        $this->league_view_state->set_season( $league, $query->season ?? false );
         $season_name = $league->current_season['name'] ?? null;
         $player      = null;
 
@@ -81,7 +84,7 @@ readonly class Get_League_Players_Handler {
         } else {
             $league->set_players(
                 $this->player_stats_service->populate_players_stats(
-                    $this->league_query()->get_players( $league ),
+                    $this->league_team_queries->get_players( $league ),
                     $league,
                     $season_name,
                     'league'
@@ -106,14 +109,5 @@ readonly class Get_League_Players_Handler {
             season_name: $season_name,
             template: $query->template
         );
-    }
-
-    /**
-     * Retrieves the league query service dependency.
-     *
-     * @return League_Query_Service_Interface League query service instance.
-     */
-    private function league_query(): League_Query_Service_Interface {
-        return $this->league_query_service;
     }
 }

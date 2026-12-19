@@ -16,7 +16,7 @@ use Racketmanager\Admin\View_Models\Club_Page_View_Model;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Club_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Presentation\Presenters\Admin_Message_Presenter;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Item;
 use Racketmanager\Application\Admin\DTO\Admin_Message_List;
@@ -30,12 +30,12 @@ final readonly class Club_Admin_Controller {
     /**
      * Constructor.
      *
-     * @param Club_Service_Interface           $club_service           Club service.
+     * @param Club_Query_Service_Interface     $club_service           Club service.
      * @param Club_Action_Dispatcher_Interface $club_action_dispatcher Action dispatcher.
      * @param Action_Guard_Interface           $action_guard           Capability guard.
      */
     public function __construct(
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Club_Action_Dispatcher_Interface $club_action_dispatcher,
         private Action_Guard_Interface $action_guard,
     ) {

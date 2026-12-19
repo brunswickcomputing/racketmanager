@@ -121,6 +121,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 			$this->createStub( Team_Service::class ),
 			$this->createStub( Player_Stats_Service::class ),
 			$league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
 		);
 
@@ -156,6 +158,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 			$this->createStub( Team_Service::class ),
 			$this->createStub( Player_Stats_Service::class ),
 			$league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
 		);
 
@@ -195,6 +199,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 			$this->createStub( Team_Service::class ),
 			$this->createStub( Player_Stats_Service::class ),
 			$league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
 		);
 
@@ -249,6 +255,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 			$team_service,
 			$stats,
 			$league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
 		);
 
@@ -268,6 +276,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $league_service,
             $this->createStub( Team_Service::class ),
             $this->createStub( Player_Stats_Service::class ),
+            $this->createStub( League_Query_Service::class ),
+            $this->createStub( League_Query_Service::class ),
             $this->createStub( League_Query_Service::class ),
             current_user: new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
@@ -296,6 +306,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $this->league_service( $league ),
             $team_service,
             $this->createStub( Player_Stats_Service::class ),
+            $this->createStub( League_Query_Service::class ),
+            $this->createStub( League_Query_Service::class ),
             $this->createStub( League_Query_Service::class ),
             current_user: new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
@@ -331,6 +343,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $team_service,
             $this->createStub( Player_Stats_Service::class ),
             $this->createStub( League_Query_Service::class ),
+            $this->createStub( League_Query_Service::class ),
+            $this->createStub( League_Query_Service::class ),
             current_user: new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
 
@@ -364,6 +378,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $team_service,
             $this->createStub( Player_Stats_Service::class ),
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
 
@@ -386,6 +402,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $this->league_service( $league ),
             $team_service,
             $this->createStub( Player_Stats_Service::class ),
+            $league_query_empty_rank,
+            $league_query_empty_rank,
             $league_query_empty_rank,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
@@ -454,6 +472,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $team_service,
             $stats,
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
 
@@ -509,6 +529,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $team_service,
             $this->createStub( Player_Stats_Service::class ),
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
 
@@ -551,6 +573,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $team_service_no_sec,
             $this->createStub( Player_Stats_Service::class ),
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $GLOBALS['wp_stubs_is_user_logged_in']   = true;
@@ -589,6 +613,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $this->createStub( Team_Service::class ),
             $this->createStub( Player_Stats_Service::class ),
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
 
@@ -624,6 +650,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $this->createStub( Team_Service::class ),
             $this->createStub( Player_Stats_Service::class ),
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
 
@@ -652,6 +680,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
             $this->league_service( $league ),
             $team_service,
             $this->createStub( Player_Stats_Service::class ),
+            $league_query,
+            $league_query,
             $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
@@ -682,7 +712,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 		$handler = new Get_League_Standings_Handler(
 			$this->league_service( $league ),
 			null,
-			$league_query
+			$league_query,
+            $league_query
 		);
 
 		$vm = $handler->handle( new Get_League_Standings_Query( league_id: 7 ) );
@@ -711,7 +742,9 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 
 		$handler = new Get_League_Crosstable_Handler(
 			$this->league_service( $league ),
-			$league_query
+			$league_query,
+            $league_query,
+            $league_query
 		);
 
 		$result = $handler->handle( new Get_League_Crosstable_Query( league_id: 7 ) );
@@ -745,7 +778,9 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 
 		$handler = new Get_League_Crosstable_Handler(
 			$this->league_service( $league ),
-			$league_query
+			$league_query,
+            $league_query,
+            $league_query
 		);
 
 		$result = $handler->handle( new Get_League_Crosstable_Query( league_id: 7 ) );
@@ -784,7 +819,9 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 
 		$handler = new Get_League_Last_Five_Handler(
 			$this->league_service( $league ),
-			$league_query
+			$league_query,
+            $league_query,
+            $league_query
 		);
 
 		$result = $handler->handle( new Get_League_Last_Five_Query( league_id: 7, team_id: 12 ) );
@@ -843,7 +880,7 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 				match_display: 'all'
 			)
 		);
-		return new Get_League_Matches_Handler( $this->league_service( $league ), $league_query, $post );
+		return new Get_League_Matches_Handler( $this->league_service( $league ), $league_query, $league_query, $league_query, $post );
 	}
 
 	public function test_matches_handler_uses_current_post_when_query_has_no_post_id(): void {
@@ -924,6 +961,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 		$handler = new Get_League_Matches_Handler(
 			$this->league_service( $league ),
 			$league_query,
+            $league_query,
+            $league_query,
 			$this->createStub( \Racketmanager\Application\Ports\Current_Post_Interface::class )
 		);
 
@@ -1078,7 +1117,8 @@ class League_Query_Handler_Delegation_Test extends TestCase {
 			$this->league_service( $league ),
 			$this->createStub( Fixture_Repository_Interface::class ),
 			$this->createStub( Rubber_Repository_Interface::class ),
-			$league_query
+			$league_query,
+            $league_query
 		);
 
 		$result = $handler->handle( new Get_League_Championship_Query( league_id: 7, season: '2026' ) );

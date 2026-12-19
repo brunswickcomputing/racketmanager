@@ -5,7 +5,8 @@ namespace Racketmanager\Application\League\Queries;
 
 use Racketmanager\Application\League\DTOs\League_Standings_Result;
 use Racketmanager\Application\League\DTOs\League_View_State;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
@@ -19,12 +20,14 @@ class Get_League_Standings_Handler {
      *
      * @param League_Service_Interface|null    $league_service League service.
      * @param League_Repository_Interface|null $league_repository League repository.
-     * @param League_Query_Service_Interface   $league_query_service League query service.
+     * @param League_Team_Query_Interface      $league_team_queries League query service.
+     * @param League_View_State_Interface      $league_view_state League query service.
      */
     public function __construct(
         private readonly ?League_Service_Interface $league_service,
         private readonly ?League_Repository_Interface $league_repository,
-        private readonly League_Query_Service_Interface $league_query_service
+        private readonly League_Team_Query_Interface $league_team_queries,
+        private readonly League_View_State_Interface $league_view_state
     ) {}
 
     /**
@@ -48,7 +51,7 @@ class Get_League_Standings_Handler {
             return null;
         }
 
-        $this->league_query_service->set_season( $league, $query->season ?? false );
+        $this->league_view_state->set_season( $league, $query->season ?? false );
 
         $team_args = [
             'orderby' => [ 'rank' => 'ASC' ],
@@ -58,7 +61,7 @@ class Get_League_Standings_Handler {
             $team_args['group'] = $query->group;
         }
 
-        $teams       = $this->league_query_service->get_league_teams( $league, $team_args );
+        $teams       = $this->league_team_queries->get_league_teams( $league, $team_args );
         $teams_array = is_array( $teams ) ? $teams : [];
         if ( $league instanceof League ) {
             $league->set_teams( $teams_array );

@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Wordpress\Bootstrap;
 
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Rating_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Scheduled_Tasks_Interface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -44,7 +44,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         Tournament_Scheduled_Tasks_Interface::class        => Tournament_Service::class,
         Competition_Rating_Interface::class       => Competition_Service::class,
         Competition_Entry_Service_Interface::class => Competition_Entry_Service::class,
-        Finance_Service_Interface::class           => Finance_Service::class,
+        Invoice_Command_Service_Interface::class           => Finance_Service::class,
         Async_Domain_Event_Queue_Interface::class  => Wordpress_Async_Domain_Event_Queue::class,
     ];
 
@@ -133,7 +133,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
             [ 'action', 'rm_notify_tournament_entry_open', [ $services[ Competition_Entry_Service_Interface::class ], 'notify_tournament_entry_open' ], 10, 1 ],
             [ 'action', 'rm_notify_tournament_entry_reminder', [ $services[ Competition_Entry_Service_Interface::class ], 'notify_tournament_entry_open_reminder' ], 10, 1 ],
             [ 'action', 'rm_notify_tournament_finalists', [ $services[ Tournament_Scheduled_Tasks_Interface::class ], 'notify_finalists_for_tournament' ], 10, 1 ],
-            [ 'action', 'rm_send_invoices', [ $services[ Finance_Service_Interface::class ], 'send_invoices_for_charge' ], 10, 1 ],
+            [ 'action', 'rm_send_invoices', [ $services[ Invoice_Command_Service_Interface::class ], 'send_invoices_for_charge' ], 10, 1 ],
             [ 'action', Wordpress_Async_Domain_Event_Queue::ACTION_HOOK, [ $services[ Async_Domain_Event_Queue_Interface::class ], 'process_async_event' ], 10, 1 ],
         ];
 
@@ -179,7 +179,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         $team_ratings = $actions['rm_calculate_team_ratings'][0];
         self::assertSame( $services[ Competition_Rating_Interface::class ], $team_ratings['callback'][0] );
         self::assertSame( [ 10, 3 ], [ $team_ratings['priority'], $team_ratings['accepted_args'] ] );
-        self::assertSame( $services[ Finance_Service_Interface::class ], $actions['rm_send_invoices'][0]['callback'][0] );
+        self::assertSame( $services[ Invoice_Command_Service_Interface::class ], $actions['rm_send_invoices'][0]['callback'][0] );
         self::assertSame( [ $services[ Pending_Result_Hook_Adapter::class ], 'report_fixture_result' ], $actions['racketmanager_report_fixture_result'][0]['callback'] );
         self::assertSame( 2, $actions['racketmanager_report_fixture_result'][0]['accepted_args'] );
 
@@ -214,7 +214,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
         $container = $this->container_with_adapters();
         $resolved  = 0;
         $container->set(
-            Finance_Service_Interface::class,
+            Invoice_Command_Service_Interface::class,
             function () use ( &$resolved ): stdClass {
                 ++$resolved;
                 return new stdClass();
@@ -229,7 +229,7 @@ final class Plugin_Bootstrap_Test extends TestCase {
 
         $bootstrap->register_hooks();
         self::assertSame( 1, $resolved );
-        self::assertSame( $container->get( Finance_Service_Interface::class ), $GLOBALS['wp_stubs_added_actions']['rm_send_invoices'][0]['callback'][0] );
+        self::assertSame( $container->get( Invoice_Command_Service_Interface::class ), $GLOBALS['wp_stubs_added_actions']['rm_send_invoices'][0]['callback'][0] );
     }
 
     public function test_app_hook_callbacks_are_public_adapter_methods_accepting_declared_args(): void {

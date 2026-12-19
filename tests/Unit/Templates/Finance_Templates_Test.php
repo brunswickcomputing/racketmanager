@@ -303,6 +303,7 @@ class Finance_Templates_Test extends TestCase {
 
         $handler = new Get_Club_Invoices_Handler(
             $club_service,
+            $club_service,
             $finance_service,
             $settings_service,
             $option_gateway
@@ -357,6 +358,7 @@ class Finance_Templates_Test extends TestCase {
         $finance_service->method( 'get_invoice' )->willReturn( $invoice );
         $settings_service = new Settings_Service( [ 'billing' => [ 'billingCurrency' => 'EUR' ] ] );
         $handler = new Get_Club_Invoices_Handler(
+            $club_service,
             $club_service,
             $finance_service,
             $settings_service,

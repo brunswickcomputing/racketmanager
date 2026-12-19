@@ -8,8 +8,8 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -559,7 +559,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
     private function bind_league_repository( League_Repository_Interface $league_repository ): void {
         $this->container->set( League_Repository_Interface::class, fn() => $league_repository );
         $this->container->set(
-            League_Query_Service_Interface::class,
+            League_Query_Service::class,
             new \Racketmanager\Services\Competition\League_Query_Service(
                 $league_repository,
                 $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
@@ -582,7 +582,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $league_repository->method( 'query_league_teams' )->willReturn( 8 );
         $league_repository->method( 'query_matches' )->willReturn( array() );
         $this->bind_league_repository( $league_repository );
-        $this->container->get( League_Query_Service_Interface::class )->set_season( $league, '2024', true );
+        $this->container->get( League_Query_Service::class )->set_season( $league, '2024', true );
 
         ob_start();
         try {
@@ -731,7 +731,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $league_repository = $this->createStub( League_Repository_Interface::class );
         $league_repository->method( 'query_matches' )->willReturn( 14 );
         $this->container->set(
-            League_Query_Service_Interface::class,
+            League_Query_Service::class,
             new \Racketmanager\Services\Competition\League_Query_Service(
                 $league_repository,
                 $this->createStub( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
@@ -1037,7 +1037,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $club_service = $this->createStub( \Racketmanager\Services\Club_Service::class );
         $club_service->method( 'get_clubs' )->willReturn( array() );
-        $this->container->set( Club_Service_Interface::class, $club_service );
+        $this->container->set( Club_Query_Service_Interface::class, $club_service );
 
         $this->screen = $this->create_screen();
 

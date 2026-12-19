@@ -536,7 +536,7 @@ class Ajax_Adapter_Test extends TestCase {
             ->with( 'active', null, 100, null, true, null, 45 )
             ->willReturn( [ (object) [ 'id' => 1, 'name' => 'Senior Player' ] ] );
 
-        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
+        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
         $vm = $handler->handle( new Get_Team_Order_Players_Query( event_id: 77, club_id: 100 ) );
 
         $this->assertFalse( $vm->is_error() );
@@ -579,7 +579,7 @@ class Ajax_Adapter_Test extends TestCase {
             ->with( 'active', null, 100, null, true, null, null )
             ->willReturn( [ (object) [ 'id' => 2, 'name' => 'Open Player' ] ] );
 
-        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
+        $handler = new Get_Team_Order_Players_Handler( $comp_service, $club_service, $club_service, $reg_service, $settings_service, $this->event_query_service() );
         $vm = $handler->handle( new Get_Team_Order_Players_Query( event_id: 88, club_id: 100 ) );
 
         $this->assertFalse( $vm->is_error() );

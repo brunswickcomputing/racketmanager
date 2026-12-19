@@ -9,7 +9,7 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Club_Team_Query_Interface;
@@ -18,7 +18,7 @@ use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Query;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Event;
@@ -72,7 +72,7 @@ class Get_Competition_Entry_Handler_Season_Test extends TestCase {
         $comp_service->method( 'get_entry_events' )->willReturn( [ $event ] );
 
         $club = Club_Test_Factory::create( id: 10, name: 'Crowstone TC', shortcode: 'crowstone' );
-        $club_service = $this->createStub( Club_Service_Interface::class );
+        $club_service = $this->createStub( Club_Query_Service_Interface::class );
         $club_service->method( 'get_club_by_shortcode' )->willReturn( $club );
 
         $selection = $this->createStub( Club_Entry_Selection_Service::class );
@@ -96,7 +96,7 @@ class Get_Competition_Entry_Handler_Season_Test extends TestCase {
             team_service: $team_service,
             registration_service: $this->createStub( Registration_Service_Interface::class ),
             competition_entry_service: $this->createStub( Competition_Entry_Service_Interface::class ),
-            finance_service: $this->createStub( Finance_Service_Interface::class ),
+            finance_service: $this->createStub( Payment_Service_Interface::class ),
             event_query_service: $event_query,
             clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
         );

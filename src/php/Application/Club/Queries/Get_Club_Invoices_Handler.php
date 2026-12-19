@@ -5,8 +5,9 @@ namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Invoices_Result;
 use Racketmanager\Application\Common\Query_Error;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
@@ -22,14 +23,16 @@ readonly class Get_Club_Invoices_Handler {
     /**
      * Constructor
      *
-     * @param Club_Service_Interface          $club_service club service.
-     * @param Finance_Service_Interface       $finance_service finance service.
-     * @param Settings_Service_Interface|null $settings_service settings service.
-     * @param Option_Gateway_Interface|null   $option_gateway option gateway.
+     * @param Club_Query_Service_Interface         $club_service Club Query service.
+     * @param Club_Authorization_Service_Interface $club_authorization_service Club Authorization service.
+     * @param Invoice_Query_Service_Interface      $finance_service finance service.
+     * @param Settings_Service_Interface|null      $settings_service settings service.
+     * @param Option_Gateway_Interface|null        $option_gateway option gateway.
      */
     public function __construct(
-        private Club_Service_Interface $club_service,
-        private Finance_Service_Interface $finance_service,
+        private Club_Query_Service_Interface $club_service,
+        private Club_Authorization_Service_Interface $club_authorization_service,
+        private Invoice_Query_Service_Interface $finance_service,
         private ?Settings_Service_Interface $settings_service = null,
         private ?Option_Gateway_Interface $option_gateway = null
     ) {}
@@ -47,7 +50,7 @@ readonly class Get_Club_Invoices_Handler {
 
             $user_can_manage       = new stdClass();
             $user_can_manage->club = $query->is_admin
-                                     || ( null !== $query->user_id && $this->club_service->is_user_match_secretary( $query->user_id, (int) $club->id ) );
+                                     || ( null !== $query->user_id && $this->club_authorization_service->is_user_match_secretary( $query->user_id, (int) $club->id ) );
 
             $invoice       = null;
             $invoices_data = null;

@@ -323,7 +323,7 @@ class Competition_Entry_Flow_Test extends TestCase {
                     return '<div class="payment">' . $template . '</div>';
                 }
             );
-        $handler = new Get_Competition_Payment_Handler( $tournament_service, $player_service, $finance, $entry_service );
+        $handler = new Get_Competition_Payment_Handler( $tournament_service, $player_service, $finance, $finance, $entry_service );
         $adapter = $this->create_competition_adapter(
             payment_handler: $handler,
             view_presenter: new Shortcode_View_Presenter( $renderer ),
@@ -369,6 +369,7 @@ class Competition_Entry_Flow_Test extends TestCase {
             $tournament_service,
             $this->createStub( Player_Service::class ),
             $this->createStub( Finance_Service::class ),
+            $this->createStub( Finance_Service::class ),
             $this->createStub( Competition_Entry_Service::class )
         );
         $adapter = $this->create_competition_adapter(
@@ -396,6 +397,7 @@ class Competition_Entry_Flow_Test extends TestCase {
         $handler = new Get_Competition_Payment_Handler(
             $tournament_service,
             $player_service,
+            $finance,
             $finance,
             $this->createStub( Competition_Entry_Service::class )
         );

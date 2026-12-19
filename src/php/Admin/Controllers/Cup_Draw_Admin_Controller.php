@@ -23,7 +23,7 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 
@@ -37,7 +37,7 @@ final readonly class Cup_Draw_Admin_Controller {
      *
      * @param Competition_Lookup_Interface        $competition_lookup Competition lookup.
      * @param League_Repository_Interface         $league_repository League repository.
-     * @param League_Query_Service_Interface      $league_query_service League query service.
+     * @param League_Match_Query_Interface        $league_match_queries League query service.
      * @param Fixture_Detail_Service_Interface    $fixture_detail_service Fixture detail service.
      * @param Admin_Championship_Finals_Presenter $finals_presenter Finals presenter.
      * @param Draw_Action_Dispatcher_Interface    $draw_action_dispatcher Draw action dispatcher.
@@ -47,7 +47,7 @@ final readonly class Cup_Draw_Admin_Controller {
     public function __construct(
         private Competition_Lookup_Interface $competition_lookup,
         private League_Repository_Interface $league_repository,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Match_Query_Interface $league_match_queries,
         private Fixture_Detail_Service_Interface $fixture_detail_service,
         private Admin_Championship_Finals_Presenter $finals_presenter,
         private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
@@ -132,7 +132,7 @@ final readonly class Cup_Draw_Admin_Controller {
         $finals = $this->finals_presenter->present_league_finals(
             $league,
             (string) $season,
-            $this->league_query_service,
+            $this->league_match_queries,
             $this->fixture_detail_service
         );
 

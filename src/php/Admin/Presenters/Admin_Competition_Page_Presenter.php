@@ -16,10 +16,10 @@ use Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 
 /**
@@ -35,9 +35,9 @@ final readonly class Admin_Competition_Page_Presenter {
      *
      * @param Competition_Event_Query_Interface    $competition_event Competition event port.
      * @param Competition_Overview_Query_Interface $competition_overview Competition overview port.
-     * @param Club_Service_Interface               $club_service Club service dependency.
+     * @param Club_Query_Service_Interface         $club_service Club service dependency.
      * @param Season_Service_Interface             $season_service Season service dependency.
-     * @param Finance_Service_Interface            $finance_service Finance service dependency.
+     * @param Charge_Service_Interface             $finance_service Finance service dependency.
      * @param Sport_Lookup                         $sport_lookup Sport lookup.
      * @param Point_Format_Lookup                  $point_format_lookup Point format lookup.
      *
@@ -46,9 +46,9 @@ final readonly class Admin_Competition_Page_Presenter {
     public function __construct(
         private Competition_Event_Query_Interface $competition_event,
         private Competition_Overview_Query_Interface $competition_overview,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Season_Service_Interface $season_service,
-        private Finance_Service_Interface $finance_service,
+        private Charge_Service_Interface $finance_service,
         private Sport_Lookup $sport_lookup,
         private Point_Format_Lookup $point_format_lookup,
     ) {

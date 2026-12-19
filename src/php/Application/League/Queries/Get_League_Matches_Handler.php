@@ -5,7 +5,9 @@ namespace Racketmanager\Application\League\Queries;
 
 use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Matches_Result;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Ports\Current_Post_Interface;
 
@@ -16,13 +18,17 @@ class Get_League_Matches_Handler {
     /**
      * Creates the handler.
      *
-     * @param League_Service_Interface       $league_service       League service.
-     * @param League_Query_Service_Interface $league_query_service League query service.
-     * @param Current_Post_Interface         $current_post         Current post port.
+     * @param League_Service_Interface     $league_service       League service.
+     * @param League_Match_Query_Interface $league_match_queries League query service.
+     * @param League_Team_Query_Interface  $league_team_queries League query service.
+     * @param League_View_State_Interface  $league_view_state League query service.
+     * @param Current_Post_Interface       $current_post         Current post port.
      */
     public function __construct(
         private readonly League_Service_Interface $league_service,
-        private readonly League_Query_Service_Interface $league_query_service,
+        private readonly League_Match_Query_Interface $league_match_queries,
+        private readonly League_Team_Query_Interface $league_team_queries,
+        private readonly League_View_State_Interface $league_view_state,
         private readonly Current_Post_Interface $current_post
     ) {}
 
@@ -49,8 +55,8 @@ class Get_League_Matches_Handler {
             $match_day = is_numeric( $query->matches ) ? (int) $query->matches : $query->matches;
         }
 
-        $this->league_query_service->set_season( $league, $query->season ?? false );
-        $this->league_query_service->set_match_day( $league, $match_day );
+        $this->league_view_state->set_season( $league, $query->season ?? false );
+        $this->league_match_queries->set_match_day( $league, $match_day );
         $match_args = [ 'final' => '' ];
         if ( 'false' === $query->limit ) {
             $match_args['limit'] = false;
@@ -64,8 +70,8 @@ class Get_League_Matches_Handler {
         if ( array_key_exists( 'limit', $match_args ) ) {
             $league->set_match_query_arg( 'limit', $match_args['limit'] );
         }
-        $matches       = $this->league_query_service->get_matches( $league, $match_args );
-        $matches_state = $this->league_query_service->set_num_matches( $league );
+        $matches       = $this->league_match_queries->get_matches( $league, $match_args );
+        $matches_state = $this->league_match_queries->set_num_matches( $league );
         $league->restore_match_query_args( $original_match_args );
 
         $competition   = $league->event?->competition ?? null;
@@ -84,7 +90,7 @@ class Get_League_Matches_Handler {
             }
         }
 
-        $teams = $this->league_query_service->get_league_teams(
+        $teams = $this->league_team_queries->get_league_teams(
             $league,
             [
                 'season'  => $league->current_season['name'] ?? $query->season,

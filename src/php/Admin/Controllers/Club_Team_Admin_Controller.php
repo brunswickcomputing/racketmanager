@@ -19,8 +19,8 @@ use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -38,12 +38,12 @@ final readonly class Club_Team_Admin_Controller {
     /**
      * Initialises the service with required tournament, league, team, club, query, and action guard dependencies.
      *
-     * @param Tournament_Lookup_Interface    $tournament_lookup Tournament lookup port.
-     * @param League_Service_Interface       $league_service League service dependency.
-     * @param Team_Service_Interface         $team_service Team service dependency.
-     * @param Club_Service_Interface         $club_service Club service dependency.
-     * @param League_Query_Service_Interface $league_query_service League query service dependency.
-     * @param Action_Guard_Interface         $action_guard Action guard dependency.
+     * @param Tournament_Lookup_Interface  $tournament_lookup Tournament lookup port.
+     * @param League_Service_Interface     $league_service League service dependency.
+     * @param Team_Service_Interface       $team_service Team service dependency.
+     * @param Club_Query_Service_Interface $club_service Club service dependency.
+     * @param League_Team_Query_Interface  $league_team_queries League query service dependency.
+     * @param Action_Guard_Interface       $action_guard Action guard dependency.
      *
      * @return void
      */
@@ -51,8 +51,8 @@ final readonly class Club_Team_Admin_Controller {
         private Tournament_Lookup_Interface $tournament_lookup,
         private League_Service_Interface $league_service,
         private Team_Service_Interface $team_service,
-        private Club_Service_Interface $club_service,
-        private League_Query_Service_Interface $league_query_service,
+        private Club_Query_Service_Interface $club_service,
+        private League_Team_Query_Interface $league_team_queries,
         private Action_Guard_Interface $action_guard,
     ) {
     }
@@ -195,7 +195,7 @@ final readonly class Club_Team_Admin_Controller {
      */
     private function resolve_team( int $team_id, ?object $league, string $season ): object {
         if ( $league ) {
-            $team = $this->league_query_service->get_team_dtls( $league, $team_id, '' !== $season ? $season : null );
+            $team = $this->league_team_queries->get_team_dtls( $league, $team_id, '' !== $season ? $season : null );
         } else {
             try {
                 $team = $this->team_service->get_team_by_id( $team_id );

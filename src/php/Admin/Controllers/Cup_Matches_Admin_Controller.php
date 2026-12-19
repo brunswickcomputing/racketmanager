@@ -17,7 +17,7 @@ use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 
 /**
@@ -34,7 +34,7 @@ final readonly class Cup_Matches_Admin_Controller {
      *
      * @param Competition_Lookup_Interface     $competition_lookup Competition lookup port.
      * @param League_Repository_Interface      $league_repository Repository for league persistence operations.
-     * @param League_Query_Service_Interface   $league_query_service Service for querying league data.
+     * @param League_Match_Query_Interface     $league_match_queries Service for querying league data.
      * @param Draw_Action_Dispatcher_Interface $draw_action_dispatcher Dispatcher for draw-related actions.
      * @param Action_Guard_Interface           $action_guard Guard for validating whether actions are allowed.
      * @param Http_Request_Interface           $request Request source used to detect HTTP method.
@@ -44,7 +44,7 @@ final readonly class Cup_Matches_Admin_Controller {
     public function __construct(
         private Competition_Lookup_Interface $competition_lookup,
         private League_Repository_Interface $league_repository,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Match_Query_Interface $league_match_queries,
         private Draw_Action_Dispatcher_Interface $draw_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
@@ -156,7 +156,7 @@ final readonly class Cup_Matches_Admin_Controller {
             if ( 'final' !== $final_key && ! empty( $league->current_season['home_away'] ) && 'true' === $league->current_season['home_away'] ) {
                 $match_args['leg'] = 1;
             }
-            $matches_result = $this->league_query_service->get_matches( $league, $match_args );
+            $matches_result = $this->league_match_queries->get_matches( $league, $match_args );
             $matches        = is_array( $matches_result ) ? $matches_result : array();
             $teams_result   = $league->championship?->get_final_teams( $final_key );
             $teams          = is_array( $teams_result ) ? $teams_result : array();

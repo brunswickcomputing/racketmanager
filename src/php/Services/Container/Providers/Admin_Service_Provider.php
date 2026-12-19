@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Services\Finance_Service;
+use Racketmanager\Services\Competition\League_Query_Service;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Admin_Notification_Sender_Interface;
 use Racketmanager\Infrastructure\Wordpress\Notifications\Legacy_Admin_Notification_Sender;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Command_Interface;
@@ -61,7 +65,9 @@ use Racketmanager\Application\Admin\Ports\Import_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Index_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Options_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Results_Checker_Action_Dispatcher_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
@@ -75,7 +81,7 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interfac
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Results_Checker_Manager_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\League\Ports\League_Schedule_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\League\Ports\Promotion_Relegation_Service_Interface;
@@ -87,7 +93,6 @@ use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Player\Queries\Get_Player_Details_Handler;
 use Racketmanager\Application\Player\Queries\Search_Players_Handler;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Logger_Interface;
 use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Application\Ports\Transaction_Manager_Interface;
@@ -308,7 +313,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Championship_Manager::class ),
                 $c->get( Event_Repository_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Query_Service::class )
             )
         );
 
@@ -353,7 +358,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Fixture_Service_Interface::class ),
                 $c->get( League_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Query_Service::class )
             )
         );
 
@@ -424,7 +429,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( League_Repository_Interface::class ),
                 $c->get( League_Team_Repository_Interface::class ),
                 $c->get( Event_Query_Service::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Query_Service::class )
             )
         );
         $container->set(
@@ -506,7 +511,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Fixture_Maintenance_Service_Interface::class ),
                 $c->get( Fixture_Result_Manager_Interface::class ),
                 $c->get( Fixture_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Match_Query_Interface::class )
             )
         );
 
@@ -552,7 +557,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
             fn( Simple_Container $c ) => new League_Event_Action_Dispatcher(
                 $c->get( League_Service_Interface::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Query_Service::class )
             )
         );
 
@@ -576,7 +581,8 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
         $container->set(
             Club_Handler::class,
             fn( Simple_Container $c ) => new Club_Handler(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Command_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Player_Rating_Scheduler_Interface::class ),
                 $c->get( Club_Validator_Factory_Interface::class )
             )
@@ -611,7 +617,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
         $container->set(
             Club_Team_Handler::class,
             fn( Simple_Container $c ) => new Club_Team_Handler(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Command_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class )
             )
         );
@@ -619,7 +625,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
         $container->set(
             Club_Team_Action_Dispatcher::class,
             fn( Simple_Container $c ) => new Club_Team_Action_Dispatcher(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
                 $c->get( Action_Guard_Interface::class ),
                 commands: $c->get( Club_Team_Handler::class )
@@ -629,14 +635,14 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
         $container->set(
             Club_Role_Handler::class,
             fn( Simple_Container $c ) => new Club_Role_Handler(
-                $c->get( Club_Service_Interface::class )
+                $c->get( Club_Role_Service_Interface::class )
             )
         );
 
         $container->set(
             Club_Role_Action_Dispatcher::class,
             fn( Simple_Container $c ) => new Club_Role_Action_Dispatcher(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Action_Guard_Interface::class ),
                 commands: $c->get( Club_Role_Handler::class )
             )
@@ -684,7 +690,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
             Competition_Season_Handler::class,
             fn( Simple_Container $c ) => new Competition_Season_Handler(
                 $c->get( Competition_Season_Command_Interface::class ),
-                $c->get( Finance_Service_Interface::class ),
+                $c->get( Charge_Service_Interface::class ),
                 $c->get( Competition_Season_Service_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( Competition_Config_Validator_Factory_Interface::class ),
@@ -698,7 +704,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
             Competition_Season_Action_Dispatcher::class,
             fn( Simple_Container $c ) => new Competition_Season_Action_Dispatcher(
                 $c->get( Competition_Service::class ),
-                $c->get( Finance_Service_Interface::class ),
+                $c->get( Finance_Service::class ),
                 $c->get( Action_Guard_Interface::class ),
                 $c->get( Competition_Season_Service_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
@@ -721,21 +727,21 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
         $container->set(
             Generate_Charge_Invoices_Handler::class,
             fn( Simple_Container $c ) => new Generate_Charge_Invoices_Handler(
-                $c->get( Finance_Service_Interface::class )
+                $c->get( Invoice_Command_Service_Interface::class )
             )
         );
 
         $container->set(
             Action_Invoice_Handler::class,
             fn( Simple_Container $c ) => new Action_Invoice_Handler(
-                $c->get( Finance_Service_Interface::class )
+                $c->get( Invoice_Command_Service_Interface::class )
             )
         );
 
         $container->set(
             Finance_Charge_Action_Dispatcher::class,
             fn( Simple_Container $c ) => new Finance_Charge_Action_Dispatcher(
-                $c->get( Finance_Service_Interface::class ),
+                $c->get( Finance_Service::class ),
                 $c->get( Action_Guard_Interface::class ),
                 $c->get( Generate_Charge_Invoices_Handler::class )
             )
@@ -744,7 +750,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
         $container->set(
             Finance_Invoice_Action_Dispatcher::class,
             fn( Simple_Container $c ) => new Finance_Invoice_Action_Dispatcher(
-                $c->get( Finance_Service_Interface::class ),
+                $c->get( Finance_Service::class ),
                 $c->get( Action_Guard_Interface::class ),
                 $c->get( Action_Invoice_Handler::class )
             )
@@ -822,7 +828,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 $c->get( Registration_Service_Interface::class ),
                 $c->get( League_Team_Repository_Interface::class ),
                 $c->get( Standings_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class ),
+                $c->get( League_Query_Service::class ),
                 $c->get( Team_Service_Interface::class ),
                 $c->get( League_Repository_Interface::class )
             )

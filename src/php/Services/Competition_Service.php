@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Competition\League_Rating;
 use Closure;
@@ -1412,16 +1413,16 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
     /**
      * Get default number of match days for a competition type.
      *
-     * @param string                                 $type             Competition type.
-     * @param Option_Service                         $option_service   Options service.
-     * @param Club_Repository_Interface|Club_Service $club_collaborator Club repository or service.
+     * @param string                                                 $type             Competition type.
+     * @param Option_Service                                         $option_service   Options service.
+     * @param Club_Repository_Interface|Club_Query_Service_Interface $club_collaborator Club repository or service.
      *
      * @return int Default number of match days.
      */
     public static function get_default_match_days(
         string $type,
         Option_Service $option_service,
-        Club_Repository_Interface|Club_Service $club_collaborator
+        Club_Repository_Interface|Club_Query_Service_Interface $club_collaborator
     ): int {
         $options                = $option_service->get_options();
         $rm_options             = $options['championship'] ?? array();
@@ -1432,7 +1433,7 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
                     'count' => true,
                     'type'  => 'affiliated',
                 );
-                $num_clubs = $club_collaborator instanceof Club_Service
+                $num_clubs = $club_collaborator instanceof Club_Query_Service_Interface
                     ? $club_collaborator->get_clubs( $args )
                     : $club_collaborator->find_all( $args );
                 if ( $num_clubs ) {

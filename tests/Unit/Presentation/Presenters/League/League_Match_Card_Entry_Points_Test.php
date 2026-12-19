@@ -65,7 +65,7 @@ use Racketmanager\Presentation\View_Models\Team_Matches_Group_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_View_Model;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Competition\Event_Query_Service;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Services\Fixture\Fixture_Link_Service;
 use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Player_Stats_Service;
@@ -284,7 +284,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         );
     }
 
-    private function league_query_service_with_matches( array $fixtures ): League_Query_Service_Interface {
+    private function league_query_service_with_matches( array $fixtures ): League_Query_Service {
         $league_repository = $this->createStub( League_Repository_Interface::class );
         $league_repository->method( 'query_matches' )->willReturn(
             array_map( static fn( Fixture $fixture ): object => (object) [ 'id' => $fixture->get_id() ], $fixtures )
@@ -330,7 +330,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
         $presenter = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
 
-        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
+        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), $this->league_query_service_with_matches( [ $fixture ] ), $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter = $this->create_league_adapter(
             tournament_presenter: $presenter,
             template_renderer: $this->renderer()
@@ -357,7 +357,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $league_service = $this->createStub( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
         $presenter = new Tournament_Presenter( 'd/m/Y', $service, team_match_row_presenter: $this->create_team_match_row_presenter() );
-        $handler   = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
+        $handler   = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), $this->league_query_service_with_matches( [ $fixture ] ), $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter   = $this->create_league_adapter(
             tournament_presenter: $presenter,
             template_renderer: $this->renderer()
@@ -392,6 +392,8 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             $team_service,
             $stats,
             $this->league_query_service_with_matches( [ $fixture ] ),
+            $this->league_query_service_with_matches( [ $fixture ] ),
+            $this->league_query_service_with_matches( [ $fixture ] ),
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $adapter   = $this->create_league_adapter(
@@ -420,7 +422,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $league_service->method( 'get_league' )->willReturn( $league );
         $presenter = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
 
-        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
+        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service_with_matches( [ $fixture ] ), $this->league_query_service_with_matches( [ $fixture ] ), $this->league_query_service_with_matches( [ $fixture ] ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter = $this->create_league_adapter(
             tournament_presenter: $presenter,
             template_renderer: $this->renderer()
@@ -459,6 +461,8 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             $league_service,
             $team_service,
             $stats,
+            $this->league_query_service_with_matches( [ $fixture ] ),
+            $this->league_query_service_with_matches( [ $fixture ] ),
             $this->league_query_service_with_matches( [ $fixture ] ),
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
@@ -576,6 +580,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             $league_service,
             $fixture_repo,
             $rubber_repo,
+            $this->league_query_service_with_matches( [ $fixture ] ),
             $this->league_query_service_with_matches( [ $fixture ] )
         );
         $adapter = $this->create_league_adapter(

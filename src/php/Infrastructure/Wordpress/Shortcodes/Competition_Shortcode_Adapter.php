@@ -49,7 +49,7 @@ use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
-use Racketmanager\Services\Club_Service;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Services\Competition_Entry_Service;
 use Racketmanager\Services\Competition_Service;
@@ -88,7 +88,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
      * @param Http_Request_Interface                $request Request.
      * @param Get_Fixture_Presentation_Row_Handler  $fixture_row_handler Fixture row handler.
      * @param Competition_Service|null              $competition_service Competition service.
-     * @param Club_Service|null                     $club_service Club service.
+     * @param Club_Query_Service_Interface|null     $club_service Club service.
      * @param Team_Service|null                     $team_service Team service.
      * @param Player_Service|null                   $player_service Player service.
      * @param Tournament_Service|null               $tournament_service Tournament service.
@@ -121,7 +121,7 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
         private Http_Request_Interface $request,
         private Get_Fixture_Presentation_Row_Handler $fixture_row_handler,
         private ?Competition_Service $competition_service = null,
-        ?Club_Service $club_service = null,
+        ?Club_Query_Service_Interface $club_service = null,
         ?Team_Service $team_service = null,
         ?Player_Service $player_service = null,
         ?Tournament_Service $tournament_service = null,

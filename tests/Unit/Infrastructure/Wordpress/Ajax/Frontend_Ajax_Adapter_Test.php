@@ -208,7 +208,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $settings->method( 'get_field' )->willReturn( 'secretary' );
 
         return new Submit_Club_Entry_Authorizer(
-            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Service_Interface::class ), $players ),
+            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Query_Service_Interface::class ), $players ),
             $settings
         );
     }
@@ -1789,7 +1789,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $settings = $this->createStub( Settings_Service_Interface::class );
         $settings->method( 'get_field' )->willReturn( 'secretary' );
         $this->authorizer_override = new Submit_Club_Entry_Authorizer(
-            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Service_Interface::class ), $players ),
+            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Query_Service_Interface::class ), $players ),
             $settings
         );
         $entry_service = $this->createMock( Competition_Entry_Service::class );
@@ -1813,7 +1813,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         $settings = $this->createStub( Settings_Service_Interface::class );
         $settings->method( 'get_field' )->willReturn( 'secretary' );
         $this->authorizer_override = new Submit_Club_Entry_Authorizer(
-            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Service_Interface::class ), $players ),
+            new Club_Entry_Selection_Service( $this->createStub( \Racketmanager\Application\Club\Ports\Club_Query_Service_Interface::class ), $players ),
             $settings
         );
         $entry_service = $this->createMock( Competition_Entry_Service::class );

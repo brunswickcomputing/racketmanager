@@ -23,7 +23,7 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Cup_Setup_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Domain\Shared\Date_Util;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 
 /**
@@ -36,14 +36,14 @@ final readonly class Cup_Setup_Event_Admin_Controller {
      *
      * @param Competition_Lookup_Interface          $competition_lookup Competition lookup.
      * @param League_Repository_Interface           $league_repository League repository.
-     * @param League_Query_Service_Interface        $league_query_service League query service.
+     * @param League_Match_Query_Interface          $league_match_queries League query service.
      * @param Action_Guard_Interface                $action_guard Action guard.
      * @param Cup_Setup_Action_Dispatcher_Interface $cup_setup_dispatcher Cup setup dispatcher.
      */
     public function __construct(
         private Competition_Lookup_Interface $competition_lookup,
         private League_Repository_Interface $league_repository,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Match_Query_Interface $league_match_queries,
         private Action_Guard_Interface $action_guard,
         private Cup_Setup_Action_Dispatcher_Interface $cup_setup_dispatcher,
     ) {
@@ -114,7 +114,7 @@ final readonly class Cup_Setup_Event_Admin_Controller {
             throw new Season_Not_Found_Exception( __( 'Season not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
-        $match_count = (int) $this->league_query_service->get_matches(
+        $match_count = (int) $this->league_match_queries->get_matches(
             $league,
             array(
                 'count' => true,

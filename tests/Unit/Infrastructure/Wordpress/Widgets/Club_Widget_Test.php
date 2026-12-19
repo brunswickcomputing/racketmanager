@@ -128,7 +128,7 @@ final class Club_Widget_Test extends TestCase {
 			->willReturn( array( $club ) );
 
 		$container = new Simple_Container();
-		$container->set( Club_Service::class, fn() => $club_service );
+		$container->set( \Racketmanager\Application\Club\Ports\Club_Query_Service_Interface::class, fn() => $club_service );
 
 		$widget = new Club_Widget( container: $container );
 

@@ -40,7 +40,7 @@ final class Club_Admin_Controller_Test extends TestCase {
 
         $dispatcher = new Club_Action_Dispatcher(
             $this->guard,
-            new Club_Handler( $this->club_service, $player_service, new Club_Validator_Factory( player_repository: $player_repo ) )
+            new Club_Handler( $this->club_service, $this->club_service, $player_service, new Club_Validator_Factory( player_repository: $player_repo ) )
         );
 
         $this->controller = new Club_Admin_Controller(
@@ -178,7 +178,7 @@ final class Club_Admin_Controller_Test extends TestCase {
         );
         $dispatcher = new Club_Action_Dispatcher(
             $this->guard,
-            new Club_Handler( $this->club_service, $this->createMock( Player_Service::class ), new Club_Validator_Factory( player_repository: $player_repo ) )
+            new Club_Handler( $this->club_service, $this->club_service, $this->createMock( Player_Service::class ), new Club_Validator_Factory( player_repository: $player_repo ) )
         );
         $controller = new Club_Admin_Controller( $this->club_service, $dispatcher, $this->guard );
 

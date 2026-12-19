@@ -10,7 +10,10 @@ use Racketmanager\Tests\Helpers\League_Test_Factory;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Command;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
@@ -70,7 +73,11 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Season_Service::class, fn() => $this->season_service );
         $container->set( Player_Service::class, fn() => $this->createStub( Player_Service::class ) );
         $container->set( Registration_Service_Interface::class, fn() => $this->createStub( Registration_Service::class ) );
-        $container->set( Finance_Service_Interface::class, fn() => $this->finance_service );
+        $container->set( Finance_Service::class, fn() => $this->finance_service );
+        $container->alias( Invoice_Query_Service_Interface::class, Finance_Service::class );
+        $container->alias( Invoice_Command_Service_Interface::class, Finance_Service::class );
+        $container->alias( Charge_Service_Interface::class, Finance_Service::class );
+        $container->alias( Payment_Service_Interface::class, Finance_Service::class );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
         $container->set(
             League_Query_Service::class,
@@ -924,7 +931,11 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Competition_Service::class, fn() => $this->competition_service );
         $container->set( Club_Service::class, fn() => $this->club_service );
         $container->set( Season_Service::class, fn() => $this->season_service );
-        $container->set( Finance_Service_Interface::class, fn() => $finance_service );
+        $container->set( Finance_Service::class, fn() => $finance_service );
+        $container->alias( Invoice_Query_Service_Interface::class, Finance_Service::class );
+        $container->alias( Invoice_Command_Service_Interface::class, Finance_Service::class );
+        $container->alias( Charge_Service_Interface::class, Finance_Service::class );
+        $container->alias( Payment_Service_Interface::class, Finance_Service::class );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
 
         $options = $this->createStub( Option_Service::class );
@@ -1031,7 +1042,11 @@ class Rest_Resources_Test extends TestCase {
         $container->set( Competition_Service::class, fn() => $this->competition_service );
         $container->set( Club_Service::class, fn() => $this->club_service );
         $container->set( Season_Service::class, fn() => $this->season_service );
-        $container->set( Finance_Service_Interface::class, fn() => $finance_service );
+        $container->set( Finance_Service::class, fn() => $finance_service );
+        $container->alias( Invoice_Query_Service_Interface::class, Finance_Service::class );
+        $container->alias( Invoice_Command_Service_Interface::class, Finance_Service::class );
+        $container->alias( Charge_Service_Interface::class, Finance_Service::class );
+        $container->alias( Payment_Service_Interface::class, Finance_Service::class );
         $container->set( Update_Payment_Handler::class, fn() => $payment_handler );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->adapter );
 

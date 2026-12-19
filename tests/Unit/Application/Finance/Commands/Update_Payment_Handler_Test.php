@@ -7,7 +7,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Command;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use RuntimeException;
 
 require_once dirname( __DIR__, 4 ) . '/wp-stubs.php';
@@ -26,7 +26,7 @@ final class Update_Payment_Handler_Test extends TestCase {
     }
 
     public function test_update_payment_handler_delegates_to_finance_service_with_default_status(): void {
-        $finance_service = $this->createMock( Finance_Service_Interface::class );
+        $finance_service = $this->createMock( Payment_Service_Interface::class );
         $finance_service->expects( $this->once() )
             ->method( 'update_payment' )
             ->with( 'pi_test_123', 'paid' );
@@ -38,7 +38,7 @@ final class Update_Payment_Handler_Test extends TestCase {
     }
 
     public function test_update_payment_handler_delegates_to_finance_service_with_custom_status(): void {
-        $finance_service = $this->createMock( Finance_Service_Interface::class );
+        $finance_service = $this->createMock( Payment_Service_Interface::class );
         $finance_service->expects( $this->once() )
             ->method( 'update_payment' )
             ->with( 'pi_test_456', 'pending' );
@@ -50,7 +50,7 @@ final class Update_Payment_Handler_Test extends TestCase {
     }
 
     public function test_update_payment_handler_propagates_exceptions(): void {
-        $finance_service = $this->createMock( Finance_Service_Interface::class );
+        $finance_service = $this->createMock( Payment_Service_Interface::class );
         $finance_service->expects( $this->once() )
             ->method( 'update_payment' )
             ->with( 'pi_fail_789', 'failed' )

@@ -43,7 +43,7 @@ use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Admin\Ports\Admin_Redirector_Interface;
 use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Action_Adapter;
@@ -97,7 +97,7 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\General_Shortcode_Adapter;
 use Racketmanager\Services\Championship_Manager;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
@@ -256,8 +256,8 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $this->assertTrue( $this->container->has( User_Favourites_Gateway_Interface::class ) );
         $this->assertInstanceOf( User_Favourites_Gateway_Interface::class, $this->container->get( User_Favourites_Gateway_Interface::class ) );
 
-        $this->assertTrue( $this->container->has( Finance_Service_Interface::class ) );
-        $this->assertInstanceOf( Finance_Service::class, $this->container->get( Finance_Service_Interface::class ) );
+        $this->assertTrue( $this->container->has( Invoice_Query_Service_Interface::class ) );
+        $this->assertInstanceOf( Finance_Service::class, $this->container->get( Invoice_Query_Service_Interface::class ) );
 
         $this->assertTrue( $this->container->has( Tournament_Service::class ) );
         $this->assertInstanceOf( Tournament_Service::class, $this->container->get( Tournament_Service::class ) );
@@ -856,7 +856,7 @@ class Container_Bootstrap_Services_Test extends TestCase {
         $this->assertSame( $this->container->get( Club_Repository_Interface::class ), $consumer->club_repo );
         $this->assertSame( $this->container->get( Player_Repository_Interface::class ), $consumer->player_repo );
         $this->assertSame( $this->container->get( Fixture_Repository_Interface::class ), $consumer->fixture_repo );
-        $this->assertSame( $this->container->get( Club_Service_Interface::class ), $consumer->club_service );
+        $this->assertSame( $this->container->get( Club_Query_Service_Interface::class ), $consumer->club_service );
 
         // Shared instance check on repeated resolution
         $this->assertSame( $consumer, $this->container->get( Bootstrap_Autowire_Test_Consumer::class ) );

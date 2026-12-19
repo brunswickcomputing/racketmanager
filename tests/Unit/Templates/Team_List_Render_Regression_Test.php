@@ -153,6 +153,8 @@ class Team_List_Render_Regression_Test extends TestCase {
             $team_service,
             $stats_service,
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $adapter = $this->create_league_adapter();
@@ -440,6 +442,7 @@ class Team_List_Render_Regression_Test extends TestCase {
         $comp_repo    = $this->createStub( Competition_Repository_Interface::class );
 
         $handler = new Get_Club_Competitions_Handler(
+            $club_service,
             $club_service,
             $comp_service,
             $comp_service,

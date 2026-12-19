@@ -26,6 +26,12 @@ enum Rule_Kind: string {
      */
     case MAX_FUNCTION_CALLS_PER_CLASS = 'max_function_calls_per_class';
 
+    /**
+     * No arguments: interfaces declared under a `/Ports/` directory with more methods than the rule's
+     * `threshold`. One violation per interface, weighted by its method count.
+     */
+    case MAX_PORT_METHODS = 'max_port_methods';
+
     /** Arguments: variable names (without `$`) used in `global $x;` statements or `$GLOBALS['x']`. */
     case FORBIDDEN_GLOBAL = 'forbidden_global';
 

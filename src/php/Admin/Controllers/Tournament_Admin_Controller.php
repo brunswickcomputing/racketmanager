@@ -13,7 +13,7 @@ use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
 use Racketmanager\Application\Admin\Ports\Tournament_Action_Dispatcher_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
@@ -40,7 +40,7 @@ final readonly class Tournament_Admin_Controller {
      * Initialises the controller with required services, dispatcher, and action guard dependencies.
      *
      * @param Tournament_Overview_Query_Interface    $tournament_overview Tournament overview port.
-     * @param Club_Service_Interface                 $club_service Club service dependency.
+     * @param Club_Query_Service_Interface           $club_service Club service dependency.
      * @param Competition_Event_Query_Interface      $competition_event Competition event port.
      * @param Competition_Finder_Interface           $competition_finder Competition finder port.
      * @param Season_Service_Interface               $season_service Season service dependency.
@@ -52,7 +52,7 @@ final readonly class Tournament_Admin_Controller {
      */
     public function __construct(
         private Tournament_Overview_Query_Interface $tournament_overview,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Competition_Event_Query_Interface $competition_event,
         private Competition_Finder_Interface $competition_finder,
         private Season_Service_Interface $season_service,

@@ -13,7 +13,7 @@ namespace Racketmanager\Admin\Presenters;
 use Racketmanager\Admin\View_Models\Admin_Championship_Final_Fixture_View_Model;
 use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interface;
 use Racketmanager\Domain\Fixture\Exceptions\Fixture_Not_Found_Exception;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 
 /**
@@ -21,24 +21,29 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
  */
 final class Admin_Championship_Finals_Presenter implements Championship_Finals_Presenter_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Admin_Date_Presenter $date_presenter Date presenter.
+     */
     public function __construct(
         private Admin_Date_Presenter $date_presenter,
     ) {
     }
 
     /**
-     * @param array       $finals
-     * @param object|null $tournament
-     * @param object      $league
-     * @param string      $season
+     * @param array       $finals Finals.
+     * @param object|null $tournament Tournament.
+     * @param object      $league League.
+     * @param string      $season Season.
      *
      * @return array
      */
     public function present_finals( array $finals, ?object $tournament, object $league, string $season ): array {
         $presented = array();
         foreach ( $finals as $final_key => $final ) {
-            $final_obj = is_object( $final ) ? clone $final : (object) $final;
-            $fixtures  = $final_obj->fixtures ?? array();
+            $final_obj          = is_object( $final ) ? clone $final : (object) $final;
+            $fixtures           = $final_obj->fixtures ?? array();
             $presented_fixtures = array();
 
             foreach ( $fixtures as $fixture_details ) {
@@ -63,12 +68,12 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
      *
      * @param object                           $league         League entity with a championship.
      * @param string                           $season         Season name.
-     * @param League_Query_Service_Interface   $league_queries Query service used to load round matches.
+     * @param League_Match_Query_Interface     $league_queries Query service used to load round matches.
      * @param Fixture_Detail_Service_Interface $details       Service hydrating a match with its details.
      *
      * @return array Presented finals, indexed as a list (latest round first).
      */
-    public function present_league_finals( object $league, string $season, League_Query_Service_Interface $league_queries, Fixture_Detail_Service_Interface $details ): array {
+    public function present_league_finals( object $league, string $season, League_Match_Query_Interface $league_queries, Fixture_Detail_Service_Interface $details ): array {
         if ( empty( $league->championship ) || ! method_exists( $league->championship, 'get_finals' ) ) {
             return array();
         }
@@ -104,13 +109,23 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
         return $this->present_finals( $active_finals, null, $league, $season );
     }
 
+    /**
+     * Map fixture details to a final fixture view model.
+     *
+     * @param object      $fixture_details Fixture details.
+     * @param object|null $tournament Tournament.
+     * @param object      $league League.
+     * @param string      $season Season.
+     *
+     * @return Admin_Championship_Final_Fixture_View_Model View model.
+     */
     public function present_fixture_details( object $fixture_details, ?object $tournament, object $league, string $season ): Admin_Championship_Final_Fixture_View_Model {
-        $match       = $fixture_details->fixture ?? (object) array();
-        $comp        = $fixture_details->competition ?? ( $league->event->competition ?? (object) array() );
-        $evt         = $fixture_details->event ?? ( $league->event ?? (object) array() );
-        $lg          = $fixture_details->league ?? $league;
-        $home_team   = $fixture_details->home_team->team ?? ( $fixture_details->home_team ?? null );
-        $away_team   = $fixture_details->away_team->team ?? ( $fixture_details->away_team ?? null );
+        $match     = $fixture_details->fixture ?? (object) array();
+        $comp      = $fixture_details->competition ?? ( $league->event->competition ?? (object) array() );
+        $evt       = $fixture_details->event ?? ( $league->event ?? (object) array() );
+        $lg        = $fixture_details->league ?? $league;
+        $home_team = $fixture_details->home_team->team ?? ( $fixture_details->home_team ?? null );
+        $away_team = $fixture_details->away_team->team ?? ( $fixture_details->away_team ?? null );
 
         $formatted_date = ( isset( $match->date ) && '' !== $match->date && '0000-00-00' !== $match->date && '0000-00-00 00:00:00' !== $match->date )
             ? $this->date_presenter->format_date( (string) $match->date )
@@ -167,10 +182,10 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
         $is_tournament = ! empty( $comp->is_tournament );
         $is_cup        = ! empty( $comp->is_cup );
 
-        $match_id      = (string) ( $match->id ?? '' );
-        $match_season  = (string) ( $match->season ?? $season );
-        $match_final   = (string) ( $match->final ?? '' );
-        $league_id     = (string) ( $lg->id ?? '' );
+        $match_id     = (string) ( $match->id ?? '' );
+        $match_season = (string) ( $match->season ?? $season );
+        $match_final  = (string) ( $match->final ?? '' );
+        $league_id    = (string) ( $lg->id ?? '' );
 
         if ( $is_tournament ) {
             $tournament_id = (string) ( $tournament->id ?? '' );
@@ -179,7 +194,7 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
             $competition_id = (string) ( $comp->id ?? '' );
             $match_link     = 'admin.php?page=racketmanager-cups&view=match&competition_id=' . $competition_id . '&league=' . $league_id . '&edit=' . $match_id . '&season=' . $match_season . '&final=' . $match_final;
         } else {
-            $match_link     = 'admin.php?page=racketmanager&subpage=match&league=' . $league_id . '&edit=' . $match_id . '&season=' . $match_season;
+            $match_link = 'admin.php?page=racketmanager&subpage=match&league=' . $league_id . '&edit=' . $match_id . '&season=' . $match_season;
         }
 
         return new Admin_Championship_Final_Fixture_View_Model(

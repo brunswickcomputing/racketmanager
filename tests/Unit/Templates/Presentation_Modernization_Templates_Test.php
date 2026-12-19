@@ -201,7 +201,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $handler = new Get_Competition_Payment_Handler(
             tournament_lookup: $tournament_service,
             player_service: $player_service,
-            finance_service: $finance_service,
+            charge_service: $finance_service,
+            invoice_service: $finance_service,
             entry_service: $comp_entry_service
         );
 
@@ -258,7 +259,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $handler_zero = new Get_Competition_Payment_Handler(
             tournament_lookup: $tournament_service,
             player_service: $player_service,
-            finance_service: $finance_service_zero,
+            charge_service: $finance_service_zero,
+            invoice_service: $finance_service_zero,
             entry_service: $comp_entry_service
         );
         $vm_zero = $this->adapter( $presenter )->present_payment( $handler_zero->handle( $query ) );
@@ -284,7 +286,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $handler_neg = new Get_Competition_Payment_Handler(
             tournament_lookup: $tournament_service,
             player_service: $player_service,
-            finance_service: $finance_service_neg,
+            charge_service: $finance_service_neg,
+            invoice_service: $finance_service_neg,
             entry_service: $comp_entry_service
         );
         $vm_neg = $this->adapter( $presenter )->present_payment( $handler_neg->handle( $query ) );
@@ -694,7 +697,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $handler = new Get_Competition_Payment_Handler(
             tournament_lookup: $tournament_service,
             player_service: $player_service,
-            finance_service: $finance_service,
+            charge_service: $finance_service,
+            invoice_service: $finance_service,
             entry_service: $comp_entry_service
         );
 

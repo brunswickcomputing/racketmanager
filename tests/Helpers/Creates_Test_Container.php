@@ -3,8 +3,11 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Helpers;
 
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
@@ -99,8 +102,12 @@ trait Creates_Test_Container {
         $container->set( Competition_Config_Interface::class, fn() => $default_competition_service );
         $container->set( Competition_Season_Command_Interface::class, fn() => $default_competition_service );
         $container->set( Competition_League_Setup_Interface::class, fn() => $default_competition_service );
-        $container->set( Club_Service_Interface::class, fn() => $this->createStub( Club_Service::class ) );
-        $container->set( Finance_Service_Interface::class, fn() => $this->createStub( Finance_Service::class ) );
+        $container->set( Club_Query_Service_Interface::class, fn() => $this->createStub( Club_Service::class ) );
+        $container->set( Finance_Service::class, fn() => $this->createStub( Finance_Service::class ) );
+        $container->alias( Invoice_Query_Service_Interface::class, Finance_Service::class );
+        $container->alias( Invoice_Command_Service_Interface::class, Finance_Service::class );
+        $container->alias( Charge_Service_Interface::class, Finance_Service::class );
+        $container->alias( Payment_Service_Interface::class, Finance_Service::class );
         $player_service = $this->createStub( Player_Service::class );
         $container->set( Player_Service::class, fn() => $player_service );
         $container->set( Player_Reader_Interface::class, fn() => $player_service );

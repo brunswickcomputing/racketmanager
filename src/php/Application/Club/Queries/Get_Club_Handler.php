@@ -5,7 +5,8 @@ namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Overview_Result;
 use Racketmanager\Application\Common\Query_Error;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
@@ -18,12 +19,14 @@ readonly class Get_Club_Handler {
     /**
      * Constructor
      *
-     * @param Club_Service_Interface     $club_service club service.
-     * @param Settings_Service_Interface $settings_service settings service.
-     * @param Security_Service_Interface $security_service security service.
+     * @param Club_Query_Service_Interface         $club_service Club Query service.
+     * @param Club_Authorization_Service_Interface $club_authorization_service Club Authorization service.
+     * @param Settings_Service_Interface           $settings_service settings service.
+     * @param Security_Service_Interface           $security_service security service.
      */
     public function __construct(
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
+        private Club_Authorization_Service_Interface $club_authorization_service,
         private Settings_Service_Interface $settings_service,
         private Security_Service_Interface $security_service
     ) {}
@@ -57,7 +60,7 @@ readonly class Get_Club_Handler {
             $userid     = $this->security_service->get_current_user_id();
             $target_id  = $this->resolve_target_club_id( $club, $club_details );
             $can_manage = $this->security_service->current_user_can( 'manage_racketmanager' );
-            if ( $can_manage || ( $target_id > 0 && $this->club_service->is_user_match_secretary( $userid, $target_id ) ) ) {
+            if ( $can_manage || ( $target_id > 0 && $this->club_authorization_service->is_user_match_secretary( $userid, $target_id ) ) ) {
                 $user_can_update_club = true;
             }
         }

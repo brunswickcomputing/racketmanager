@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Admin\Commands;
 
 use Exception;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message;
 use Racketmanager\Application\Admin\DTO\Admin_Message_List;
@@ -21,12 +21,12 @@ final readonly class Club_Role_Handler {
     /**
      * Initialises the service with the club service dependency.
      *
-     * @param Club_Service_Interface $club_service Club service dependency.
+     * @param Club_Role_Service_Interface $club_service Club service dependency.
      *
      * @return void
      */
     public function __construct(
-        private Club_Service_Interface $club_service,
+        private Club_Role_Service_Interface $club_service,
     ) {
     }
 

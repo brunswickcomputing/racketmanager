@@ -2788,12 +2788,6 @@ parameters:
 			path: src/php/Services/Competition/League_Query_Service.php
 
 		-
-			message: '#^PHPDoc tag @implements has invalid value \(League_Query_Service_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 775 on line 15$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: src/php/Services/Competition/League_Query_Service.php
-
-		-
 			message: '#^Property Racketmanager\\Domain\\Competition\\League\:\:\$mode \(string\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
@@ -2911,12 +2905,6 @@ parameters:
 			message: '#^Constant RACKETMANAGER_FROM_EMAIL not found\.$#'
 			identifier: constant.notFound
 			count: 7
-			path: src/php/Services/Competition_Entry_Service.php
-
-		-
-			message: '#^Method Racketmanager\\Services\\Competition_Entry_Service\:\:get_venue_name\(\) has TypeError in PHPDoc @throws tag but it''s not thrown\.$#'
-			identifier: throws.unusedType
-			count: 1
 			path: src/php/Services/Competition_Entry_Service.php
 
 		-

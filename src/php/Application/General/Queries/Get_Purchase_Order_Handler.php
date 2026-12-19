@@ -5,7 +5,7 @@ namespace Racketmanager\Application\General\Queries;
 
 use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\General\DTOs\Purchase_Order_Result;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
 use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 
 /**
@@ -15,10 +15,10 @@ readonly class Get_Purchase_Order_Handler {
     /**
      * Constructor.
      *
-     * @param Finance_Service_Interface|null $finance_service finance service.
+     * @param Invoice_Query_Service_Interface|null $finance_service finance service.
      */
     public function __construct(
-        private ?Finance_Service_Interface $finance_service = null
+        private ?Invoice_Query_Service_Interface $finance_service = null
     ) {}
 
     /**

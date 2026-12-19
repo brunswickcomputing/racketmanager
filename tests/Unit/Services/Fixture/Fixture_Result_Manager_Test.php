@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Services\Fixture;
 
 use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Notification\Ports\Notification_Presenter_Interface;
 use Racketmanager\Tests\Helpers\League_Test_Factory;

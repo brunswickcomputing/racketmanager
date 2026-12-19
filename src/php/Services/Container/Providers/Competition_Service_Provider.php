@@ -3,6 +3,10 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Services\Finance_Service;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
 use Racketmanager\Application\Ports\Current_Post_Interface;
@@ -34,7 +38,9 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Scheduled_Tasks_Interf
 use Racketmanager\Application\Tournament\Ports\Tournament_Plan_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Setup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
 use Racketmanager\Application\Competition\Commands\Submit_Club_Entry_Authorizer;
@@ -86,7 +92,9 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Schedule_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Notifier_Interface;
@@ -108,7 +116,6 @@ use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Application\Tournament\Commands\Create_Tournament_Payment_Handler;
@@ -296,7 +303,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             League_Repository_Interface::class,
             fn( Simple_Container $c ): League_Repository_Interface => new Championship_League_Repository(
                 $c->get( League_Repository::class ),
-                fn() => $c->get( League_Query_Service_Interface::class )
+                fn() => $c->get( League_Query_Service::class )
             )
         );
     }
@@ -310,8 +317,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
      */
     private function register_query_and_schedule_services( Simple_Container $container ): void {
         $container->set(
-            League_Query_Service_Interface::class,
-            fn( Simple_Container $c ): League_Query_Service_Interface => new League_Query_Service(
+            League_Query_Service::class,
+            fn( Simple_Container $c ): League_Query_Service => new League_Query_Service(
                 $c->get( League_Repository_Interface::class ),
                 fn() => $c->get( Fixture_Repository_Interface::class ),
                 fn() => $c->get( Rubber_Repository_Interface::class ),
@@ -322,7 +329,9 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 fn() => $c->get( Fixture_Relation_Lookup::class )
             )
         );
-        $container->alias( League_Query_Service::class, League_Query_Service_Interface::class );
+        $container->alias( League_Match_Query_Interface::class, League_Query_Service::class );
+        $container->alias( League_Team_Query_Interface::class, League_Query_Service::class );
+        $container->alias( League_View_State_Interface::class, League_Query_Service::class );
 
         $container->set(
             Event_Query_Service::class,
@@ -365,7 +374,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Round_Robin_Scheduler::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Query_Service::class ),
-                fn() => $c->get( League_Query_Service_Interface::class ),
+                fn() => $c->get( League_Query_Service::class ),
                 $c->get( League_Team_Repository_Interface::class )
             )
         );
@@ -379,7 +388,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Query_Service::class ),
-                $c->get( League_Query_Service_Interface::class ),
+                $c->get( League_Query_Service::class ),
                 $c->get( Fixture_Service_Interface::class ),
                 $c->get( Competition_Scheduler::class )
             )
@@ -445,7 +454,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Mailer_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                $c->get( League_Query_Service_Interface::class ),
+                $c->get( League_Query_Service::class ),
                 $c->get( League_Repository_Interface::class )
             )
         );
@@ -490,7 +499,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 fn() => $c->get( Fixture_Repository_Interface::class ),
                 fn() => $c->get( Fixture_Result_Manager_Interface::class ),
                 fn() => $c->get( Standings_Service_Interface::class ),
-                fn() => $c->get( League_Query_Service_Interface::class )
+                fn() => $c->get( League_Query_Service::class )
             )
         );
         $container->alias( League_Service::class, League_Service_Interface::class );
@@ -503,7 +512,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Service_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
-                fn() => $c->get( League_Query_Service_Interface::class )
+                fn() => $c->get( League_Query_Service::class )
             )
         );
         $container->alias( Standings_Service::class, Standings_Service_Interface::class );
@@ -514,7 +523,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                fn() => $c->get( League_Query_Service_Interface::class )
+                fn() => $c->get( League_Query_Service::class )
             )
         );
     }
@@ -542,8 +551,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                     $c->get( Competition_Service::class ),
                     $c->get( Player_Service::class ),
                     $c->get( Player_Stats_Service_Interface::class ),
-                    $c->get( Club_Service_Interface::class ),
-                    $c->get( Finance_Service_Interface::class ),
+                    $c->get( Club_Query_Service_Interface::class ),
+                    $c->get( Finance_Service::class ),
                     $c->get( League_Service_Interface::class ),
                     $c->get( Mailer_Interface::class ),
                     $c->get( Option_Service::class ),
@@ -576,9 +585,10 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Team_Repository_Interface::class ),
                 $c->get( Tournament_Repository_Interface::class ),
                 $c->get( Tournament_Entry_Repository_Interface::class ),
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
+                $c->get( Club_Command_Service_Interface::class ),
                 $c->get( Competition_Service::class ),
-                $c->get( Finance_Service_Interface::class ),
+                $c->get( Finance_Service::class ),
                 $c->get( Player_Service::class ),
                 $c->get( Tournament_Service::class ),
                 $c->get( Domain_Event_Dispatcher_Interface::class ),
@@ -721,7 +731,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_Competition_Handler::class,
             fn( Simple_Container $c ): Get_Competition_Handler => new Get_Competition_Handler(
                 $c->get( Competition_Lookup_Interface::class ),
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Player_Club_Association_Interface::class ),
                 $c->get( Security_Service_Interface::class ),
                 $c->get( Settings_Service_Interface::class ),
@@ -762,7 +772,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Lookup_Interface::class ),
                 $c->get( Competition_Overview_Query_Interface::class ),
                 $c->get( Competition_Participant_Query_Interface::class ),
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Player_Stats_Service_Interface::class ),
                 $c->get( Competition_Season_Service_Interface::class )
             )
@@ -808,14 +818,15 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             fn( Simple_Container $c ): Get_Competition_Payment_Handler => new Get_Competition_Payment_Handler(
                 $c->get( Tournament_Lookup_Interface::class ),
                 $c->get( Player_Reader_Interface::class ),
-                $c->get( Finance_Service_Interface::class ),
+                $c->get( Charge_Service_Interface::class ),
+                $c->get( Invoice_Query_Service_Interface::class ),
                 $c->get( Competition_Entry_Service_Interface::class )
             )
         );
         $container->set(
             Club_Entry_Selection_Service::class,
             fn( Simple_Container $c ): Club_Entry_Selection_Service => new Club_Entry_Selection_Service(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Player_Club_Association_Interface::class )
             )
         );
@@ -830,11 +841,11 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 tournament_overview: $c->get( Tournament_Overview_Query_Interface::class ),
                 tournament_player: $c->get( Tournament_Player_Query_Interface::class ),
                 player_service: $c->get( Player_Reader_Interface::class ),
-                club_service: $c->get( Club_Service_Interface::class ),
+                club_service: $c->get( Club_Query_Service_Interface::class ),
                 team_service: $c->get( Team_Service_Interface::class ),
                 registration_service: $c->get( Registration_Service_Interface::class ),
                 competition_entry_service: $c->get( Competition_Entry_Service_Interface::class ),
-                finance_service: $c->get( Finance_Service_Interface::class ),
+                finance_service: $c->get( Payment_Service_Interface::class ),
                 event_query_service: $c->get( Event_Club_Team_Query_Interface::class ),
                 clock: $c->get( Clock_Interface::class )
             )
@@ -854,7 +865,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             fn( Simple_Container $c ): Get_League_Standings_Handler => new Get_League_Standings_Handler(
                 $c->get( League_Service_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Team_Query_Interface::class ),
+                $c->get( League_View_State_Interface::class )
             )
         );
 
@@ -864,7 +876,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Service_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Match_Query_Interface::class ),
+                $c->get( League_View_State_Interface::class )
             )
         );
 
@@ -874,7 +887,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Service_Interface::class ),
                 $c->get( Competition_Event_Reader_Interface::class ),
                 $c->get( Event_Season_League_Query_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_View_State_Interface::class )
             )
         );
 
@@ -882,7 +895,9 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_League_Crosstable_Handler::class,
             fn( Simple_Container $c ): Get_League_Crosstable_Handler => new Get_League_Crosstable_Handler(
                 $c->get( League_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Match_Query_Interface::class ),
+                $c->get( League_Team_Query_Interface::class ),
+                $c->get( League_View_State_Interface::class )
             )
         );
 
@@ -890,7 +905,9 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_League_Matches_Handler::class,
             fn( Simple_Container $c ): Get_League_Matches_Handler => new Get_League_Matches_Handler(
                 $c->get( League_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class ),
+                $c->get( League_Match_Query_Interface::class ),
+                $c->get( League_Team_Query_Interface::class ),
+                $c->get( League_View_State_Interface::class ),
                 $c->get( Current_Post_Interface::class )
             )
         );
@@ -901,7 +918,9 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
                 $c->get( Player_Stats_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class ),
+                $c->get( League_Match_Query_Interface::class ),
+                $c->get( League_Team_Query_Interface::class ),
+                $c->get( League_View_State_Interface::class ),
                 $c->get( Current_User_Interface::class )
             )
         );
@@ -914,7 +933,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Player_Reader_Interface::class ),
                 $c->get( Player_Query_Service_Interface::class ),
                 $c->get( Player_Stats_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Team_Query_Interface::class ),
+                $c->get( League_View_State_Interface::class )
             )
         );
 
@@ -929,7 +949,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_League_Match_Dropdown_Handler::class,
             fn( Simple_Container $c ): Get_League_Match_Dropdown_Handler => new Get_League_Match_Dropdown_Handler(
                 $c->get( League_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Match_Query_Interface::class )
             )
         );
 
@@ -937,7 +957,9 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_League_Last_Five_Handler::class,
             fn( Simple_Container $c ): Get_League_Last_Five_Handler => new Get_League_Last_Five_Handler(
                 $c->get( League_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Match_Query_Interface::class ),
+                $c->get( League_Team_Query_Interface::class ),
+                $c->get( League_View_State_Interface::class )
             )
         );
     }
@@ -973,7 +995,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( League_Service_Interface::class ),
                 $c->get( Fixture_Detail_Service_Interface::class ),
                 $c->get( Event_Season_Fixture_Query_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Match_Query_Interface::class )
             )
         );
 
@@ -983,7 +1005,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Event_Lookup_Interface::class ),
                 $c->get( League_Service_Interface::class ),
                 $c->get( Event_Season_Fixture_Query_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Match_Query_Interface::class )
             )
         );
 
@@ -991,7 +1013,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_Event_Clubs_Handler::class,
             fn( Simple_Container $c ): Get_Event_Clubs_Handler => new Get_Event_Clubs_Handler(
                 $c->get( Competition_Event_Lookup_Interface::class ),
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Player_Stats_Service_Interface::class ),
                 $c->get( Event_Season_Club_Query_Interface::class )
             )
@@ -1038,7 +1060,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Get_Team_Order_Players_Handler::class,
             fn( Simple_Container $c ): Get_Team_Order_Players_Handler => new Get_Team_Order_Players_Handler(
                 $c->get( Competition_Event_Lookup_Interface::class ),
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
+                $c->get( Club_Authorization_Service_Interface::class ),
                 $c->get( Registration_Service_Interface::class ),
                 $c->get( Settings_Service_Interface::class ),
                 $c->get( Event_Season_Team_Order_Query_Interface::class )
@@ -1054,7 +1077,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( League_Service_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                $c->get( League_Query_Service_Interface::class ),
+                $c->get( League_Query_Service::class ),
                 $c->get( Domain_Event_Dispatcher_Interface::class ),
                 $c->get( Clock_Interface::class )
             )
@@ -1203,7 +1226,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Create_Tournament_Payment_Handler::class,
             fn( Simple_Container $c ): Create_Tournament_Payment_Handler => new Create_Tournament_Payment_Handler(
-                $c->get( Finance_Service_Interface::class )
+                $c->get( Payment_Service_Interface::class )
             )
         );
 

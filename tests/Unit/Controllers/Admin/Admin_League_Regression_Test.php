@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Admin\Controllers\League_Standings_Admin_Controller;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -107,7 +106,7 @@ final class Admin_League_Regression_Test extends TestCase {
 			->willReturnCallback( static fn( $l, int $team_id, int $opponent_id ): string => $team_id === $opponent_id ? '&nbsp;' : "{$team_id}v{$opponent_id}" );
 
 		$this->container->set( League_Team_Repository_Interface::class, fn() => $league_team_repository );
-		$this->container->set( League_Query_Service_Interface::class, fn() => $league_query_service );
+		$this->container->set( League_Query_Service::class, fn() => $league_query_service );
 		$screen = $this->container->get( League_Standings_Admin_Controller::class );
 
 		$hydrate = new \ReflectionMethod( $screen, 'hydrate_crosstable_teams' );
@@ -173,7 +172,7 @@ final class Admin_League_Regression_Test extends TestCase {
 			->with( $league, self::anything(), self::anything() )
 			->willReturnCallback( static fn( $l, int $team_id, int $opponent_id ): string => $team_id === $opponent_id ? '&nbsp;' : "{$team_id}v{$opponent_id}" );
 
-		$this->container->set( League_Query_Service_Interface::class, fn() => $league_query_service );
+		$this->container->set( League_Query_Service::class, fn() => $league_query_service );
 
 		ob_start();
 		try {
@@ -230,7 +229,7 @@ final class Admin_League_Regression_Test extends TestCase {
 		$league_query_service->method( 'get_league_teams' )->willReturn( array() );
 		$league_query_service->method( 'get_matches' )->willReturn( array() );
 		$league_query_service->method( 'set_num_matches' )->willReturn( $view_state );
-		$this->container->set( League_Query_Service_Interface::class, fn() => $league_query_service );
+		$this->container->set( League_Query_Service::class, fn() => $league_query_service );
 
 		ob_start();
 		try {

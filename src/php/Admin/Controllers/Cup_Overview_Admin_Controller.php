@@ -18,9 +18,9 @@ use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Season\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Event_League_Club_Query_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
@@ -44,9 +44,9 @@ final readonly class Cup_Overview_Admin_Controller {
      * @param Competition_Event_Query_Interface    $competition_event Competition event port.
      * @param Competition_Lookup_Interface         $competition_lookup Competition lookup port.
      * @param Competition_Overview_Query_Interface $competition_overview Competition overview port.
-     * @param Club_Service_Interface               $club_service Club service dependency.
+     * @param Club_Query_Service_Interface         $club_service Club service dependency.
      * @param Event_League_Club_Query_Interface    $event_query_service Event query service dependency.
-     * @param League_Query_Service_Interface       $league_query_service League query service dependency.
+     * @param League_Match_Query_Interface         $league_match_queries League query service dependency.
      * @param Admin_Entry_Link_Presenter           $entry_link_presenter Admin entry link presenter dependency.
      * @param Action_Guard_Interface               $action_guard Action guard dependency.
      *
@@ -56,9 +56,9 @@ final readonly class Cup_Overview_Admin_Controller {
         private Competition_Event_Query_Interface $competition_event,
         private Competition_Lookup_Interface $competition_lookup,
         private Competition_Overview_Query_Interface $competition_overview,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Event_League_Club_Query_Interface $event_query_service,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Match_Query_Interface $league_match_queries,
         private Admin_Entry_Link_Presenter $entry_link_presenter,
         private Action_Guard_Interface $action_guard,
     ) {
@@ -212,7 +212,7 @@ final readonly class Cup_Overview_Admin_Controller {
                 return (string) $league->championship->num_teams_first_round;
             }
 
-            $this->league_query_service->set_num_matches( $league, true );
+            $this->league_match_queries->set_num_matches( $league, true );
             return (string) ( $league->num_matches_total ?? '' );
         }
 

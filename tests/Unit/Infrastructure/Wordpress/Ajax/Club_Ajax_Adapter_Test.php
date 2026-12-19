@@ -91,6 +91,8 @@ class Club_Ajax_Adapter_Test extends TestCase {
             $this->security_service,
             $response_factory,
             $this->club_service,
+            $this->club_service,
+            $this->club_service,
             $this->registration_service,
             $this->user_repository,
             $this->club_role_repository,

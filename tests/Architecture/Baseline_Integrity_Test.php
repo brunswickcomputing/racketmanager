@@ -22,7 +22,7 @@ final class Baseline_Integrity_Test extends TestCase {
         Application_Layer_Test::class               => [ 'application.' ],
         Services_And_Repositories_Layer_Test::class => [ 'services.', 'repositories.' ],
         Delivery_Layer_Test::class                  => [ 'infrastructure.', 'presentation.' ],
-        Cross_Cutting_Test::class                   => [ 'all.', 'templates.', 'admin.', 'scanner.' ],
+        Cross_Cutting_Test::class                   => [ 'all.', 'templates.', 'admin.', 'ports.', 'scanner.' ],
     ];
 
     public function test_baseline_file_exists_and_is_canonically_sorted(): void {

@@ -42,6 +42,7 @@ final class Finances_Invoices_Admin_Controller_Test extends TestCase {
 
         $this->controller = new Finances_Invoices_Admin_Controller(
             $this->finance_service,
+            $this->finance_service,
             $this->club_service,
             $this->dispatcher,
             $this->guard,

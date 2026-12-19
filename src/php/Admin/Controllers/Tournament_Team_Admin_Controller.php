@@ -13,8 +13,8 @@ use Exception;
 use Racketmanager\Admin\View_Models\Tournament_Team_Page_View_Model;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
@@ -32,12 +32,12 @@ final readonly class Tournament_Team_Admin_Controller {
     /**
      * Initialises the instance with the services required to manage tournaments, leagues, teams, clubs, action authorisation, and league queries.
      *
-     * @param Tournament_Lookup_Interface    $tournament_lookup Tournament lookup port.
-     * @param League_Service_Interface       $league_service Service for league-related operations.
-     * @param Team_Service_Interface         $team_service Service for team-related operations.
-     * @param Club_Service_Interface         $club_service Service for club-related operations.
-     * @param Action_Guard_Interface         $action_guard Guard used to validate whether actions are allowed.
-     * @param League_Query_Service_Interface $league_query_service Service used to query league data.
+     * @param Tournament_Lookup_Interface  $tournament_lookup Tournament lookup port.
+     * @param League_Service_Interface     $league_service Service for league-related operations.
+     * @param Team_Service_Interface       $team_service Service for team-related operations.
+     * @param Club_Query_Service_Interface $club_service Service for club-related operations.
+     * @param Action_Guard_Interface       $action_guard Guard used to validate whether actions are allowed.
+     * @param League_Team_Query_Interface  $league_team_queries Service used to query league data.
      *
      * @return void
      */
@@ -45,9 +45,9 @@ final readonly class Tournament_Team_Admin_Controller {
         private Tournament_Lookup_Interface $tournament_lookup,
         private League_Service_Interface $league_service,
         private Team_Service_Interface $team_service,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Action_Guard_Interface $action_guard,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Team_Query_Interface $league_team_queries,
     ) {
     }
 
@@ -105,7 +105,7 @@ final readonly class Tournament_Team_Admin_Controller {
         }
 
         if ( $league ) {
-            $team = $this->league_query_service->get_team_dtls( $league, $team_id );
+            $team = $this->league_team_queries->get_team_dtls( $league, $team_id );
         } else {
             $team = $this->team_service->get_team_by_id( $team_id );
         }

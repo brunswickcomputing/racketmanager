@@ -9,7 +9,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interfa
 use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
 use Racketmanager\Application\Notification\Queries\Get_Notification_Fixture_Data_Handler;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -97,7 +97,7 @@ final class Get_Notification_Fixture_Data_Handler_Test extends TestCase {
         $fixtures->expects( $this->never() )->method( 'find_by_criteria' );
         $team_service = $this->createMock( Team_Service_Interface::class );
         $team_service->expects( $this->never() )->method( 'derive_team_details' );
-        $league_query = $this->createMock( League_Query_Service_Interface::class );
+        $league_query = $this->createMock( League_Team_Query_Interface::class );
         $league_query->expects( $this->never() )->method( 'get_status' );
         $handler = $this->make_handler(
             $this->createStub( Team_Repository_Interface::class ),
@@ -221,7 +221,7 @@ final class Get_Notification_Fixture_Data_Handler_Test extends TestCase {
                 array( 20, $away ),
             )
         );
-        $league_query = $this->createMock( League_Query_Service_Interface::class );
+        $league_query = $this->createMock( League_Team_Query_Interface::class );
         $league_query->expects( $this->exactly( 2 ) )
             ->method( 'get_status' )
             ->with( $league, $this->logicalOr( 10, 20 ), '2026' )
@@ -259,7 +259,7 @@ final class Get_Notification_Fixture_Data_Handler_Test extends TestCase {
      * @param array<int, Team|null> $teams Teams keyed by id.
      * @param array<int, Club|null> $clubs Clubs keyed by id.
      */
-    private function handler( array $teams, array $clubs, ?Get_Fixture_Presentation_Row_Handler $row_handler = null, ?Team_Service_Interface $team_service = null, ?League_Query_Service_Interface $league_query = null ): Get_Notification_Fixture_Data_Handler {
+    private function handler( array $teams, array $clubs, ?Get_Fixture_Presentation_Row_Handler $row_handler = null, ?Team_Service_Interface $team_service = null, ?League_Team_Query_Interface $league_query = null ): Get_Notification_Fixture_Data_Handler {
         $team_repo = $this->createStub( Team_Repository_Interface::class );
         $team_repo->method( 'find_by_id' )->willReturnCallback( static fn( $id ) => $teams[ $id ] ?? null );
         $club_repo = $this->createStub( Club_Repository_Interface::class );
@@ -275,7 +275,7 @@ final class Get_Notification_Fixture_Data_Handler_Test extends TestCase {
         ?Fixture_Repository_Interface $fixtures = null,
         ?Get_Fixture_Presentation_Row_Handler $row_handler = null,
         ?Team_Service_Interface $team_service = null,
-        ?League_Query_Service_Interface $league_query = null
+        ?League_Team_Query_Interface $league_query = null
     ): Get_Notification_Fixture_Data_Handler {
         return new Get_Notification_Fixture_Data_Handler(
             $teams,
@@ -284,7 +284,7 @@ final class Get_Notification_Fixture_Data_Handler_Test extends TestCase {
             $fixtures ?? $this->createStub( Fixture_Repository_Interface::class ),
             $row_handler ?? $this->row_handler( null, true ),
             $team_service ?? $this->createStub( Team_Service_Interface::class ),
-            $league_query ?? $this->createStub( League_Query_Service_Interface::class )
+            $league_query ?? $this->createStub( League_Team_Query_Interface::class )
         );
     }
 

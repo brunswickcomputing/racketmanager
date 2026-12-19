@@ -16,7 +16,7 @@ use Racketmanager\Infrastructure\Wordpress\Admin\Admin_Screen_Presenter;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Services\Admin\Admin_Message_Service;
 use Racketmanager\Services\Admin\Security\Wp_Action_Guard;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
@@ -44,7 +44,7 @@ final class Upgrade_Test extends TestCase {
         parent::tearDown();
     }
 
-    private Club_Service_Interface $club_service;
+    private Club_Query_Service_Interface $club_service;
 
     private Simple_Container $container;
 
@@ -54,9 +54,9 @@ final class Upgrade_Test extends TestCase {
     private function configure_plugin( Option_Service $plugin, string $dbversion ): Option_Service {
         $plugin->method( 'get_options' )->willReturn( [ 'dbversion' => $dbversion, 'keep' => 'me' ] );
 
-        $this->club_service = $this->createStub( Club_Service_Interface::class );
+        $this->club_service = $this->createStub( Club_Query_Service_Interface::class );
         $this->container    = new Simple_Container();
-        $this->container->set( Club_Service_Interface::class, $this->club_service );
+        $this->container->set( Club_Query_Service_Interface::class, $this->club_service );
 
         return $plugin;
     }

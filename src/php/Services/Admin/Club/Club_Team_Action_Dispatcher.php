@@ -21,16 +21,24 @@ use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Services\Admin\Admin_Command_Input as Input;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Services\Club_Service;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Services\Team_Service;
 
 /**
  * Handles club team mutations (add/edit team for club, delete teams).
  */
-readonly final class Club_Team_Action_Dispatcher implements Club_Team_Action_Dispatcher_Interface {
+final readonly class Club_Team_Action_Dispatcher implements Club_Team_Action_Dispatcher_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param Club_Query_Service_Interface $club_service Club service.
+     * @param Team_Service                 $team_service Team service.
+     * @param Action_Guard_Interface       $action_guard Action guard.
+     * @param Club_Team_Handler            $commands Commands.
+     */
     public function __construct(
-        Club_Service $club_service,
+        Club_Query_Service_Interface $club_service,
         Team_Service $team_service,
         private Action_Guard_Interface $action_guard,
         private Club_Team_Handler $commands,
@@ -38,8 +46,8 @@ readonly final class Club_Team_Action_Dispatcher implements Club_Team_Action_Dis
     }
 
     /**
-     * @param array<string, mixed> $query Typically $_GET
-     * @param array<string, mixed> $post  Typically $_POST
+     * @param array<string, mixed> $query Typically $_GET.
+     * @param array<string, mixed> $post  Typically $_POST.
      */
     public function handle( array $query, array $post ): Action_Result_DTO {
         if ( isset( $post['addTeam'] ) ) {
@@ -58,8 +66,8 @@ readonly final class Club_Team_Action_Dispatcher implements Club_Team_Action_Dis
     }
 
     /**
-     * @param array<string, mixed> $query
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $query Query args.
+     * @param array<string, mixed> $post Post data.
      */
     private function handle_add_team( array $query, array $post ): Action_Result_DTO {
         try {
@@ -90,7 +98,7 @@ readonly final class Club_Team_Action_Dispatcher implements Club_Team_Action_Dis
     }
 
     /**
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $post Post data.
      */
     private function handle_edit_team( array $post ): Action_Result_DTO {
         try {
@@ -123,7 +131,7 @@ readonly final class Club_Team_Action_Dispatcher implements Club_Team_Action_Dis
     }
 
     /**
-     * @param array<string, mixed> $post
+     * @param array<string, mixed> $post Post data.
      */
     private function handle_delete_teams( array $post ): Action_Result_DTO {
         try {

@@ -9,7 +9,7 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Club_Team_Query_Interface;
@@ -18,7 +18,7 @@ use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Query;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Tournament\Tournament;
@@ -52,11 +52,11 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
             tournament_overview: $stubs['tournament_service'] ?? $this->createStubForIntersectionOfInterfaces( array( Tournament_Event_Query_Interface::class, Tournament_Lookup_Interface::class, Tournament_Overview_Query_Interface::class, Tournament_Player_Query_Interface::class ) ),
             tournament_player: $stubs['tournament_service'] ?? $this->createStubForIntersectionOfInterfaces( array( Tournament_Event_Query_Interface::class, Tournament_Lookup_Interface::class, Tournament_Overview_Query_Interface::class, Tournament_Player_Query_Interface::class ) ),
             player_service: $stubs['player_service'] ?? $this->createStub( Player_Reader_Interface::class ),
-            club_service: $stubs['club_service'] ?? $this->createStub( Club_Service_Interface::class ),
+            club_service: $stubs['club_service'] ?? $this->createStub( Club_Query_Service_Interface::class ),
             team_service: $stubs['team_service'] ?? $this->createStub( Team_Service_Interface::class ),
             registration_service: $stubs['registration_service'] ?? $this->createStub( Registration_Service_Interface::class ),
             competition_entry_service: $stubs['competition_entry_service'] ?? $this->createStub( Competition_Entry_Service_Interface::class ),
-            finance_service: $stubs['finance_service'] ?? $this->createStub( Finance_Service_Interface::class ),
+            finance_service: $stubs['finance_service'] ?? $this->createStub( Payment_Service_Interface::class ),
             event_query_service: $stubs['event_query_service'] ?? $this->createStub( Event_Club_Team_Query_Interface::class ),
             clock: $stubs['clock'] ?? new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
         );
@@ -254,7 +254,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         $comp_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $club_service = $this->createStub( Club_Service_Interface::class );
+        $club_service = $this->createStub( Club_Query_Service_Interface::class );
         $club_service->method( 'get_club' )->willReturn(
             Club_Test_Factory::create( id: 42, name: 'Venue Club', shortcode: 'VENUE' )
         );
@@ -285,7 +285,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         $this->assertSame( 'VENUE', $result->competition_season['venue_name'] );
 
         // Now test swallowed Club_Not_Found_Exception for venue
-        $club_service_missing_venue = $this->createStub( Club_Service_Interface::class );
+        $club_service_missing_venue = $this->createStub( Club_Query_Service_Interface::class );
         $club_service_missing_venue->method( 'get_club' )->willThrowException(
             new Club_Not_Found_Exception( 'Venue club not found' )
         );
@@ -335,7 +335,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         $comp_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition );
 
-        $club_service = $this->createStub( Club_Service_Interface::class );
+        $club_service = $this->createStub( Club_Query_Service_Interface::class );
         $club_service->method( 'get_club_by_shortcode' )->willThrowException(
             new Club_Not_Found_Exception( 'Club not found' )
         );
@@ -420,7 +420,7 @@ class Get_Competition_Entry_Handler_Branches_Test extends TestCase {
         $comp_service = $this->createStub( Competition_Event_Lookup_Interface::class );
         $comp_service->method( 'get_by_id' )->willReturn( $competition_stub );
 
-        $club_service = $this->createStub( Club_Service_Interface::class );
+        $club_service = $this->createStub( Club_Query_Service_Interface::class );
         $club_service->method( 'get_club_by_shortcode' )->willReturn(
             Club_Test_Factory::create( id: 10, name: 'Crowstone TC', shortcode: 'crowstone' )
         );

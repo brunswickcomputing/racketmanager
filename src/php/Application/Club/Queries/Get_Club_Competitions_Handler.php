@@ -5,7 +5,8 @@ namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Competitions_Result;
 use Racketmanager\Application\Common\Query_Error;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Team_Reader_Interface;
@@ -24,16 +25,18 @@ class Get_Club_Competitions_Handler {
     /**
      * Initialises the service with dependencies for club, competition, repository, and event query operations.
      *
-     * @param Club_Service_Interface            $club_service Club service dependency.
-     * @param Competition_Event_Query_Interface $competition_event Competition event port.
-     * @param Competition_Finder_Interface      $competition_finder Competition finder port.
-     * @param Competition_Repository_Interface  $competition_repository Competition repository dependency.
-     * @param Event_Team_Reader_Interface       $event_query_service Event query service dependency.
+     * @param Club_Query_Service_Interface         $club_service Club Query service.
+     * @param Club_Authorization_Service_Interface $club_authorization_service Club Authorization service.
+     * @param Competition_Event_Query_Interface    $competition_event Competition event port.
+     * @param Competition_Finder_Interface         $competition_finder Competition finder port.
+     * @param Competition_Repository_Interface     $competition_repository Competition repository dependency.
+     * @param Event_Team_Reader_Interface          $event_query_service Event query service dependency.
      *
      * @return void
      */
     public function __construct(
-        private readonly Club_Service_Interface $club_service,
+        private readonly Club_Query_Service_Interface $club_service,
+        private readonly Club_Authorization_Service_Interface $club_authorization_service,
         private readonly Competition_Event_Query_Interface $competition_event,
         private readonly Competition_Finder_Interface $competition_finder,
         private readonly Competition_Repository_Interface $competition_repository,
@@ -70,7 +73,7 @@ class Get_Club_Competitions_Handler {
         return new Club_Competitions_Result(
             club: $club,
             competitions_data: $competitions_data,
-            user_can_update: $this->club_service->can_user_update( (int) $club->get_id() ),
+            user_can_update: $this->club_authorization_service->can_user_update( (int) $club->get_id() ),
             template: $query->template
         );
     }

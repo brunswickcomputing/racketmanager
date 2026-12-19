@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Finance\Commands;
 
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
 use Racketmanager\Domain\Finance\Exceptions\Charge_Not_Found_Exception;
 use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Created_Exception;
 
@@ -14,10 +14,10 @@ readonly class Generate_Charge_Invoices_Handler {
     /**
      * Constructor.
      *
-     * @param Finance_Service_Interface $finance_service finance service.
+     * @param Invoice_Command_Service_Interface $finance_service finance service.
      */
     public function __construct(
-        private Finance_Service_Interface $finance_service
+        private Invoice_Command_Service_Interface $finance_service
     ) {
     }
 

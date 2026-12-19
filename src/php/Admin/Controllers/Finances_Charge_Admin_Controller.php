@@ -19,7 +19,8 @@ use Racketmanager\Presentation\Presenters\Invoice_Presenter;
 use Racketmanager\Application\Admin\Ports\Finance_Charge_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use stdClass;
 
@@ -31,7 +32,8 @@ final readonly class Finances_Charge_Admin_Controller {
     /**
      * Construct.
      *
-     * @param Finance_Service_Interface                  $finance_service Finance service.
+     * @param Charge_Service_Interface                   $charge_service Charge service.
+     * @param Invoice_Query_Service_Interface            $invoice_service Invoice query service.
      * @param Competition_Finder_Interface               $competition_finder Competition finder.
      * @param Season_Service_Interface                   $season_service Season service.
      * @param Finance_Charge_Action_Dispatcher_Interface $finance_charge_dispatcher Finance charge dispatcher.
@@ -39,7 +41,8 @@ final readonly class Finances_Charge_Admin_Controller {
      * @param Invoice_Presenter                          $invoice_presenter Invoice presenter.
      */
     public function __construct(
-        private Finance_Service_Interface $finance_service,
+        private Charge_Service_Interface $charge_service,
+        private Invoice_Query_Service_Interface $invoice_service,
         private Competition_Finder_Interface $competition_finder,
         private Season_Service_Interface $season_service,
         private Finance_Charge_Action_Dispatcher_Interface $finance_charge_dispatcher,
@@ -85,7 +88,7 @@ final readonly class Finances_Charge_Admin_Controller {
         $charge_id = isset( $query['charges'] ) ? intval( $query['charges'] ) : null;
 
         if ( $charge_id ) {
-            $charge = $this->finance_service->get_charge_with_details( $charge_id );
+            $charge = $this->charge_service->get_charge_with_details( $charge_id );
             $edit   = true;
         }
 
@@ -125,7 +128,7 @@ final readonly class Finances_Charge_Admin_Controller {
             $form_title   = __( 'Edit Charge', 'racketmanager' );
             $form_action  = __( 'Update', 'racketmanager' );
             $club_charges = ( ! empty( $charge->competition_is_team_entry ) && $charge_id )
-                ? $this->finance_service->get_charges_for_clubs( $charge_id )
+                ? $this->charge_service->get_charges_for_clubs( $charge_id )
                 : array();
         } else {
             $form_title   = __( 'Add Charge', 'racketmanager' );
@@ -136,7 +139,7 @@ final readonly class Finances_Charge_Admin_Controller {
         $competitions          = $this->competition_finder->get_all();
         $racketmanager_seasons = $this->season_service->get_all_seasons();
 
-        $currency_code = $this->finance_service->get_currency()->value;
+        $currency_code = $this->invoice_service->get_currency()->value;
         $vm            = $this->invoice_presenter->present_admin_charge_detail(
             charge: $charge,
             competitions: $competitions,

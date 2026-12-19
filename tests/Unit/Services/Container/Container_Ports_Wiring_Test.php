@@ -16,7 +16,10 @@ use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interf
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Services\Competition\Competition_Season_Service;
 use Racketmanager\Services\Competition_Entry_Service;
@@ -82,14 +85,26 @@ final class Container_Ports_Wiring_Test extends TestCase {
         }
     }
 
+    public function test_container_resolves_narrow_finance_ports_to_the_finance_service(): void {
+        $container = Container_Bootstrap::boot();
+        $finance   = $container->get( Finance_Service::class );
+
+        self::assertInstanceOf( Finance_Service::class, $finance );
+        foreach ( [ Invoice_Query_Service_Interface::class, Invoice_Command_Service_Interface::class, Charge_Service_Interface::class, Payment_Service_Interface::class ] as $port ) {
+            $resolved = $container->get( $port );
+            self::assertInstanceOf( $port, $resolved );
+            self::assertSame( $finance, $resolved );
+        }
+    }
+
     public function test_container_resolves_finance_and_settings_service_interfaces(): void {
         $container = Container_Bootstrap::boot();
 
-        self::assertTrue( $container->has( Finance_Service_Interface::class ) );
-        $finance_service = $container->get( Finance_Service_Interface::class );
-        self::assertInstanceOf( Finance_Service_Interface::class, $finance_service );
+        self::assertTrue( $container->has( Invoice_Query_Service_Interface::class ) );
+        $finance_service = $container->get( Invoice_Query_Service_Interface::class );
+        self::assertInstanceOf( Invoice_Query_Service_Interface::class, $finance_service );
         self::assertInstanceOf( Finance_Service::class, $finance_service );
-        self::assertSame( $finance_service, $container->get( Finance_Service_Interface::class ) );
+        self::assertSame( $finance_service, $container->get( Invoice_Query_Service_Interface::class ) );
 
         self::assertTrue( $container->has( Settings_Service_Interface::class ) );
         $settings_service = $container->get( Settings_Service_Interface::class );

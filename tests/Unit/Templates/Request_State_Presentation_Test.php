@@ -158,7 +158,7 @@ class Request_State_Presentation_Test extends TestCase {
         $league_query->method( 'set_num_matches' )->willReturn( new \Racketmanager\Application\League\DTOs\League_View_State() );
         $service = $this->createStub( League_Service::class );
         $service->method( 'get_league' )->willReturn( $league );
-        $handler = new Get_League_Matches_Handler( $service, $league_query, new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
+        $handler = new Get_League_Matches_Handler( $service, $league_query, $league_query, $league_query, new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter = $this->create_league_adapter(
             tournament_presenter: new Tournament_Presenter(),
             template_renderer: $this->renderer
@@ -208,6 +208,8 @@ class Request_State_Presentation_Test extends TestCase {
             $leagues,
             $teams,
             $stats,
+            $league_query,
+            $league_query,
             $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );

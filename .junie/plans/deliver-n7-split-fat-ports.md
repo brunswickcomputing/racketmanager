@@ -51,37 +51,55 @@ Splitting repository ports (X-11). Business logic changes.
 
 # Delivery Steps
 
-###   Step 1: Add ports.max_methods ratchet rule
+### ✓ Step 1: Add ports.max_methods ratchet rule
 The architecture suite flags any port with more than 10 methods, with a baseline that lists the current fat ports.
 
 - Add the rule to `Layer_Rules.php`.
 - Add the positive and negative cases to `Layer_Rules_Test.php`.
 - Generate `tests/Architecture/baseline.json` and check the regeneration is idempotent.
 
-###   Step 2: Split Finance_Service_Interface
-Finance_Service_Interface is replaced by narrow ports of ≤ 10 methods each.
+### ✓ Step 2: Define and bind the narrow Finance ports
+The 17 Finance methods are grouped by consumer into new interfaces of ≤ 10 methods, and the container resolves each.
 
-- Group the 17 methods by consumer.
+- Map each method to its callers (handlers, presenters, controllers, adapters).
 - Create the new interfaces in `Application/Ports/`.
-- Make the implementation implement them and bind them in the provider.
-- Retarget consumers and tests.
-- Remove the old interface from the baseline.
+- Make the concrete finance service implement them and bind each in its `*_Service_Provider`.
+- Keep `Finance_Service_Interface` in place for now.
 
-###   Step 3: Split Club_Service_Interface
-Club_Service_Interface is replaced by narrow ports of ≤ 10 methods each.
+### ✓ Step 3: Retarget Finance consumers and remove the old port
+Nothing references `Finance_Service_Interface`, and it is deleted.
 
-- Group the 20 methods by consumer.
+- Change constructor type-hints to the narrowest port.
+- Update unit tests and mocks.
+- Delete the old interface.
+- Run PHPUnit, PHPCS on touched files and PHPStan.
+
+### ✓ Step 4: Define and bind the narrow Club ports
+The 20 Club methods are grouped by consumer into new interfaces of ≤ 10 methods, and the container resolves each.
+
+- Map each method to its callers.
 - Create the new interfaces in `Application/Club/Ports/`.
-- Bind them in the provider.
-- Retarget consumers and tests.
-- Update the baseline.
+- Make the concrete club service implement them and bind each in the provider.
 
-###   Step 4: Split League_Query_Service_Interface and close out
-League_Query_Service_Interface is replaced by narrow ports of ≤ 10 methods each, and the docs are updated.
+### ✓ Step 5: Retarget Club consumers and remove the old port
+Nothing references `Club_Service_Interface`, and it is deleted.
+
+- Change constructor type-hints.
+- Update tests and mocks.
+- Delete the old interface.
+- Run PHPUnit, PHPCS and PHPStan.
+
+### ✓ Step 6: Split League_Query_Service_Interface
+`League_Query_Service_Interface` is replaced by narrow ports of ≤ 10 methods, with all consumers retargeted.
 
 - Group the 21 methods by consumer.
 - Create the new interfaces in `Application/League/Ports/`.
-- Bind them in the provider.
-- Retarget consumers and tests.
-- Run the full PHPUnit, PHPCS and PHPStan checks.
-- Mark N-7 as delivered in the audit doc and update the rule counts.
+- Make `League_Query_Service` implement them and bind each in the provider.
+- Retarget consumers and tests, then delete the old interface.
+
+### ✓ Step 7: Regenerate baseline and close out docs
+The baseline holds no split ports, and N-7 is marked delivered.
+
+- Regenerate the baseline twice and confirm no diff.
+- Run the full PHPUnit, `npm test`, PHPCS and PHPStan.
+- Mark N-7 as delivered in the audit doc and update the rule counts in the guidelines.

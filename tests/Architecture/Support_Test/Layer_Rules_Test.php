@@ -161,6 +161,7 @@ final class Layer_Rules_Test extends TestCase {
         yield 'templates.no_path_require (include_once)' => [ 'templates.no_path_require', 'templates/x.php', "<?php\ninclude_once RACKETMANAGER_PATH . 'templates/y.php';", 'include_once templates/y.php' ];
         yield 'templates.no_static_call (named class)' => [ 'templates.no_static_call', 'templates/x.php', "<?php\nnamespace Racketmanager;\necho Foo::bar();", 'Racketmanager\\Foo::bar()' ];
         yield 'templates.no_static_call (dynamic class)' => [ 'templates.no_static_call', 'templates/x.php', "<?php\n\$c::bar();", '{expr}::bar()' ];
+        yield 'ports.max_methods (11 methods)' => [ 'ports.max_methods', 'src/php/Application/Club/Ports/P_Interface.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Ports;\ninterface P_Interface { function m0(); function m1(); function m2(); function m3(); function m4(); function m5(); function m6(); function m7(); function m8(); function m9(); function m10(); }", 'has 11 methods' ];
         yield 'scanner.parse_error' => [ 'scanner.parse_error', 'src/php/Services/Broken.php', "<?php\nnamespace Racketmanager\\Services;\nclass Broken { function f( { }", 'parse error' ];
 
         // November 2026 audit rules (N1–N10).
@@ -310,6 +311,8 @@ final class Layer_Rules_Test extends TestCase {
         yield 'domain.no_public_mutable_properties does not apply outside entity files' => [ 'domain.no_public_mutable_properties', 'src/php/Domain/DTO/Club/Club_Hydration_DTO.php', "<?php\nnamespace Racketmanager\\Domain\\DTO\\Club;\n" . 'class Club_Hydration_DTO { public int $id = 0; }' ];
         yield 'application.no_concrete_services allows Services interfaces and Application ports' => [ 'application.no_concrete_services', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Services\\Flash_Message_Store_Interface;\nuse Racketmanager\\Application\\Club\\Ports\\Club_Finder_Interface;\nuse Racketmanager\\Repositories\\Interfaces\\Club_Repository_Interface;\nclass H { public function __construct( private Flash_Message_Store_Interface \$f, private Club_Finder_Interface \$c, private Club_Repository_Interface \$r ) {} }" ];
         yield 'application.no_concrete_services does not apply to Services' => [ 'application.no_concrete_services', 'src/php/Services/Team_Service.php', "<?php\nnamespace Racketmanager\\Services;\nclass Team_Service { public function __construct( private Club_Service \$c ) {} }" ];
+        yield 'ports.max_methods allows 10 methods' => [ 'ports.max_methods', 'src/php/Application/Club/Ports/P_Interface.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Ports;\ninterface P_Interface { function m0(); function m1(); function m2(); function m3(); function m4(); function m5(); function m6(); function m7(); function m8(); function m9(); }" ];
+        yield 'ports.max_methods ignores interfaces outside Ports directories' => [ 'ports.max_methods', 'src/php/Application/Club/Handlers/P_Interface.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Ports;\ninterface P_Interface { function m0(); function m1(); function m2(); function m3(); function m4(); function m5(); function m6(); function m7(); function m8(); function m9(); function m10(); }" ];
         yield 'application.no_wordpress_heavy_class allows 5 calls' => [ 'application.no_wordpress_heavy_class', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nclass H { function f() { get_option( 'a0' ); get_option( 'a1' ); get_option( 'a2' ); get_option( 'a3' ); get_option( 'a4' ); } }" ];
         yield 'application.no_wordpress_heavy_class ignores translation calls' => [ 'application.no_wordpress_heavy_class', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nclass H { function f() { get_option( 'a0' ); get_option( 'a1' ); get_option( 'a2' ); get_option( 'a3' ); get_option( 'a4' ); __( 'x' ); __( 'y' ); _e( 'z' ); } }" ];
         yield 'application.no_wordpress_classes ignores WP_Error in docblocks and strings, and typed exceptions' => [ 'application.no_wordpress_classes', 'src/php/Application/Club/Handlers/H.php', "<?php\nnamespace Racketmanager\\Application\\Club\\Handlers;\nuse Racketmanager\\Domain\\Shared\\Validation_Failed_Exception;\n/** Replaces WP_Error with a typed exception. */\nclass H { function f( array \$errors ): void { \$label = 'WP_Error'; throw new Validation_Failed_Exception( \$errors ); } }" ];
@@ -373,6 +376,37 @@ final class Layer_Rules_Test extends TestCase {
         self::assertSame( [], array_map( static fn( Violation $v ): string => $v->describe(), $violations ) );
     }
 
+    /**
+     * @param array<string,int> $parents Parent interface => method count.
+     */
+    private static function composite_violations( array $sizes, int $own ): array {
+        $ns    = 'Application\\Club\\Ports';
+        $files = [];
+        $names = [];
+        foreach ( $sizes as $name => $count ) {
+            $path           = "src/php/Application/Club/Ports/$name.php";
+            $names[]        = "\\Racketmanager\\$ns\\$name";
+            $code           = "<?php\nnamespace Racketmanager\\$ns;\ninterface $name { " . implode( ' ', array_map( static fn( int $i ): string => "function {$name}_$i();", range( 1, $count ) ) ) . ' }';
+            $files[ $path ] = Source_Scanner::scan_source( $code, $path );
+        }
+        $path           = 'src/php/Application/Club/Ports/Composite_Interface.php';
+        $code           = "<?php\nnamespace Racketmanager\\$ns;\ninterface Composite_Interface extends " . implode( ', ', array_keys( $sizes ) ) . ' { ' . implode( ' ', array_map( static fn( int $i ): string => "function own_$i();", $own > 0 ? range( 1, $own ) : [] ) ) . ' }';
+        $files[ $path ] = Source_Scanner::scan_source( $code, $path );
+
+        return new Rule_Evaluator()->evaluate( Layer_Rules::get( 'ports.max_methods' ), $files );
+    }
+
+    public function test_ports_max_methods_counts_inherited_methods(): void {
+        $violations = self::composite_violations( [ 'A_Interface' => 6, 'B_Interface' => 6 ], 0 );
+
+        self::assertCount( 1, $violations );
+        self::assertStringContainsString( 'Composite_Interface has 12 methods', $violations[0]->detail );
+    }
+
+    public function test_ports_max_methods_allows_small_composites(): void {
+        self::assertSame( [], self::composite_violations( [ 'A_Interface' => 5, 'B_Interface' => 4 ], 1 ) );
+    }
+
     public function test_template_rules_report_exact_counts(): void {
         $path = 'templates/x.php';
         $code = "<?php\ninclude 'a.php'; include \$b;\nFoo::bar(); \$c::baz();";
@@ -410,7 +444,7 @@ final class Layer_Rules_Test extends TestCase {
     public function test_for_prefix_and_provide_partition_the_catalogue(): void {
         $all      = Layer_Rules::ids();
         $provided = [];
-        foreach ( [ [ 'domain.' ], [ 'application.' ], [ 'services.', 'repositories.' ], [ 'infrastructure.', 'presentation.' ], [ 'all.', 'templates.', 'admin.', 'scanner.' ] ] as $prefixes ) {
+        foreach ( [ [ 'domain.' ], [ 'application.' ], [ 'services.', 'repositories.' ], [ 'infrastructure.', 'presentation.' ], [ 'all.', 'templates.', 'admin.', 'ports.', 'scanner.' ] ] as $prefixes ) {
             foreach ( Layer_Rules::provide( ...$prefixes ) as $id => $args ) {
                 self::assertArrayNotHasKey( $id, $provided, "Rule `$id` is provided by more than one prefix group." );
                 self::assertSame( $id, $args[0]->id );

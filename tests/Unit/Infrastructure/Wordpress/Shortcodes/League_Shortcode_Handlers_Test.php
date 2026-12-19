@@ -173,6 +173,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             $league_service,
             $fixture_repo,
             $this->createStub( \Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface::class ),
+            $this->league_query_service(),
             $this->league_query_service()
         );
         $adapter = $this->create_league_adapter(
@@ -247,6 +248,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             $leagues,
             $fixtures,
             $rubbers,
+            $this->league_query_service( $query_league_repository, null, $query_fixtures ),
             $this->league_query_service( $query_league_repository, null, $query_fixtures )
         );
         $adapter = $this->create_league_adapter(
@@ -384,6 +386,8 @@ class League_Shortcode_Handlers_Test extends TestCase {
             $team_service,
             $this->createStub( Player_Stats_Service::class ),
             $this->league_query_service( $query_league_repository, null, $query_fixtures ),
+            $this->league_query_service( $query_league_repository, null, $query_fixtures ),
+            $this->league_query_service( $query_league_repository, null, $query_fixtures ),
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $adapter = $this->create_league_adapter(
@@ -486,6 +490,8 @@ class League_Shortcode_Handlers_Test extends TestCase {
             $team_service,
             $stats,
             $league_query,
+            $league_query,
+            $league_query,
             new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User()
         );
         $adapter = $this->create_league_adapter(
@@ -527,7 +533,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
 
         $league_query = $this->createMock( League_Query_Service::class );
         $league_query->expects( $this->once() )->method( 'get_players' )->with( $league )->willReturn( [ $low, $high ] );
-        $handler = new Get_League_Players_Handler( $league_service, $repo, $player_service, $this->createStub( Player_Query_Service::class ), $stats, $league_query );
+        $handler = new Get_League_Players_Handler( $league_service, $repo, $player_service, $this->createStub( Player_Query_Service::class ), $stats, $league_query, $league_query );
         $adapter = $this->create_league_adapter(
             player_presenter: new Player_Presenter(),
             template_renderer: $renderer
@@ -585,7 +591,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $stats_service = $this->createStub( Player_Stats_Service::class );
         $stats_service->method( 'get_stats' )->willReturn( [] );
         $league_repo   = $this->createStub( League_Repository_Interface::class );
-        $handler       = new Get_League_Players_Handler( $league_service, $league_repo, $player_service, $query_service, $stats_service, $this->league_query_service( $league_repo ) );
+        $handler       = new Get_League_Players_Handler( $league_service, $league_repo, $player_service, $query_service, $stats_service, $this->league_query_service( $league_repo ), $this->league_query_service( $league_repo ) );
         $adapter       = $this->create_league_adapter(
             player_presenter: new Player_Presenter(),
             template_renderer: $renderer
@@ -650,7 +656,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             ->method( 'get_match_day' )
             ->with( 1, '', 'current' )
             ->willReturn( 2 );
-        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service( $league_repository ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
+        $handler = new Get_League_Matches_Handler( $league_service, $this->league_query_service( $league_repository ), $this->league_query_service( $league_repository ), $this->league_query_service( $league_repository ), new \Racketmanager\Infrastructure\Wordpress\Wp_Current_Post() );
         $adapter = $this->create_league_adapter(
             tournament_presenter: new Tournament_Presenter(),
             template_renderer: $renderer
@@ -723,7 +729,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         );
 
         // Crosstable
-        $crosstable_handler = new Get_League_Crosstable_Handler( $league_service, $this->league_query_service(), $this->createStub( Team_Service::class ) );
+        $crosstable_handler = new Get_League_Crosstable_Handler( $league_service, $this->league_query_service(), $this->league_query_service(), $this->league_query_service(), $this->createStub( Team_Service::class ) );
         $vm_ct             = $adapter->present_crosstable( $crosstable_handler->handle( new Get_League_Crosstable_Query( league_id: 1 ) ) );
         $this->assertFalse( $vm_ct->is_error() );
         $this->assertSame( 'crosstable', $vm_ct->template );
@@ -744,7 +750,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 'league', $vm_md->template_type );
 
         // Last 5
-        $last5_handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service() );
+        $last5_handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service(), $this->league_query_service(), $this->league_query_service() );
         $vm_l5        = $adapter->present_last_5( $last5_handler->handle( new Get_League_Last_Five_Query( league_id: 1, team_id: 5 ) ) );
         $this->assertFalse( $vm_l5->is_error() );
         $this->assertSame( 'last-5', $vm_l5->template );
@@ -822,7 +828,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             }
         );
         $league_repo->method( 'query_matches' )->willReturnCallback( static fn(): array => array_map( static fn( $fixture ) => (object) [ 'id' => $fixture->id ], $league->fixtures() ) );
-        $handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ) );
+        $handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ), $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ), $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ) );
         $adapter = $this->create_league_adapter(
             fixture_presenter: $fixture_presenter,
             template_renderer: $this->create_renderer()
@@ -930,7 +936,7 @@ class League_Shortcode_Handlers_Test extends TestCase {
             }
         );
         $league_repo->method( 'query_matches' )->willReturnCallback( static fn(): array => array_map( static fn( $fixture ) => (object) [ 'id' => $fixture->id ], $league->fixtures() ) );
-        $handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ) );
+        $handler = new Get_League_Last_Five_Handler( $league_service, $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ), $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ), $this->league_query_service( $league_repo, $league_team_repo, $query_fixtures ) );
         $adapter = $this->create_league_adapter(
             fixture_presenter: $fixture_presenter,
             template_renderer: $this->create_renderer()

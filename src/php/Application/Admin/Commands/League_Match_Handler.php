@@ -17,7 +17,7 @@ use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 
 /**
  * Coordinates league match administration actions, including deletion, creation or editing,
@@ -31,7 +31,7 @@ final readonly class League_Match_Handler {
      * @param Fixture_Maintenance_Service_Interface $fixture_maintenance_service Fixture maintenance service dependency.
      * @param Fixture_Result_Manager_Interface      $fixture_result_manager Fixture result manager dependency.
      * @param Fixture_Service_Interface             $fixture_service Fixture service dependency.
-     * @param League_Query_Service_Interface        $league_query_service League query service dependency.
+     * @param League_Match_Query_Interface          $league_match_queries League query service dependency.
      *
      * @return void
      */
@@ -40,7 +40,7 @@ final readonly class League_Match_Handler {
         private Fixture_Maintenance_Service_Interface $fixture_maintenance_service,
         private Fixture_Result_Manager_Interface $fixture_result_manager,
         private Fixture_Service_Interface $fixture_service,
-        private League_Query_Service_Interface $league_query_service
+        private League_Match_Query_Interface $league_match_queries
     ) {
     }
 
@@ -151,7 +151,7 @@ final readonly class League_Match_Handler {
         $final  = $command->final ?? null;
 
         if ( $final ) {
-            $final_exists = $this->league_query_service->get_matches(
+            $final_exists = $this->league_match_queries->get_matches(
                 $league,
                 array(
                     'final'  => $final,

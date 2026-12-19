@@ -4,7 +4,10 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Rest;
 
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Export\Ports\Data_Exporter_Interface;
 use Racketmanager\Infrastructure\Wordpress\Rest\Rest_Controller_Adapter;
@@ -41,7 +44,11 @@ final class Rest_Routes_Test extends TestCase {
         $container->set( Season_Service::class, fn() => $this->createStub( Season_Service::class ) );
         $container->set( Player_Service::class, fn() => $this->createStub( Player_Service::class ) );
         $container->set( Registration_Service_Interface::class, fn() => $this->createStub( Registration_Service::class ) );
-        $container->set( Finance_Service_Interface::class, fn() => $this->createStub( Finance_Service::class ) );
+        $container->set( Finance_Service::class, fn() => $this->createStub( Finance_Service::class ) );
+        $container->alias( Invoice_Query_Service_Interface::class, Finance_Service::class );
+        $container->alias( Invoice_Command_Service_Interface::class, Finance_Service::class );
+        $container->alias( Charge_Service_Interface::class, Finance_Service::class );
+        $container->alias( Payment_Service_Interface::class, Finance_Service::class );
         $container->set( Rest_Controller_Adapter::class, fn() => $this->createStub( Rest_Controller_Adapter::class ) );
         $container->set( Data_Exporter_Interface::class, fn() => $this->createStub( Export_Service::class ) );
         $event_repository = $this->createStub( Event_Repository_Interface::class );

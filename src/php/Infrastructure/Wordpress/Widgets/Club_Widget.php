@@ -12,7 +12,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Widgets;
 use InvalidArgumentException;
 use Racketmanager\Public_Api;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
-use Racketmanager\Services\Club_Service;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Services\Container\Simple_Container;
 use stdClass;
 use WP_Widget;
@@ -24,14 +24,14 @@ class Club_Widget extends WP_Widget {
     /**
      * Initialize
      *
-     * @param boolean                        $template        Set to true if widget is display in template.
-     * @param Club_Service|null              $club_service    Club service instance.
-     * @param Club_Repository_Interface|null $club_repository Club repository instance.
-     * @param Simple_Container|null          $container       Container instance.
+     * @param boolean                           $template        Set to true if widget is display in template.
+     * @param Club_Query_Service_Interface|null $club_service    Club service instance.
+     * @param Club_Repository_Interface|null    $club_repository Club repository instance.
+     * @param Simple_Container|null             $container       Container instance.
      */
     public function __construct(
         $template = false,
-        private ?Club_Service $club_service = null,
+        private ?Club_Query_Service_Interface $club_service = null,
         private ?Club_Repository_Interface $club_repository = null,
         private readonly ?Simple_Container $container = null
     ) {
@@ -80,7 +80,7 @@ class Club_Widget extends WP_Widget {
         $args['club_type'] = $instance['club_type'];
         $args['orderby']   = $instance['orderby'];
 
-        $service = $this->resolve( Club_Service::class, $this->club_service );
+        $service = $this->resolve( Club_Query_Service_Interface::class, $this->club_service );
         if ( null !== $service ) {
             $this->club_service = $service;
             $clubs              = $service->get_clubs( $args );

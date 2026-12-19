@@ -3,10 +3,15 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Controllers\Admin;
 
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
@@ -58,7 +63,10 @@ final class Club_Competition_Service_Registration_Test extends TestCase {
 
         $container->set( Http_Request_Interface::class, fn() => new Wp_Http_Request() );
         $container->set( View_Renderer_Interface::class, fn() => $this->createStub( View_Renderer_Interface::class ) );
-        $container->set( Club_Service_Interface::class, fn() => $this->createStub( Club_Service::class ) );
+        $container->set( Club_Query_Service_Interface::class, fn() => $this->createStub( Club_Service::class ) );
+        $container->alias( \Racketmanager\Application\Club\Ports\Club_Command_Service_Interface::class, Club_Query_Service_Interface::class );
+        $container->alias( \Racketmanager\Application\Club\Ports\Club_Role_Service_Interface::class, Club_Query_Service_Interface::class );
+        $container->alias( \Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface::class, Club_Query_Service_Interface::class );
         $container->set( \Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface::class, fn() => $this->createStub( Competition_Service::class ) );
         $container->set( \Racketmanager\Application\Competition\Ports\Competition_Finder_Interface::class, fn() => $this->createStub( Competition_Service::class ) );
         $container->set( \Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface::class, fn() => $this->createStub( Competition_Service::class ) );
@@ -72,8 +80,12 @@ final class Club_Competition_Service_Registration_Test extends TestCase {
         $container->set( \Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface::class, fn() => $this->createStub( \Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface::class ) );
         $container->set( Competition_Season_Service_Interface::class, fn() => $this->createStub( Competition_Season_Service::class ) );
         $container->set( League_Service_Interface::class, fn() => $this->createStub( League_Service::class ) );
-        $container->set( League_Query_Service_Interface::class, fn() => $this->createStub( League_Query_Service::class ) );
-        $container->set( Finance_Service_Interface::class, fn() => $this->createStub( Finance_Service::class ) );
+        $container->set( League_Query_Service::class, fn() => $this->createStub( League_Query_Service::class ) );
+        $container->set( Finance_Service::class, fn() => $this->createStub( Finance_Service::class ) );
+        $container->alias( Invoice_Query_Service_Interface::class, Finance_Service::class );
+        $container->alias( Invoice_Command_Service_Interface::class, Finance_Service::class );
+        $container->alias( Charge_Service_Interface::class, Finance_Service::class );
+        $container->alias( Payment_Service_Interface::class, Finance_Service::class );
         $container->set( Season_Service::class, fn() => $this->createStub( Season_Service::class ) );
         $container->set( \Racketmanager\Application\Ports\Filter_Gateway_Interface::class, fn() => new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() );
         $container->set( \Racketmanager\Application\Ports\Logger_Interface::class, fn() => new \Racketmanager\Tests\Support\Null_Logger() );
@@ -92,10 +104,11 @@ final class Club_Competition_Service_Registration_Test extends TestCase {
         $container->set( Tournament_Draw_Query_Interface::class, fn() => $this->createStub( Tournament_Service::class ) );
         $container->set( Tournament_Player_Query_Interface::class, fn() => $this->createStub( Tournament_Service::class ) );
         $container->set( Tournament_Fixture_Query_Interface::class, fn() => $this->createStub( Tournament_Service::class ) );
-        $container->alias( Club_Service::class, Club_Service_Interface::class );
+        $container->alias( Club_Service::class, Club_Query_Service_Interface::class );
         $container->alias( League_Service::class, League_Service_Interface::class );
-        $container->alias( League_Query_Service::class, League_Query_Service_Interface::class );
-        $container->alias( Finance_Service::class, Finance_Service_Interface::class );
+        $container->alias( League_Match_Query_Interface::class, League_Query_Service::class );
+        $container->alias( League_Team_Query_Interface::class, League_Query_Service::class );
+        $container->alias( League_View_State_Interface::class, League_Query_Service::class );
         $container->alias( Registration_Service::class, Registration_Service_Interface::class );
         $container->alias( Team_Service::class, Team_Service_Interface::class );
         $container->alias( Tournament_Service::class, Tournament_Lookup_Interface::class );

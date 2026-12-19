@@ -35,6 +35,6 @@ final class Cross_Cutting_Test extends Architecture_Test_Case {
      * @return iterable<string, array{0: Layer_Rule}>
      */
     public static function rules(): iterable {
-        yield from Layer_Rules::provide( 'all.', 'templates.', 'admin.', 'scanner.' );
+        yield from Layer_Rules::provide( 'all.', 'templates.', 'admin.', 'ports.', 'scanner.' );
     }
 }

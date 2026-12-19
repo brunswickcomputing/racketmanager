@@ -15,7 +15,7 @@ use Racketmanager\Application\Admin\Commands\Edit_Competition_Season_Command;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Config_Validator_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
 use Racketmanager\Application\Ports\Scheduler_Interface;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
@@ -29,7 +29,7 @@ final class Competition_Season_Handler_Test extends TestCase {
     use Manages_Wordpress_Globals;
 
     private Competition_Season_Command_Interface&MockObject $competition_service;
-    private Finance_Service_Interface $finance_service;
+    private Charge_Service_Interface $finance_service;
     private Competition_Season_Service_Interface $season_service;
     private Event_Repository_Interface $event_repository;
     private Competition_Config_Validator_Factory_Interface $validator_factory;
@@ -40,7 +40,7 @@ final class Competition_Season_Handler_Test extends TestCase {
         $this->backup_globals();
 
         $this->competition_service = $this->createMock( Competition_Season_Command_Interface::class );
-        $this->finance_service     = $this->createMock( Finance_Service_Interface::class );
+        $this->finance_service     = $this->createMock( Charge_Service_Interface::class );
         $this->season_service      = $this->createMock( Competition_Season_Service_Interface::class );
         $this->event_repository    = $this->createMock( Event_Repository_Interface::class );
         $this->validator_factory   = $this->createMock( Competition_Config_Validator_Factory_Interface::class );

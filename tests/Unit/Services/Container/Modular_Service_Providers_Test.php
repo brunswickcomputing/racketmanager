@@ -35,14 +35,14 @@ use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Domain\Season\Ports\Season_Repository_Interface;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Finance\Ports\Invoice_Repository_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Registration_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Presentation\Presenters\Club_Presenter;
@@ -123,7 +123,7 @@ use Racketmanager\Infrastructure\Wordpress\Shortcodes\League_Shortcode_Adapter;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Services\Fixture\Fixture_Finalization_Service;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Application\League\Ports\League_Schedule_Service_Interface;
 use Racketmanager\Application\League\Queries\Get_League_Players_Handler;
 use Racketmanager\Domain\Competition\Scheduling\Competition_Scheduler;
@@ -200,7 +200,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( Season_Repository_Interface::class ) );
         $this->assertTrue( $container->has( Charge_Repository_Interface::class ) );
         $this->assertTrue( $container->has( Invoice_Repository_Interface::class ) );
-        $this->assertTrue( $container->has( Finance_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Invoice_Query_Service_Interface::class ) );
         $this->assertTrue( $container->has( Security_Service_Interface::class ) );
         $this->assertTrue( $container->has( Option_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ) );
@@ -215,14 +215,14 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertTrue( $container->has( Registration_Repository_Interface::class ) );
         $this->assertTrue( $container->has( Club_Role_Repository_Interface::class ) );
         $this->assertTrue( $container->has( Team_Repository_Interface::class ) );
-        $this->assertTrue( $container->has( Club_Service_Interface::class ) );
+        $this->assertTrue( $container->has( Club_Query_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Club_Service::class ) );
         $this->assertTrue( $container->has( Registration_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Registration_Service::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Player\Ports\Registration_Service_Interface::class ) );
         $this->assertTrue( $container->has( Team_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Services\Team_Service::class ) );
-        $this->assertTrue( $container->has( \Racketmanager\Application\Club\Ports\Club_Service_Interface::class ) );
+        $this->assertTrue( $container->has( \Racketmanager\Application\Club\Ports\Club_Query_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ) );
         $this->assertTrue( $container->has( \Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface::class ) );
         $this->assertFalse( $container->has_definition( Club_Presenter::class ) );
@@ -727,7 +727,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $ref_result     = new \ReflectionProperty( \Racketmanager\Services\Result_Service::class, 'event_dispatcher' );
         $this->assertSame( $dispatcher, $ref_result->getValue( $result_service ) );
 
-        $finance_service = $container->get( \Racketmanager\Application\Ports\Finance_Service_Interface::class );
+        $finance_service = $container->get( \Racketmanager\Application\Ports\Invoice_Query_Service_Interface::class );
         $ref_finance     = new \ReflectionProperty( \Racketmanager\Services\Finance_Service::class, 'event_dispatcher' );
         $this->assertSame( $dispatcher, $ref_finance->getValue( $finance_service ) );
 
@@ -747,7 +747,7 @@ class Modular_Service_Providers_Test extends TestCase {
     public function test_container_boot_wires_shared_league_query_service_for_five_consumers(): void {
         $container = Container_Bootstrap::boot();
 
-        $shared_service = $container->get( League_Query_Service_Interface::class );
+        $shared_service = $container->get( League_Query_Service::class );
         $this->assertInstanceOf( \Racketmanager\Services\Competition\League_Query_Service::class, $shared_service );
 
         $consumers = [
@@ -755,8 +755,14 @@ class Modular_Service_Providers_Test extends TestCase {
             $container->get( Knockout_Progression_Service::class ),
             $container->get( League_Service_Interface::class ),
             $container->get( League_Schedule_Service_Interface::class ),
-            $container->get( Get_League_Players_Handler::class ),
         ];
+
+        $players_handler = $container->get( Get_League_Players_Handler::class );
+        $this->assertSame( $shared_service, ( new \ReflectionProperty( $players_handler, 'league_team_queries' ) )->getValue( $players_handler ) );
+        $this->assertSame( $shared_service, ( new \ReflectionProperty( $players_handler, 'league_view_state' ) )->getValue( $players_handler ) );
+        $this->assertSame( $shared_service, $container->get( \Racketmanager\Application\League\Ports\League_Match_Query_Interface::class ) );
+        $this->assertSame( $shared_service, $container->get( \Racketmanager\Application\League\Ports\League_Team_Query_Interface::class ) );
+        $this->assertSame( $shared_service, $container->get( \Racketmanager\Application\League\Ports\League_View_State_Interface::class ) );
 
         foreach ( $consumers as $consumer ) {
             $ref = new \ReflectionClass( $consumer );
@@ -779,7 +785,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertInstanceOf( \Racketmanager\Services\Competition\Competition_Schedule_Service::class, $service );
         $this->assertSame( $scheduler, ( new \ReflectionProperty( $service, 'scheduler' ) )->getValue( $service ) );
         $this->assertSame( $container->get( Fixture_Service_Interface::class ), ( new \ReflectionProperty( $service, 'fixture_service' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( League_Query_Service_Interface::class ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( League_Query_Service::class ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
         $this->assertSame( $container->get( \Racketmanager\Services\Competition\Event_Query_Service::class ), ( new \ReflectionProperty( $service, 'event_query_service' ) )->getValue( $service ) );
     }
 
@@ -791,7 +797,7 @@ class Modular_Service_Providers_Test extends TestCase {
         $this->assertSame( $container->get( Competition_Schedule_Service::class ), ( new \ReflectionProperty( $service, 'competition_schedule_service' ) )->getValue( $service ) );
         $this->assertSame( $container->get( Event_Repository_Interface::class ), ( new \ReflectionProperty( $service, 'event_repository' ) )->getValue( $service ) );
         $this->assertSame( $container->get( League_Team_Repository_Interface::class ), ( new \ReflectionProperty( $service, 'league_team_repository' ) )->getValue( $service ) );
-        $this->assertSame( $container->get( League_Query_Service_Interface::class ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
+        $this->assertSame( $container->get( League_Query_Service::class ), ( new \ReflectionProperty( $service, 'league_query_service' ) )->getValue( $service ) );
     }
 
     public function test_fixture_service_provider_wires_fixture_details_assembler_and_handler(): void {

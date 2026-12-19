@@ -4,7 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Event\Queries;
 
 use Racketmanager\Application\Common\Query_Error;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_Team_Order_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Team_Order_Players_Result;
@@ -21,14 +22,16 @@ readonly class Get_Team_Order_Players_Handler {
      * Initialises the instance with the required service dependencies.
      *
      * @param Competition_Event_Lookup_Interface      $competition_service Competition service.
-     * @param Club_Service_Interface                  $club_service Club service.
+     * @param Club_Query_Service_Interface            $club_service Club Query service.
+     * @param Club_Authorization_Service_Interface    $club_authorization_service Club Authorization service.
      * @param Registration_Service_Interface          $registration_service Registration service.
      * @param Settings_Service_Interface              $settings_service Settings service.
      * @param Event_Season_Team_Order_Query_Interface $event_query_service Event query service.
      */
     public function __construct(
         private Competition_Event_Lookup_Interface $competition_service,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
+        private Club_Authorization_Service_Interface $club_authorization_service,
         private Registration_Service_Interface $registration_service,
         private Settings_Service_Interface $settings_service,
         private Event_Season_Team_Order_Query_Interface $event_query_service
@@ -79,7 +82,7 @@ readonly class Get_Team_Order_Players_Handler {
             'club'   => $club_id_val,
         ];
         $club_players = $this->get_club_players( $event, $club );
-        $can_update   = $this->club_service->can_user_update_as_captain( $club_id_val );
+        $can_update   = $this->club_authorization_service->can_user_update_as_captain( $club_id_val );
 
         return new Team_Order_Players_Result(
             event: $event,

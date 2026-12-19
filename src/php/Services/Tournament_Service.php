@@ -8,6 +8,7 @@ use ArrayAccess;
 use DateMalformedStringException;
 use LogicException;
 use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Message_Lookup;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Draw_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Event_Query_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
@@ -94,7 +95,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
     private Competition_Service $competition_service;
     private Player_Service $player_service;
     private Player_Stats_Service $player_stats_service;
-    private Club_Service $club_service;
+    private Club_Query_Service_Interface $club_service;
     private Finance_Service $finance_service;
     private League_Service $league_service;
     private Mailer_Interface $mailer;
@@ -114,7 +115,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      * @param Competition_Service                   $competition_service Competition service.
      * @param Player_Service                        $player_service Player service.
      * @param Player_Stats_Service                  $player_stats_service Player stats service.
-     * @param Club_Service                          $club_service Club service.
+     * @param Club_Query_Service_Interface          $club_service Club service.
      * @param Finance_Service                       $finance_service Finance service.
      * @param League_Service                        $league_service League service.
      * @param Mailer_Interface                      $mailer Mailer Interface.
@@ -135,7 +136,7 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         Competition_Service $competition_service,
         Player_Service $player_service,
         Player_Stats_Service $player_stats_service,
-        Club_Service $club_service,
+        Club_Query_Service_Interface $club_service,
         Finance_Service $finance_service,
         League_Service $league_service,
         Mailer_Interface $mailer,

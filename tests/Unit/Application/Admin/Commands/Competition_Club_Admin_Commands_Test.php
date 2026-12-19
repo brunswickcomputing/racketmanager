@@ -35,7 +35,7 @@ use Racketmanager\Application\Admin\Commands\Update_Competition_Config_Command;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Removal_Interface;
 use Racketmanager\Application\Ports\Competition_Config_Validator_Factory_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Charge_Service_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Competition\Competition;
 use Racketmanager\Domain\Competition\Event;
@@ -213,7 +213,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             ->willReturn( $club );
 
         $validator_factory = new Club_Validator_Factory( player_repository: $player_repository );
-        $handler = new Club_Handler( $club_service, $player_service, $validator_factory );
+        $handler = new Club_Handler( $club_service, $club_service, $player_service, $validator_factory );
 
         $add_cmd = new Add_Club_Admin_Command(
             name: 'Westcliff Tennis',
@@ -274,7 +274,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             ->willReturn( $club );
 
         $validator_factory = new Club_Validator_Factory( player_repository: $player_repository );
-        $handler = new Club_Handler( $club_service, $player_service, $validator_factory );
+        $handler = new Club_Handler( $club_service, $club_service, $player_service, $validator_factory );
 
         // Missing match secretary
         $cmd_no_sec = new Edit_Club_Admin_Command(
@@ -324,7 +324,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
                 }
             );
 
-        $handler    = new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() );
+        $handler    = new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() );
         $dispatcher = new Club_Action_Dispatcher( $guard, $handler );
 
         // Empty founded string maps to null
@@ -811,7 +811,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
             ->method( 'remove_club' )
             ->with( 1 );
 
-        $handler = new Club_Handler( $club_service, $player_service );
+        $handler = new Club_Handler( $club_service, $club_service, $player_service );
         $command = new Delete_Clubs_Command( club: [ '1' ] );
 
         $result = $handler->handle_delete_clubs( $command );
@@ -994,7 +994,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
 
     public function test_competition_season_handler_uses_injected_validator_factory_and_propagates_validation_error(): void {
         $comp_service      = $this->createMock( Competition_Service::class );
-        $finance_service   = $this->createMock( Finance_Service_Interface::class );
+        $finance_service   = $this->createMock( Charge_Service_Interface::class );
         $season_service    = $this->createMock( Competition_Season_Service_Interface::class );
         $event_repository  = $this->createMock( Event_Repository_Interface::class );
         $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );
@@ -1032,7 +1032,7 @@ final class Competition_Club_Admin_Commands_Test extends TestCase {
 
     public function test_competition_season_handler_uses_injected_validator_factory(): void {
         $comp_service      = $this->createMock( Competition_Service::class );
-        $finance_service   = $this->createMock( Finance_Service_Interface::class );
+        $finance_service   = $this->createMock( Charge_Service_Interface::class );
         $season_service    = $this->createMock( Competition_Season_Service_Interface::class );
         $event_repository  = $this->createMock( Event_Repository_Interface::class );
         $validator_factory = $this->createMock( Competition_Config_Validator_Factory_Interface::class );

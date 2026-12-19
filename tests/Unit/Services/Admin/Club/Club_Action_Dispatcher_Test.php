@@ -27,7 +27,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
         $guard          = $this->createMock( Action_Guard_Interface::class );
         $guard->expects( self::never() )->method( 'assert_allowed' );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle( array(), array() );
 
         self::assertNull( $result->message );
@@ -43,7 +43,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             ->with( 'racketmanager_nonce', 'racketmanager_add-club', 'edit_teams' )
             ->willThrowException( new Invalid_Status_Exception( 'Invalid token' ) );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle( array(), array( 'addClub' => '1' ) );
 
         self::assertSame( 'Invalid token', $result->message );
@@ -55,7 +55,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
         $player_service = $this->createMock( Player_Service::class );
         $guard          = $this->createStub( Action_Guard_Interface::class );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
             array(),
             array(
@@ -81,7 +81,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             ->method( 'add_club' )
             ->willReturn( $new_club );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
             array(),
             array(
@@ -109,7 +109,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             ->with( 'racketmanager_nonce', 'racketmanager_manage-club', 'edit_teams' )
             ->willThrowException( new Invalid_Status_Exception( 'Permission denied' ) );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle( array(), array( 'editClub' => '1' ) );
 
         self::assertSame( 'Permission denied', $result->message );
@@ -121,7 +121,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
         $player_service = $this->createMock( Player_Service::class );
         $guard          = $this->createStub( Action_Guard_Interface::class );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
             array(),
             array(
@@ -143,7 +143,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
         $club_service->expects( self::exactly( 2 ) )
             ->method( 'remove_club' );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
             array(),
             array(
@@ -165,7 +165,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             ->method( 'schedule_global_player_ratings' )
             ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Scheduled );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
             array(),
             array(
@@ -186,7 +186,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             ->method( 'schedule_global_player_ratings' )
             ->willReturn( \Racketmanager\Application\Player\Rating_Schedule_Outcome::Already_Scheduled );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
             array(),
             array(
@@ -207,7 +207,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             ->method( 'schedule_global_player_ratings' )
             ->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Rating_Schedule_Failed_Exception( 'Failed' ) );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
             array(),
             array(
@@ -228,7 +228,7 @@ final class Club_Action_Dispatcher_Test extends TestCase {
             ->method( 'schedule_global_player_ratings' )
             ->willThrowException( new Exception( 'DB connection failure' ) );
 
-        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $player_service, new Club_Validator_Factory() ) );
+        $dispatcher = new Club_Action_Dispatcher( $guard, new Club_Handler( $club_service, $club_service, $player_service, new Club_Validator_Factory() ) );
         $result     = $dispatcher->handle(
             array(),
             array(

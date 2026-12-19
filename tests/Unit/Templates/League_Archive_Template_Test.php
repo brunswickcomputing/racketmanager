@@ -191,7 +191,7 @@ class League_Archive_Template_Test extends TestCase {
             league_service: $league_service,
             competition_service: $comp_service,
             event_query_service: $this->event_query_service(),
-            league_query_service: $this->league_query_service()
+            league_view_state: $this->league_query_service()
         );
 
         $query = new Get_League_Archive_Query(
@@ -269,7 +269,7 @@ class League_Archive_Template_Test extends TestCase {
             league_service: $league_service,
             competition_service: $comp_service,
             event_query_service: $this->event_query_service(),
-            league_query_service: $this->league_query_service()
+            league_view_state: $this->league_query_service()
         );
 
         $query = new Get_League_Archive_Query(
@@ -347,7 +347,7 @@ class League_Archive_Template_Test extends TestCase {
             league_service: $league_service,
             competition_service: $comp_service,
             event_query_service: $this->event_query_service(),
-            league_query_service: $this->league_query_service()
+            league_view_state: $this->league_query_service()
         );
 
         $query = new Get_League_Archive_Query(
@@ -408,7 +408,7 @@ class League_Archive_Template_Test extends TestCase {
             league_service: $league_service,
             competition_service: $comp_service,
             event_query_service: $this->event_query_service(),
-            league_query_service: $this->league_query_service()
+            league_view_state: $this->league_query_service()
         );
 
         $query = new Get_League_Archive_Query(
@@ -475,7 +475,7 @@ class League_Archive_Template_Test extends TestCase {
                 event_repository: $event_repo,
                 league_repository: $league_repo
             ),
-            league_query_service: $this->league_query_service()
+            league_view_state: $this->league_query_service()
         );
 
         $query = new Get_League_Archive_Query(

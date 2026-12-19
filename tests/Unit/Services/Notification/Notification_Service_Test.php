@@ -100,7 +100,7 @@ class Notification_Service_Test extends TestCase {
                     new \Racketmanager\Application\Fixture\Queries\Fixture_Club_Membership_Query( $this->createStub( \Racketmanager\Domain\Club\Ports\Club_Repository_Interface::class ) )
                 ),
                 $this->createStub( \Racketmanager\Application\Club\Ports\Team_Service_Interface::class ),
-                $this->createStub( \Racketmanager\Application\League\Ports\League_Query_Service_Interface::class )
+                $this->createStub( \Racketmanager\Application\League\Ports\League_Team_Query_Interface::class )
             ),
             null,
             $this->league_query_service

@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Helpers;
 
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Services\Club_Service;
 use Racketmanager\Services\Container\Simple_Container;
@@ -20,13 +20,13 @@ class Creates_Test_Container_Test extends TestCase {
 
         $container = $this->create_container_with_services(
             [
-                Club_Service_Interface::class => $service_one,
+                Club_Query_Service_Interface::class => $service_one,
                 'custom_obj'                  => $service_two,
             ]
         );
 
         $this->assertInstanceOf( Simple_Container::class, $container );
-        $this->assertSame( $service_one, $container->get( Club_Service_Interface::class ) );
+        $this->assertSame( $service_one, $container->get( Club_Query_Service_Interface::class ) );
         $this->assertFalse( $container->has_definition( 'club_service' ) );
         $this->assertSame( $service_two, $container->get( 'custom_obj' ) );
     }
@@ -38,14 +38,14 @@ class Creates_Test_Container_Test extends TestCase {
 
         $app = $this->create_app_with_services(
             [
-                Club_Service_Interface::class => $service,
+                Club_Query_Service_Interface::class => $service,
             ]
         );
 
         $this->assertInstanceOf( Simple_Container::class, $app->container );
-        $this->assertSame( $service, $app->container->get( Club_Service_Interface::class ) );
+        $this->assertSame( $service, $app->container->get( Club_Query_Service_Interface::class ) );
         $this->assertFalse( $app->container->has_definition( 'club_service' ) );
-        $this->assertSame( $club, $app->container->get( Club_Service_Interface::class )->get_club( 1 ) );
+        $this->assertSame( $club, $app->container->get( Club_Query_Service_Interface::class )->get_club( 1 ) );
     }
 
     public function test_create_app_with_services_handles_empty_services(): void {

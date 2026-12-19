@@ -1,4 +1,22 @@
 {
+    "ports.max_methods": {
+        "src/php/Application/Club/Ports/Club_Validator_Interface.php|Racketmanager\\Application\\Club\\Ports\\Club_Validator_Interface exceeds 10 methods": 17,
+        "src/php/Application/Club/Ports/Team_Service_Interface.php|Racketmanager\\Application\\Club\\Ports\\Team_Service_Interface exceeds 10 methods": 11,
+        "src/php/Application/Competition/Ports/Competition_Entry_Service_Interface.php|Racketmanager\\Application\\Competition\\Ports\\Competition_Entry_Service_Interface exceeds 10 methods": 17,
+        "src/php/Application/Competition/Ports/Competition_Season_Config_Validator_Interface.php|Racketmanager\\Application\\Competition\\Ports\\Competition_Season_Config_Validator_Interface exceeds 10 methods": 21,
+        "src/php/Application/Finance/Ports/Finance_Validator_Interface.php|Racketmanager\\Application\\Finance\\Ports\\Finance_Validator_Interface exceeds 10 methods": 13,
+        "src/php/Application/Fixture/Ports/Fixture_Service_Interface.php|Racketmanager\\Application\\Fixture\\Ports\\Fixture_Service_Interface exceeds 10 methods": 15,
+        "src/php/Application/League/Ports/League_Service_Interface.php|Racketmanager\\Application\\League\\Ports\\League_Service_Interface exceeds 10 methods": 14,
+        "src/php/Application/Tournament/Ports/Tournament_Validator_Interface.php|Racketmanager\\Application\\Tournament\\Ports\\Tournament_Validator_Interface exceeds 10 methods": 14,
+        "src/php/Domain/Competition/Ports/Competition_Repository_Interface.php|Racketmanager\\Domain\\Competition\\Ports\\Competition_Repository_Interface exceeds 10 methods": 16,
+        "src/php/Domain/Competition/Ports/Event_Repository_Interface.php|Racketmanager\\Domain\\Competition\\Ports\\Event_Repository_Interface exceeds 10 methods": 28,
+        "src/php/Domain/Competition/Ports/League_Repository_Interface.php|Racketmanager\\Domain\\Competition\\Ports\\League_Repository_Interface exceeds 10 methods": 27,
+        "src/php/Domain/Competition/Ports/League_Team_Repository_Interface.php|Racketmanager\\Domain\\Competition\\Ports\\League_Team_Repository_Interface exceeds 10 methods": 21,
+        "src/php/Domain/Fixture/Ports/Fixture_Repository_Interface.php|Racketmanager\\Domain\\Fixture\\Ports\\Fixture_Repository_Interface exceeds 10 methods": 24,
+        "src/php/Domain/Player/Ports/Player_Repository_Interface.php|Racketmanager\\Domain\\Player\\Ports\\Player_Repository_Interface exceeds 10 methods": 19,
+        "src/php/Domain/Team/Ports/Team_Repository_Interface.php|Racketmanager\\Domain\\Team\\Ports\\Team_Repository_Interface exceeds 10 methods": 18,
+        "src/php/Domain/Tournament/Ports/Tournament_Repository_Interface.php|Racketmanager\\Domain\\Tournament\\Ports\\Tournament_Repository_Interface exceeds 10 methods": 21
+    },
     "templates.no_path_require": {
         "templates/account/messages.php|require_once templates/includes/loading.php": 1,
         "templates/admin/championship.php|require templates/admin/includes/championship-tabs.php": 1,

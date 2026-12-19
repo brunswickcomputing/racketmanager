@@ -12,7 +12,7 @@ use Racketmanager\Application\Admin\Ports\League_Constitution_Action_Dispatcher_
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Constitution_Query_Interface;
 use Racketmanager\Infrastructure\Wordpress\Messages\Standing_Status_Lookup;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use Throwable;
 
@@ -31,7 +31,7 @@ final readonly class League_Constitution_Admin_Controller {
      * @param Event_Repository_Interface                      $event_repository Event repository used for event persistence operations.
      * @param Season_Service_Interface                        $season_service Service used to manage season-related operations.
      * @param Event_Constitution_Query_Interface              $event_query_service Service used to query event data.
-     * @param League_Query_Service_Interface                  $league_query_service Service used to query league data.
+     * @param League_Team_Query_Interface                     $league_team_queries Service used to query league data.
      * @param Action_Guard_Interface                          $action_guard Guard used to validate whether actions are permitted.
      * @param League_Constitution_Action_Dispatcher_Interface $league_constitution_dispatcher Dispatcher used for league constitution actions.
      *
@@ -41,7 +41,7 @@ final readonly class League_Constitution_Admin_Controller {
         private Event_Repository_Interface $event_repository,
         private Season_Service_Interface $season_service,
         private Event_Constitution_Query_Interface $event_query_service,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Team_Query_Interface $league_team_queries,
         private Action_Guard_Interface $action_guard,
         private League_Constitution_Action_Dispatcher_Interface $league_constitution_dispatcher,
     ) {
@@ -93,7 +93,7 @@ final readonly class League_Constitution_Admin_Controller {
             );
 
             foreach ( $leagues as $l ) {
-                $league_active_teams[ $l->id ] = $this->league_query_service->get_num_teams( $l, 'active', true );
+                $league_active_teams[ $l->id ] = $this->league_team_queries->get_num_teams( $l, 'active', true );
             }
 
             $latest_season_dtls = $event->get_season_by_name( $season ) ?? array();

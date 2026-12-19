@@ -7,7 +7,8 @@ use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Championship_Result;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use stdClass;
 
@@ -20,10 +21,11 @@ readonly class Get_League_Championship_Handler {
     /**
      * Initialises the service with league, fixture, rubber, and league query dependencies.
      *
-     * @param League_Service_Interface       $league_service League service dependency.
-     * @param Fixture_Repository_Interface   $fixture_repository Fixture repository dependency.
-     * @param Rubber_Repository_Interface    $rubber_repository Rubber repository dependency.
-     * @param League_Query_Service_Interface $league_query_service League query service dependency.
+     * @param League_Service_Interface     $league_service League service dependency.
+     * @param Fixture_Repository_Interface $fixture_repository Fixture repository dependency.
+     * @param Rubber_Repository_Interface  $rubber_repository Rubber repository dependency.
+     * @param League_Match_Query_Interface $league_match_queries League query service dependency.
+     * @param League_View_State_Interface  $league_view_state League query service dependency.
      *
      * @return void
      */
@@ -31,7 +33,8 @@ readonly class Get_League_Championship_Handler {
         private League_Service_Interface $league_service,
         private Fixture_Repository_Interface $fixture_repository,
         private Rubber_Repository_Interface $rubber_repository,
-        private League_Query_Service_Interface $league_query_service
+        private League_Match_Query_Interface $league_match_queries,
+        private League_View_State_Interface $league_view_state
     ) {}
 
     /**
@@ -53,7 +56,7 @@ readonly class Get_League_Championship_Handler {
             return League_Championship_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
-        $this->league_query_service->set_season( $league, $query->season ?? $league->get_season() );
+        $this->league_view_state->set_season( $league, $query->season ?? $league->get_season() );
         $season = $league->get_season();
         $league->set_season( $season );
 
@@ -71,7 +74,7 @@ readonly class Get_League_Championship_Handler {
                     $num_matches       = max( 1, $data->num_matches );
                     $data->rowspan     = ( $num_first_round / 2 >= 4 ) ? (int) ceil( 4 / $num_matches ) : (int) ceil( ( $num_first_round / 2 ) / $num_matches );
 
-                    $matches_raw = $this->league_query_service->get_matches(
+                    $matches_raw = $this->league_match_queries->get_matches(
                         $league,
                         [
                             'final'   => $final['key'] ?? '',

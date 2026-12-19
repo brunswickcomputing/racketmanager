@@ -600,6 +600,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
     private function club_adapter( array $overrides = [] ): Club_Shortcode_Adapter {
         return new Club_Shortcode_Adapter(
             $overrides['club_service'] ?? $this->createStub( Club_Service::class ),
+            $this->createStub( Club_Service::class ),
             $overrides['get_club'] ?? $this->createStub( Get_Club_Handler::class ),
             $overrides['club_presenter'] ?? $this->createStub( Club_Shortcode_Presenter::class ),
             $overrides['players'] ?? $this->createStub( Get_Club_Players_Handler::class ),

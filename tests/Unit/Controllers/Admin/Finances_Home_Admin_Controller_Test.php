@@ -46,6 +46,7 @@ final class Finances_Home_Admin_Controller_Test extends TestCase {
 
         $this->charges_controller = new Finances_Charges_Admin_Controller(
             $this->finance_service,
+            $this->finance_service,
             $this->competition_service,
             $this->season_service,
             $dispatcher,

@@ -13,7 +13,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Domain\Fixture\Exceptions\Fixture_Not_Found_Exception;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 
 /**
@@ -32,7 +32,7 @@ readonly class Get_Event_Draw_Handler {
      * @param League_Service_Interface|null        $league_service League service used to retrieve league data for championship events.
      * @param Fixture_Detail_Service_Interface     $fixture_detail_service Fixture detail service used to retrieve fixture details for championship events.
      * @param Event_Season_Fixture_Query_Interface $event_query_service Event query service used to retrieve event data.
-     * @param League_Query_Service_Interface       $league_query_service League query service used to retrieve league data for non-championship events.
+     * @param League_Match_Query_Interface         $league_match_queries League query service used to retrieve league data for non-championship events.
      *
      * @return void
      */
@@ -41,7 +41,7 @@ readonly class Get_Event_Draw_Handler {
         private ?League_Service_Interface $league_service,
         private Fixture_Detail_Service_Interface $fixture_detail_service,
         private Event_Season_Fixture_Query_Interface $event_query_service,
-        private League_Query_Service_Interface $league_query_service
+        private League_Match_Query_Interface $league_match_queries
     ) {}
 
     /**
@@ -106,7 +106,7 @@ readonly class Get_Event_Draw_Handler {
             if ( isset( $league_obj->championship ) && is_object( $league_obj->championship ) && method_exists( $league_obj->championship, 'get_finals' ) ) {
                 $finals = array_reverse( $league_obj->championship->get_finals() );
                 foreach ( $finals as $f => $final ) {
-                    $matches = $league_obj instanceof League ? $this->league_query_service->get_matches(
+                    $matches = $league_obj instanceof League ? $this->league_match_queries->get_matches(
                         $league_obj,
                         [
                             'season'  => $season,

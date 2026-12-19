@@ -13,7 +13,9 @@ use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Domain\Fixture\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use stdClass;
@@ -29,17 +31,21 @@ final readonly class League_Match_Admin_Controller {
     /**
      * Initialises the service with its required collaborators.
      *
-     * @param League_Service_Interface       $league_service League domain service.
-     * @param League_Query_Service_Interface $league_query_service League query service.
-     * @param Team_Service_Interface         $team_service Team domain service.
-     * @param Fixture_Repository_Interface   $fixture_repository Fixture repository.
-     * @param Action_Guard_Interface         $action_guard Action authorization guard.
+     * @param League_Service_Interface     $league_service League domain service.
+     * @param League_Match_Query_Interface $league_match_queries League query service.
+     * @param League_Team_Query_Interface  $league_team_queries League query service.
+     * @param League_View_State_Interface  $league_view_state League query service.
+     * @param Team_Service_Interface       $team_service Team domain service.
+     * @param Fixture_Repository_Interface $fixture_repository Fixture repository.
+     * @param Action_Guard_Interface       $action_guard Action authorization guard.
      *
      * @return void
      */
     public function __construct(
         private League_Service_Interface $league_service,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Match_Query_Interface $league_match_queries,
+        private League_Team_Query_Interface $league_team_queries,
+        private League_View_State_Interface $league_view_state,
         private Team_Service_Interface $team_service,
         private Fixture_Repository_Interface $fixture_repository,
         private Action_Guard_Interface $action_guard,
@@ -86,7 +92,7 @@ final readonly class League_Match_Admin_Controller {
             if ( ! $league && ! empty( $match->league_id ) ) {
                 $league = $this->league_service->get_league( (int) $match->league_id );
                 if ( $league instanceof League ) {
-                    $this->league_query_service->set_season( $league );
+                    $this->league_view_state->set_season( $league );
                 }
             }
         }
@@ -124,7 +130,7 @@ final readonly class League_Match_Admin_Controller {
                 );
             }
         } else {
-            $teams = $this->league_query_service->get_league_teams(
+            $teams = $this->league_team_queries->get_league_teams(
                 $league,
                 array(
                     'season'  => $context['season'] ?? (string) $season,
@@ -176,7 +182,7 @@ final readonly class League_Match_Admin_Controller {
 
         $league = $this->league_service->get_league( $league_id );
         if ( $league instanceof League ) {
-            $this->league_query_service->set_season( $league );
+            $this->league_view_state->set_season( $league );
         }
 
         return $league instanceof League ? $league : null;
@@ -308,7 +314,7 @@ final readonly class League_Match_Admin_Controller {
         $form_title   = sprintf( __( 'Edit Matches - Match Day %d', 'racketmanager' ), $match_day );
         $submit_title = __( 'Edit Matches', 'racketmanager' );
 
-        $matches     = $this->league_query_service->get_matches( $league, $match_args );
+        $matches     = $this->league_match_queries->get_matches( $league, $match_args );
         $max_matches = count( $matches );
 
         return array(
@@ -373,7 +379,7 @@ final readonly class League_Match_Admin_Controller {
             if ( 'final' !== $final_key && ! empty( $league->current_season['home_away'] ) && 'true' === $league->current_season['home_away'] ) {
                 $match_args['leg'] = 1;
             }
-            $matches = $this->league_query_service->get_matches( $league, $match_args );
+            $matches = $this->league_match_queries->get_matches( $league, $match_args );
         }
 
         return array(

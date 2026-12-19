@@ -5,7 +5,7 @@ namespace Racketmanager\Application\Competition\Queries;
 
 use Racketmanager\Application\Common\Query_Label;
 use Racketmanager\Application\Common\Query_Error;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\DTOs\Competition_Page_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
@@ -24,7 +24,7 @@ readonly class Get_Competition_Handler {
      * Constructor.
      *
      * @param Competition_Lookup_Interface         $competition_lookup Competition lookup port.
-     * @param Club_Service_Interface               $club_service Club service.
+     * @param Club_Query_Service_Interface         $club_service Club service.
      * @param Player_Club_Association_Interface    $player_service Player service.
      * @param Security_Service_Interface           $security_service Security service.
      * @param Settings_Service_Interface           $settings_service Settings service.
@@ -32,7 +32,7 @@ readonly class Get_Competition_Handler {
      */
     public function __construct(
         private Competition_Lookup_Interface $competition_lookup,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Player_Club_Association_Interface $player_service,
         private Security_Service_Interface $security_service,
         private Settings_Service_Interface $settings_service,

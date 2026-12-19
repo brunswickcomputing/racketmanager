@@ -17,7 +17,7 @@ use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Account\Ports\User_Favourites_Gateway_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
@@ -158,7 +158,7 @@ final readonly class Presentation_Service_Provider implements Service_Provider_I
                 $c->get( Fixture_Repository_Interface::class ),
                 $c->get( Get_Fixture_Presentation_Row_Handler::class ),
                 $c->get( Team_Service_Interface::class ),
-                $c->get( League_Query_Service_Interface::class )
+                $c->get( League_Team_Query_Interface::class )
             )
         );
 

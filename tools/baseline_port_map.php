@@ -35,12 +35,12 @@ final class Racketmanager_Baseline_Port_Map {
 			'state'    => 'BOUND',
 		),
 		'Finance_Service'                                  => array(
-			'port'     => 'Racketmanager\\Application\\Ports\\Finance_Service_Interface',
+			'port'     => 'Racketmanager\\Application\\Ports\\Invoice_Command_Service_Interface',
 			'provider' => 'Racketmanager\\Services\\Container\\Providers\\Core_Service_Provider',
 			'state'    => 'BOUND',
 		),
 		'Club_Service'                                     => array(
-			'port'     => 'Racketmanager\\Application\\Club\\Ports\\Club_Service_Interface',
+			'port'     => 'Racketmanager\\Application\\Club\\Ports\\Club_Query_Service_Interface',
 			'provider' => 'Racketmanager\\Services\\Container\\Providers\\Club_Service_Provider',
 			'state'    => 'BOUND',
 		),
@@ -70,7 +70,7 @@ final class Racketmanager_Baseline_Port_Map {
 			'state'    => 'BOUND',
 		),
 		'Competition\\League_Query_Service'                => array(
-			'port'     => 'Racketmanager\\Application\\League\\Ports\\League_Query_Service_Interface',
+			'port'     => 'Racketmanager\\Application\\League\\Ports\\League_Match_Query_Interface',
 			'provider' => 'Racketmanager\\Services\\Container\\Providers\\Competition_Service_Provider',
 			'state'    => 'BOUND',
 		),

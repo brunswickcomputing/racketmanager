@@ -16,7 +16,6 @@ namespace Racketmanager\Tests\Unit\Presentation\Presenters { // phpcs:ignore Uni
     use Racketmanager\Application\Fixture\Ports\Fixture_Permission_Service_Interface;
     use Racketmanager\Application\Club\Ports\Team_Service_Interface;
         use Racketmanager\Application\Competition\Ports\Competition_Event_Reader_Interface;
-    use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
 
     use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
     use PHPUnit\Framework\MockObject\MockObject;

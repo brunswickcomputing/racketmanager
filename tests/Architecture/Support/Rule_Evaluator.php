@@ -7,6 +7,9 @@ namespace Racketmanager\Tests\Architecture\Support;
  * Evaluates a Layer_Rule against scanned Source_File facts and returns every violation.
  */
 final class Rule_Evaluator {
+    /** @var array<string, array{methods: array<int,string>, parents: array<int,string>}>|null */
+    private ?array $interface_index = null;
+
     public function __construct(
         private ?Function_Catalogue $catalogue = null,
     ) {
@@ -22,6 +25,10 @@ final class Rule_Evaluator {
             $evaluator = new self( Function_Catalogue::from_files( $files ) );
 
             return $evaluator->evaluate( $rule, $files );
+        }
+
+        if ( Rule_Kind::MAX_PORT_METHODS === $rule->kind ) {
+            $this->interface_index = self::build_interface_index( $files );
         }
 
         $violations = [];
@@ -61,6 +68,7 @@ final class Rule_Evaluator {
             Rule_Kind::FORBIDDEN_NAMESPACE_IMPORT       => $this->forbidden_imports( $rule, $file ),
             Rule_Kind::FORBIDDEN_FUNCTION_CALL          => $this->forbidden_function_calls( $rule, $file ),
             Rule_Kind::MAX_FUNCTION_CALLS_PER_CLASS     => $this->max_function_calls_per_class( $rule, $file ),
+            Rule_Kind::MAX_PORT_METHODS                 => $this->max_port_methods( $rule, $file ),
             Rule_Kind::FORBIDDEN_GLOBAL                 => $this->forbidden_globals( $rule, $file ),
             Rule_Kind::FORBIDDEN_VARIABLE               => $this->forbidden_variables( $rule, $file ),
             Rule_Kind::FORBIDDEN_STATIC_CALL            => $this->forbidden_static_calls( $rule, $file ),
@@ -99,6 +107,94 @@ final class Rule_Evaluator {
         }
 
         return $violations;
+    }
+
+    /**
+     * One violation per interface under a `/Ports/` directory whose method count exceeds the threshold.
+     *
+     * @return array<int, Violation>
+     */
+    private function max_port_methods( Layer_Rule $rule, Source_File $file ): array {
+        if ( ! str_contains( $file->path, '/Ports/' ) ) {
+            return [];
+        }
+        $lines = [];
+        foreach ( $file->declared_methods as $method ) {
+            $owner = $method['class'];
+            if ( null === $owner || ! in_array( $owner, $file->declared_interfaces, true ) ) {
+                continue;
+            }
+            $lines[ $owner ] = min( $lines[ $owner ] ?? $method['line'], $method['line'] );
+        }
+        $index = $this->interface_index ?? self::build_interface_index( [ $file->path => $file ] );
+        if ( 1 === count( $file->declared_interfaces ) && [] === $lines ) {
+            $lines[ $file->declared_interfaces[0] ] = 1;
+        }
+        $violations = [];
+        foreach ( $lines as $owner => $line ) {
+            $count = count( self::effective_methods( $owner, $index, [] ) );
+            if ( $count > $rule->threshold ) {
+                $violations[] = new Violation(
+                    $rule->id,
+                    $file->path,
+                    $line,
+                    sprintf( '%s has %d methods (max %d)', $owner, $count, $rule->threshold ),
+                    $count,
+                    $owner . ' exceeds ' . $rule->threshold . ' methods'
+                );
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @param array<string, Source_File> $files
+     *
+     * @return array<string, array{methods: array<int,string>, parents: array<int,string>}>
+     */
+    private static function build_interface_index( array $files ): array {
+        $index = [];
+        foreach ( $files as $file ) {
+            foreach ( $file->declared_interfaces as $interface ) {
+                $index[ $interface ] = [ 'methods' => [], 'parents' => [] ];
+            }
+            foreach ( $file->declared_methods as $method ) {
+                if ( null !== $method['class'] && isset( $index[ $method['class'] ] ) ) {
+                    $index[ $method['class'] ]['methods'][] = $method['name'];
+                }
+            }
+            if ( 1 === count( $file->declared_interfaces ) ) {
+                foreach ( $file->class_references as $reference ) {
+                    if ( 'extends' === $reference['context'] ) {
+                        $index[ $file->declared_interfaces[0] ]['parents'][] = ltrim( $reference['class'], '\\' );
+                    }
+                }
+            }
+        }
+
+        return $index;
+    }
+
+    /**
+     * Distinct method names of a port including inherited ones.
+     *
+     * @param array<string, array{methods: array<int,string>, parents: array<int,string>}> $index
+     * @param array<int,string>                                                           $seen
+     *
+     * @return array<int,string>
+     */
+    private static function effective_methods( string $port, array $index, array $seen ): array {
+        if ( ! isset( $index[ $port ] ) || in_array( $port, $seen, true ) ) {
+            return [];
+        }
+        $seen[]  = $port;
+        $methods = $index[ $port ]['methods'];
+        foreach ( $index[ $port ]['parents'] as $parent ) {
+            $methods = array_merge( $methods, self::effective_methods( $parent, $index, $seen ) );
+        }
+
+        return array_values( array_unique( $methods ) );
     }
 
     /**

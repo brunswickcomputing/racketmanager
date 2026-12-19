@@ -5,7 +5,7 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Migration;
 
 use LogicException;
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\DTO\Club\Club_Role_Hydration_DTO;
 use Racketmanager\Infrastructure\Migration\Checked_Database;
@@ -31,7 +31,7 @@ final class Migration_9_7_0_Test extends TestCase {
         $with    = (object) array( 'id' => '3', 'matchsecretary' => '7' );
         $without = (object) array( 'id' => '4', 'matchsecretary' => null );
         $role    = new Club_Role( new Club_Role_Hydration_DTO( id: 9, user_id: 7, club_id: 3, role_id: 1 ) );
-        $service = $this->createMock( Club_Service_Interface::class );
+        $service = $this->createMock( Club_Role_Service_Interface::class );
         $service->expects( $this->once() )->method( 'set_club_role' )->with( 3, 1, 7 )->willReturn( $role );
         $queries = array();
         $calls   = 0;

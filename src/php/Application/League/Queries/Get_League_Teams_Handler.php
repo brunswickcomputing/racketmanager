@@ -9,7 +9,9 @@ use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\League\DTOs\League_Teams_Result;
 use Racketmanager\Application\League\DTOs\League_View_State;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Competition\League_Team;
@@ -28,7 +30,9 @@ readonly class Get_League_Teams_Handler {
      * @param League_Service_Interface       $league_service League service dependency.
      * @param Team_Service_Interface         $team_service Team service dependency.
      * @param Player_Stats_Service_Interface $player_stats_service Player statistics service dependency.
-     * @param League_Query_Service_Interface $league_query_service League query service dependency.
+     * @param League_Match_Query_Interface   $league_match_queries League query service dependency.
+     * @param League_Team_Query_Interface    $league_team_queries League query service dependency.
+     * @param League_View_State_Interface    $league_view_state League query service dependency.
      * @param Current_User_Interface         $current_user Current user port.
      *
      * @return void
@@ -37,7 +41,9 @@ readonly class Get_League_Teams_Handler {
         private League_Service_Interface $league_service,
         private Team_Service_Interface $team_service,
         private Player_Stats_Service_Interface $player_stats_service,
-        private League_Query_Service_Interface $league_query_service,
+        private League_Match_Query_Interface $league_match_queries,
+        private League_Team_Query_Interface $league_team_queries,
+        private League_View_State_Interface $league_view_state,
         private Current_User_Interface $current_user
     ) {}
 
@@ -72,8 +78,8 @@ readonly class Get_League_Teams_Handler {
             return null;
         }
 
-        if ( false !== $this->league_query_service->resolve_requested_season( $league ) ) {
-            $this->league_query_service->set_season( $league );
+        if ( false !== $this->league_view_state->resolve_requested_season( $league ) ) {
+            $this->league_view_state->set_season( $league );
         }
 
         return $league;
@@ -129,7 +135,7 @@ readonly class Get_League_Teams_Handler {
      */
     private function handle_teams_list( object $league, Get_League_Teams_Query $query ): League_Teams_Result {
         $teams        = $this->get_league_teams( $league, $query->group );
-        $teams_state  = $this->league_query_service->set_num_teams( $league );
+        $teams_state  = $this->league_team_queries->set_num_teams( $league );
         $league_teams = $this->decorate_league_teams( $league, $teams );
 
         return new League_Teams_Result(
@@ -176,7 +182,7 @@ readonly class Get_League_Teams_Handler {
             return false;
         }
 
-        $info = $this->league_query_service->get_team_dtls( $league, $team->id );
+        $info = $this->league_team_queries->get_team_dtls( $league, $team->id );
         if ( is_object( $info ) ) {
             if ( $team instanceof Team || $team instanceof League_Team ) {
                 $team->set_info( $info );
@@ -185,7 +191,7 @@ readonly class Get_League_Teams_Handler {
             }
         }
 
-        $standings = $this->league_query_service->get_league_team( $league, $team->id );
+        $standings = $this->league_team_queries->get_league_team( $league, $team->id );
         if ( is_object( $standings ) ) {
             if ( $team instanceof Team ) {
                 $team->set_standings( $standings );
@@ -206,7 +212,7 @@ readonly class Get_League_Teams_Handler {
      * @return array List of matches.
      */
     private function get_raw_matches( object $league, int|string $team_id ): array {
-        $team_matches = $this->league_query_service->get_matches(
+        $team_matches = $this->league_match_queries->get_matches(
             $league,
             [
                 'team_id'          => $team_id,
@@ -236,7 +242,7 @@ readonly class Get_League_Teams_Handler {
      * @return void
      */
     private function populate_team_players( object $league, object $team ): void {
-        $players = $this->league_query_service->get_players(
+        $players = $this->league_team_queries->get_players(
             $league,
             [
                 'team' => $team->id,
@@ -289,7 +295,7 @@ readonly class Get_League_Teams_Handler {
             $team_args['group'] = $group;
         }
 
-        return $this->league_query_service->get_league_teams( $league, $team_args );
+        return $this->league_team_queries->get_league_teams( $league, $team_args );
     }
 
     /**
@@ -304,7 +310,7 @@ readonly class Get_League_Teams_Handler {
         $league_teams = [];
         if ( is_iterable( $teams ) ) {
             foreach ( $teams as $team ) {
-                $info = $this->league_query_service->get_team_dtls( $league, $team->id );
+                $info = $this->league_team_queries->get_team_dtls( $league, $team->id );
                 if ( is_object( $info ) ) {
                     if ( $team instanceof Team || $team instanceof League_Team ) {
                         $team->set_info( $info );

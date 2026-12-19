@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Intent_Result;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
+use Racketmanager\Application\Ports\Payment_Service_Interface;
 use Racketmanager\Application\Ports\Locale_Currency_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Domain\DTO\Finance\Invoice_Details_DTO;
@@ -759,7 +759,7 @@ class Finance_Service_Test extends TestCase {
     }
 
     public function test_finance_service_implements_port_contract(): void {
-        self::assertInstanceOf( Finance_Service_Interface::class, $this->create_service() );
+        self::assertInstanceOf( Payment_Service_Interface::class, $this->create_service() );
     }
 
     public function test_set_purchase_order_updates_and_saves_invoice(): void {

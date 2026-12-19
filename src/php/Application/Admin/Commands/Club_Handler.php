@@ -4,7 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Admin\Commands;
 
 use Exception;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface;
 use Racketmanager\Application\Player\Ports\Player_Rating_Scheduler_Interface;
 use Racketmanager\Domain\Club\Club;
@@ -25,12 +26,14 @@ final readonly class Club_Handler {
     /**
      * Constructor.
      *
-     * @param Club_Service_Interface                $club_service club service.
+     * @param Club_Command_Service_Interface        $club_command_service Club Command service.
+     * @param Club_Query_Service_Interface          $club_service Club Query service.
      * @param Player_Rating_Scheduler_Interface     $player_service player service.
      * @param Club_Validator_Factory_Interface|null $club_validator_factory validator factory.
      */
     public function __construct(
-        private Club_Service_Interface $club_service,
+        private Club_Command_Service_Interface $club_command_service,
+        private Club_Query_Service_Interface $club_service,
         private Player_Rating_Scheduler_Interface $player_service,
         private ?Club_Validator_Factory_Interface $club_validator_factory = null,
     ) {
@@ -79,7 +82,7 @@ final readonly class Club_Handler {
         }
 
         try {
-            $new_club = $this->club_service->add_club( $club_input );
+            $new_club = $this->club_command_service->add_club( $club_input );
             $club_id  = isset( $new_club->id ) ? (int) $new_club->id : null;
 
             return new Action_Result_DTO(
@@ -224,7 +227,7 @@ final readonly class Club_Handler {
      */
     private function execute_update( int $club_id, object $club_updated, array $query_params ): Action_Result_DTO {
         try {
-            $response = $this->club_service->update_club( $club_id, $club_updated );
+            $response = $this->club_command_service->update_club( $club_id, $club_updated );
 
             return new Action_Result_DTO(
                 message: $response ? Admin_Message::CLUB_UPDATED->value : Admin_Message::CLUB_DETAILS_UNCHANGED->value,
@@ -262,7 +265,7 @@ final readonly class Club_Handler {
 
         foreach ( $clubs as $club_id ) {
             try {
-                $this->club_service->remove_club( (int) $club_id );
+                $this->club_command_service->remove_club( (int) $club_id );
                 $messages[] = Admin_Message::ITEM_DELETED->item( array( 'name' => (int) $club_id ) );
             } catch ( Exception $e ) {
                 $messages[]    = $e->getMessage();

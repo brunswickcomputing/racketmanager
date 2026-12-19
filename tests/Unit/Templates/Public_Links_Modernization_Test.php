@@ -928,6 +928,7 @@ final class Public_Links_Modernization_Test extends TestCase {
             $player_service,
             $query_service,
             $stats_service,
+            $league_query,
             $league_query
         );
         $adapter = $this->create_league_adapter( player_presenter: $player_presenter );
@@ -998,6 +999,7 @@ final class Public_Links_Modernization_Test extends TestCase {
             $player_service,
             $query_service,
             $stats_service,
+            $this->league_query_service( $league_repo ),
             $this->league_query_service( $league_repo )
         );
         $adapter = $this->create_league_adapter( player_presenter: $player_presenter );

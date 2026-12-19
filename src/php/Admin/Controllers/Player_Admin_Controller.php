@@ -18,7 +18,7 @@ use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Player_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use stdClass;
 
@@ -30,14 +30,14 @@ final readonly class Player_Admin_Controller {
      * Constructor.
      *
      * @param Player_Reader_Interface            $player_service Player service.
-     * @param Club_Service_Interface             $club_service Club service.
+     * @param Club_Query_Service_Interface       $club_service Club service.
      * @param Player_Action_Dispatcher_Interface $player_action_dispatcher Player action dispatcher.
      * @param Action_Guard_Interface             $action_guard Action guard.
      * @param Http_Request_Interface             $request Request.
      */
     public function __construct(
         private Player_Reader_Interface $player_service,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Player_Action_Dispatcher_Interface $player_action_dispatcher,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,

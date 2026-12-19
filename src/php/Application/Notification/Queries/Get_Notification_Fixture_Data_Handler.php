@@ -6,7 +6,7 @@ namespace Racketmanager\Application\Notification\Queries;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Fixture\DTO\Fixture_Presentation_Row;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Presentation_Row_Handler;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
 use Racketmanager\Application\Notification\DTO\Notification_Fixture_Data;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Competition_Type;
@@ -29,7 +29,7 @@ final readonly class Get_Notification_Fixture_Data_Handler {
      * @param Fixture_Repository_Interface         $fixture_repository    Fixture repository.
      * @param Get_Fixture_Presentation_Row_Handler $fixture_row_handler   Fixture row query handler.
      * @param Team_Service_Interface               $team_service          Team details lookup.
-     * @param League_Query_Service_Interface       $league_query_service  League status lookup.
+     * @param League_Team_Query_Interface          $league_team_queries  League status lookup.
      */
     public function __construct(
         private Team_Repository_Interface $team_repository,
@@ -38,7 +38,7 @@ final readonly class Get_Notification_Fixture_Data_Handler {
         private Fixture_Repository_Interface $fixture_repository,
         private Get_Fixture_Presentation_Row_Handler $fixture_row_handler,
         private Team_Service_Interface $team_service,
-        private League_Query_Service_Interface $league_query_service
+        private League_Team_Query_Interface $league_team_queries
     ) {
     }
 
@@ -190,7 +190,7 @@ final readonly class Get_Notification_Fixture_Data_Handler {
             return;
         }
 
-        $details->is_withdrawn = ( 'W' === $this->league_query_service->get_status( $league, (int) $team_ref, $season ) );
+        $details->is_withdrawn = ( 'W' === $this->league_team_queries->get_status( $league, (int) $team_ref, $season ) );
     }
 
     /**

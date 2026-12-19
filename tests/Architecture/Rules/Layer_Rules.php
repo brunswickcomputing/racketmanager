@@ -1125,6 +1125,17 @@ final class Layer_Rules {
                 Rule_Mode::RATCHET
             ),
             new Layer_Rule(
+                'ports.max_methods',
+                'Port interfaces (Domain/**/Ports, Application/Ports, Application/*/Ports) must not declare more than 10 methods',
+                'Split the port by consumer use case into narrow interfaces of at most 10 methods; bind each to the same implementation in the provider (audit N-7, P2-1, X-11).',
+                [ self::DOMAIN, self::APPLICATION ],
+                Rule_Kind::MAX_PORT_METHODS,
+                [],
+                Rule_Mode::RATCHET,
+                [],
+                10
+            ),
+            new Layer_Rule(
                 'scanner.parse_error',
                 'Every scanned PHP file parses with php-parser',
                 'Fix the syntax error; a file that does not parse is invisible to every other guardrail.',

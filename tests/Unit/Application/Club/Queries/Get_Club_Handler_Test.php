@@ -26,6 +26,7 @@ class Get_Club_Handler_Test extends TestCase {
     private function handler( Club_Service $club_service, Security_Service_Interface $security ): Get_Club_Handler {
         return new Get_Club_Handler(
             $club_service,
+            $club_service,
             new Settings_Service( [ 'keys' => [ 'googleMapsKey' => 'MAP_KEY' ] ] ),
             $security
         );

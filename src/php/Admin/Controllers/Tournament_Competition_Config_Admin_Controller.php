@@ -20,7 +20,7 @@ use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Updated_Exceptio
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Config_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Lookup_Interface;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
@@ -35,7 +35,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
     /**
      * @param Tournament_Lookup_Interface  $tournament_lookup Tournament lookup port.
      * @param Competition_Config_Interface $competition_service Competition service.
-     * @param Club_Service_Interface       $club_service Club service.
+     * @param Club_Query_Service_Interface $club_service Club service.
      * @param Action_Guard_Interface       $action_guard Action guard.
      * @param Http_Request_Interface       $request Request.
      * @param Sport_Lookup                 $sport_lookup Sport lookup.
@@ -44,7 +44,7 @@ final readonly class Tournament_Competition_Config_Admin_Controller {
     public function __construct(
         private Tournament_Lookup_Interface $tournament_lookup,
         private Competition_Config_Interface $competition_service,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
         private Sport_Lookup $sport_lookup,

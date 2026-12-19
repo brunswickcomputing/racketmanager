@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Services\Container;
 
 use PHPUnit\Framework\TestCase;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\DTO\Club\Club_Role_Hydration_DTO;
 use Racketmanager\Infrastructure\Migration\Abstract_Migration;
@@ -20,7 +20,7 @@ final class Migration_Provider_Test extends TestCase {
         $container = new Simple_Container();
         ( new Core_Service_Provider() )->register( $container );
         $container->set( wpdb::class, fn(): wpdb => $this->createStub( wpdb::class ) );
-        $container->set( Club_Service_Interface::class, fn(): Club_Service_Interface => $this->createStub( Club_Service_Interface::class ) );
+        $container->set( Club_Role_Service_Interface::class, fn(): Club_Role_Service_Interface => $this->createStub( Club_Role_Service_Interface::class ) );
 
         $runner     = $container->get( Migration_Runner::class );
         $registered = ( new ReflectionProperty( Migration_Runner::class, 'migrations' ) )->getValue( $runner );
@@ -45,14 +45,14 @@ final class Migration_Provider_Test extends TestCase {
         $db->method( 'query' )->willReturn( true );
         $db->method( 'get_results' )->willReturn( array( (object) array( 'id' => '3', 'matchsecretary' => '7' ) ) );
 
-        $club_service = $this->createMock( Club_Service_Interface::class );
+        $club_service = $this->createMock( Club_Role_Service_Interface::class );
         $club_service->expects( $this->once() )->method( 'set_club_role' )->with( 3, 1, 7 )
             ->willReturn( new Club_Role( new Club_Role_Hydration_DTO( id: 9, user_id: 7, club_id: 3, role_id: 1 ) ) );
 
         $container = new Simple_Container();
         ( new Core_Service_Provider() )->register( $container );
         $container->set( wpdb::class, fn(): wpdb => $db );
-        $container->set( Club_Service_Interface::class, fn(): Club_Service_Interface => $club_service );
+        $container->set( Club_Role_Service_Interface::class, fn(): Club_Role_Service_Interface => $club_service );
 
         $registered = ( new ReflectionProperty( Migration_Runner::class, 'migrations' ) )->getValue( $container->get( Migration_Runner::class ) );
         $migration  = null;

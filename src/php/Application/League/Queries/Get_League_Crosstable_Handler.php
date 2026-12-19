@@ -5,7 +5,9 @@ namespace Racketmanager\Application\League\Queries;
 
 use Racketmanager\Application\Common\Query_Error;
 use Racketmanager\Application\League\DTOs\League_Crosstable_Result;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
+use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 use Racketmanager\Domain\Competition\League;
 
@@ -16,12 +18,16 @@ class Get_League_Crosstable_Handler {
     /**
      * Constructor.
      *
-     * @param League_Service_Interface       $league_service League service.
-     * @param League_Query_Service_Interface $league_query_service League query service.
+     * @param League_Service_Interface     $league_service League service.
+     * @param League_Match_Query_Interface $league_match_queries League query service.
+     * @param League_Team_Query_Interface  $league_team_queries League query service.
+     * @param League_View_State_Interface  $league_view_state League query service.
      */
     public function __construct(
         private readonly League_Service_Interface $league_service,
-        private readonly League_Query_Service_Interface $league_query_service
+        private readonly League_Match_Query_Interface $league_match_queries,
+        private readonly League_Team_Query_Interface $league_team_queries,
+        private readonly League_View_State_Interface $league_view_state
     ) {}
 
     /**
@@ -40,12 +46,12 @@ class Get_League_Crosstable_Handler {
             return League_Crosstable_Result::error( Query_Error::LEAGUE_NOT_FOUND->value );
         }
 
-        $this->league_query_service->set_season( $league, $query->season ?? false );
+        $this->league_view_state->set_season( $league, $query->season ?? false );
         $team_args = [ 'orderby' => [ 'rank' => 'ASC' ] ];
         if ( ! empty( $query->group ) ) {
             $team_args['group'] = $query->group;
         }
-        $teams = $this->league_query_service->get_league_teams( $league, $team_args );
+        $teams = $this->league_team_queries->get_league_teams( $league, $team_args );
         $teams = is_array( $teams ) ? $teams : [];
 
         $columns = $this->crosstable_columns( $league, $teams );
@@ -101,7 +107,7 @@ class Get_League_Crosstable_Handler {
                 if ( ! isset( $column_team->id ) ) {
                     continue;
                 }
-                $cells[ (int) $row_team->id ][ (int) $column_team->id ] = $this->league_query_service->get_crosstable_field( $league, (int) $row_team->id, (int) $column_team->id );
+                $cells[ (int) $row_team->id ][ (int) $column_team->id ] = $this->league_match_queries->get_crosstable_field( $league, (int) $row_team->id, (int) $column_team->id );
             }
         }
         return $cells;

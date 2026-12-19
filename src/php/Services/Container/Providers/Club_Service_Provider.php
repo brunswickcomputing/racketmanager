@@ -3,11 +3,15 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Team_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Application\Club\Ports\Club_Validator_Factory_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Club\Queries\Get_Club_Competitions_Handler;
@@ -21,7 +25,6 @@ use Racketmanager\Application\General\Queries\Get_Team_Order_Handler;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
-use Racketmanager\Application\Ports\Finance_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
 use Racketmanager\Application\Ports\Settings_Service_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
@@ -86,8 +89,8 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
 
         // Services.
         $container->set(
-            Club_Service_Interface::class,
-            fn( Simple_Container $c ): Club_Service_Interface => new Club_Service(
+            Club_Service::class,
+            fn( Simple_Container $c ): Club_Service => new Club_Service(
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( Registration_Repository_Interface::class ),
                 $c->get( Club_Role_Repository_Interface::class ),
@@ -97,7 +100,10 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
                 $c->get( Option_Service::class )
             )
         );
-        $container->alias( Club_Service::class, Club_Service_Interface::class );
+        $container->alias( Club_Query_Service_Interface::class, Club_Service::class );
+        $container->alias( Club_Command_Service_Interface::class, Club_Service::class );
+        $container->alias( Club_Role_Service_Interface::class, Club_Service::class );
+        $container->alias( Club_Authorization_Service_Interface::class, Club_Service::class );
 
         $container->set(
             Registration_Service_Interface::class,
@@ -143,7 +149,8 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         $container->set(
             Get_Club_Handler::class,
             fn( Simple_Container $c ): Get_Club_Handler => new Get_Club_Handler(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
+                $c->get( Club_Authorization_Service_Interface::class ),
                 $c->get( Settings_Service_Interface::class ),
                 $c->get( Security_Service_Interface::class )
             )
@@ -152,7 +159,8 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         $container->set(
             Get_Club_Players_Handler::class,
             fn( Simple_Container $c ): Get_Club_Players_Handler => new Get_Club_Players_Handler(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
+                $c->get( Club_Authorization_Service_Interface::class ),
                 $c->get( Player_Reader_Interface::class ),
                 $c->get( Registration_Service_Interface::class ),
                 $c->get( Option_Gateway_Interface::class )
@@ -162,21 +170,23 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         $container->set(
             Get_Club_Roles_Handler::class,
             fn( Simple_Container $c ): Get_Club_Roles_Handler => new Get_Club_Roles_Handler(
-                $c->get( Club_Service_Interface::class )
+                $c->get( Club_Query_Service_Interface::class ),
+                $c->get( Club_Role_Service_Interface::class )
             )
         );
 
         $container->set(
             Get_Club_Role_Modal_Handler::class,
             fn( Simple_Container $c ): Get_Club_Role_Modal_Handler => new Get_Club_Role_Modal_Handler(
-                $c->get( Club_Service_Interface::class )
+                $c->get( Club_Role_Service_Interface::class )
             )
         );
 
         $container->set(
             Get_Club_Competitions_Handler::class,
             fn( Simple_Container $c ): Get_Club_Competitions_Handler => new Get_Club_Competitions_Handler(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
+                $c->get( Club_Authorization_Service_Interface::class ),
                 $c->get( Competition_Event_Query_Interface::class ),
                 $c->get( Competition_Finder_Interface::class ),
                 $c->get( Competition_Repository_Interface::class ),
@@ -187,8 +197,9 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         $container->set(
             Get_Club_Invoices_Handler::class,
             fn( Simple_Container $c ): Get_Club_Invoices_Handler => new Get_Club_Invoices_Handler(
-                $c->get( Club_Service_Interface::class ),
-                $c->get( Finance_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
+                $c->get( Club_Authorization_Service_Interface::class ),
+                $c->get( Invoice_Query_Service_Interface::class ),
                 $c->get( Settings_Service_Interface::class ),
                 $c->get( Option_Gateway_Interface::class )
             )
@@ -197,7 +208,7 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
         $container->set(
             Get_Team_Order_Handler::class,
             fn( Simple_Container $c ): Get_Team_Order_Handler => new Get_Team_Order_Handler(
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Event_Repository_Interface::class )
             )
         );
@@ -210,7 +221,9 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
             fn( Simple_Container $c ): Club_Ajax_Adapter => new Club_Ajax_Adapter(
                 $c->get( Security_Service_Interface::class ),
                 $c->get( Json_Response_Factory_Interface::class ),
-                $c->get( Club_Service_Interface::class ),
+                $c->get( Club_Query_Service_Interface::class ),
+                $c->get( Club_Command_Service_Interface::class ),
+                $c->get( Club_Role_Service_Interface::class ),
                 $c->get( Registration_Service_Interface::class ),
                 $c->get( User_Repository_Interface::class ),
                 $c->get( Club_Role_Repository_Interface::class ),

@@ -5,7 +5,8 @@ namespace Racketmanager\Application\Club\Queries;
 
 use Racketmanager\Application\Club\DTOs\Club_Players_Result;
 use Racketmanager\Application\Common\Query_Error;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -19,15 +20,17 @@ readonly class Get_Club_Players_Handler {
     /**
      * Initialises the service with required club, player, registration, and option gateway dependencies.
      *
-     * @param Club_Service_Interface         $club_service Club service dependency.
-     * @param Player_Reader_Interface        $player_service Player service dependency.
-     * @param Registration_Service_Interface $registration_service Registration service dependency.
-     * @param Option_Gateway_Interface       $option_gateway Option gateway dependency.
+     * @param Club_Query_Service_Interface         $club_service Club Query service.
+     * @param Club_Authorization_Service_Interface $club_authorization_service Club Authorization service.
+     * @param Player_Reader_Interface              $player_service Player service dependency.
+     * @param Registration_Service_Interface       $registration_service Registration service dependency.
+     * @param Option_Gateway_Interface             $option_gateway Option gateway dependency.
      *
      * @return void
      */
     public function __construct(
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
+        private Club_Authorization_Service_Interface $club_authorization_service,
         private Player_Reader_Interface $player_service,
         private Registration_Service_Interface $registration_service,
         private Option_Gateway_Interface $option_gateway
@@ -73,7 +76,7 @@ readonly class Get_Club_Players_Handler {
             player: $player,
             club_player: $club_player,
             raw_players: $raw_players,
-            user_can_update: $this->club_service->can_user_update_players( (int) $club->get_id() ),
+            user_can_update: $this->club_authorization_service->can_user_update_players( (int) $club->get_id() ),
             display_opt: $display_options,
             use_wtn: $use_wtn,
             referrer: $query->referrer,

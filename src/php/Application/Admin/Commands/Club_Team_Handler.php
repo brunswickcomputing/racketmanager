@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Application\Admin\Commands;
 
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message;
@@ -18,11 +18,11 @@ use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
  */
 final readonly class Club_Team_Handler {
     /**
-     * @param Club_Service_Interface $club_service Club service.
-     * @param Team_Service_Interface $team_service Team service.
+     * @param Club_Command_Service_Interface $club_service Club service.
+     * @param Team_Service_Interface         $team_service Team service.
      */
     public function __construct(
-        private Club_Service_Interface $club_service,
+        private Club_Command_Service_Interface $club_service,
         private Team_Service_Interface $team_service,
     ) {
     }

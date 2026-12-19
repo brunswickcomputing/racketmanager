@@ -4,7 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Application\Competition\Queries;
 
 use Racketmanager\Application\Common\Query_Error;
-use Racketmanager\Application\Club\Ports\Club_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\DTOs\Competition_Clubs_Result;
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
@@ -31,7 +31,7 @@ readonly class Get_Competition_Clubs_Handler {
      * @param Competition_Lookup_Interface            $competition_lookup Competition lookup port.
      * @param Competition_Overview_Query_Interface    $competition_overview Competition overview port.
      * @param Competition_Participant_Query_Interface $competition_participant Competition participant port.
-     * @param Club_Service_Interface                  $club_service Club service dependency.
+     * @param Club_Query_Service_Interface            $club_service Club service dependency.
      * @param Player_Stats_Service_Interface          $player_stats_service Player statistics service dependency.
      * @param Competition_Season_Service_Interface    $competition_season_service Competition season service dependency.
      *
@@ -41,7 +41,7 @@ readonly class Get_Competition_Clubs_Handler {
         private Competition_Lookup_Interface $competition_lookup,
         private Competition_Overview_Query_Interface $competition_overview,
         private Competition_Participant_Query_Interface $competition_participant,
-        private Club_Service_Interface $club_service,
+        private Club_Query_Service_Interface $club_service,
         private Player_Stats_Service_Interface $player_stats_service,
         private Competition_Season_Service_Interface $competition_season_service
     ) {}

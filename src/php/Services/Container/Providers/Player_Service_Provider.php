@@ -6,7 +6,7 @@ namespace Racketmanager\Services\Container\Providers;
 use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Finder_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
-use Racketmanager\Application\League\Ports\League_Query_Service_Interface;
+use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Application\General\Queries\Get_Alert_Handler;
 use Racketmanager\Application\General\Queries\Get_Player_Handler;
 use Racketmanager\Application\General\Queries\Get_Player_Search_Handler;
@@ -87,7 +87,7 @@ final readonly class Player_Service_Provider implements Service_Provider_Interfa
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( Rubber_Repository_Interface::class ),
                 fn() => $c->get( Event_Query_Service::class ),
-                fn() => $c->get( League_Query_Service_Interface::class ),
+                fn() => $c->get( League_Query_Service::class ),
                 $c->get( Fixture_Relation_Loader::class ),
                 fn() => $c->get( Fixture_Relation_Lookup::class )
             )

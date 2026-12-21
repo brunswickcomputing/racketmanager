@@ -313,7 +313,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
 
         $this->player_validator->run_fixture_checks( $fixture, $league, $rubber_info['updated_rubbers'], $this->settings_service->get_all_options() );
 
-        $this->event_dispatcher->dispatch( new Fixture_Result_Notification_Requested_Event( (int) $fixture->get_id(), $confirmed ? : 'P', __( 'Result saved', 'racketmanager' ), '', $this->clock->now() ) );
+        $this->event_dispatcher->dispatch( new Fixture_Result_Notification_Requested_Event( (int) $fixture->get_id(), $fixture->get_confirmed() ?: 'P', __( 'Result saved', 'racketmanager' ), '', $this->clock->now() ) );
 
         return $this->build_team_result_response( $fixture, $rubber_info['updated_rubbers'] );
     }
@@ -775,7 +775,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             return new Fixture_Update_Response( $outcomes );
         }
 
-        if ( 'Y' === $confirmed ) {
+        if ( 'Y' === $fixture->get_confirmed() ) {
             $finalization_outcomes = $this->finalization_service->finalize( $fixture, $league, $result, true );
             $outcomes              = array_merge( $outcomes, $finalization_outcomes );
         }

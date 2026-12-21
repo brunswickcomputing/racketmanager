@@ -131,6 +131,7 @@ class Fixture_Result_Manager_Test extends TestCase {
         $fixture = $this->createMock( Fixture::class );
         $fixture->method( 'get_league_id' )->willReturn( 1 );
         $fixture->method( 'get_season' )->willReturn( '2026' );
+        $fixture->method( 'get_confirmed' )->willReturn( 'Y' );
 
         $result = $this->createMock( Result::class );
 
@@ -157,6 +158,7 @@ class Fixture_Result_Manager_Test extends TestCase {
     public function test_update_result_triggers_championship_progression(): void {
         $fixture = $this->createMock( Fixture::class );
         $fixture->method( 'get_league_id' )->willReturn( 1 );
+        $fixture->method( 'get_confirmed' )->willReturn( 'Y' );
 
         $result = $this->createMock( Result::class );
 
@@ -864,6 +866,7 @@ class Fixture_Result_Manager_Test extends TestCase {
     public function test_update_result_uses_injected_league_repository_and_finalizes(): void {
         $fixture = $this->createMock( Fixture::class );
         $fixture->method( 'get_league_id' )->willReturn( 20 );
+        $fixture->method( 'get_confirmed' )->willReturn( 'Y' );
         $result = $this->createMock( Result::class );
 
         $league = League_Test_Factory::from_object( (object) [ 'id' => 20, 'title' => 'Division 2' ] );
@@ -881,6 +884,53 @@ class Fixture_Result_Manager_Test extends TestCase {
         $response = $this->manager->update_result( $fixture, $result, 'Y' );
         $this->assertContains( Fixture_Update_Status::SAVED, $response->outcomes );
         $this->assertContains( Fixture_Update_Status::TABLE_UPDATED, $response->outcomes );
+    }
+
+    public static function persisted_confirmation_cases(): array {
+        return [
+            'admin promotion P to Y'   => [ null, 'P', 'Y', true ],
+            'already confirmed resave' => [ 'Y', null, 'Y', true ],
+            'pending stays pending'    => [ null, 'P', 'P', false ],
+            'reset to null'            => [ 'Y', null, null, false ],
+        ];
+    }
+
+    #[DataProvider( 'persisted_confirmation_cases' )]
+    public function test_update_result_finalizes_based_on_persisted_confirmed_status( ?string $initial, ?string $requested, ?string $persisted, bool $should_finalize ): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 300, 'league_id' => 30, 'home_team' => '1', 'away_team' => '2', 'confirmed' => $initial ] );
+        $fixture->set_confirmed( $initial );
+        $result  = $this->createMock( Result::class );
+
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 30, 'title' => 'Division 3' ] );
+        $this->league_repository->expects( $this->once() )->method( 'find_by_id' )->with( 30 )->willReturn( $league );
+
+        $this->result_service->expects( $this->once() )
+            ->method( 'apply_to_fixture' )
+            ->with( $fixture, $result, $requested )
+            ->willReturnCallback(
+                static function ( Fixture $fix ) use ( $persisted ): void {
+                    $fix->set_confirmed( $persisted );
+                }
+            );
+
+        if ( $should_finalize ) {
+            $this->finalization_service->expects( $this->once() )
+                ->method( 'finalize' )
+                ->with( $fixture, $league, $result, true )
+                ->willReturn( [ Fixture_Update_Status::TABLE_UPDATED ] );
+        } else {
+            $this->finalization_service->expects( $this->never() )->method( 'finalize' );
+        }
+
+        $response = $this->manager->update_result( $fixture, $result, $requested );
+
+        $this->assertSame( $persisted, $fixture->get_confirmed() );
+        $this->assertContains( Fixture_Update_Status::SAVED, $response->outcomes );
+        if ( $should_finalize ) {
+            $this->assertContains( Fixture_Update_Status::TABLE_UPDATED, $response->outcomes );
+        } else {
+            $this->assertNotContains( Fixture_Update_Status::TABLE_UPDATED, $response->outcomes );
+        }
     }
 
     public function test_handle_team_result_update_resolves_league_via_injected_league_service_and_repository(): void {
@@ -926,6 +976,70 @@ class Fixture_Result_Manager_Test extends TestCase {
 
         $response = $this->manager->handle_team_result_update( $fixture, $request );
         $this->assertInstanceOf( \Racketmanager\Domain\DTO\Fixture\Team_Result_Response::class, $response );
+    }
+
+    public static function handler_persisted_status_cases(): array {
+        return [
+            'admin promotes reset fixture to Y' => [ 'Y', true ],
+            'non-admin stays pending'           => [ 'P', false ],
+        ];
+    }
+
+    #[DataProvider( 'handler_persisted_status_cases' )]
+    public function test_handle_team_result_update_finalizes_and_notifies_with_persisted_status( string $persisted, bool $should_finalize ): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 401, 'league_id' => 40, 'home_team' => '1', 'away_team' => '2' ] );
+        $fixture->set_confirmed( null );
+
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 40, 'title' => 'Division 4' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn(
+            (object) [
+                'user_can_update' => true,
+                'user_team'       => 'home',
+            ]
+        );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $this->result_service->expects( $this->once() )
+            ->method( 'apply_to_fixture' )
+            ->with( $fixture, $this->isInstanceOf( Result::class ), 'P' )
+            ->willReturnCallback(
+                static function ( Fixture $fix ) use ( $persisted ): void {
+                    $fix->set_confirmed( $persisted );
+                }
+            );
+
+        if ( $should_finalize ) {
+            $this->finalization_service->expects( $this->once() )
+                ->method( 'finalize' )
+                ->with( $fixture, $league, $this->isInstanceOf( Result::class ), true )
+                ->willReturn( [ Fixture_Update_Status::TABLE_UPDATED ] );
+        } else {
+            $this->finalization_service->expects( $this->never() )->method( 'finalize' );
+        }
+
+        $dispatcher = $this->createMock( Domain_Event_Dispatcher_Interface::class );
+        $dispatcher->expects( $this->once() )->method( 'dispatch' )->with(
+            $this->callback(
+                fn( $e ) => $e instanceof \Racketmanager\Domain\Fixture\Events\Fixture_Result_Notification_Requested_Event && 401 === $e->fixture_id && $persisted === $e->status
+            )
+        );
+        $this->manager = $this->create_manager( [ 'event_dispatcher' => $dispatcher ] );
+
+        $request = new Team_Result_Update_Request(
+            match_id: 401,
+            match_status: 'completed',
+            rubber_statuses: [],
+            rubber_ids: [],
+            rubber_types: [],
+            players: [],
+            sets: []
+        );
+
+        $response = $this->manager->handle_team_result_update( $fixture, $request );
+        $this->assertInstanceOf( \Racketmanager\Domain\DTO\Fixture\Team_Result_Response::class, $response );
+        $this->assertSame( $persisted, $fixture->get_confirmed() );
     }
 
     public function test_handle_team_result_confirmation_resolves_league_and_updates_standings_when_confirmed(): void {

@@ -358,7 +358,9 @@ class Standings_Service implements Standings_Service_Interface {
                     'custom'         => $league_team->custom,
                 )
             );
-            wp_cache_delete( $league_team->id, '$league_team' );
+            if ( ! empty( $league_team->table_id ) ) {
+                wp_cache_delete( (int) $league_team->table_id, 'league-teams' );
+            }
             wp_cache_delete( $league_team->league_id, 'leaguetable' );
         }
     }
@@ -513,6 +515,9 @@ class Standings_Service implements Standings_Service_Interface {
             $player_ref     = strval( $team_id ) === strval( $match->home_team ) ? 'player1' : 'player2';
             $player_ref_alt = 'player1' === $player_ref ? 'player2' : 'player1';
             $match          = is_object( $match ) && method_exists( $match, 'get_rubbers' ) ? $match : $this->fixture_repository->find_by_id( is_numeric( $match ) ? (int) $match : (int) $match->id );
+            if ( $match instanceof Fixture && ! empty( $league->num_rubbers ) && null === $match->rubbers ) {
+                $match->set_rubbers( $this->rubber_repository->find_by_fixture_id( $match->get_id() ) );
+            }
             if ( $match && ! empty( $match->winner_id ) && ! empty( $match->loser_id ) && ( $match->teams['home']->status ?? '' ) !== 'W' && ( $match->teams['away']->status ?? '' ) !== 'W' && empty( $match->is_cancelled ) ) {
                 if ( Fixture_Status::SHARED === Fixture_Status::try_from_value( $match->status ?? null ) ) {
                     ++$data['matches_shared'];

@@ -242,6 +242,186 @@ final class Standings_Service_Test extends TestCase {
         $this->assertSame( 10, $count_queries[3]['loser_id'] );
     }
 
+    public function test_save_standings_invalidates_league_team_entity_cache_so_ranking_uses_fresh_stats(): void {
+        $league = $this->createStub( League::class );
+        League_Test_Factory::set_property( $league, 'id', 2 );
+        League_Test_Factory::set_property( $league, 'point_rule', 'tennis' );
+        $league->method( 'get_season' )->willReturn( '2026' );
+        $league->method( 'get_point_rule' )->willReturn( [] );
+        $team = League_Team::from_array( [ 'id' => 18, 'league_id' => 2, 'season' => '2026', 'custom' => [] ] );
+        $team->set_table_id( 7673 );
+        $league_query_service = $this->createStub( League_Query_Service::class );
+        $league_query_service->method( 'get_matches' )->willReturnCallback(
+            static fn( object $l, array $args ): array|int => ( $args['count'] ?? false ) ? 0 : []
+        );
+        $GLOBALS['wp_stubs_cache_deleted'] = [];
+
+        ( new Standings_Service(
+            league_repository: $this->createStub( League_Repository_Interface::class ),
+            league_team_repository: $this->createStub( League_Team_Repository_Interface::class ),
+            league_service: null,
+            fixture_repository: $this->createStub( Fixture_Repository_Interface::class ),
+            rubber_repository: $this->createStub( Rubber_Repository_Interface::class ),
+            league_query_service: $league_query_service
+        ) )->save_standings( $league, $team );
+
+        $this->assertContains( [ 7673, 'league-teams' ], $GLOBALS['wp_stubs_cache_deleted'] );
+    }
+
+    public function test_update_standings_ranking_persists_fresh_stats_not_stale_cached_entity(): void {
+        $GLOBALS['wp_stubs_cache_enabled'] = true;
+        $league = $this->createStub( League::class );
+        League_Test_Factory::set_property( $league, 'id', 2 );
+        League_Test_Factory::set_property( $league, 'point_rule', 'tennis' );
+        League_Test_Factory::set_property( $league, 'event', $this->event( 'auto' ) );
+        $league->method( 'get_season' )->willReturn( '2026' );
+        $league->method( 'get_point_rule' )->willReturn( [] );
+
+        $store      = [ 'done_matches' => 2, 'won_matches' => 2, 'custom' => [ 'sets_won' => 7 ] ];
+        $make_team  = static function () use ( &$store ): League_Team {
+            $team = League_Team::from_array( [ 'id' => 18, 'league_id' => 2, 'season' => '2026', 'custom' => $store['custom'] ] );
+            $team->set_table_id( 7673 );
+            $team->set_match_counts( (int) $store['done_matches'], (int) $store['won_matches'], 0, 0 );
+            return $team;
+        };
+        wp_cache_set( 7673, $make_team(), 'league-teams' );
+
+        $league_query_service = $this->createStub( League_Query_Service::class );
+        $league_query_service->method( 'get_matches' )->willReturnCallback(
+            static fn( object $l, array $args ): array|int => ( $args['count'] ?? false ) ? 3 : []
+        );
+        $league_query_service->method( 'get_league_teams' )->willReturnCallback(
+            static function () use ( $make_team ): array {
+                $cached = wp_cache_get( 7673, 'league-teams' );
+                if ( false === $cached ) {
+                    $cached = $make_team();
+                    wp_cache_set( 7673, $cached, 'league-teams' );
+                }
+                return [ $cached ];
+            }
+        );
+        $league_repository = $this->createStub( League_Repository_Interface::class );
+        $league_repository->method( 'update_team_standings' )->willReturnCallback(
+            static function ( int $league_id, string $season, int $team_id, array $data ) use ( &$store ): bool {
+                $store = array_merge( $store, array_intersect_key( $data, $store ) );
+                return true;
+            }
+        );
+        $saved                  = [];
+        $league_team_repository = $this->createStub( League_Team_Repository_Interface::class );
+        $league_team_repository->method( 'save' )->willReturnCallback(
+            static function ( League_Team $team ) use ( &$saved ) {
+                $saved[] = clone $team;
+                return true;
+            }
+        );
+        $league_service = new League_Service(
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
+            $league_repository,
+            $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class ),
+            $league_team_repository,
+            $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
+            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-12-21 10:00:00' )
+        );
+
+        ( new Standings_Service(
+            league_repository: $league_repository,
+            league_team_repository: $league_team_repository,
+            league_service: $league_service,
+            fixture_repository: $this->createStub( Fixture_Repository_Interface::class ),
+            rubber_repository: $this->createStub( Rubber_Repository_Interface::class ),
+            league_query_service: $league_query_service
+        ) )->update_standings( $league, '2026' );
+
+        $this->assertCount( 1, $saved );
+        $this->assertSame( 3, (int) $saved[0]->done_matches );
+        $this->assertSame( $store['custom'], $saved[0]->custom );
+        $this->assertSame( 0, $saved[0]->custom['sets_won'] );
+        $this->assertSame( 1, (int) $saved[0]->get_rank() );
+    }
+
+    public function test_standings_data_reuses_loaded_rubbers_without_repository_query(): void {
+        $league = $this->createStub( League::class );
+        League_Test_Factory::set_property( $league, 'num_rubbers', 2 );
+        League_Test_Factory::set_property( $league, 'num_sets', 3 );
+        League_Test_Factory::set_property( $league, 'num_sets_to_win', 2 );
+        $league->method( 'get_season' )->willReturn( '2026' );
+        $fixture = Fixture_Factory::from_array(
+            [ 'id' => 165395, 'home_team' => '12', 'away_team' => '18', 'winner_id' => 18, 'loser_id' => 12, 'home_points' => '1', 'away_points' => '5' ]
+        );
+        $rubber = (object) [
+            'sets'      => [ 1 => [ 'player1' => '1', 'player2' => '6' ], 2 => [ 'player1' => '0', 'player2' => '6' ] ],
+            'winner_id' => 18,
+            'loser_id'  => 12,
+        ];
+        $fixture->set_rubbers( [ $rubber, clone $rubber ] );
+        $rubbers = $this->createMock( Rubber_Repository_Interface::class );
+        $rubbers->expects( $this->never() )->method( 'find_by_fixture_id' );
+
+        $data = ( new Standings_Service(
+            league_repository: $this->createStub( League_Repository_Interface::class ),
+            league_team_repository: $this->createStub( League_Team_Repository_Interface::class ),
+            league_service: null,
+            fixture_repository: $this->createStub( Fixture_Repository_Interface::class ),
+            rubber_repository: $rubbers
+        ) )->get_standings_data( $league, 18, [], [ $fixture ] );
+
+        $this->assertSame( 4, $data['sets_won'] );
+        $this->assertSame( 24, $data['games_won'] );
+    }
+
+    public function test_standings_data_does_not_query_rubbers_when_league_has_none(): void {
+        $league = $this->createStub( League::class );
+        League_Test_Factory::set_property( $league, 'num_rubbers', 0 );
+        $league->method( 'get_season' )->willReturn( '2026' );
+        $fixture = Fixture_Factory::from_array(
+            [ 'id' => 165395, 'home_team' => '12', 'away_team' => '18', 'winner_id' => 18, 'loser_id' => 12, 'home_points' => '1', 'away_points' => '5' ]
+        );
+        $rubbers = $this->createMock( Rubber_Repository_Interface::class );
+        $rubbers->expects( $this->never() )->method( 'find_by_fixture_id' );
+
+        ( new Standings_Service(
+            league_repository: $this->createStub( League_Repository_Interface::class ),
+            league_team_repository: $this->createStub( League_Team_Repository_Interface::class ),
+            league_service: null,
+            fixture_repository: $this->createStub( Fixture_Repository_Interface::class ),
+            rubber_repository: $rubbers
+        ) )->get_standings_data( $league, 18, [], [ $fixture ] );
+    }
+
+    public function test_standings_data_hydrates_unloaded_rubbers_for_tie_break_stats(): void {
+        $league = $this->createStub( League::class );
+        League_Test_Factory::set_property( $league, 'num_rubbers', 2 );
+        League_Test_Factory::set_property( $league, 'num_sets', 3 );
+        League_Test_Factory::set_property( $league, 'num_sets_to_win', 2 );
+        $league->method( 'get_season' )->willReturn( '2026' );
+        $fixture = Fixture_Factory::from_array(
+            [ 'id' => 165395, 'home_team' => '12', 'away_team' => '18', 'winner_id' => 18, 'loser_id' => 12, 'home_points' => '1', 'away_points' => '5' ]
+        );
+        $rubber = (object) [
+            'sets'      => [ 1 => [ 'player1' => '1', 'player2' => '6' ], 2 => [ 'player1' => '0', 'player2' => '6' ] ],
+            'winner_id' => 18,
+            'loser_id'  => 12,
+        ];
+        $rubbers = $this->createMock( Rubber_Repository_Interface::class );
+        $rubbers->expects( $this->once() )->method( 'find_by_fixture_id' )->with( 165395 )->willReturn( [ $rubber, clone $rubber ] );
+
+        $data = ( new Standings_Service(
+            league_repository: $this->createStub( League_Repository_Interface::class ),
+            league_team_repository: $this->createStub( League_Team_Repository_Interface::class ),
+            league_service: null,
+            fixture_repository: $this->createStub( Fixture_Repository_Interface::class ),
+            rubber_repository: $rubbers
+        ) )->get_standings_data( $league, 18, [], [ $fixture ] );
+
+        $this->assertSame( 4, $data['sets_won'] );
+        $this->assertSame( 0, $data['sets_allowed'] );
+        $this->assertSame( 24, $data['games_won'] );
+        $this->assertSame( 2, $data['games_allowed'] );
+    }
+
     public function test_save_standings_does_not_overwrite_manual_points(): void {
         $league = League_Test_Factory::from_object( (object) [ 'title' => 'Division 1' ] );
         $league->set_point_rule( 'manual' );

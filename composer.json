@@ -6,7 +6,7 @@
   "require": {
     "php": ">=8.4",
     "ext-intl": "*",
-    "stripe/stripe-php": "^16.4.0"
+    "stripe/stripe-php": "^16.6.0"
   },
   "require-dev": {
     "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",

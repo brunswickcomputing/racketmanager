@@ -444,7 +444,12 @@ class Competition_Service implements Competition_Lookup_Interface, Competition_F
     public function get_competition_overview( ?int $competition_id, ?int $season, int $min_fixtures = 1 ): ?Competition_Overview_DTO {
         $competition = $this->get_by_id( $competition_id );
 
-        return $this->competition_repository->get_competition_overview( $competition->get_id(), $season, $min_fixtures );
+        $overview = $this->competition_repository->get_competition_overview( $competition->get_id(), $season, $min_fixtures );
+        if ( $overview ) {
+            $overview->num_events = count( $this->get_frontend_events( $competition, $season ) );
+        }
+
+        return $overview;
     }
 
     /**

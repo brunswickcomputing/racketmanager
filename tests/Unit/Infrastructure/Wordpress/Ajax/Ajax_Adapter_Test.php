@@ -103,12 +103,19 @@ class Ajax_Adapter_Test extends TestCase {
 
         $comp = Competition_Test_Factory::create(
             id: 10,
-            seasons: [ '2026' => [ 'name' => '2026' ] ],
+            seasons: [
+                '2023' => [ 'name' => '2023', 'date_closing' => '2023-03-01' ],
+                '2024' => [ 'name' => '2024', 'date_closing' => '2024-03-01' ],
+                '2026' => [ 'name' => '2026', 'date_closing' => '2026-03-01' ],
+            ],
         );
         $GLOBALS['test_competition_obj'] = $comp;
-        $passed_args = null;
-        $stub = function ( $args ) use ( &$passed_args ) {
-            $passed_args = $args;
+        $capture = new class() {
+            /** @var array<string, mixed>|null */
+            public ?array $args = null;
+        };
+        $stub = function ( array $args ) use ( $capture ) {
+            $capture->args = $args;
             return 'clubs content';
         };
         add_shortcode( 'competition-clubs', $stub );
@@ -120,29 +127,37 @@ class Ajax_Adapter_Test extends TestCase {
                 'targetId' => 10,
                 'tab'      => 'clubs',
                 'link_id'  => 'valid-club_123',
-                'season'   => '2026',
+                'season'   => '2023',
             ]
         );
 
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'clubs content', $response->get_content() );
-        $this->assertSame( '10', $passed_args['id'] ?? null );
-        $this->assertSame( '2026', $passed_args['season'] ?? null );
-        $this->assertSame( 'valid-club_123', $passed_args['clubs'] ?? null );
+        $this->assertIsArray( $capture->args );
+        $this->assertSame( '10', $this->captured_argument( $capture->args, 'id' ) );
+        $this->assertSame( '2023', $this->captured_argument( $capture->args, 'season' ) );
+        $this->assertSame( 'valid-club_123', $this->captured_argument( $capture->args, 'clubs' ) );
     }
 
-    public function test_tab_data_omits_manipulated_season_from_callback_args(): void {
+    public function test_tab_data_falls_back_to_valid_season_for_manipulated_season(): void {
         $adapter = $this->create_frontend_adapter();
 
         $comp = Competition_Test_Factory::create(
             id: 10,
-            seasons: [ '2026' => [ 'name' => '2026' ] ],
+            seasons: [
+                '2023' => [ 'name' => '2023', 'date_closing' => '2023-03-01' ],
+                '2024' => [ 'name' => '2024', 'date_closing' => '2024-03-01' ],
+                '2026' => [ 'name' => '2026', 'date_closing' => '2026-03-01' ],
+            ],
         );
         $GLOBALS['test_competition_obj'] = $comp;
 
-        $passed_args = null;
-        $stub = function ( $args ) use ( &$passed_args ) {
-            $passed_args = $args;
+        $capture = new class() {
+            /** @var array<string, mixed>|null */
+            public ?array $args = null;
+        };
+        $stub = function ( array $args ) use ( $capture ) {
+            $capture->args = $args;
             return 'clubs content';
         };
         add_shortcode( 'competition-clubs', $stub );
@@ -159,7 +174,116 @@ class Ajax_Adapter_Test extends TestCase {
 
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertSame( 'clubs content', $response->get_content() );
+        $this->assertIsArray( $capture->args );
+        $this->assertSame( '2024', $this->captured_argument( $capture->args, 'season' ) );
+
+        $capture->args = null;
+        $response = $adapter->tab_data(
+            [
+                'security' => 'valid_nonce',
+                'target'   => 'competition',
+                'targetId' => 10,
+                'tab'      => 'clubs',
+            ]
+        );
+
+        $this->assertSame( 200, $response->get_status_code() );
+        $this->assertSame( 'clubs content', $response->get_content() );
+        $this->assertIsArray( $capture->args );
+        $this->assertSame( '2024', $this->captured_argument( $capture->args, 'season' ) );
+    }
+
+    public function test_tab_data_returns_not_found_for_unknown_competition_without_dispatch(): void {
+        $adapter = $this->create_frontend_adapter();
+
+        $called = false;
+        add_shortcode(
+            'competition-clubs',
+            static function () use ( &$called ): string {
+                $called = true;
+                return 'should not be called';
+            }
+        );
+
+        $response = $adapter->tab_data(
+            [
+                'security' => 'valid_nonce',
+                'target'   => 'competition',
+                'targetId' => 999,
+                'tab'      => 'clubs',
+                'season'   => '2023',
+            ]
+        );
+
+        $this->assertSame( 'Competition not found', $response->get_content() );
+        $this->assertFalse( $called );
+    }
+
+    public function test_tab_data_allows_event_with_invalid_season_using_event_fallback(): void {
+        $adapter = $this->create_frontend_adapter();
+        $seasons = [
+            '2023' => [ 'name' => '2023', 'date_closing' => '2023-03-01' ],
+            '2024' => [ 'name' => '2024', 'date_closing' => '2024-03-01', 'entry_events' => [ 31 ] ],
+            '2026' => [ 'name' => '2026', 'date_closing' => '2026-03-01' ],
+        ];
+        $competition = Competition_Test_Factory::create(
+            id: 10,
+            seasons: $seasons,
+            current_season: $seasons['2024'],
+        );
+        $event = new Event();
+        $event->set_id( 31 );
+        $event->set_competition( $competition );
+        $event->set_seasons( [ '2024' => [ 'name' => '2024' ] ] );
+        $event->set_current_season( [ 'name' => '2024' ] );
+        $GLOBALS['test_event_obj'] = $event;
+
+        $passed_args = null;
+        add_shortcode(
+            'event-matches',
+            static function ( $args ) use ( &$passed_args ): string {
+                $passed_args = $args;
+                return 'event matches content';
+            }
+        );
+
+        $response = $adapter->tab_data(
+            [
+                'security' => 'valid_nonce',
+                'target'   => 'event',
+                'targetId' => 31,
+                'tab'      => 'matches',
+                'season'   => '1999',
+            ]
+        );
+
+        $this->assertSame( 'event matches content', $response->get_content() );
+        $this->assertIsArray( $passed_args );
         $this->assertArrayNotHasKey( 'season', $passed_args );
+    }
+
+    private function allowing_competition( bool $allowed ): \Racketmanager\Domain\Competition\Competition {
+        $competition = $this->createStub( \Racketmanager\Domain\Competition\Competition::class );
+        $competition->method( 'is_event_allowed' )->willReturn( $allowed );
+        return $competition;
+    }
+
+    public function test_tab_data_rejects_event_not_on_allowlist(): void {
+        $adapter = $this->create_frontend_adapter();
+        $event   = new Event();
+        $event->set_id( 31 );
+        $event->set_competition( $this->allowing_competition( false ) );
+        $GLOBALS['test_event_obj'] = $event;
+        $res = $adapter->tab_data(
+            [
+                'security' => 'valid_nonce',
+                'target'   => 'event',
+                'targetId' => 31,
+                'tab'      => 'matches',
+                'season'   => '2026',
+            ]
+        );
+        $this->assertSame( 'Event not found for competition', (string) $res->get_content() );
     }
 
     public function test_tab_data_validates_event_target_with_json_seasons(): void {
@@ -168,6 +292,7 @@ class Ajax_Adapter_Test extends TestCase {
         // Real event instance / stub where seasons property is stored as a JSON string
         $event = $this->getMockBuilder( Event::class )->disableOriginalConstructor()->onlyMethods( array( 'get_seasons' ) )->getMock();
         $event->set_id( 20 );
+        $event->set_competition( $this->allowing_competition( true ) );
         $event->set_seasons( [ '2026' => [ 'name' => '2026' ], '2025' => [ 'name' => '2025' ] ] );
         $event->method( 'get_seasons' )->willReturn( [ '2026' => [ 'name' => '2026' ], '2025' => [ 'name' => '2025' ] ] );
         $GLOBALS['test_event_obj'] = $event;
@@ -193,7 +318,7 @@ class Ajax_Adapter_Test extends TestCase {
         $this->assertSame( '2026', $passed_args['season'] ?? null );
 
         // Forged season fails closed and is omitted
-        $passed_args = null;
+        $passed_args = [];
         $adapter->tab_data(
             [
                 'security' => 'valid_nonce',
@@ -241,7 +366,7 @@ class Ajax_Adapter_Test extends TestCase {
         );
         $this->assertSame( '2026', $passed_args['season'] ?? null );
 
-        $passed_args = null;
+        $passed_args = [];
         $adapter->tab_data(
             [
                 'security' => 'valid_nonce',
@@ -288,7 +413,7 @@ class Ajax_Adapter_Test extends TestCase {
         $this->assertSame( '2026', $passed_args['season'] ?? null );
 
         // Forged season
-        $passed_args = null;
+        $passed_args = [];
         $adapter->tab_data(
             [
                 'security' => 'valid_nonce',
@@ -305,16 +430,17 @@ class Ajax_Adapter_Test extends TestCase {
     public function test_tab_data_validates_tournament_target_season(): void {
         $adapter = $this->create_frontend_adapter();
 
-        $tournament = $this->createStub( Tournament::class );
+        $tournament = new Tournament();
         $tournament->set_id( 5 );
         $tournament->set_season( '2026' );
-        $tournament->method( 'get_id' )->willReturn( 5 );
-        $tournament->method( 'get_season' )->willReturn( 2026 );
         $GLOBALS['test_tournament_obj'] = $tournament;
 
-        $passed_args = null;
-        $stub = function ( $args ) use ( &$passed_args ) {
-            $passed_args = $args;
+        $capture = new class() {
+            /** @var array<string, mixed>|null */
+            public ?array $args = null;
+        };
+        $stub = function ( array $args ) use ( $capture ) {
+            $capture->args = $args;
             return 'tournament overview';
         };
         add_shortcode( 'tournament-overview', $stub );
@@ -330,10 +456,11 @@ class Ajax_Adapter_Test extends TestCase {
             ]
         );
         $this->assertSame( 'tournament overview', $response->get_content() );
-        $this->assertSame( '2026', $passed_args['season'] ?? null );
+        $this->assertIsArray( $capture->args );
+        $this->assertSame( '2026', $this->captured_argument( $capture->args, 'season' ) );
 
         // Mismatched season is filtered out
-        $passed_args = null;
+        $capture->args = null;
         $response = $adapter->tab_data(
             [
                 'security' => 'valid_nonce',
@@ -344,7 +471,8 @@ class Ajax_Adapter_Test extends TestCase {
             ]
         );
         $this->assertSame( 'tournament overview', $response->get_content() );
-        $this->assertArrayNotHasKey( 'season', $passed_args );
+        $this->assertIsArray( $capture->args );
+        $this->assertSame( '2026', $this->captured_argument( $capture->args, 'season' ) );
     }
 
     public function test_tab_data_handles_unknown_target_and_invalid_tab(): void {
@@ -413,6 +541,7 @@ class Ajax_Adapter_Test extends TestCase {
         // Event tab 'matches'
         $event = new Event();
         $event->set_id( 30 );
+        $event->set_competition( $this->allowing_competition( true ) );
         $GLOBALS['test_event_obj'] = $event;
         $res_event = $adapter->tab_data(
             [
@@ -587,6 +716,10 @@ class Ajax_Adapter_Test extends TestCase {
         $this->assertCount( 1, $vm->vars['club_players']['x'] );
     }
 
+    private function captured_argument( mixed $args, string $key ): mixed {
+        return is_array( $args ) ? ( $args[ $key ] ?? null ) : null;
+    }
+
     private function create_frontend_adapter( ?\Racketmanager\Domain\Competition\Ports\Event_Repository_Interface $event_repository = null ): Frontend_Ajax_Adapter {
         $sec_service  = $this->createStub( Security_Service_Interface::class );
         $sec_service->method( 'verify_nonce' )->willReturn( true );
@@ -671,8 +804,18 @@ class Ajax_Adapter_Test extends TestCase {
             update_player_handler: new \Racketmanager\Application\Player\Commands\Update_Player_Handler( $player_service ),
             team_repository: $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
             player_repository: $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class ),
+            season_resolver: $this->season_resolver(),
             league_repository: $league_repo,
             event_repository: $event_repository ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class )
         );
+    }
+
+    private function season_resolver(): \Racketmanager\Application\Competition\Queries\Resolve_Valid_Target_Season {
+        $clock = new class() implements \Racketmanager\Domain\Ports\Clock_Interface {
+            public function now(): \DateTimeImmutable {
+                return new \DateTimeImmutable( '2025-06-01' );
+            }
+        };
+        return new \Racketmanager\Application\Competition\Queries\Resolve_Valid_Target_Season( $clock );
     }
 }

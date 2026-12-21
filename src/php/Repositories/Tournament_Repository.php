@@ -289,15 +289,16 @@ class Tournament_Repository implements Tournament_Repository_Interface {
      */
     public function find_tournament_overview( int $tournament_id ): ?Tournament_Overview_DTO {
         $clubs_table              = $this->wpdb->prefix . 'racketmanager_clubs';
-        $events_table             = $this->wpdb->prefix . 'racketmanager_events';
         $tournament_entries_table = $this->wpdb->prefix . 'racketmanager_tournament_entries';
 
+        // The number of events is season-scoped and allowlist-filtered, so Tournament_Service sets it.
         $row = $this->wpdb->get_row(
             $this->wpdb->prepare(
                 "
                     SELECT t.id,
                     t.name as tournament_name,
                     t.season,
+                    t.competition_id,
                     c2.name as competition_name,
                     c2.age_group,
                     t.competition_code,
@@ -315,12 +316,10 @@ class Tournament_Repository implements Tournament_Repository_Interface {
                         WHEN CURDATE() > t.date_open THEN 'open'
                         ELSE 'draft'
                         END AS phase,
-                        COUNT(DISTINCT e.id) as num_events,
                         COUNT(DISTINCT te.player_id) as num_entries
                     FROM `$this->table_name` t
                     LEFT JOIN `$clubs_table` c ON t.venue = c.id
                     left join `$this->competition_table` c2 on t.competition_id = c2.id
-                    LEFT JOIN `$events_table` e ON e.competition_id = c2.id
                     LEFT JOIN `$tournament_entries_table` te ON te.tournament_id = t.id AND te.status != 3
                     WHERE t.id = %d
                     GROUP BY t.id",

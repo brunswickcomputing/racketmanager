@@ -360,6 +360,15 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
         if ( ! $tournament ) {
             throw new Tournament_Not_Found_Exception( esc_html( Tournament_Message_Lookup::tournament_not_found( $tournament_id ) ) );
         }
+        $tournament->num_events = 0;
+        if ( ! empty( $tournament->competition_id ) && '' !== $tournament->season ) {
+            try {
+                $competition            = $this->competition_service->get_by_id( $tournament->competition_id );
+                $tournament->num_events = count( $this->competition_service->get_frontend_events( $competition, $tournament->season ) );
+            } catch ( Competition_Not_Found_Exception ) {
+                $tournament->num_events = 0;
+            }
+        }
 
         return $tournament;
     }

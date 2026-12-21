@@ -9,6 +9,7 @@ use Exception;
 use LogicException;
 use Racketmanager\Application\Competition\Commands\Submit_Cup_Entry_Handler;
 use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
+use Racketmanager\Infrastructure\Wordpress\Request\Ajax\Tab_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Request\Competition\Competition_Request_Parser;
 use Racketmanager\Application\Competition\Commands\Submit_League_Entry_Handler;
 use Racketmanager\Application\General\DTOs\Player_Search_Result;
@@ -32,6 +33,8 @@ use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
+use Racketmanager\Application\Competition\Queries\Resolve_Valid_Target_Season;
+use Racketmanager\Application\Event\Queries\Event_Allowlist_Guard;
 use Racketmanager\Application\Competition\Competition_Error;
 use Racketmanager\Presentation\Presenters\Competition_Error_Presenter;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
@@ -91,6 +94,7 @@ class Frontend_Ajax_Adapter {
      * @param Update_Player_Handler            $update_player_handler Handler for updating player data.
      * @param Team_Repository_Interface        $team_repository Repository for team data access.
      * @param Player_Repository_Interface      $player_repository Repository for player data access.
+     * @param Resolve_Valid_Target_Season      $season_resolver Resolver for valid target seasons.
      * @param League_Repository_Interface|null $league_repository Optional repository for league data access.
      * @param Event_Repository_Interface|null  $event_repository Optional repository for event data access.
      * @param Shortcode_View_Presenter|null    $view_presenter Optional presenter for shortcode views.
@@ -113,6 +117,7 @@ class Frontend_Ajax_Adapter {
         private readonly Update_Player_Handler $update_player_handler,
         private readonly Team_Repository_Interface $team_repository,
         private readonly Player_Repository_Interface $player_repository,
+        private readonly Resolve_Valid_Target_Season $season_resolver,
         private readonly ?League_Repository_Interface $league_repository = null,
         private readonly ?Event_Repository_Interface $event_repository = null,
         private readonly ?Shortcode_View_Presenter $view_presenter = null
@@ -593,12 +598,19 @@ class Frontend_Ajax_Adapter {
                             }
                         }
                         if ( empty( $output ) ) {
-                            $season = isset( $request['season'] ) ? sanitize_text_field( wp_unslash( (string) $request['season'] ) ) : null;
-                            if ( ! empty( $season ) ) {
+                            $season = Tab_Request_Parser::season( $request );
+                            if ( in_array( $target_ref, [ 'competition', 'tournament' ], true ) ) {
+                                $valid_season = $this->season_resolver->resolve( $target, $season );
+                            } elseif ( ! empty( $season ) ) {
                                 $valid_season = Target_Season_Validator::validate( $target, $target_ref, $season, $this->event_repository );
-                                if ( ! empty( $valid_season ) ) {
-                                    $args['season'] = $valid_season;
-                                }
+                            } else {
+                                $valid_season = null;
+                            }
+                            if ( ! empty( $valid_season ) ) {
+                                $args['season'] = $valid_season;
+                            }
+                            if ( 'event' === $target_ref && ! Event_Allowlist_Guard::is_event_allowed( $target, $args['season'] ?? null, $this->competition_service ) ) {
+                                return $this->response_factory->create_raw_response( __( 'Event not found for competition', 'racketmanager' ) );
                             }
                             $target_id_for_function = $target->id ?? ( method_exists( $target, 'get_id' ) ? $target->get_id() : $target_id );
                             $tag_args               = $args;

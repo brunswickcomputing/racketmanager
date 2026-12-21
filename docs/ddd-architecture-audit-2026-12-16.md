@@ -155,15 +155,27 @@ Size: **S** ≤ 1 day, **M** 2–4 days, **L** 1–2 weeks, **XL** more than 2 w
 
 ---
 
-## 6. Next (11.x to 12.0)
+## 6. Now / Next / Later plan (revised 2026-12-19, after N-1 to N-16)
 
-**Ordering constraint:** QA-1 (X-1) must land **before** any god-service dissolution (X-3). The god services have no real-database tests, so splits cannot currently be verified against actual SQL behaviour.
+All Now items N-1 to N-16 are delivered, so the sprint list in §5 is historical. The latest delivered change is `01abb02` (reset-password failures now return structured errors from `Account_Ajax_Adapter` to `login-page.php`, with Jest and PHPUnit coverage); it affects no guardrail count.
+
+**Ordering constraint (revised):** X-1 (real-database CI, QA-1) is **not** a dependency of decomposing god services (X-3). X-3 proceeds on the existing unit and architecture suites; each split must keep those green and add focused unit tests for moved behaviour. X-1 runs as an independent parallel track; where a repository it covers is touched by a split, its real-SQL tests are an extra safety net, not a gate. The earlier rule that QA-1 must precede X-3 is withdrawn.
+
+### 6.1 Plan
+
+| Horizon | Items | Rationale |
+|---|---|---|
+| **Now** | **X-3** start: `Competition_Entry_Service` (2,390 lines) first, one service per PR set; **X-11** (shrink the 16 over-limit ports, starting with those X-3 touches); **X-2** (repository return types); **X-6** (provider and redirect-builder splits); **X-1** as a parallel, non-blocking track | God services are the largest open debt (APP-1, worse). Port splitting accompanies handler extraction. X-2 and X-6 are small, low-risk wins |
+| **Next** | **X-3** continues (`Tournament_Service`, `Competition_Service`, `League_Service`, `Fixture_Result_Manager`, `Finance_Service`); **X-13** (typed commands replacing `array $args\|$data`, per extracted handler); **X-4** (`Query_Builder`, `%i`); **X-17**; **X-15** | Typed commands are cheapest when written as services are dissolved. X-4 benefits from X-1 where available |
+| **Later** | **X-5** (template renderer, 555 / 371 baselines); **X-7** to **X-10** and **X-12** (domain model deepening); **X-14** (REST transport); **X-16** (remove jQuery) | Large, cross-cutting changes best done once services are decomposed |
+
+Each X item below keeps its id, size and exit criterion; only the horizon and the X-1 / X-3 ordering changed.
 
 | # | Finding | Action | Size | Complexity | Exit criterion / guardrail |
 |---|---|---|---|---|---|
 | X-1 | QA-1 / P3-9 | Add a MySQL service to `.github/workflows/ci.yml`, a `Database_Test_Case` with schema bootstrap, and real-database tests for the busiest repositories (`Fixture`, `League`, `Competition`, `Tournament_Entry`, `Charge`/`Invoice`) | L | High | CI job green with `mysql` service; at least 5 repositories covered by tests running real SQL; CI check (not a `Layer_Rule`): the workflow runs the DB-backed test group and fails if fewer than 5 DB-backed test classes execute |
 | X-2 | INF-4 | Tighten repository return types: `Club_Repository::find_all`, `Team_Repository::find_all`, `Charge_Repository::save`, then the rest | M | Med | 0 `array\|int`/`int\|bool` union return types in `Repositories/`; **new rule** `repositories.no_union_scalar_returns` (ratchet) |
-| X-3 | APP-1 / P2-1 | Dissolve god services into per-use-case handlers in `Application/`. Order: `Competition_Entry_Service` (2,390), `Tournament_Service` (1,664), `Competition_Service` (1,450), `League_Service` (1,146), `Fixture_Result_Manager` (1,088), `Finance_Service` (1,004). One work item per service, each a separate PR set. | XL overall (each service L) | High | **New rule** `services.max_class_lines` (ratchet, cap 800, baseline = the six above); each dissolved service ≤ 300 lines or deleted; every new handler that writes to more than one repository depends on `Transaction_Manager_Interface` (keeps APP-6 closed); `Services/` top-level `*.php` total lines (currently 12,597 [C]) trending to 0 |
+| X-3 | APP-1 / P2-1 | (No dependency on X-1.) Dissolve god services into per-use-case handlers in `Application/`. Order: `Competition_Entry_Service` (2,390), `Tournament_Service` (1,664), `Competition_Service` (1,450), `League_Service` (1,146), `Fixture_Result_Manager` (1,088), `Finance_Service` (1,004). One work item per service, each a separate PR set. | XL overall (each service L) | High | **New rule** `services.max_class_lines` (ratchet, cap 800, baseline = the six above); each dissolved service ≤ 300 lines or deleted; every new handler that writes to more than one repository depends on `Transaction_Manager_Interface` (keeps APP-6 closed); `Services/` top-level `*.php` total lines (currently 12,597 [C]) trending to 0 |
 | X-4 | INF-3 | Adopt `Query_Builder` and `%i`; remove blanket `phpcs:ignore WordPress.DB.PreparedSQL` | L | Med | `phpcs:ignore` lines in `Repositories/` 173 → 0 (definition: lines containing `phpcs:ignore` under `src/php/Repositories`); **new rule** `repositories.no_blanket_phpcs_ignore` (ratchet) |
 | X-5 | DEL-5 | Replace path `require` in templates with a template renderer | L | Med | Count from N-9 → 0; rules `templates.no_path_require` and `templates.no_static_call` both strict (baselines 555 / 371 → 0) |
 | X-6 | DEL-7 | Split `Competition_Service_Provider` (1,245), `Admin_Screens_Service_Provider` (1,241), `Admin_Service_Provider` (921) per context; split `Admin_Redirect_Url_Builder` (812) | M | Low | **New rule** `infrastructure.max_provider_lines` (ratchet, cap 500) with the three as baseline → 0 |
@@ -184,7 +196,7 @@ Size: **S** ≤ 1 day, **M** 2–4 days, **L** 1–2 weeks, **XL** more than 2 w
 ## 7. Risks
 
 - Counts marked [C] are regex-based; re-measure before committing to sizes.
-- Splitting god services without QA-1 can break behaviour that no test exercises: do X-1 first.
+- Splitting god services without real-database tests (X-1) can break SQL behaviour no unit test exercises. Accepted: X-1 is not a prerequisite of X-3. Mitigate with behaviour-preserving moves (no query rewrites), unit tests for moved logic, and landing X-1 coverage early as capacity allows.
 - N-6 (APP-4) is delivered: both Application translation rules are strict at zero. A true `wp i18n make-pot` before/after comparison remains unverified because WP-CLI 3.0.1 crashes in its bundled PHP-Parser on this PHP 8.4 codebase; the token-based approximation recorded in the ADR found 2,124 unique msgids before (8c95443) and after (HEAD), with identical sets. Re-run a genuine `make-pot` comparison when the WP-CLI/PHP-Parser incompatibility is resolved.
 - DEL-5 counts are now defined by N-9 (555 include/require, 371 static calls); the audit's 231 / 166 are superseded.
 - Appendix B rule names above are proposals; confirm id prefixes match the test class that owns them (`Layer_Rules.php`).

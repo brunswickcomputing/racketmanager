@@ -321,6 +321,9 @@ class Competition_Repository implements Competition_Repository_Interface {
      * @param int      $season         Season of the competition.
      * @param int|null $min_fixtures   Minimum number of fixtures required.
      *
+     * The events count is returned as 0: it must be season-scoped and allowlist-filtered, so
+     * Competition_Service::get_competition_overview() sets it from the domain.
+     *
      * @return Competition_Overview_DTO|null
      */
     public function get_competition_overview( int $competition_id, int $season, ?int $min_fixtures = null ): ?Competition_Overview_DTO {
@@ -331,7 +334,7 @@ class Competition_Repository implements Competition_Repository_Interface {
         );
 
         $query = $this->wpdb->prepare(
-            "SELECT c.id as id, c.name as name, c.settings as settings, COUNT(DISTINCT e.id) as num_events, COUNT(DISTINCT lte.team_id) as num_teams, COUNT(DISTINCT t.club_id) as num_clubs, COUNT(DISTINCT active_players.player_id) as num_players FROM `$this->table_name` c LEFT JOIN `$this->events_table` e ON c.`id` = e.`competition_id` LEFT JOIN `$this->leagues_table` l ON e.id = l.event_id LEFT JOIN `$this->league_teams_table` lte ON l.id = lte.league_id AND lte.season = %d LEFT JOIN `$this->teams_table` t ON lte.team_id = t.id LEFT JOIN ($player_activity_subquery) AS active_players ON e.id = active_players.event_id WHERE c.id = %d GROUP BY c.id, c.name, c.settings ORDER BY c.name",
+            "SELECT c.id as id, c.name as name, c.settings as settings, 0 as num_events, COUNT(DISTINCT lte.team_id) as num_teams, COUNT(DISTINCT t.club_id) as num_clubs, COUNT(DISTINCT active_players.player_id) as num_players FROM `$this->table_name` c LEFT JOIN `$this->events_table` e ON c.`id` = e.`competition_id` LEFT JOIN `$this->leagues_table` l ON e.id = l.event_id LEFT JOIN `$this->league_teams_table` lte ON l.id = lte.league_id AND lte.season = %d LEFT JOIN `$this->teams_table` t ON lte.team_id = t.id LEFT JOIN ($player_activity_subquery) AS active_players ON e.id = active_players.event_id WHERE c.id = %d GROUP BY c.id, c.name, c.settings ORDER BY c.name",
             $season,
             $competition_id
         );

@@ -191,6 +191,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             update_player_handler: $update_player_handler ?? new Update_Player_Handler( $this->player_service ),
             team_repository: $this->team_repository,
             player_repository: $this->player_repository,
+            season_resolver: $this->season_resolver(),
             event_repository: $this->event_repository,
             view_presenter: $include_view_presenter ? $view_presenter : null
         );
@@ -1279,7 +1280,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
             update_player_handler: $update_handler,
             team_repository: $this->team_repository,
-            player_repository: $this->player_repository
+            player_repository: $this->player_repository,
+            season_resolver: $this->season_resolver()
         );
 
         $response = $adapter->update_player( $request );
@@ -1362,6 +1364,7 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             update_player_handler: new Update_Player_Handler( $this->player_service ),
             team_repository: $this->team_repository,
             player_repository: $this->player_repository,
+            season_resolver: $this->season_resolver(),
             view_presenter: $view_presenter
         );
 
@@ -1444,7 +1447,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
             update_player_handler: new Update_Player_Handler( $this->player_service ),
             team_repository: $this->team_repository,
-            player_repository: $this->player_repository
+            player_repository: $this->player_repository,
+            season_resolver: $this->season_resolver()
         );
 
         $response = $adapter->get_player_details( $request );
@@ -1494,7 +1498,8 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
                 submit_league_entry_handler: new Submit_League_Entry_Handler( $this->competition_entry_service, $this->entry_authorizer() ),
                 update_player_handler: new Update_Player_Handler( $this->player_service ),
                 team_repository: $this->team_repository,
-                player_repository: $this->player_repository
+                player_repository: $this->player_repository,
+                season_resolver: $this->season_resolver()
             )
         );
     }
@@ -1944,5 +1949,14 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
         );
         $this->assertSame( 200, $response->get_status_code() );
         $this->assertStringContainsString( 'event-team-matches', (string) $response->get_content() );
+    }
+
+    private function season_resolver(): \Racketmanager\Application\Competition\Queries\Resolve_Valid_Target_Season {
+        $clock = new class() implements \Racketmanager\Domain\Ports\Clock_Interface {
+            public function now(): \DateTimeImmutable {
+                return new \DateTimeImmutable( '2025-06-01' );
+            }
+        };
+        return new \Racketmanager\Application\Competition\Queries\Resolve_Valid_Target_Season( $clock );
     }
 }

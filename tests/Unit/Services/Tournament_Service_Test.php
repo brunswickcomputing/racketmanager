@@ -923,4 +923,46 @@ final class Tournament_Service_Test extends TestCase {
         self::assertSame( 'Withdrawn, Wendy', $categorized['withdrawn']['W'][0]->index );
         self::assertCount( 1, $categorized['unpaid'] );
     }
+
+    private function overview_dto( array $over = [] ): \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO {
+        return new \Racketmanager\Domain\DTO\Tournament\Tournament_Overview_DTO( (object) array_merge( [ 'id' => 1, 'season' => '2026', 'competition_id' => 10, 'num_events' => 0 ], $over ) );
+    }
+
+    public function test_get_tournament_overview_counts_scoped_events(): void {
+        $repository = $this->createMock( Tournament_Repository_Interface::class );
+        $repository->method( 'find_tournament_overview' )->willReturn( $this->overview_dto() );
+        $competition_service = $this->createMock( Competition_Service::class );
+        $competition_service->expects( self::once() )->method( 'get_by_id' )->with( 10 )->willReturn( $this->createStub( \Racketmanager\Domain\Competition\Competition::class ) );
+        $competition_service->expects( self::once() )->method( 'get_frontend_events' )->with( self::anything(), '2026' )
+            ->willReturn( [ $this->make_entry_event( 11, 'A' ), $this->make_entry_event( 12, 'B' ) ] );
+
+        self::assertSame( 2, $this->make_entry_service( $competition_service, $repository )->get_tournament_overview( 1 )->num_events );
+    }
+
+    public function test_get_tournament_overview_without_competition_is_zero(): void {
+        $repository = $this->createMock( Tournament_Repository_Interface::class );
+        $repository->method( 'find_tournament_overview' )->willReturn( $this->overview_dto( [ 'competition_id' => null ] ) );
+        $competition_service = $this->createMock( Competition_Service::class );
+        $competition_service->expects( self::never() )->method( 'get_frontend_events' );
+
+        self::assertSame( 0, $this->make_entry_service( $competition_service, $repository )->get_tournament_overview( 1 )->num_events );
+    }
+
+    public function test_get_tournament_overview_with_empty_season_is_zero(): void {
+        $repository = $this->createMock( Tournament_Repository_Interface::class );
+        $repository->method( 'find_tournament_overview' )->willReturn( $this->overview_dto( [ 'season' => '' ] ) );
+        $competition_service = $this->createMock( Competition_Service::class );
+        $competition_service->expects( self::never() )->method( 'get_frontend_events' );
+
+        self::assertSame( 0, $this->make_entry_service( $competition_service, $repository )->get_tournament_overview( 1 )->num_events );
+    }
+
+    public function test_get_tournament_overview_with_missing_competition_is_zero(): void {
+        $repository = $this->createMock( Tournament_Repository_Interface::class );
+        $repository->method( 'find_tournament_overview' )->willReturn( $this->overview_dto() );
+        $competition_service = $this->createMock( Competition_Service::class );
+        $competition_service->method( 'get_by_id' )->willThrowException( new \Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception( 'missing' ) );
+
+        self::assertSame( 0, $this->make_entry_service( $competition_service, $repository )->get_tournament_overview( 1 )->num_events );
+    }
 }

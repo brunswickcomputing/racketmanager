@@ -1755,6 +1755,21 @@ class Competition {
     }
 
     /**
+     * Resolve a valid target season name: the requested season if this competition has it, otherwise the current target season.
+     *
+     * @param DateTimeImmutable $now       Current time.
+     * @param string|null       $requested Requested season name.
+     * @return string|null Null when the competition has no seasons.
+     */
+    public function resolve_valid_season( DateTimeImmutable $now, ?string $requested ): ?string {
+        if ( null !== $requested && '' !== $requested && $this->seasons->has( $requested ) ) {
+            return $requested;
+        }
+        $data = $this->resolve_season_data( $now );
+        return empty( $data['name'] ) ? null : (string) $data['name'];
+    }
+
+    /**
      * Pure domain helper to calculate season phase.
      *
      * @param array             $season_data Season data.

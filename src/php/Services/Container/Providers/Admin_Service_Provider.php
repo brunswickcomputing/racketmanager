@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Container\Providers;
 
+use Racketmanager\Application\Competition\Queries\Resolve_Valid_Target_Season;
 use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Competition\League_Query_Service;
 use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
@@ -890,6 +891,7 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
                 update_player_handler: $c->get( Update_Player_Handler::class ),
                 team_repository: $c->get( Team_Repository_Interface::class ),
                 player_repository: $c->get( Player_Repository_Interface::class ),
+                season_resolver: $c->get( Resolve_Valid_Target_Season::class ),
                 league_repository: $c->get( League_Repository_Interface::class ),
                 event_repository: $c->get( Event_Repository_Interface::class ),
                 view_presenter: $c->get( Shortcode_View_Presenter_Interface::class )

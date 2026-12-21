@@ -12,6 +12,8 @@ use Racketmanager\Application\Ports\Event_Dispatcher_Interface;
 use Racketmanager\Application\Ports\Current_Post_Interface;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
+use Racketmanager\Application\Ports\Transaction_Manager_Interface;
+use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Player\Ports\Player_Competition_Roster_Interface;
@@ -66,6 +68,7 @@ use Racketmanager\Application\Competition\Ports\Event_Club_Team_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Event_League_Club_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Constitution_Query_Interface;
 use Racketmanager\Application\Competition\Queries\Club_Entry_Selection_Service;
+use Racketmanager\Application\Competition\Queries\Resolve_Valid_Target_Season;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Clubs_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Dropdown_Handler;
 use Racketmanager\Application\Competition\Queries\Get_Competition_Entry_Handler;
@@ -578,7 +581,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
         $container->set(
             Competition_Entry_Service_Interface::class,
             fn( Simple_Container $c ): Competition_Entry_Service_Interface => new Competition_Entry_Service(
-                $c->get( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+                $c->get( View_Renderer_Interface::class ),
                 $c->get( Club_Repository_Interface::class ),
                 $c->get( League_Repository_Interface::class ),
                 $c->get( League_Team_Repository_Interface::class ),
@@ -596,6 +599,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Mailer_Interface::class ),
                 $c->get( Option_Service::class ),
                 $c->get( Clock_Interface::class ),
+                $c->get( Transaction_Manager_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
                 $c->has( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null
@@ -821,6 +825,12 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Charge_Service_Interface::class ),
                 $c->get( Invoice_Query_Service_Interface::class ),
                 $c->get( Competition_Entry_Service_Interface::class )
+            )
+        );
+        $container->set(
+            Resolve_Valid_Target_Season::class,
+            fn( Simple_Container $c ): Resolve_Valid_Target_Season => new Resolve_Valid_Target_Season(
+                $c->get( Clock_Interface::class )
             )
         );
         $container->set(

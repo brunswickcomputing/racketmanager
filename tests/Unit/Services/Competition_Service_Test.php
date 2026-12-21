@@ -474,6 +474,63 @@ class Competition_Service_Test extends TestCase {
         $this->assertSame( [ 11 ], array_map( static fn( $event ) => $event->id, $frontend ) );
     }
 
+    public function test_get_competition_overview_counts_only_allowed_events_for_season(): void {
+        $competition = $this->make_season_competition( [ '2026' => [ 'name' => '2026', 'entry_events' => [ 11 ] ] ] );
+        $events      = [
+            $this->make_event( 11 ),
+            $this->make_event( 12, 'Ladies Doubles' ),
+            $this->make_event( 13, 'Old Event', 10, [ '2024' => [ 'name' => '2024' ] ] ),
+        ];
+        $this->competition_repository->method( 'find_by_id' )->willReturn( $competition );
+        $this->competition_repository->method( 'find_events' )->willReturn( $events );
+        $this->competition_repository->method( 'get_competition_overview' )->willReturn(
+            new \Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO(
+                (object) [
+                    'id'         => 10,
+                    'name'       => 'Comp',
+                    'settings'   => '{}',
+                    'num_events' => 3,
+                    'num_teams'  => 0,
+                    'num_clubs'  => 0,
+                    'num_players' => 0,
+                ]
+            )
+        );
+
+        $overview = $this->service->get_competition_overview( 10, 2026 );
+
+        $this->assertSame( 1, $overview->num_events );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'overview_count_provider' )]
+    public function test_get_competition_overview_event_count_scenarios( array $seasons, int $season, int $expected ): void {
+        $competition = $this->make_season_competition( $seasons );
+        $events      = [
+            $this->make_event( 11, 'A', 10, [ '2026' => [ 'name' => '2026' ] ] ),
+            $this->make_event( 12, 'B', 10, [ '2026' => [ 'name' => '2026' ], '2025' => [ 'name' => '2025' ] ] ),
+            $this->make_event( 13, 'C', 10, [ '2025' => [ 'name' => '2025' ] ] ),
+            $this->make_event( 14, 'D', 10, [] ),
+        ];
+        $this->competition_repository->method( 'find_by_id' )->willReturn( $competition );
+        $this->competition_repository->method( 'find_events' )->willReturn( $events );
+        $this->competition_repository->method( 'get_competition_overview' )->willReturn(
+            new \Racketmanager\Domain\DTO\Competition\Competition_Overview_DTO(
+                (object) [ 'id' => 10, 'name' => 'Comp', 'settings' => '{}', 'num_events' => 0, 'num_teams' => 0, 'num_clubs' => 0, 'num_players' => 0 ]
+            )
+        );
+
+        $this->assertSame( $expected, $this->service->get_competition_overview( 10, $season )->num_events );
+    }
+
+    public static function overview_count_provider(): array {
+        return [
+            'empty allowlist counts all season events'   => [ [ '2026' => [ 'name' => '2026', 'entry_events' => [] ], '2025' => [ 'name' => '2025' ] ], 2026, 2 ],
+            'null allowlist, other season only'          => [ [ '2026' => [ 'name' => '2026' ], '2025' => [ 'name' => '2025' ] ], 2025, 2 ],
+            'season without config'                      => [ [ '2026' => [ 'name' => '2026' ] ], 2024, 0 ],
+            'allowlist of two'                           => [ [ '2026' => [ 'name' => '2026', 'entry_events' => [ 11, 12 ] ] ], 2026, 2 ],
+        ];
+    }
+
     public function test_get_competition_by_season_accepts_int_season_against_string_keyed_seasons(): void {
         $competition = $this->make_season_competition();
         $this->competition_repository->method( 'find_by_id' )->willReturn( $competition );

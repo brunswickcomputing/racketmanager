@@ -20,6 +20,7 @@ class Tournament_Overview_DTO {
     public string $name;
     public string $season;
     public int $num_events;
+    public ?int $competition_id;
     public int $num_entries;
     public ?string $competition_code;
     public string $competition_name;
@@ -32,6 +33,12 @@ class Tournament_Overview_DTO {
     public ?string $venue_name;
     public string $phase;
 
+    /**
+     * Constructor.
+     *
+     * @param object|array $data Raw overview data.
+     * @throws InvalidArgumentException When the ID is not positive.
+     */
     public function __construct( object|array $data ) {
         if ( is_array( $data ) ) {
             $data = (object) $data;
@@ -45,6 +52,7 @@ class Tournament_Overview_DTO {
         $this->id               = $id;
         $this->name             = (string) ( $data->tournament_name ?? ( $data->name ?? '' ) );
         $this->season           = (string) ( $data->season ?? '' );
+        $this->competition_id   = empty( $data->competition_id ) ? null : (int) $data->competition_id;
         $this->competition_name = (string) ( $data->competition_name ?? '' );
         $this->competition_code = isset( $data->competition_code ) ? (string) $data->competition_code : null;
         $this->age_group        = (string) ( $data->age_group ?? '' );

@@ -29,8 +29,24 @@ use Racketmanager\Services\League_Service;
 use Racketmanager\Services\Tournament_Service;
 use stdClass;
 
+/**
+ * Championship admin service.
+ */
 final readonly class Championship_Admin_Service implements Draw_Action_Handler_Interface, Tournament_Overview_Action_Handler_Interface {
 
+    /**
+     * Constructor.
+     *
+     * @param League_Service                   $league_service The league service.
+     * @param Fixture_Service                  $fixture_service The fixture service.
+     * @param Tournament_Service               $tournament_service The tournament service.
+     * @param League_Team_Repository_Interface $league_team_repository The league team repository.
+     * @param Team_Repository_Interface        $team_repository The team repository.
+     * @param Fixture_Repository_Interface     $fixture_repository The fixture repository.
+     * @param Championship_Manager             $championship_manager The championship manager.
+     * @param Event_Repository_Interface       $event_repository The event repository.
+     * @param League_Query_Service             $league_query_service The league query service.
+     */
     public function __construct(
         private League_Service $league_service,
         private Fixture_Service $fixture_service,
@@ -44,18 +60,31 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
     ) {
     }
 
+    /**
+     * Get championship manager.
+     *
+     * @return Championship_Manager
+     */
     private function get_championship_manager(): Championship_Manager {
         return $this->championship_manager;
     }
 
+    /**
+     * Contact teams.
+     *
+     * @param Tournament_Overview_Action_Request_DTO $dto Request carrying the tournament or draw id and posted form data.
+     *
+     * @return Action_Result_DTO
+     */
     public function contact_teams( Tournament_Overview_Action_Request_DTO $dto ): Action_Result_DTO {
         $post          = $dto->post;
         $tournament_id = $dto->tournament_id;
         $message       = isset( $post['emailMessage'] ) ? htmlspecialchars_decode( strval( $post['emailMessage'] ) ) : null;
         $active        = isset( $post['contactTeamActive'] );
+        $pending       = isset( $post['contactTeamPending'] );
 
         try {
-            $sent = $this->tournament_service->contact_teams( $tournament_id, $message, $active );
+            $sent = $this->tournament_service->contact_teams( $tournament_id, $message, $active, $pending );
             if ( $sent ) {
                 return new Action_Result_DTO(
                     message: __( 'Email sent to players', 'racketmanager' ),
@@ -75,6 +104,13 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         }
     }
 
+    /**
+     * Handle league teams action.
+     *
+     * @param Draw_Action_Request_DTO $dto Request carrying the tournament or draw id and posted form data.
+     *
+     * @return Action_Result_DTO
+     */
     public function handle_league_teams_action( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
         $league = $this->league_service->get_league( $dto->league_id );
         $result = $this->result_league_not_found_if_missing( $league );
@@ -93,6 +129,13 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return $result;
     }
 
+    /**
+     * Result league not found if missing.
+     *
+     * @param mixed $league The league.
+     *
+     * @return Action_Result_DTO|null
+     */
     private function result_league_not_found_if_missing( mixed $league ): ?Action_Result_DTO {
         if ( ! $league ) {
             return $this->result_league_not_found();
@@ -101,14 +144,32 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return null;
     }
 
+    /**
+     * Result league not found.
+     *
+     * @return Action_Result_DTO
+     */
     private function result_league_not_found(): Action_Result_DTO {
         return new Action_Result_DTO( $this->msg_league_not_found(), Admin_Message_Type::ERROR );
     }
 
+    /**
+     * Msg league not found.
+     *
+     * @return string
+     */
     private function msg_league_not_found(): string {
         return __( 'League not found', 'racketmanager' );
     }
 
+    /**
+     * Delete teams from league.
+     *
+     * @param object $league The league.
+     * @param array  $post Posted admin form data, indexed by field then fixture row.
+     *
+     * @return Action_Result_DTO
+     */
     private function delete_teams_from_league( object $league, array $post ): Action_Result_DTO {
         $season   = isset( $post['season'] ) ? intval( sanitize_text_field( wp_unslash( strval( $post['season'] ) ) ) ) : 0;
         $team_ids = isset( $post['team'] ) && is_array( $post['team'] ) ? $post['team'] : array();
@@ -130,10 +191,23 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         );
     }
 
+    /**
+     * Msg no updates.
+     *
+     * @return string
+     */
     private function msg_no_updates(): string {
         return __( 'No updates', 'racketmanager' );
     }
 
+    /**
+     * Withdraw teams from league.
+     *
+     * @param object $league The league.
+     * @param array  $post Posted admin form data, indexed by field then fixture row.
+     *
+     * @return Action_Result_DTO
+     */
     private function withdraw_teams_from_league( object $league, array $post ): Action_Result_DTO {
         $season   = isset( $post['season'] ) ? sanitize_text_field( wp_unslash( strval( $post['season'] ) ) ) : null;
         $messages = array();
@@ -163,13 +237,18 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         );
     }
 
-    // -------- internal ports (no validation, minimal sanitization) --------
-
+    /**
+     * Add teams to a league (internal port, no validation, minimal sanitization).
+     *
+     * @param Draw_Action_Request_DTO $dto Request.
+     *
+     * @return Action_Result_DTO
+     */
     public function add_teams_to_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
         $post   = $dto->post;
         $season = isset( $post['season'] ) ? intval( $post['season'] ) : null;
 
-        if ( $season === null && $dto->season !== null ) {
+        if ( null === $season && null !== $dto->season ) {
             $season = intval( $dto->season );
         }
 
@@ -213,6 +292,14 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         );
     }
 
+    /**
+     * Rank teams.
+     *
+     * @param Draw_Action_Request_DTO $dto Request carrying the tournament or draw id and posted form data.
+     * @param string                  $mode Draw action mode being applied.
+     *
+     * @return Action_Result_DTO
+     */
     public function rank_teams( Draw_Action_Request_DTO $dto, string $mode ): Action_Result_DTO {
         $league = $this->league_service->get_league( $dto->league_id );
         $result = $this->result_league_not_found_if_missing( $league );
@@ -235,14 +322,31 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return $result;
     }
 
+    /**
+     * Result no updates.
+     *
+     * @return Action_Result_DTO
+     */
     private function result_no_updates(): Action_Result_DTO {
         return new Action_Result_DTO( $this->msg_no_updates(), Admin_Message_Type::WARNING );
     }
 
+    /**
+     * Msg team ranking saved.
+     *
+     * @return string
+     */
     private function msg_team_ranking_saved(): string {
         return __( 'Team ranking saved', 'racketmanager' );
     }
 
+    /**
+     * Manage fixtures in league.
+     *
+     * @param Draw_Action_Request_DTO $dto Request carrying the tournament or draw id and posted form data.
+     *
+     * @return Action_Result_DTO
+     */
     public function manage_fixtures_in_league( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
         $league = $this->league_service->get_league( $dto->league_id );
         if ( ! $league ) {
@@ -259,6 +363,14 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return $this->edit_fixtures_in_league( $league, $post );
     }
 
+    /**
+     * Add fixtures to league.
+     *
+     * @param object $league The league.
+     * @param array  $post Posted admin form data, indexed by field then fixture row.
+     *
+     * @return Action_Result_DTO
+     */
     private function add_fixtures_to_league( object $league, array $post ): Action_Result_DTO {
         if ( ! isset( $post['fixture'] ) ) {
             return $this->result_no_updates();
@@ -274,6 +386,7 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
                 $final
             );
             if ( $final_exists ) {
+                /* translators: %s: round name */
                 return new Action_Result_DTO( sprintf( __( 'Fixtures already exist for %s', 'racketmanager' ), $final ), Admin_Message_Type::ERROR );
             }
         }
@@ -292,6 +405,7 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
                 $fixtures[] = Fixture_Factory::from_object( $fixture );
             }
         } catch ( InvalidArgumentException $e ) {
+            /* translators: 1: row number, 2: error message */
             return new Action_Result_DTO( sprintf( __( 'Fixture row %1$d: %2$s', 'racketmanager' ), $i + 1, $e->getMessage() ), Admin_Message_Type::ERROR );
         }
 
@@ -300,12 +414,24 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         }
 
         return new Action_Result_DTO(
+            /* translators: %d: number of fixtures */
             sprintf( _n( '%d Fixture added', '%d Fixtures added', $num_fixtures, 'racketmanager' ), $num_fixtures ),
             Admin_Message_Type::SUCCESS
         );
     }
 
-    private function build_new_fixture_from_post_row( object $league, array $post, int $i, ?string $season, ?string $final ): ?stdClass {
+    /**
+     * Build new fixture from post row.
+     *
+     * @param object      $league The league.
+     * @param array       $post Posted admin form data, indexed by field then fixture row.
+     * @param int         $i Zero-based fixture row index in the posted form.
+     * @param string|null $season Season identifier, or null for the league default.
+     * @param string|null $final_round Round name the fixture belongs to, or null.
+     *
+     * @return stdClass|null
+     */
+    private function build_new_fixture_from_post_row( object $league, array $post, int $i, ?string $season, ?string $final_round ): ?stdClass {
         $home = $post['home_team'][ $i ] ?? null;
         $away = $post['away_team'][ $i ] ?? null;
         if ( ! isset( $home, $away ) || strval( $away ) === strval( $home ) ) {
@@ -329,12 +455,23 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         $fixture->location    = isset( $post['location'][ $i ] ) ? sanitize_text_field( wp_unslash( strval( $post['location'][ $i ] ) ) ) : null;
         $fixture->league_id   = isset( $post['league_id'] ) ? sanitize_text_field( wp_unslash( strval( $post['league_id'] ) ) ) : $league->id;
         $fixture->season      = $season;
-        $fixture->final       = $final;
+        $fixture->final       = $final_round;
         $fixture->num_rubbers = isset( $post['num_rubbers'] ) ? intval( $post['num_rubbers'] ) : null;
 
         return $fixture;
     }
 
+    /**
+     * Build fixture date time from post.
+     *
+     * @param array $post Posted admin form data, indexed by field then fixture row.
+     * @param int   $i Zero-based fixture row index in the posted form.
+     * @param int   $begin_hour Default start hour for the fixture time.
+     * @param int   $begin_minutes Default start minutes for the fixture time.
+     *
+     * @return string|null
+     * @throws InvalidArgumentException When the date is invalid.
+     */
     private function build_fixture_date_time_from_post( array $post, int $i, int $begin_hour, int $begin_minutes ): ?string {
         if ( isset( $post['myDatePicker'][ $i ] ) ) {
             $date    = sanitize_text_field( wp_unslash( strval( $post['myDatePicker'][ $i ] ) ) );
@@ -345,7 +482,8 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
 
             $date_time = sprintf( '%s %02d:%02d:00', $trimmed, $begin_hour, $begin_minutes );
             if ( ! Fixture_Time_Parser::is_valid_datetime( $date_time ) ) {
-                throw new InvalidArgumentException( sprintf( __( 'Invalid fixture date provided: "%s".', 'racketmanager' ), $date_time ) );
+                /* translators: %s: date time */
+                throw new InvalidArgumentException( sprintf( __( 'Invalid fixture date provided: "%s".', 'racketmanager' ), $date_time ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
 
             return $date_time;
@@ -366,18 +504,28 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
 
         $date_time = sprintf( '%04d-%02d-%02d %02d:%02d:00', $year, $month, $day, $begin_hour, $begin_minutes );
         if ( ! Fixture_Time_Parser::is_valid_datetime( $date_time ) ) {
-            throw new InvalidArgumentException( sprintf( __( 'Invalid fixture date provided: "%s".', 'racketmanager' ), $date_time ) );
+            /* translators: %s: date time */
+            throw new InvalidArgumentException( sprintf( __( 'Invalid fixture date provided: "%s".', 'racketmanager' ), $date_time ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         return $date_time;
     }
 
-    private function match_day_from_post( array $post, int $i, mixed $default ): mixed {
-        $result = $default;
+    /**
+     * Match day from post.
+     *
+     * @param array $post Posted admin form data, indexed by field then fixture row.
+     * @param int   $i Zero-based fixture row index in the posted form.
+     * @param mixed $fallback Value used when the posted match day is missing.
+     *
+     * @return mixed
+     */
+    private function match_day_from_post( array $post, int $i, mixed $fallback ): mixed {
+        $result = $fallback;
 
         if ( isset( $post['match_day'] ) ) {
             if ( is_array( $post['match_day'] ) ) {
-                $result = isset( $post['match_day'][ $i ] ) ? intval( $post['match_day'][ $i ] ) : $default;
+                $result = isset( $post['match_day'][ $i ] ) ? intval( $post['match_day'][ $i ] ) : $fallback;
             } elseif ( ! empty( $post['match_day'] ) ) {
                 $result = intval( $post['match_day'] );
             }
@@ -386,6 +534,14 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return $result;
     }
 
+    /**
+     * Edit fixtures in league.
+     *
+     * @param object $league The league.
+     * @param array  $post Posted admin form data, indexed by field then fixture row.
+     *
+     * @return Action_Result_DTO
+     */
     private function edit_fixtures_in_league( object $league, array $post ): Action_Result_DTO {
         if ( ! isset( $post['fixture'] ) ) {
             return $this->result_no_updates();
@@ -407,6 +563,7 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
                 $fixtures[]    = array( $fixture instanceof Fixture ? $fixture : Fixture_Factory::from_object( $fixture ), $date_time, $i );
             }
         } catch ( InvalidArgumentException $e ) {
+            /* translators: 1: row number, 2: error message */
             return new Action_Result_DTO( sprintf( __( 'Fixture row %1$d: %2$s', 'racketmanager' ), $i + 1, $e->getMessage() ), Admin_Message_Type::ERROR );
         }
 
@@ -416,11 +573,21 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         }
 
         return new Action_Result_DTO(
+            /* translators: %d: number of fixtures */
             sprintf( _n( '%d Fixture updated', '%d Fixtures updated', $num_fixtures, 'racketmanager' ), $num_fixtures ),
             Admin_Message_Type::SUCCESS
         );
     }
 
+    /**
+     * Apply fixture edit from post row.
+     *
+     * @param object      $league The league.
+     * @param object      $fixture The fixture.
+     * @param array       $post Posted admin form data, indexed by field then fixture row.
+     * @param int         $i Zero-based fixture row index in the posted form.
+     * @param string|null $date_time Fixture date and time string, or null if none was posted.
+     */
     private function apply_fixture_edit_from_post_row( object $league, object $fixture, array $post, int $i, ?string $date_time ): void {
         if ( null !== $date_time ) {
             if ( $fixture instanceof Fixture ) {
@@ -457,6 +624,13 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         }
     }
 
+    /**
+     * Start finals.
+     *
+     * @param Draw_Action_Request_DTO $dto Request carrying the tournament or draw id and posted form data.
+     *
+     * @return Action_Result_DTO
+     */
     public function start_finals( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
         $league = $this->league_service->get_league( $dto->league_id );
         if ( ! $league ) {
@@ -485,6 +659,13 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         }
     }
 
+    /**
+     * Start final rounds.
+     *
+     * @param object $league The league.
+     *
+     * @return bool
+     */
     private function start_final_rounds( object $league ): bool {
         $championship_manager = $this->get_championship_manager();
         $updates              = false;
@@ -535,6 +716,16 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return $updates;
     }
 
+    /**
+     * Resolve final team slot.
+     *
+     * @param object $league The league.
+     * @param object $fixture The fixture.
+     * @param string $team_id Id of the team (or placeholder) for the slot.
+     * @param string $side Which side of the fixture: home or away.
+     *
+     * @return int|null
+     */
     private function resolve_final_team_slot( object $league, object $fixture, string $team_id, string $side ): ?int {
         $resolved_team_id = null;
 
@@ -590,6 +781,14 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return $resolved_team_id;
     }
 
+    /**
+     * Maybe expand fixtures list with linked fixtures.
+     *
+     * @param array $fixtures_list Fixtures in the round.
+     * @param bool  $multiple_legs Whether the round is played over multiple legs.
+     *
+     * @return array
+     */
     private function maybe_expand_fixtures_list_with_linked_fixtures( array $fixtures_list, bool $multiple_legs ): array {
         if ( ! $multiple_legs || ! $fixtures_list ) {
             return $fixtures_list;
@@ -605,6 +804,13 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return $fixtures_list;
     }
 
+    /**
+     * Update final results.
+     *
+     * @param Draw_Action_Request_DTO $dto Request carrying the tournament or draw id and posted form data.
+     *
+     * @return Action_Result_DTO
+     */
     public function update_final_results( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
         $league = $this->league_service->get_league( $dto->league_id );
         if ( ! $league ) {
@@ -624,6 +830,7 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
             $num_updated = $championship_manager->update_final_results( $league->championship, $fixtures, $home_points, $away_points, $custom, $round );
 
             return new Action_Result_DTO(
+                /* translators: %d: number of fixtures */
                 sprintf( __( 'Updated Results of %d fixtures', 'racketmanager' ), $num_updated ),
                 Admin_Message_Type::SUCCESS
             );
@@ -641,6 +848,13 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         }
     }
 
+    /**
+     * Set championship fixtures.
+     *
+     * @param Draw_Action_Request_DTO $dto Request carrying the tournament or draw id and posted form data.
+     *
+     * @return Action_Result_DTO
+     */
     public function set_championship_fixtures( Draw_Action_Request_DTO $dto ): Action_Result_DTO {
         $league = $this->league_service->get_league( $dto->league_id );
         if ( ! $league ) {
@@ -666,6 +880,13 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
     }
 
     /**
+     * Build the rounds and fixtures for a championship.
+     *
+     * @param object $league          League.
+     * @param int    $season          Season.
+     * @param array  $input_rounds    Rounds posted.
+     * @param int    $num_first_round Number of teams in the first round.
+     *
      * @return array{valid:bool,messages:array<int,string>,rounds:array<string,object>,fixtures:array<string,array<int,object>>}
      */
     private function build_championship_rounds_and_fixtures( object $league, int $season, array $input_rounds, int $num_first_round ): array {
@@ -725,8 +946,14 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
     }
 
     /**
-     * @param array<string,object> $teams
-     * @param array<int,int>       $team_array
+     * Build the fixtures for a single round.
+     *
+     * @param object               $league          League.
+     * @param int                  $season          Season.
+     * @param array                $round           Round details.
+     * @param array<string,object> $teams           Teams for the round.
+     * @param int                  $num_first_round Number of teams in the first round.
+     * @param array<int,int>       $team_array      Seeding positions.
      *
      * @return array{fixtures:Fixture[]}
      */
@@ -796,6 +1023,13 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return array( 'fixtures' => $fixtures );
     }
 
+    /**
+     * Get first round team array.
+     *
+     * @param int $num_fixtures Number of fixtures in the round.
+     *
+     * @return array
+     */
     private function get_first_round_team_array( int $num_fixtures ): array {
         return match ( $num_fixtures ) {
             1 => array( 1 ),
@@ -808,6 +1042,14 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         };
     }
 
+    /**
+     * Get round host for fixture.
+     *
+     * @param string $round_key Round name key.
+     * @param int    $round_number Position of the round in the draw.
+     *
+     * @return string|null
+     */
     private function get_round_host_for_fixture( string $round_key, int $round_number ): ?string {
         if ( 'final' === $round_key ) {
             return null;
@@ -817,6 +1059,16 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
     }
 
     /**
+     * Get the home and away slot names for a final fixture.
+     *
+     * @param bool        $first_round     Whether this is the first round.
+     * @param array       $team_array      Seeding positions.
+     * @param int         $i               Fixture index.
+     * @param int         $num_first_round Number of teams in the first round.
+     * @param string|null $prev_round_name Previous round name.
+     * @param int         $home_team       Home slot.
+     * @param int         $away_team       Away slot.
+     *
      * @return array{0:string,1:string}
      */
     private function get_final_team_slot_names(
@@ -838,6 +1090,15 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return array( '1_' . $prev_round_name . '_' . $home_team, '1_' . $prev_round_name . '_' . $away_team );
     }
 
+    /**
+     * Build round meta.
+     *
+     * @param string $key Round name key.
+     * @param int    $round_number Position of the round in the draw.
+     * @param string $round_date Date the round is played.
+     *
+     * @return stdClass
+     */
     private function build_round_meta( string $key, int $round_number, string $round_date ): stdClass {
         $round       = new stdClass();
         $round->name = $key;
@@ -847,6 +1108,16 @@ final readonly class Championship_Admin_Service implements Draw_Action_Handler_I
         return $round;
     }
 
+    /**
+     * Apply championship rounds and fixtures.
+     *
+     * @param object $league The league.
+     * @param int    $season Season identifier.
+     * @param array  $rounds Rounds to save, keyed by round name.
+     * @param array  $fixtures Fixtures to save, keyed by round name.
+     * @param array  $event_season Event season settings.
+     * @param string $action Draw action being performed.
+     */
     private function apply_championship_rounds_and_fixtures(
         object $league,
         int $season,

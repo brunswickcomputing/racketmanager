@@ -50,31 +50,37 @@ final readonly class Tournament_Contact_Action_Dispatcher implements Tournament_
             );
         }
 
-        if ( isset( $post['contactTeam'] ) || isset( $post['contactTeamActive'] ) ) {
+        if ( isset( $post['contactTeam'] ) || isset( $post['contactTeamActive'] ) || isset( $post['contactTeamPending'] ) ) {
             $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_contact-teams-preview', 'edit_teams' );
 
             $message = isset( $post['emailMessage'] ) ? htmlspecialchars_decode( strval( $post['emailMessage'] ) ) : null;
             $active  = isset( $post['contactTeamActive'] );
+            $pending = isset( $post['contactTeamPending'] );
+            $intent  = match ( true ) {
+                $pending => Tournament_Contact_Action_Result_DTO::INTENT_SEND_PENDING,
+                $active  => Tournament_Contact_Action_Result_DTO::INTENT_SEND_ACTIVE,
+                default  => Tournament_Contact_Action_Result_DTO::INTENT_SEND,
+            };
 
             try {
-                $sent = $this->tournament_service->contact_teams( $tournament_id, $message, $active );
+                $sent = $this->tournament_service->contact_teams( $tournament_id, $message, $active, $pending );
 
                 if ( $sent ) {
                     return new Tournament_Contact_Action_Result_DTO(
-                        intent: $active ? Tournament_Contact_Action_Result_DTO::INTENT_SEND_ACTIVE : Tournament_Contact_Action_Result_DTO::INTENT_SEND,
+                        intent: $intent,
                         message: __( 'Email sent to players', 'racketmanager' ),
                         message_type: Admin_Message_Type::SUCCESS,
                     );
                 }
 
                 return new Tournament_Contact_Action_Result_DTO(
-                    intent: $active ? Tournament_Contact_Action_Result_DTO::INTENT_SEND_ACTIVE : Tournament_Contact_Action_Result_DTO::INTENT_SEND,
+                    intent: $intent,
                     message: __( 'Unable to send email', 'racketmanager' ),
                     message_type: Admin_Message_Type::ERROR,
                 );
             } catch ( Tournament_Not_Found_Exception $e ) {
                 return new Tournament_Contact_Action_Result_DTO(
-                    intent: $active ? Tournament_Contact_Action_Result_DTO::INTENT_SEND_ACTIVE : Tournament_Contact_Action_Result_DTO::INTENT_SEND,
+                    intent: $intent,
                     message: $e->getMessage(),
                     message_type: Admin_Message_Type::ERROR,
                 );

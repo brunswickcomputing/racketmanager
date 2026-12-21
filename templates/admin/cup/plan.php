@@ -257,12 +257,12 @@ $config_action  = Public_Api::manage_url(
                                 if ( $slot->player_warnings ) {
                                     ?>
                                     <div class="mb-3 mt-3">
-                                        <span class="fw-bold"><?php esc_html_e( 'Potential clashes', 'racketmanager' ); ?></span>
+                                        <span class="fw-bold"><?php esc_html_e( 'Potential problems', 'racketmanager' ); ?></span>
                                         <?php
                                         foreach ( $slot->player_warnings as $player_warning ) {
                                             ?>
                                             <div class="">
-                                                <span><?php echo esc_html( $player_warning ); ?></span>
+                                                <span><?php echo esc_html( $player_warning->name . ' - ' . ( 'prev_round' === $player_warning->type ? __( 'Playing in previous round', 'racketmanager' ) : __( 'Clash', 'racketmanager' ) ) ); ?></span>
                                             </div>
                                             <?php
                                         }

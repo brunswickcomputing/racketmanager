@@ -49,7 +49,7 @@ class Admin_Plan_Templates_Test extends TestCase {
     private const string TIME_0900 = '09:00';
     private const string TIME_1000 = '10:00';
 
-    private const string TEXT_POTENTIAL_CLASHES = 'Potential clashes';
+    private const string TEXT_POTENTIAL_CLASHES = 'Potential problems';
     private const string CLASS_FINALS_MATCH = 'finals-match';
     private const string CLASS_BTN_SUCCESS_FINALS_MATCH = 'btn btn-success finals-match';
     private const string CLASS_BTN_WARNING_FINALS_MATCH = 'btn btn-warning finals-match';
@@ -459,6 +459,73 @@ class Admin_Plan_Templates_Test extends TestCase {
                 'expected_contained_names' => [],
             ],
         ];
+    }
+
+    public function test_tournament_plan_warns_when_player_plays_in_adjacent_slots(): void {
+        $this->stub_player( 601, 'Hannah', 'Adjacent' );
+
+        $output = $this->render_tournament_plan(
+            order_of_play: [
+                [ 'court' => self::COURT_1, 'start_time' => self::TIME_0900, 'fixtures' => [ 1, 2 ] ],
+                [ 'court' => self::COURT_2, 'start_time' => self::TIME_0900, 'fixtures' => [ 3, 4 ] ],
+            ],
+            courts: 2,
+            player_ids: fn( $id ) => 2 === (int) $id ? [ 601 ] : ( 1 === (int) $id ? [ 601 ] : [] ),
+        );
+
+        $this->assertStringContainsString( self::TEXT_POTENTIAL_CLASHES, $output );
+        $this->assertSame( 1, substr_count( $output, 'Hannah Adjacent - Playing in previous round' ) );
+        $this->assertStringNotContainsString( 'Hannah Adjacent - Clash', $output );
+    }
+
+    public function test_cup_plan_warns_when_player_plays_in_adjacent_slots(): void {
+        $this->stub_player( 701, 'Kate', 'Cup' );
+
+        $output = $this->render_cup_plan(
+            order_of_play: [
+                [ 'court' => self::COURT_1, 'start_time' => self::TIME_0900, 'matches' => [ 10, 11 ] ],
+            ],
+            courts: 1,
+            player_ids: static fn(): array => [ 701 ],
+            finals: [
+                $this->make_fixture( 10, self::SEMI_FINAL_1_HOME, self::SEMI_FINAL_1_AWAY ),
+                $this->make_fixture( 11, self::SEMI_FINAL_1_HOME, self::SEMI_FINAL_1_AWAY ),
+            ],
+        );
+
+        $this->assertSame( 1, substr_count( $output, 'Kate Cup - Playing in previous round' ) );
+        $this->assertStringNotContainsString( 'Kate Cup - Clash', $output );
+    }
+
+    public function test_tournament_plan_does_not_warn_for_non_consecutive_slots(): void {
+        $this->stub_player( 602, 'Ivy', 'Gap' );
+
+        $output = $this->render_tournament_plan(
+            order_of_play: [
+                [ 'court' => self::COURT_1, 'start_time' => self::TIME_0900, 'fixtures' => [ 1, 2, 3 ] ],
+            ],
+            courts: 1,
+            player_ids: fn( $id ) => in_array( (int) $id, [ 1, 3 ], true ) ? [ 602 ] : [],
+        );
+
+        $this->assertStringNotContainsString( self::TEXT_POTENTIAL_CLASHES, $output );
+        $this->assertStringNotContainsString( 'Playing in previous round', $output );
+    }
+
+    public function test_tournament_plan_labels_same_slot_clash(): void {
+        $this->stub_player( 603, 'Jack', 'Same' );
+
+        $output = $this->render_tournament_plan(
+            order_of_play: [
+                [ 'court' => self::COURT_1, 'start_time' => self::TIME_0900, 'fixtures' => [ 1 ] ],
+                [ 'court' => self::COURT_2, 'start_time' => self::TIME_0900, 'fixtures' => [ 2 ] ],
+            ],
+            courts: 2,
+            player_ids: static fn() => [ 603 ],
+        );
+
+        $this->assertStringContainsString( 'Jack Same - Clash', $output );
+        $this->assertStringNotContainsString( 'Playing in previous round', $output );
     }
 
     public function test_tournament_plan_preserves_controller_and_drag_drop_contract_with_details_dtos(): void {
@@ -1007,7 +1074,7 @@ class Admin_Plan_Templates_Test extends TestCase {
     private function presenter( ?callable $player_ids = null ): Admin_Plan_Presenter {
         $detail_service = $this->createStub( Fixture_Detail_Service::class );
         $detail_service->method( 'collect_fixture_player_ids' )
-            ->willReturnCallback( $player_ids ?? static fn( $id ): array => [] );
+            ->willReturnCallback( $player_ids ?? static fn(): array => [] );
         $detail_service->method( 'resolve_placeholder_title' )
             ->willReturnCallback( static fn( string $team_ref ): string => self::WINNER_PREFIX . $team_ref );
 
@@ -1193,7 +1260,9 @@ class Admin_Plan_Templates_Test extends TestCase {
      * @param array<string, mixed> $vars
      */
     private function render_template( string $relative, array $vars ): string {
-        extract( $vars, EXTR_SKIP );
+        $vm          = $vars['vm'] ?? null;
+        $court_times = $vars['court_times'] ?? null;
+        $is_expanded = $vars['is_expanded'] ?? null;
         ob_start();
         try {
             include dirname( __DIR__, 3 ) . $relative;

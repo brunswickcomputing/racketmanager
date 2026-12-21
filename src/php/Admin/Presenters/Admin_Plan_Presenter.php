@@ -36,6 +36,13 @@ use function strtotime;
  */
 final readonly class Admin_Plan_Presenter {
 
+    /**
+     * Constructor.
+     *
+     * @param Fixture_Detail_Service_Interface  $fixture_detail_service Fixture detail service.
+     * @param Player_Repository_Interface       $player_repository      Player repository.
+     * @param Fixture_Relation_Loader_Interface $relation_loader        Fixture relation loader.
+     */
     public function __construct(
         private Fixture_Detail_Service_Interface $fixture_detail_service,
         private Player_Repository_Interface $player_repository,
@@ -46,13 +53,13 @@ final readonly class Admin_Plan_Presenter {
     /**
      * Build view model for cup planner admin page.
      *
-     * @param object    $competition
-     * @param object    $cup_season
-     * @param string    $season
+     * @param object    $competition Competition.
+     * @param object    $cup_season Cup season details.
+     * @param string    $season Season name.
      * @param array     $final_matches Fixture or Fixture_Details_DTO entries.
-     * @param string    $tab
-     * @param int       $num_events
-     * @param Error_Bag $errors
+     * @param string    $tab Active tab.
+     * @param int       $num_events Number of events.
+     * @param Error_Bag $errors Validation errors.
      *
      * @return Cup_Plan_Page_View_Model
      */
@@ -112,10 +119,10 @@ final readonly class Admin_Plan_Presenter {
     /**
      * Build view model for tournament planner admin page.
      *
-     * @param object    $tournament
+     * @param object    $tournament Tournament.
      * @param array     $final_matches Fixture_Details_DTO or Fixture entries.
-     * @param string    $tab
-     * @param Error_Bag $errors
+     * @param string    $tab Active tab.
+     * @param Error_Bag $errors Validation errors.
      * @param array     $submitted Submitted config form values (redisplayed after a failed save).
      *
      * @return Tournament_Plan_Page_View_Model
@@ -185,9 +192,9 @@ final readonly class Admin_Plan_Presenter {
     /**
      * Use the stored order of play when available, otherwise build defaults.
      *
-     * @param array|null $stored
-     * @param int        $court_count
-     * @param string     $start_time
+     * @param array|null $stored Stored order of play.
+     * @param int        $court_count Number of courts.
+     * @param string     $start_time Start time.
      * @param string     $items_key   'matches' (cup) or 'fixtures' (tournament).
      *
      * @return array<int, array{court:string,start_time:string,matches?:array,fixtures?:array}>
@@ -218,25 +225,27 @@ final readonly class Admin_Plan_Presenter {
     }
 
     /**
-     * Build the schedule grid: one slot per time row with a cell per court and the names of clashing players.
+     * Build the schedule grid: one slot per time row with a cell per court and typed {type, name} player warnings (clash or prev_round).
      *
-     * @param array  $order_of_play
-     * @param string $items_key
-     * @param int    $court_count
-     * @param int    $max_schedules
-     * @param string $start_ref
-     * @param int    $step
+     * @param array  $order_of_play Order of play per court.
+     * @param string $items_key Key holding fixtures per court.
+     * @param int    $court_count Number of courts.
+     * @param int    $max_schedules Number of schedule slots.
+     * @param string $start_ref Reference start time.
+     * @param int    $step Step in seconds.
      *
      * @return object[]
      */
     private function build_schedule_slots( array $order_of_play, string $items_key, int $court_count, int $max_schedules, string $start_ref, int $step ): array {
-        $start_time  = '' === $start_ref ? 0 : (int) strtotime( $start_ref );
-        $time_offset = 0;
-        $slots       = array();
+        $start_time   = '' === $start_ref ? 0 : (int) strtotime( $start_ref );
+        $time_offset  = 0;
+        $slots        = array();
+        $prev_players = array();
 
         for ( $slot = 0; $slot < $max_schedules; $slot++ ) {
             $scheduled_players = array();
             $player_warnings   = array();
+            $prev_warned       = array();
             $cells             = array();
 
             for ( $court = 0; $court < $court_count; $court++ ) {
@@ -247,7 +256,20 @@ final readonly class Admin_Plan_Presenter {
                         if ( in_array( $player_id, $scheduled_players, true ) ) {
                             $name = $this->player_name( (int) $player_id );
                             if ( null !== $name ) {
-                                $player_warnings[] = $name;
+                                $player_warnings[] = (object) array(
+                                    'type' => 'clash',
+                                    'name' => $name,
+                                );
+                            }
+                        }
+                        if ( in_array( $player_id, $prev_players, true ) && ! in_array( $player_id, $prev_warned, true ) ) {
+                            $name = $this->player_name( (int) $player_id );
+                            if ( null !== $name ) {
+                                $player_warnings[] = (object) array(
+                                    'type' => 'prev_round',
+                                    'name' => $name,
+                                );
+                                $prev_warned[]     = $player_id;
                             }
                         }
                         $scheduled_players[] = $player_id;
@@ -268,6 +290,7 @@ final readonly class Admin_Plan_Presenter {
                 'player_warnings' => $player_warnings,
             );
 
+            $prev_players = $scheduled_players;
             $start_time  += $step;
             $time_offset += $step;
         }
@@ -275,6 +298,13 @@ final readonly class Admin_Plan_Presenter {
         return $slots;
     }
 
+    /**
+     * Get a player's full name.
+     *
+     * @param int $player_id Player id.
+     *
+     * @return string|null
+     */
     private function player_name( int $player_id ): ?string {
         $player = $this->player_repository->find_by_id( $player_id );
         if ( $player instanceof Player ) {
@@ -285,7 +315,7 @@ final readonly class Admin_Plan_Presenter {
     }
 
     /**
-     * @param array $final_matches
+     * @param array $final_matches Final fixtures.
      *
      * @return Plan_Final_Card_View_Model[]
      */
@@ -300,6 +330,13 @@ final readonly class Admin_Plan_Presenter {
         return $cards;
     }
 
+    /**
+     * Build one draggable final card.
+     *
+     * @param Fixture_Details_DTO|Fixture $match Final fixture.
+     *
+     * @return Plan_Final_Card_View_Model
+     */
     private function present_final_card( Fixture_Details_DTO|Fixture $match ): Plan_Final_Card_View_Model {
         $dto     = $match instanceof Fixture_Details_DTO ? $match : null;
         $fixture = $dto ? $dto->fixture : $match;
@@ -345,6 +382,11 @@ final readonly class Admin_Plan_Presenter {
 
     /**
      * Resolve a "winner of / loser of" title for a placeholder team reference, falling back to the reference.
+     *
+     * @param Fixture $fixture  Fixture.
+     * @param string  $team_ref Team reference.
+     *
+     * @return string
      */
     private function placeholder_title( Fixture $fixture, string $team_ref ): string {
         $league = $fixture->get_league();

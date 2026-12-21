@@ -36,7 +36,7 @@ final class Hook_Adapters_Test extends TestCase {
     protected function tearDown(): void {
         $GLOBALS['wp_stubs_added_actions'] = [];
         $GLOBALS['wp_stubs_added_filters'] = [];
-        unset( $GLOBALS['wp_stubs_is_user_logged_in'], $GLOBALS['wp_stubs_last_safe_redirect'], $GLOBALS['post'] );
+        unset( $GLOBALS['wp_stubs_locale'], $GLOBALS['wp_stubs_is_user_logged_in'], $GLOBALS['wp_stubs_last_safe_redirect'], $GLOBALS['post'] );
         parent::tearDown();
     }
 
@@ -53,7 +53,20 @@ final class Hook_Adapters_Test extends TestCase {
 
         $adapter->racketmanager_locale();
 
-        self::assertSame( trim( localeconv()['int_curr_symbol'] ), $adapter->currency_code() );
+        self::assertSame( 'GBP', $adapter->currency_code() );
+    }
+
+    public function test_locale_adapter_falls_back_to_gbp_for_empty_locale_currency(): void {
+        $GLOBALS['wp_stubs_locale'] = 'C';
+        try {
+            $adapter = new Locale_Adapter();
+            $adapter->racketmanager_locale();
+
+            self::assertSame( 'GBP', $adapter->currency_code() );
+        } finally {
+            unset( $GLOBALS['wp_stubs_locale'] );
+            setlocale( LC_ALL, 'en_GB' );
+        }
     }
 
     public function test_asset_adapter_delegates(): void {

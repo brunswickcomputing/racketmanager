@@ -857,6 +857,20 @@ class Finance_Service_Test extends TestCase {
         self::assertSame( 'NEW-PO', $invoice->get_purchase_order() );
     }
 
+    public function test_set_purchase_order_accepts_invoice_with_null_original_purchase_order(): void {
+        $invoice_repo = $this->createMock( Invoice_Repository_Interface::class );
+        $invoice      = new Invoice();
+        $invoice->set_id( 16 );
+        self::assertNull( $invoice->get_purchase_order() );
+        $invoice_repo->expects( self::once() )->method( 'find_by_id' )->with( 16 )->willReturn( $invoice );
+        $invoice_repo->expects( self::once() )->method( 'save' )->with( $invoice )->willReturn( true );
+
+        $service = $this->create_service( invoice_repo: $invoice_repo );
+
+        self::assertTrue( $service->set_purchase_order( 16, 'FIRST-PO' ) );
+        self::assertSame( 'FIRST-PO', $invoice->get_purchase_order() );
+    }
+
     private function make_invoice_details( int $id, string $status, string $reference ): Invoice_Details_DTO {
         $row                    = new \stdClass();
         $row->id                = $id;

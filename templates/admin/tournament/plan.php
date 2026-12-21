@@ -17,6 +17,14 @@ $order_of_play  = $vm->order_of_play;
 $column_width   = $vm->column_width;
 $max_schedules  = $vm->max_schedules;
 $schedule_slots = $vm->schedule_slots;
+$tournament_url = \Racketmanager\Public_Api::manage_url(
+    'tournaments',
+    'tournament',
+    [
+        'tournament' => (string) $tournament->get_id(),
+        'season'     => (string) $tournament->get_season(),
+    ]
+);
 ?>
 <?php if ( ! empty( $tab ) ) : ?>
 <div hidden data-action="activate-tab" data-tabid="<?php echo esc_attr( $tab ); ?>"></div>
@@ -24,7 +32,7 @@ $schedule_slots = $vm->schedule_slots;
 <div class="container">
     <div class='row justify-content-end'>
         <div class='col-auto racketmanager_breadcrumb'>
-            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments', 'tournament', [ 'tournament' => (string) $tournament->get_id(), 'season' => (string) $tournament->get_season() ] ) ); ?>"><?php echo esc_html( $tournament->get_name() ); ?></a> &raquo; <?php esc_html_e( 'Tournament Planner', 'racketmanager' ); ?>
+            <a href="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( 'tournaments' ) ); ?>"><?php esc_html_e( 'RacketManager Tournaments', 'racketmanager' ); ?></a> &raquo; <a href="<?php echo esc_url( $tournament_url ); ?>"><?php echo esc_html( $tournament->get_name() ); ?></a> &raquo; <?php esc_html_e( 'Tournament Planner', 'racketmanager' ); ?>
         </div>
     </div>
     <h1><?php echo esc_html( $tournament->get_name() ); ?> - <?php esc_html_e( 'Plan', 'racketmanager' ); ?></h1>
@@ -224,12 +232,12 @@ $schedule_slots = $vm->schedule_slots;
                                 if ( $slot->player_warnings ) {
                                     ?>
                                     <div class="mb-3 mt-3">
-                                        <span class="fw-bold"><?php esc_html_e( 'Potential clashes', 'racketmanager' ); ?></span>
+                                        <span class="fw-bold"><?php esc_html_e( 'Potential problems', 'racketmanager' ); ?></span>
                                         <?php
                                         foreach ( $slot->player_warnings as $player_warning ) {
                                             ?>
                                             <div class="">
-                                                <span><?php echo esc_html( $player_warning ); ?></span>
+                                                <span><?php echo esc_html( $player_warning->name . ' - ' . ( 'prev_round' === $player_warning->type ? __( 'Playing in previous round', 'racketmanager' ) : __( 'Clash', 'racketmanager' ) ) ); ?></span>
                                             </div>
                                             <?php
                                         }

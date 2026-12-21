@@ -827,6 +827,57 @@ final class Tournament_Service_Test extends TestCase {
         self::assertSame( 'Baker, Bob', $grouped['B'][1]->index );
     }
 
+    public function test_contact_teams_pending_mails_only_pending_entries(): void {
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_id' )->willReturn( 42 );
+        $tournament->method( 'get_name' )->willReturn( 'Open' );
+
+        $tournament_repo = $this->createMock( Tournament_Repository_Interface::class );
+        $tournament_repo->method( 'find_by_id' )->with( 42, 'id' )->willReturn( $tournament );
+        $tournament_repo->expects( self::never() )->method( 'find_active_players_for_tournament' );
+
+        $entry_repo = $this->createMock( Tournament_Entry_Repository_Interface::class );
+        $entry_repo->expects( self::once() )
+            ->method( 'find_by_tournament' )
+            ->with( 42, 'pending' )
+            ->willReturn( [ (object) [ 'display_name' => 'Pat Pending', 'email' => 'pat@example.com' ] ] );
+
+        $option_service = $this->createMock( Option_Service::class );
+        $option_service->method( 'get_confirmation_email' )->willReturn( 'tournament@example.com' );
+        $option_service->method( 'get_site_name' )->willReturn( 'Club' );
+
+        $mailer = $this->createMock( Mailer_Interface::class );
+        $mailer->expects( self::once() )
+            ->method( 'send' )
+            ->with(
+                self::anything(),
+                self::anything(),
+                'Hello',
+                self::callback( fn( array $headers ) => str_contains( implode( "\n", $headers ), 'Pat Pending <pat@example.com>' ) )
+            );
+
+        $service = new Tournament_Service(
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $tournament_repo,
+            $this->createMock( Charge_Repository::class ),
+            $this->createMock( Event_Repository_Interface::class ),
+            $this->createMock( Fixture_Service::class ),
+            $this->createMock( League_Team_Repository_Interface::class ),
+            $entry_repo,
+            $this->createMock( Competition_Service::class ),
+            $this->createMock( Player_Service::class ),
+            $this->createMock( Player_Stats_Service::class ),
+            $this->createMock( Club_Service::class ),
+            $this->createMock( Finance_Service::class ),
+            $this->createMock( League_Service::class ),
+            $mailer,
+            $option_service,
+            $this->createMock( \Racketmanager\Domain\Ports\Clock_Interface::class )
+        );
+
+        self::assertTrue( $service->contact_teams( 42, 'Hello', false, true ) );
+    }
+
     public function test_get_categorized_players_for_tournament_groups_each_category_by_surname_initial(): void {
         $tournament = $this->createStub( Tournament::class );
         $tournament->method( 'get_id' )->willReturn( 42 );

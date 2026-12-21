@@ -10,10 +10,11 @@ namespace Racketmanager\Application\Admin\DTO;
  * optional admin-facing message and message type.
  */
 readonly class Tournament_Contact_Action_Result_DTO {
-    public const string INTENT_NONE        = 'none';
-    public const string INTENT_PREVIEW     = 'preview';
-    public const string INTENT_SEND        = 'send';
-    public const string INTENT_SEND_ACTIVE = 'send_active';
+    public const string INTENT_NONE         = 'none';
+    public const string INTENT_PREVIEW      = 'preview';
+    public const string INTENT_SEND         = 'send';
+    public const string INTENT_SEND_ACTIVE  = 'send_active';
+    public const string INTENT_SEND_PENDING = 'send_pending';
 
     /**
      * Creates an admin message state value.

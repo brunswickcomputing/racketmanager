@@ -1299,17 +1299,20 @@ class Tournament_Service implements Tournament_Lookup_Interface, Tournament_Find
      * @param int|null    $tournament_id Tournament ID used to locate the tournament.
      * @param string|null $message Message content to send.
      * @param bool        $active Whether to contact only active players instead of all tournament entries.
+     * @param bool        $pending Whether to contact only players with pending entries.
      *
      * @return bool True if at least one recipient was found and the message was sent, false otherwise.
      * @throws Tournament_Not_Found_Exception If no tournament matching the given ID is found.
      */
-    public function contact_teams( ?int $tournament_id, ?string $message, bool $active = false ): bool {
+    public function contact_teams( ?int $tournament_id, ?string $message, bool $active = false, bool $pending = false ): bool {
         try {
             $tournament = $this->get_tournament( $tournament_id );
         } catch ( Tournament_Not_Found_Exception $e ) {
             throw new Tournament_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
-        if ( $active ) {
+        if ( $pending ) {
+            $players = $this->tournament_entry_repository->find_by_tournament( $tournament->get_id(), 'pending' );
+        } elseif ( $active ) {
             $players = $this->tournament_repository->find_active_players_for_tournament( $tournament->get_id() );
         } else {
             $players = $this->tournament_entry_repository->find_by_tournament( $tournament->get_id() );

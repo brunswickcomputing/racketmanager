@@ -48,7 +48,7 @@ class Tournament_Overview_Action_Dispatcher implements Tournament_Overview_Actio
         }
         $post = $dto->post;
 
-        if ( isset( $post['contactTeam'] ) || isset( $post['contactTeamActive'] ) ) {
+        if ( isset( $post['contactTeam'] ) || isset( $post['contactTeamActive'] ) || isset( $post['contactTeamPending'] ) ) {
             $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_contact-teams-preview', 'edit_teams' );
 
             return $this->handler->contact_teams( $dto );

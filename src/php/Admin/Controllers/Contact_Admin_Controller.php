@@ -194,7 +194,8 @@ final readonly class Contact_Admin_Controller {
      */
     private function is_send_intent( string $intent ): bool {
         return Tournament_Contact_Action_Result_DTO::INTENT_SEND === $intent
-            || Tournament_Contact_Action_Result_DTO::INTENT_SEND_ACTIVE === $intent;
+            || Tournament_Contact_Action_Result_DTO::INTENT_SEND_ACTIVE === $intent
+            || Tournament_Contact_Action_Result_DTO::INTENT_SEND_PENDING === $intent;
     }
 
     /**

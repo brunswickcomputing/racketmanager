@@ -29,16 +29,16 @@ Code-level analysis:
 - `include/validator/class-validator-match.php`: new `players_involved()`. `admin/upgrade.php` gets a DB upgrade step.
 
 Needs:
-- [ ] As an administrator, I want match days numbered below 5 to be treated as weekdays, so that fixtures are scheduled on the correct day type.
+- [x] As an administrator, I want match days numbered below 5 to be treated as weekdays, so that fixtures are scheduled on the correct day type. (`Competition_Entry_Service_Test::test_friday_is_weekday_boundary_less_than_five`, `Competition_Entry_Input_Validator_Test::test_match_time_weekday_boundary_uses_weekend_bounds_for_saturday_and_weekday_bounds_for_friday`)
 - [ ] As a club/team manager, I want correct permissions when withdrawing teams, so that only authorised users can withdraw them.
-- [ ] As an administrator, I want captain IDs to be numeric and unnecessary prepare statements removed, so that data is valid and queries are reliable.
+- [x] As an administrator, I want captain IDs to be numeric and unnecessary prepare statements removed, so that data is valid and queries are reliable. (`Competition_Entry_Input_Validator_Test::test_captain_validation_accepts_valid_numeric_captain_id_and_rejects_malformed`, `Competition_Entry_Request_Factory_Test::test_cup_captain_id_variants`, `Competition_Entry_Service_Test::test_request_league_entry_rejects_malformed_captain_id`)
 - [ ] As a player/administrator, I want abandoned matches scored correctly, so that standings are accurate.
 - [x] As a competition organiser, I want match tie break as a scoring type, so that I can run formats that use it. (`Set_Type_Rules_Test`, `Scoring_Type_Lookup_Test`, `Competition_Config_Input_Validator_Test::test_match_tie_break_scoring_is_accepted_by_competition_settings_validator`)
 - [ ] As an administrator, I want to change a tournament entry on a player's behalf, so that I can correct or complete entries.
-- [ ] As an administrator, I want to leave the telephone number empty when completing an entry for a player, so that I can finish entries without all details.
-- [ ] As a visitor, I want the carousel to default to the current date period, so that I see relevant matches first.
+- [x] As an administrator, I want to leave the telephone number empty when completing an entry for a player, so that I can finish entries without all details. (`Competition_Entry_Service_Test::test_tournament_entry_bypasses_phone_validation_for_admin`)
+- [x] As a visitor, I want the carousel to default to the current date period, so that I see relevant matches first. (mobile championship draw `templates/includes/championship-draw.php`: `Championship_Draw_Carousel_Test::test_carousel_active_round_selection`)
 - [ ] As a visitor/manager, I want only active teams shown, so that withdrawn or inactive teams do not clutter lists.
-- [ ] As an administrator, I want to message players with pending entries (`Tournament::contact_teams`), so that I can chase them to complete entry.
+- [x] As an administrator, I want to message players with pending entries (`Tournament::contact_teams`), so that I can chase them to complete entry. (`Tournament_Service::contact_teams( ..., $pending )`; fixed in this re-run, which restored the legacy `contactTeamPending` flow. Tests: `Tournament_Service_Test::test_contact_teams_pending_mails_only_pending_entries`, `Tournament_Contact_Action_Dispatcher_Test::test_resolves_send_pending_intent_and_requests_pending_only`; end-to-end flow: `Contact_Admin_Controller_Test::test_tournament_send_pending_post_returns_redirect`, `Tournament_Overview_Action_Dispatcher_Test::test_contact_team_pending_passes_guard_and_reaches_handler`, `Championship_Admin_Service_Contact_Test::test_contact_teams_forwards_pending_flag`, `Admin_Contact_Template_Test::test_tournament_contact_shows_pending_button_and_breadcrumbs`)
 - [ ] As an administrator, I want automatic match scheduling (`Admin_Competition_Scheduler`, `schedule_league_matches`), so that fixtures are allocated efficiently across courts and weeks.
 - [x] As a player, I want open gender events supported, so that I can enter events not restricted by gender. (`Event_Eligibility_Policy_Test::test_mixed_and_open_gender_events_accept_either_gender`, `Fixture_Service_Test::test_create_fixture_creates_associated_rubbers_for_open_team_event`)
 - [ ] As an administrator, I want season passed to event team retrieval, so that teams shown belong to the right season.
@@ -53,10 +53,10 @@ Code-level analysis:
 Needs:
 - [ ] As an administrator, I want teams set to the existing team when none is passed, so that entries do not fail or duplicate.
 - [ ] As a team captain, I want no notifications when the opponent is a bye, so that I am not sent meaningless emails.
-- [ ] As a tournament player, I want the system to check for me in the previous round, so that progression is correct.
-- [ ] As an administrator, I want a null original PO (placeholder) handled safely, so that the draw does not error.
-- [ ] As a player who got a walkover in round one, I want to enter the plate, so that I still get more matches.
-- [ ] As a player, I want Singles WTN shown by default, so that ratings display consistently.
+- [x] As a tournament player, I want the system to check for me in the previous round, so that progression is correct. (previous-slot player warning (legacy `6b3ef83`) fixed in `Admin_Plan_Presenter`: `Admin_Plan_Templates_Test::test_tournament_plan_warns_when_player_plays_in_adjacent_slots`, `test_tournament_plan_does_not_warn_for_non_consecutive_slots`, `test_tournament_plan_labels_same_slot_clash`, `test_cup_plan_warns_when_player_plays_in_adjacent_slots`)
+- [x] As an administrator, I want a null original PO (placeholder) handled safely, so that the draw does not error. (this is the invoice purchase order (legacy `3b7aa19`), not a draw placeholder: `Finance_Service_Test::test_set_purchase_order_accepts_invoice_with_null_original_purchase_order`)
+- [x] As a player who got a walkover in round one, I want to enter the plate, so that I still get more matches. (`League_Service_Test::test_get_consolation_teams_includes_team_when_first_match_was_walkover`, `Championship_Manager_Test::test_set_consolation_team_retains_team_when_first_match_was_walkover`)
+- [x] As a player, I want Singles WTN shown by default, so that ratings display consistently. (`Team_Details_Presenter_Test::test_presents_correct_wtn_format_for_non_s_d_event_type`, `Player_Factory_Test::test_player_get_ranking_defaults_to_singles_wtn`)
 - [ ] As an administrator, I want only confirmed status used for teams, so that unconfirmed teams do not appear in play.
 
 ## 9.7.3
@@ -68,7 +68,7 @@ Code-level analysis:
 - The scheduler class is re-added here (same methods as 9.7.1).
 
 Needs:
-- [ ] As an administrator, I want an empty currency code in locale handled, so that pages and payments do not error.
+- [x] As an administrator, I want an empty currency code in locale handled, so that pages and payments do not error. (`Currency_Code_Test::test_resolve`, `Hook_Adapters_Test::test_locale_adapter_falls_back_to_gbp_for_empty_locale_currency`, `Currency_Formatter_Test::test_currency_code_falls_back_to_gbp_for_empty_locale_currency`)
 - [ ] As an administrator, I want event config links to go to the correct page (`display_config_page`), so that I can edit the right event.
 - [x] As a competition organiser, I want the extra rubber included for playoffs, so that playoff ties are decided properly. (9.7.3 final-even decider: `Fixture_Service_Test::test_create_fixture_increments_rubbers_for_championship_final_even_rubbers`; `MPL` leg 2: `test_create_fixture_adds_mpl_decider_only_to_championship_second_leg`)
 - [ ] As an administrator, I want a per-season list of events for competitions and tournaments (`validate_entry_events`, `admin/includes/season-edit.php`), so that I choose which are offered without changing event-season membership or affecting fixtures and results.
@@ -232,10 +232,10 @@ P2
 7. ✅ VERIFIED MET (Step 1, 9.7.3 playoff extra rubber): commit `eb5203e` added the even-count championship-final decider, implemented by `Championship_Tie_Policy::requires_final_decider_rubber` in `Fixture_Service::calculate_max_rubbers`; `Fixture_Service_Test::test_create_fixture_increments_rubbers_for_championship_final_even_rubbers` and `test_create_fixture_does_not_increment_rubbers_for_non_final_or_odd_rubbers` test fixture creation and negatives. The earlier `MPL` second-leg branch is wired and now covered by `test_create_fixture_adds_mpl_decider_only_to_championship_second_leg`.
 8. FIXED (Step 4, 9.7.13 payment/withdrawal: atomic withdrawal plus in-flight intent cancellation on withdrawal and entry re-submission, see 9.7.13 section). Original note: v9.7.12..v9.7.13 only adds post-close entry/team/partner guards, **not** invoice, payment, checkout or refund logic. Main's post-close preservation and rejection are covered by `Competition_Entry_Service_Test::test_tournament_entry_rebuilds_existing_events_and_partner_when_post_close_form_posts_none`, `test_tournament_entry_keeps_existing_partner_when_post_close_form_omits_partner`, and `test_tournament_entry_rejects_non_admin_partner_change_after_close`. Withdrawal invoice cancellation/refund is exercised by `Competition_Entry_Service_Test` withdrawal tests and `Tournament_Entry_Lifecycle_Integration_Test`.
 
-P3 (verify)
-9. Carousel defaults to the current date period (9.7.1): no carousel code in `src/php`. Check `src/js`.
-10. Match day below 5 as weekday, numeric captain IDs, empty telephone, empty currency code (9.7.1, 9.7.3).
-11. Singles WTN default (`Player` only), plate entry after round-one walkover, previous-round check, null original PO (9.7.2).
-12. `contact_teams` exists only as an admin notification port (9.7.1). Confirm the pending-entry filter.
+P3 (verify): ✅ all four closed (Steps 1-4 of the P3 re-run). Each item is confirmed by named tests, listed on the checklist lines above.
+9. ✅ Carousel defaults to the current date period (9.7.1): the carousel is the mobile championship draw `templates/includes/championship-draw.php`; `Championship_Draw_Carousel_Test::test_carousel_active_round_selection` (4 cases).
+10. ✅ Match day below 5 as weekday, numeric captain IDs, empty telephone for admin entries, empty currency code (fixed through the shared `Domain/Shared/Currency_Code`, falling back to GBP).
+11. ✅ Singles WTN default, plate entry after a round-one walkover, null original PO (the invoice purchase order, not a draw placeholder). The previous-round player check was a real gap and is fixed in `Admin_Plan_Presenter`.
+12. ✅ `contact_teams` pending filter: it was a real gap (main only had all/active). It is fixed with `$pending` in `Tournament_Service::contact_teams`, the `contactTeamPending` button and dispatchers, and `Tournament_Entry_Repository::find_by_tournament( $id, 'pending' )`.
 
 Not a gap for this scope: `swap_team`, `has_cancelled_invoice`, `send_cancellation` and `apply_invoice_status` belong to 9.7.14 and Unreleased.

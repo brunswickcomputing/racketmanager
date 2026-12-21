@@ -105,14 +105,32 @@ class Player_Factory_Test extends TestCase {
 		$this->assertSame( '', $player->get_fullname() );
 	}
 
-	public function test_player_get_ranking_integration(): void {
-		$player = Player_Factory::from_array( array(
-			'id'  => 10,
+	public function test_player_get_ranking_defaults_to_singles_wtn(): void {
+		$data   = array(
+			'id'  => 11,
 			'wtn' => array(
-				'singles' => '22.5',
-				'doubles' => '-',
+				'singles' => '18.2',
+				'doubles' => '30.1',
 			),
-		) );
+		);
+		$player = Player_Factory::from_array( $data );
+
+		$ranking = $player->get_ranking();
+
+		$this->assertSame( 'singles', $ranking->get_discipline() );
+		$this->assertSame( 18.2, $ranking->get_rating() );
+	}
+
+	public function test_player_get_ranking_integration(): void {
+		$player = Player_Factory::from_array(
+            array(
+                'id'  => 10,
+                'wtn' => array(
+                    'singles' => '22.5',
+                    'doubles' => '-',
+                ),
+            )
+        );
 
 		$singles_ranking = $player->get_ranking( 'singles' );
 		$this->assertInstanceOf( Player_Ranking::class, $singles_ranking );

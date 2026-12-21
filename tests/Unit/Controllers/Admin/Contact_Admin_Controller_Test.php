@@ -259,6 +259,39 @@ final class Contact_Admin_Controller_Test extends TestCase {
         self::assertFalse( $result['message_type'] );
     }
 
+    public function test_tournament_send_pending_post_returns_redirect(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+
+        $this->guard
+            ->expects( self::once() )
+            ->method( 'assert_allowed' )
+            ->with( 'racketmanager_nonce', 'racketmanager_contact-teams-preview', 'edit_teams' );
+
+        $this->tournament_service
+            ->expects( self::once() )
+            ->method( 'contact_teams' )
+            ->with( 27, '<p>Rendered preview</p>', false, true )
+            ->willReturn( true );
+
+        $result = $this->controller->contact_page(
+            array(
+                'page'       => 'racketmanager-tournaments',
+                'view'       => 'contact',
+                'tournament' => '27',
+            ),
+            array(
+                'tournament_id'      => '27',
+                'contactTeamPending' => '1',
+                'emailMessage'       => '<p>Rendered preview</p>',
+            ),
+            Admin_Page_Context::tournament()
+        );
+
+        self::assertArrayHasKey( 'redirect', $result );
+        self::assertStringContainsString( 'view=contact', $result['redirect'] );
+        self::assertStringContainsString( 'tournament=27', $result['redirect'] );
+    }
+
     public function test_capability_failure_never_reaches_dispatcher(): void {
         $this->guard
             ->expects( self::once() )

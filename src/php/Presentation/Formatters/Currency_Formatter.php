@@ -11,6 +11,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Presentation\Formatters;
 
 use NumberFormatter;
+use Racketmanager\Domain\Shared\Currency_Code;
 
 /**
  * Currency formatting for presentation templates, view models, and views.
@@ -39,7 +40,7 @@ final readonly class Currency_Formatter {
         setlocale( LC_ALL, $locale );
         $locale_info = localeconv();
 
-        return ( empty( $locale_info['int_curr_symbol'] ) || 'EUR' === trim( $locale_info['int_curr_symbol'] ) && 'en_GB' === $locale ) ? 'GBP' : ( ( empty( $locale_info['int_curr_symbol'] ) || false !== strpos( $locale_info['int_curr_symbol'], '¤' ) ) ? 'GBP' : trim( $locale_info['int_curr_symbol'] ) );
+        return Currency_Code::resolve( (string) $locale_info['int_curr_symbol'], $locale );
     }
 
     /**

@@ -57,6 +57,16 @@ final class Currency_Formatter_Test extends TestCase {
         self::assertSame( '£12.50', $formatted );
     }
 
+    public function test_currency_code_falls_back_to_gbp_for_empty_locale_currency(): void {
+        $GLOBALS['wp_stubs_locale'] = 'C';
+        try {
+            self::assertSame( 'GBP', Currency_Formatter::get_currency_code() );
+        } finally {
+            unset( $GLOBALS['wp_stubs_locale'] );
+            setlocale( LC_ALL, 'en_GB' );
+        }
+    }
+
     public function test_default_currency_code_and_formatter_use_wordpress_locale(): void {
         self::assertSame( 'GBP', Currency_Formatter::get_currency_code() );
         $formatter = Currency_Formatter::get_currency_format();

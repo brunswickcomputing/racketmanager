@@ -833,7 +833,7 @@ final class Tournament_Service_Test extends TestCase {
         $tournament->method( 'get_name' )->willReturn( 'Open' );
 
         $tournament_repo = $this->createMock( Tournament_Repository_Interface::class );
-        $tournament_repo->method( 'find_by_id' )->with( 42, 'id' )->willReturn( $tournament );
+        $tournament_repo->expects( self::once() )->method( 'find_by_id' )->with( 42, 'id' )->willReturn( $tournament );
         $tournament_repo->expects( self::never() )->method( 'find_active_players_for_tournament' );
 
         $entry_repo = $this->createMock( Tournament_Entry_Repository_Interface::class );

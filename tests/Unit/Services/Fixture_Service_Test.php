@@ -194,11 +194,12 @@ class Fixture_Service_Test extends TestCase {
         $this->service->set_fixture_date( $fixture, $start_date, $match_day, $match_time );
     }
 
-    private function create_league_fixture( int $id = 555, ?string $final_round = null, string $date = '2026-06-01 19:00:00' ): Fixture {
+    private function create_league_fixture( int $id = 555, ?string $final_round = null, string $date = '2026-06-01 19:00:00', ?int $leg = null ): Fixture {
         $fixture = $this->createMock( Fixture::class );
         $fixture->method( 'get_id' )->willReturn( $id );
         $fixture->method( 'get_date' )->willReturn( $date );
         $fixture->method( 'get_final' )->willReturn( $final_round );
+        $fixture->method( 'get_leg' )->willReturn( $leg );
         return $fixture;
     }
 
@@ -298,6 +299,12 @@ class Fixture_Service_Test extends TestCase {
         $fixture_ot = $this->create_league_fixture( 564, final_round: 'final' );
         $league_ot  = $this->create_league_fixture_structure( type: 'OT', num_rubbers: 6, is_championship: true );
         $this->assert_created_rubbers( $fixture_ot, $league_ot, [ 'OS', 'OS', 'OS', 'OS', 'OD', 'OD', 'OD' ] );
+    }
+
+    public function test_create_fixture_adds_mpl_decider_only_to_championship_second_leg(): void {
+        $league = $this->create_league_fixture_structure( type: 'MD', num_rubbers: 4, is_championship: true, scoring: 'MPL', home_away: true );
+        $this->assert_created_rubbers( $this->create_league_fixture( 580, leg: 2 ), $league, [ 'MD', 'MD', 'MD', 'MD', 'MD' ] );
+        $this->assert_created_rubbers( $this->create_league_fixture( 581, leg: 1 ), $league, [ 'MD', 'MD', 'MD', 'MD' ] );
     }
 
     public function test_create_fixture_does_not_increment_rubbers_for_non_final_or_odd_rubbers(): void {

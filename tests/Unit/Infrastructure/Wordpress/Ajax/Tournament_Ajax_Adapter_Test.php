@@ -16,6 +16,8 @@ use Racketmanager\Application\Tournament\DTO\Tournament_Partner_Request_DTO;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Application\Finance\Exceptions\Stripe_API_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Withdrawal_Failed_Exception;
+use RuntimeException;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Registry;
 use Racketmanager\Infrastructure\Wordpress\Ajax\Ajax_Request_Guard;
@@ -402,6 +404,33 @@ class Tournament_Ajax_Adapter_Test extends TestCase {
         $response = $this->adapter->confirm_tournament_withdrawal( $post ?? [] );
         $this->assertSame( 404, $response->get_status_code() );
         $this->assertContains( 'Missing tournament', $response->get_content()->err_msgs );
+    }
+
+    public function test_confirm_withdrawal_maps_withdrawal_failed_exception_to_500(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $post    = array( 'security' => 'valid', 'tournament_id' => 8, 'playerId' => 3 );
+        $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
+        $this->competition_entry_service->method( 'confirm_tournament_withdrawal' )
+            ->willThrowException( new Tournament_Withdrawal_Failed_Exception( 'Tournament withdrawal could not be saved' ) );
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->confirm_tournament_withdrawal( $post ?? [] );
+        $this->assertSame( 500, $response->get_status_code() );
+        $this->assertContains( 'Tournament withdrawal could not be saved', $response->get_content()->err_msgs );
+    }
+
+    public function test_confirm_withdrawal_maps_transaction_runtime_exception_to_500_generic_error(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $post    = array( 'security' => 'valid', 'tournament_id' => 8, 'playerId' => 3 );
+        $this->competition_entry_service = $this->createStub( Competition_Entry_Service::class );
+        $this->competition_entry_service->method( 'confirm_tournament_withdrawal' )
+            ->willThrowException( new RuntimeException( 'Database connection dropped during commit' ) );
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->confirm_tournament_withdrawal( $post ?? [] );
+        $this->assertSame( 500, $response->get_status_code() );
+        $this->assertContains( 'Tournament withdrawal could not be processed', $response->get_content()->err_msgs );
+        $this->assertNotContains( 'Database connection dropped during commit', (array) $response->get_content()->err_msgs );
     }
 
     public function test_payment_create_returns_client_secret(): void {

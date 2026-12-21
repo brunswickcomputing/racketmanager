@@ -52,7 +52,9 @@ use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Application\Ports\Transaction_Manager_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Withdrawal_Failed_Exception;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
@@ -92,6 +94,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private Mailer_Interface $mailer;
     private Option_Service $option_service;
     private Clock_Interface $clock;
+    private Transaction_Manager_Interface $transactions;
     private Event_Query_Service $event_query_service;
     private ?Player_Repository_Interface $player_repository;
     private ?Event_Repository_Interface $event_repository;
@@ -118,6 +121,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param Mailer_Interface                      $mailer Mailer dependency.
      * @param Option_Service                        $option_service Option service dependency.
      * @param Clock_Interface                       $clock Clock port.
+     * @param Transaction_Manager_Interface         $transactions Transaction manager.
      * @param Player_Repository_Interface|null      $player_repository Optional player repository dependency.
      * @param Event_Repository_Interface|null       $event_repository Optional event repository dependency.
      * @param Fixture_Repository_Interface|null     $fixture_repository Optional fixture repository dependency.
@@ -143,6 +147,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         Mailer_Interface $mailer,
         Option_Service $option_service,
         Clock_Interface $clock,
+        Transaction_Manager_Interface $transactions,
         ?Player_Repository_Interface $player_repository = null,
         ?Event_Repository_Interface $event_repository = null,
         ?Fixture_Repository_Interface $fixture_repository = null
@@ -164,6 +169,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $this->mailer                      = $mailer;
         $this->option_service              = $option_service;
         $this->clock                       = $clock;
+        $this->transactions                = $transactions;
         $this->player_repository           = $player_repository;
         $this->event_repository            = $event_repository;
         $this->event_dispatcher            = $event_dispatcher;
@@ -1832,105 +1838,123 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
 
         $tournament_events = $this->tournament_service->get_events_for_tournament( $tournament_id );
 
-        if ( ! empty( $tournament_entry->missed_events ) ) {
-            $entries_to_withdraw = $this->league_team_repository->find_player_teams_by_player_for_events( $player_id, $tournament_entry->missed_events, (int) $tournament->season );
-            foreach ( $entries_to_withdraw as $entry_to_withdraw ) {
-                $partner_id = null;
-                $event_name = null;
-                foreach ( $tournament_events as $t_event ) {
-                    $league_id = $this->event_query_service->get_primary_league_id( $t_event );
-                    if ( (int) $league_id === (int) $entry_to_withdraw->get_league_id() ) {
-                        $event_name = $t_event->get_name();
-                        if ( substr( $t_event->get_type(), 1, 1 ) === 'D' ) {
-                            $partner_id = $this->get_existing_partner_id( $entry_to_withdraw->get_team_id(), $player_id );
-                        }
-                        break;
-                    }
-                }
-
-                $entry_to_withdraw->set_entered_state( Team_Profile::WITHDRAWN );
-                $saved_team_id = $this->league_team_repository->save( $entry_to_withdraw );
-                if ( false !== $saved_team_id ) {
-                    $updates = true;
-                    if ( ! empty( $partner_id ) && $partner_id !== $player_id && ! empty( $event_name ) ) {
-                        $removed_partners[ $partner_id ][] = $event_name;
-                    }
-                }
-            }
-        }
-
-        $fees               = $this->tournament_service->get_fees( $tournament_id );
         $tournament_entries = array();
-        $invoice_entries    = array();
+        try {
+            $result = $this->transactions->run(
+                function () use ( &$updates, &$removed_partners, &$tournament_entries, $tournament_entry, $tournament_id, $player_id, $player, $club, $tournament, $tournament_events, $prepared_entries ): array {
+                    $deferred_events = array();
+                    if ( ! empty( $tournament_entry->missed_events ) ) {
+                        $entries_to_withdraw = $this->league_team_repository->find_player_teams_by_player_for_events( $player_id, $tournament_entry->missed_events, (int) $tournament->season );
+                        foreach ( $entries_to_withdraw as $entry_to_withdraw ) {
+                            $partner_id = null;
+                            $event_name = null;
+                            foreach ( $tournament_events as $t_event ) {
+                                $league_id = $this->event_query_service->get_primary_league_id( $t_event );
+                                if ( (int) $league_id === (int) $entry_to_withdraw->get_league_id() ) {
+                                    $event_name = $t_event->get_name();
+                                    if ( substr( $t_event->get_type(), 1, 1 ) === 'D' ) {
+                                        $partner_id = $this->get_existing_partner_id( $entry_to_withdraw->get_team_id(), $player_id );
+                                    }
+                                    break;
+                                }
+                            }
 
-        foreach ( $prepared_entries as $item ) {
-            $entry                 = $item->entry;
-            $team_id               = $item->team_id;
-            $existing_entry        = $item->existing_entry;
-            $delete_league_team_id = $item->delete_league_team_id;
-            $old_partner_id        = $item->old_partner_id;
-            $entry_details         = $item->entry_details;
+                            $entry_to_withdraw->set_entered_state( Team_Profile::WITHDRAWN );
+                            $saved_team_id = $this->league_team_repository->save( $entry_to_withdraw );
+                            if ( false !== $saved_team_id ) {
+                                $updates = true;
+                                if ( ! empty( $partner_id ) && $partner_id !== $player_id && ! empty( $event_name ) ) {
+                                    $removed_partners[ $partner_id ][] = $event_name;
+                                }
+                            }
+                        }
+                    }
 
-            if ( $delete_league_team_id ) {
-                $deleted = $this->league_team_repository->delete( $delete_league_team_id );
-                if ( $deleted && ! empty( $old_partner_id ) && $old_partner_id !== $player_id && ! empty( $entry->event_name ) ) {
-                    $removed_partners[ $old_partner_id ][] = $entry->event_name;
+                    $fees               = $this->tournament_service->get_fees( $tournament_id );
+                    $tournament_entries = array();
+                    $invoice_entries    = array();
+
+                    foreach ( $prepared_entries as $item ) {
+                        $entry                 = $item->entry;
+                        $team_id               = $item->team_id;
+                        $existing_entry        = $item->existing_entry;
+                        $delete_league_team_id = $item->delete_league_team_id;
+                        $old_partner_id        = $item->old_partner_id;
+                        $entry_details         = $item->entry_details;
+
+                        if ( $delete_league_team_id ) {
+                            $deleted = $this->league_team_repository->delete( $delete_league_team_id );
+                            if ( $deleted && ! empty( $old_partner_id ) && $old_partner_id !== $player_id && ! empty( $entry->event_name ) ) {
+                                $removed_partners[ $old_partner_id ][] = $entry->event_name;
+                            }
+                        }
+
+                        if ( ! $existing_entry ) {
+                            if ( empty( $entry->league_id ) || (int) $entry->league_id <= 0 ) {
+                                throw new Validation_Failed_Exception( array( 'entry_error' => __( 'No league configured for event', 'racketmanager' ) ), null, 500 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+                            }
+                            // add team to league team table.
+                            $league_team = League_Team_Factory::from_array(
+                                array(
+                                    'team_id'   => $team_id,
+                                    'league_id' => (int) $entry->league_id,
+                                    'season'    => (string) $tournament->season,
+                                    'captain'   => $player_id,
+                                    'profile'   => Team_Profile::ACTIVE->value,
+                                )
+                            );
+                            $this->league_team_repository->save( $league_team );
+                            $updates = true;
+                        }
+
+                        $tournament_entries[] = $entry_details;
+
+                        $invoice_event        = new stdClass();
+                        $invoice_event->name  = $entry->event_name;
+                        $invoice_event->type  = $entry->event_type;
+                        $invoice_event->count = 1;
+                        $invoice_event->fee   = $fees->event;
+                        $invoice_entries[]    = $invoice_event;
+                    }
+                    $fees = $this->tournament_service->get_fees( $tournament_id );
+                    if ( ! empty( $removed_partners ) ) {
+                        $tournament_events = $this->tournament_service->get_events_for_tournament( $tournament_id );
+                        foreach ( $removed_partners as $removed_partner_id => $event_names ) {
+                            $deferred_events = array_merge( $deferred_events, $this->reconcile_removed_partner( (int) $removed_partner_id, (int) $player_id, array_values( array_unique( $event_names ) ), $tournament, $tournament_events, true ) );
+                        }
+                    }
+
+                    $paid_total      = $this->finance_service->get_tournament_paid_total_for_player( $player_id, $tournament_id );
+                    $invoice_details = new Tournament_Invoice_Details_DTO( $player_id, $player->get_fullname(), $invoice_entries, $fees->event, $fees->competition, $paid_total );
+                    $fee_due         = $invoice_details->total;
+                    $deferred_events = array_merge( $deferred_events, $this->set_tournament_entry( $tournament_id, $player_id, $club?->get_id(), $fee_due, true ) );
+                    if ( empty( $fee_due ) ) {
+                        $this->finance_service->cancel_player_invoices_after_cancelling_intents( $player_id, $tournament );
+                        return array(
+                            'status' => 0,
+                            'events' => $deferred_events,
+                        );
+                    }
+                    if ( $fee_due > 0 ) {
+                        $entry_status = get_current_user_id() === $player_id ? 1 : 4;
+                    } else {
+                        $entry_status = 2;
+                    }
+                    $this->finance_service->cancel_player_invoices_after_cancelling_intents( $player_id, $tournament );
+                    $this->finance_service->add_player_invoice_for_tournament( $tournament, $invoice_details );
+                    return array(
+                        'status' => $entry_status,
+                        'events' => $deferred_events,
+                    );
                 }
-            }
-
-            if ( ! $existing_entry ) {
-                if ( empty( $entry->league_id ) || (int) $entry->league_id <= 0 ) {
-                    throw new Validation_Failed_Exception( array( 'entry_error' => __( 'No league configured for event', 'racketmanager' ) ), null, 500 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-                }
-                // add team to league team table.
-                $league_team = League_Team_Factory::from_array(
-                    array(
-                        'team_id'   => $team_id,
-                        'league_id' => (int) $entry->league_id,
-                        'season'    => (string) $tournament->season,
-                        'captain'   => $player_id,
-                        'profile'   => Team_Profile::ACTIVE->value,
-                    )
-                );
-                $this->league_team_repository->save( $league_team );
-                $updates = true;
-            }
-
-            $tournament_entries[] = $entry_details;
-
-            $invoice_event        = new stdClass();
-            $invoice_event->name  = $entry->event_name;
-            $invoice_event->type  = $entry->event_type;
-            $invoice_event->count = 1;
-            $invoice_event->fee   = $fees->event;
-            $invoice_entries[]    = $invoice_event;
+            );
+            $status = $result['status'];
+        } catch ( Tournament_Withdrawal_Failed_Exception $e ) {
+            throw new Validation_Failed_Exception( array( 'entry_error' => esc_html( $e->getMessage() ) ), esc_html( $e->getMessage() ), 500 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
-        if ( ! empty( $removed_partners ) ) {
-            $tournament_events = $this->tournament_service->get_events_for_tournament( $tournament_id );
-            foreach ( $removed_partners as $removed_partner_id => $event_names ) {
-                $this->reconcile_removed_partner( (int) $removed_partner_id, (int) $player_id, array_values( array_unique( $event_names ) ), $tournament, $tournament_events );
-            }
-        }
 
-        $paid_total      = $this->finance_service->get_tournament_paid_total_for_player( $player_id, $tournament_id );
-        $invoice_details = new Tournament_Invoice_Details_DTO( $player_id, $player->get_fullname(), $invoice_entries, $fees->event, $fees->competition, $paid_total );
-        $fee_due         = $invoice_details->total;
-        $this->set_tournament_entry( $tournament_id, $player_id, $club?->get_id(), $fee_due );
-        if ( empty( $fee_due ) ) {
-            $status = 0;
-            $this->finance_service->cancel_player_invoices_by_tournament( $player_id, $tournament );
-        } else {
-            if ( $fee_due > 0 ) {
-                if ( get_current_user_id() === $player_id ) {
-                    $status = 1;
-                } else {
-                    $status = 4;
-                }
-            } else {
-                $status = 2;
-            }
-            $this->finance_service->cancel_player_invoices_by_tournament( $player_id, $tournament );
-            $this->finance_service->add_player_invoice_for_tournament( $tournament, $invoice_details );
+        foreach ( $result['events'] as $deferred_event ) {
+            $this->event_dispatcher->dispatch( $deferred_event );
         }
 
         if ( $updates ) {
@@ -2035,12 +2059,14 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param int                         $player_id Player identifier for the entry.
      * @param int|null                    $club_id Optional club identifier; when provided, the entry is treated as confirmed.
      * @param null|int|float|string|Money $payment_required Optional required payment amount, converted to GBP when not already a Money instance.
+     * @param bool                        $defer_events When true, entry events are returned instead of dispatched.
      *
-     * @return void
+     * @return array<int, object> Deferred domain events (empty unless deferred).
      *
      * @throws Throwable If payment parsing, entry lookup, persistence, state transitions, or event dispatching fails.
      */
-    private function set_tournament_entry( int $tournament_id, int $player_id, ?int $club_id = null, null|int|float|string|Money $payment_required = null ): void {
+    private function set_tournament_entry( int $tournament_id, int $player_id, ?int $club_id = null, null|int|float|string|Money $payment_required = null, bool $defer_events = false ): array {
+        $collected = array();
         if ( ! empty( $club_id ) ) {
             $status = Tournament_Entry::STATUS_CONFIRMED;
         } else {
@@ -2079,7 +2105,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 if ( empty( $tournament_entry->get_id() ) && is_int( $saved_id ) && $saved_id > 0 ) {
                     $tournament_entry->set_id( $saved_id );
                 }
-                $this->dispatch_events_for_entry( $tournament_entry );
+                $collected = $this->take_events_for_entry( $tournament_entry, $defer_events );
             }
         } else {
             $tournament_entry = Tournament_Entry::create(
@@ -2098,9 +2124,25 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 if ( ! empty( $effective_club_id ) ) {
                     $tournament_entry->accept( $this->clock->now(), $effective_club_id );
                 }
-                $this->dispatch_events_for_entry( $tournament_entry );
+                $collected = $this->take_events_for_entry( $tournament_entry, $defer_events );
             }
         }
+        return $collected;
+    }
+
+    /**
+     * Dispatch now, or return for deferred dispatch, events recorded on an entry.
+     *
+     * @param Tournament_Entry $tournament_entry Tournament entry aggregate.
+     * @param bool             $defer            Return events instead of dispatching.
+     * @return array<int, object> Deferred events.
+     */
+    private function take_events_for_entry( Tournament_Entry $tournament_entry, bool $defer ): array {
+        if ( $defer ) {
+            return $tournament_entry->has_domain_events() ? $tournament_entry->pull_domain_events() : array();
+        }
+        $this->dispatch_events_for_entry( $tournament_entry );
+        return array();
     }
 
     /**
@@ -2203,46 +2245,81 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         } catch ( Tournament_Not_Found_Exception | Player_Not_Found_Exception ) {
             return 0.0;
         }
-        $amount_refund    = 0.0;
-        $updates          = false;
-        $tournament_entry = $this->get_tournament_entry_by_tournament_and_player( $tournament_id, $player_id );
-        if ( $tournament_entry ) {
-            $tournament_entry->withdraw( $this->clock->now() );
-            $saved_id = $this->tournament_entry_repository->save( $tournament_entry );
-            if ( false !== $saved_id ) {
-                $this->dispatch_events_for_entry( $tournament_entry );
-            }
-        }
-        $events           = $this->tournament_service->get_events_for_tournament( $tournament_id );
-        $removed_partners = array();
-        foreach ( $events as $event ) {
-            $entries_to_withdraw = $this->get_player_teams_for_event( $event->get_id(), $player->get_id(), $tournament->get_season() );
-            foreach ( $entries_to_withdraw as $entry_to_withdraw ) {
-                $partner_id = null;
-                if ( substr( $event->get_type(), 1, 1 ) === 'D' ) {
-                    $partner_id = $this->get_existing_partner_id( $entry_to_withdraw->get_team_id(), $player_id );
+        $transaction_result = $this->transactions->run(
+            function () use ( $tournament, $player, $tournament_id, $player_id ): array {
+                $amount_refund    = 0.0;
+                $updates          = false;
+                $pending_events   = array();
+                $tournament_entry = $this->get_tournament_entry_by_tournament_and_player( $tournament_id, $player_id );
+                if ( $tournament_entry ) {
+                    $tournament_entry->withdraw( $this->clock->now() );
+                    $saved_id = $this->tournament_entry_repository->save( $tournament_entry );
+                    if ( false === $saved_id ) {
+                        throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Tournament withdrawal could not be saved', 'racketmanager' ) );
+                    }
+                    if ( $tournament_entry->has_domain_events() ) {
+                        $pending_events = array_merge( $pending_events, $tournament_entry->pull_domain_events() );
+                    }
                 }
-                $entry_to_withdraw->set_entered_state( Team_Profile::WITHDRAWN );
-                $saved_team_id = $this->league_team_repository->save( $entry_to_withdraw );
-                if ( false !== $saved_team_id && ! empty( $partner_id ) && $partner_id !== $player_id ) {
-                    $removed_partners[ $partner_id ][] = $event->get_name();
+                $events           = $this->tournament_service->get_events_for_tournament( $tournament_id );
+                $removed_partners = array();
+                foreach ( $events as $event ) {
+                    $entries_to_withdraw = $this->get_player_teams_for_event( $event->get_id(), $player->get_id(), $tournament->get_season() );
+                    foreach ( $entries_to_withdraw as $entry_to_withdraw ) {
+                        $partner_id = null;
+                        if ( substr( $event->get_type(), 1, 1 ) === 'D' ) {
+                            $partner_id = $this->get_existing_partner_id( $entry_to_withdraw->get_team_id(), $player_id );
+                        }
+                        $entry_to_withdraw->set_entered_state( Team_Profile::WITHDRAWN );
+                        $saved_team_id = $this->league_team_repository->save( $entry_to_withdraw );
+                        if ( false === $saved_team_id ) {
+                            throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Tournament withdrawal could not be saved', 'racketmanager' ) );
+                        }
+                        if ( ! empty( $partner_id ) && $partner_id !== $player_id ) {
+                            $removed_partners[ $partner_id ][] = $event->get_name();
+                        }
+                        $updates = true;
+                    }
                 }
-                $updates = true;
-            }
-        }
-        if ( ! $updates ) {
-            return $amount_refund;
-        }
+                if ( ! $updates ) {
+                    return array(
+                        'amount_refund' => $amount_refund,
+                        'events'        => $pending_events,
+                    );
+                }
 
-        foreach ( $removed_partners as $partner_id => $event_names ) {
-            $this->reconcile_removed_partner( (int) $partner_id, (int) $player_id, array_values( array_unique( $event_names ) ), $tournament, $events );
-        }
-        $amount_paid = $this->finance_service->get_tournament_paid_total_for_player( $player_id, $tournament_id );
-        $this->finance_service->cancel_player_invoices_by_tournament( $player_id, $tournament );
-        if ( $amount_paid ) {
-            $amount_refund   = 0 - $amount_paid;
-            $invoice_details = new Tournament_Invoice_Details_DTO( $player_id, $player->get_fullname(), array(), 0, 0, $amount_paid );
-            $this->finance_service->add_player_invoice_for_tournament( $tournament, $invoice_details );
+                foreach ( $removed_partners as $partner_id => $event_names ) {
+                    $partner_events = $this->reconcile_removed_partner(
+                        (int) $partner_id,
+                        (int) $player_id,
+                        array_values( array_unique( $event_names ) ),
+                        $tournament,
+                        $events,
+                        true
+                    );
+                    $pending_events = array_merge( $pending_events, $partner_events );
+                }
+                $amount_paid = $this->finance_service->get_tournament_paid_total_for_player( $player_id, $tournament_id );
+                if ( $amount_paid ) {
+                    $invoice_details = new Tournament_Invoice_Details_DTO( $player_id, $player->get_fullname(), array(), 0, 0, $amount_paid );
+                    $refund_invoice  = $this->finance_service->add_player_invoice_for_tournament( $tournament, $invoice_details );
+                    if ( ! $refund_invoice instanceof Invoice || null === $refund_invoice->get_id() ) {
+                        throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Refund invoice could not be created', 'racketmanager' ) );
+                    }
+                    $amount_refund = 0 - $amount_paid;
+                    $this->finance_service->cancel_player_invoices_after_cancelling_intents( $player_id, $tournament, $refund_invoice->get_id() );
+                } else {
+                    $this->finance_service->cancel_player_invoices_after_cancelling_intents( $player_id, $tournament );
+                }
+                return array(
+                    'amount_refund' => $amount_refund,
+                    'events'        => $pending_events,
+                );
+            }
+        );
+
+        foreach ( $transaction_result['events'] as $event ) {
+            $this->event_dispatcher->dispatch( $event );
         }
         $email_to                          = $player->display_name . ' <' . $player->email . '>';
         $email_from                        = $this->option_service->get_confirmation_email( 'tournament' );
@@ -2266,7 +2343,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $email_message                     = $this->view_renderer->render_to_string( 'email/' . $template, $template_args );
         $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
 
-        return (float) $amount_refund;
+        return (float) $transaction_result['amount_refund'];
     }
 
     /**
@@ -2287,19 +2364,20 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     /**
      * Reconciles a removed doubles partner's tournament entry, invoices, and removal notification.
      *
-     * Updates or withdraws the partner's tournament entry based on remaining events, recalculates fees against amounts already paid, replaces or cancels existing invoices when needed, and dispatches a partner-removed event with any refund amount.
+     * Updates or withdraws the partner's tournament entry based on remaining events, recalculates fees against amounts already paid, replaces or cancels existing invoices when needed, and dispatches or returns a partner-removed event with any refund amount.
      *
      * @param int                $partner_id Partner player identifier to reconcile.
      * @param int                $player_id Player identifier from whose team the partner was removed.
      * @param array<int, string> $event_names Names of the events affected by the partner removal.
      * @param Tournament         $tournament Tournament containing the affected events and entries.
      * @param array<int, object> $events Event objects to inspect for the partner's remaining teams.
+     * @param bool               $throw_on_failure Whether to throw an exception on persistence failure and defer event dispatching.
      *
-     * @return void
+     * @return array<int, object> Domain events to dispatch when deferred, or empty array when dispatched immediately.
      *
-     * @throws Throwable If team lookup, fee retrieval, payment totals, invoice operations, entry persistence, player lookup, money creation, or event dispatching fails.
+     * @throws Tournament_Withdrawal_Failed_Exception If partner entry or invoice persistence, team lookup, fee retrieval, payment totals, invoice operations, player lookup, money creation, or event dispatching fails.
      */
-    private function reconcile_removed_partner( int $partner_id, int $player_id, array $event_names, Tournament $tournament, array $events ): void {
+    private function reconcile_removed_partner( int $partner_id, int $player_id, array $event_names, Tournament $tournament, array $events, bool $throw_on_failure = false ): array {
         $remaining_events = array();
         foreach ( $events as $event ) {
             if ( ! empty( $this->get_player_teams_for_event( $event->get_id(), $partner_id, $tournament->get_season() ) ) ) {
@@ -2323,6 +2401,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             )
         );
         $partner_entry  = $this->get_tournament_entry_by_tournament_and_player( $tournament->get_id(), $partner_id );
+        $pending_events = array();
         if ( $partner_entry ) {
             if ( empty( $remaining_events ) ) {
                 $partner_entry->withdraw( $this->clock->now() );
@@ -2331,9 +2410,18 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             }
             $saved_entry_id = $this->tournament_entry_repository->save( $partner_entry );
             if ( false === $saved_entry_id ) {
-                return;
+                if ( $throw_on_failure ) {
+                    throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Tournament partner withdrawal could not be saved', 'racketmanager' ) );
+                }
+                return array();
             }
-            $this->dispatch_events_for_entry( $partner_entry );
+            if ( $throw_on_failure ) {
+                if ( $partner_entry->has_domain_events() ) {
+                    $pending_events = array_merge( $pending_events, $partner_entry->pull_domain_events() );
+                }
+            } else {
+                $this->dispatch_events_for_entry( $partner_entry );
+            }
         }
 
         $refund_amount = 0.0;
@@ -2349,29 +2437,37 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 );
                 $replacement     = $this->finance_service->add_player_invoice_for_tournament( $tournament, $invoice_details );
                 if ( $replacement instanceof Invoice && null !== $replacement->get_id() ) {
-                    $this->finance_service->cancel_player_invoices_by_tournament( $partner_id, $tournament, $replacement->get_id() );
+                    $this->finance_service->cancel_player_invoices_after_cancelling_intents( $partner_id, $tournament, $replacement->get_id() );
                     if ( $fee_due < 0.0 ) {
                         $refund_amount = abs( $fee_due );
                     }
+                } elseif ( $throw_on_failure ) {
+                    throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Tournament partner invoice could not be created', 'racketmanager' ) );
                 }
             } else {
-                $this->finance_service->cancel_player_invoices_by_tournament( $partner_id, $tournament );
+                $this->finance_service->cancel_player_invoices_after_cancelling_intents( $partner_id, $tournament );
             }
         }
 
         $remaining_event_names = array_map( static fn( $event ): string => $event->get_name(), $remaining_events );
-        $this->event_dispatcher->dispatch(
-            new Tournament_Partner_Removed_Event(
-                tournament_id: $tournament->get_id(),
-                player_id: $player_id,
-                partner_id: $partner_id,
-                event_names: $event_names,
-                refund_amount: $refund_amount,
-                remaining_events: $remaining_event_names,
-                entry_id: $partner_entry?->get_id(),
-                occurred_on: $this->clock->now(),
-            )
+        $partner_removed_event = new Tournament_Partner_Removed_Event(
+            tournament_id: $tournament->get_id(),
+            player_id: $player_id,
+            partner_id: $partner_id,
+            event_names: $event_names,
+            refund_amount: $refund_amount,
+            remaining_events: $remaining_event_names,
+            entry_id: $partner_entry?->get_id(),
+            occurred_on: $this->clock->now(),
         );
+
+        if ( $throw_on_failure ) {
+            $pending_events[] = $partner_removed_event;
+            return $pending_events;
+        }
+
+        $this->event_dispatcher->dispatch( $partner_removed_event );
+        return array();
     }
 
     /**

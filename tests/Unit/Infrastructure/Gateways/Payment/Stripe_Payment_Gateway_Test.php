@@ -3,6 +3,8 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Infrastructure\Gateways\Payment;
 
+// phpcs:disable WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase, WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase, Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Stripe SDK camelCase fakes.
+
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Intent_Result;
@@ -31,12 +33,12 @@ class Stripe_Payment_Gateway_Test extends TestCase {
 
     public function test_create_payment_intent_selects_test_key_when_not_live(): void {
         $captured_key = null;
-        $factory = function( string $key ) use ( &$captured_key ) {
+        $factory = function ( string $key ) use ( &$captured_key ) {
             $captured_key = $key;
-            $client = new class {
+            $client = new class() {
                 public object $paymentIntents;
             };
-            $client->paymentIntents = new class {
+            $client->paymentIntents = new class() {
                 public function create( array $args ): stdClass {
                     $intent = new stdClass();
                     $intent->id = 'pi_test';
@@ -63,12 +65,12 @@ class Stripe_Payment_Gateway_Test extends TestCase {
 
     public function test_create_payment_intent_selects_live_key_when_live(): void {
         $captured_key = null;
-        $factory = function( string $key ) use ( &$captured_key ) {
+        $factory = function ( string $key ) use ( &$captured_key ) {
             $captured_key = $key;
-            $client = new class {
+            $client = new class() {
                 public object $paymentIntents;
             };
-            $client->paymentIntents = new class {
+            $client->paymentIntents = new class() {
                 public function create( array $args ): stdClass {
                     $intent = new stdClass();
                     $intent->id = 'pi_live';
@@ -93,11 +95,11 @@ class Stripe_Payment_Gateway_Test extends TestCase {
     }
 
     public function test_create_payment_intent_maps_intent_to_result_dto(): void {
-        $factory = function( string $key ) {
-            $client = new class {
+        $factory = function ( string $key ) {
+            $client = new class() {
                 public object $paymentIntents;
             };
-            $client->paymentIntents = new class {
+            $client->paymentIntents = new class() {
                 public function create( array $args ): stdClass {
                     $intent = new stdClass();
                     $intent->id = 'pi_999';
@@ -123,11 +125,11 @@ class Stripe_Payment_Gateway_Test extends TestCase {
     }
 
     public function test_create_payment_intent_catches_stripe_exception_and_throws_stripe_api_exception(): void {
-        $factory = function( string $key ) {
-            $client = new class {
+        $factory = function ( string $key ) {
+            $client = new class() {
                 public object $paymentIntents;
             };
-            $client->paymentIntents = new class {
+            $client->paymentIntents = new class() {
                 public function create( array $args ): never {
                     throw new InvalidArgumentException( 'Invalid payment amount specified' );
                 }
@@ -144,11 +146,11 @@ class Stripe_Payment_Gateway_Test extends TestCase {
     }
 
     public function test_create_payment_intent_does_not_catch_non_stripe_exceptions(): void {
-        $factory = function( string $key ) {
-            $client = new class {
+        $factory = function ( string $key ) {
+            $client = new class() {
                 public object $paymentIntents;
             };
-            $client->paymentIntents = new class {
+            $client->paymentIntents = new class() {
                 public function create( array $args ): never {
                     throw new RuntimeException( 'Unexpected programming defect' );
                 }
@@ -162,5 +164,91 @@ class Stripe_Payment_Gateway_Test extends TestCase {
         $this->expectExceptionMessage( 'Unexpected programming defect' );
 
         $gateway->create_payment_intent( [ 'amount' => 1000 ] );
+    }
+
+    /**
+     * @return array{0: Stripe_Payment_Gateway, 1: object}
+     */
+    private function gateway_with_intent_status( string $status, ?string $throw_on = null ): array {
+        $log        = new \stdClass();
+        $log->calls = [];
+        $intents    = new class( $status, $log, $throw_on ) {
+            public function __construct( private string $status, private \stdClass $log, private ?string $throw_on ) {}
+            public function retrieve( string $id ): stdClass {
+                $this->log->calls[] = 'retrieve';
+                $this->maybe_throw( 'retrieve' );
+                return (object) [ 'id' => $id, 'status' => $this->status ];
+            }
+            public function cancel( string $id ): stdClass {
+                $this->log->calls[] = 'cancel';
+                $this->maybe_throw( 'cancel' );
+                return (object) [ 'id' => $id, 'status' => 'canceled' ];
+            }
+            private function maybe_throw( string $step ): void {
+                if ( $this->throw_on === $step ) {
+                    throw new \Stripe\Exception\InvalidRequestException( 'stripe says no' );
+                }
+            }
+        };
+        $factory = static function () use ( $intents ) {
+            $client = new class() {
+                public object $paymentIntents;
+            };
+            $client->paymentIntents = $intents;
+            return $client;
+        };
+        return [ new Stripe_Payment_Gateway( null, 'sk_test_123', $factory ), $log ];
+    }
+
+    public function test_cancel_payment_intent_cancels_pending_intent(): void {
+        [ $gateway, $log ] = $this->gateway_with_intent_status( 'requires_payment_method' );
+        $this->assertSame( 'canceled', $gateway->cancel_payment_intent( 'pi_1' )->status );
+        $this->assertSame( [ 'retrieve', 'cancel' ], $log->calls );
+    }
+
+    public function test_cancel_payment_intent_reports_succeeded_without_cancelling(): void {
+        [ $gateway, $log ] = $this->gateway_with_intent_status( 'succeeded' );
+        $this->assertSame( 'succeeded', $gateway->cancel_payment_intent( 'pi_1' )->status );
+        $this->assertSame( [ 'retrieve' ], $log->calls );
+    }
+
+    public function test_cancel_payment_intent_reports_processing_without_cancelling(): void {
+        [ $gateway, $log ] = $this->gateway_with_intent_status( 'processing' );
+        $this->assertSame( 'processing', $gateway->cancel_payment_intent( 'pi_1' )->status );
+        $this->assertSame( [ 'retrieve' ], $log->calls );
+    }
+
+    public function test_cancel_payment_intent_reports_canceled_without_cancelling_again(): void {
+        [ $gateway, $log ] = $this->gateway_with_intent_status( 'canceled' );
+        $this->assertSame( 'canceled', $gateway->cancel_payment_intent( 'pi_1' )->status );
+        $this->assertSame( [ 'retrieve' ], $log->calls );
+    }
+
+    public function test_cancel_payment_intent_maps_lookup_failure_to_stripe_api_exception(): void {
+        [ $gateway, $log ] = $this->gateway_with_intent_status( 'requires_payment_method', 'retrieve' );
+        try {
+            $gateway->cancel_payment_intent( 'pi_1' );
+            $this->fail( 'Expected Stripe_API_Exception' );
+        } catch ( Stripe_API_Exception $e ) {
+            $this->assertSame( 'stripe says no', $e->getMessage() );
+            $this->assertSame( [ 'retrieve' ], $log->calls );
+        }
+    }
+
+    public function test_cancel_payment_intent_maps_cancel_failure_to_stripe_api_exception(): void {
+        [ $gateway, $log ] = $this->gateway_with_intent_status( 'requires_payment_method', 'cancel' );
+        try {
+            $gateway->cancel_payment_intent( 'pi_1' );
+            $this->fail( 'Expected Stripe_API_Exception' );
+        } catch ( Stripe_API_Exception ) {
+            $this->assertSame( [ 'retrieve', 'cancel' ], $log->calls );
+        }
+    }
+
+    public function test_cancel_payment_intent_requires_api_key(): void {
+        $gateway = new Stripe_Payment_Gateway( null, null );
+        $this->expectException( Stripe_API_Exception::class );
+        $this->expectExceptionMessage( 'Stripe API key is not configured' );
+        $gateway->cancel_payment_intent( 'pi_1' );
     }
 }

@@ -18,6 +18,8 @@ use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Application\Finance\Exceptions\Stripe_API_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Withdrawal_Failed_Exception;
+use RuntimeException;
 use Racketmanager\Application\Ports\Security_Service_Interface;
 use Racketmanager\Infrastructure\Security\Target_Season_Validator;
 use Racketmanager\Application\Ports\Json_Response_Factory_Interface;
@@ -285,6 +287,10 @@ class Tournament_Ajax_Adapter {
             return $this->response_factory->create_success_response( $output );
         } catch ( Tournament_Not_Found_Exception | Player_Not_Found_Exception $e ) {
             $validator = Tournament_Input_Validator::from_errors( [ 'tournament' ], [ $e->getMessage() ], 404 );
+        } catch ( Tournament_Withdrawal_Failed_Exception $e ) {
+            $validator = Tournament_Input_Validator::from_errors( [ 'tournament' ], [ $e->getMessage() ], 500 );
+        } catch ( RuntimeException ) {
+            $validator = Tournament_Input_Validator::from_errors( [ 'tournament' ], [ __( 'Tournament withdrawal could not be processed', 'racketmanager' ) ], 500 );
         }
 
         $return = $validator->get_details();

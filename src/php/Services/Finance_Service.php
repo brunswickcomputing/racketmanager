@@ -22,6 +22,8 @@ use Exception;
 use Racketmanager\Infrastructure\Wordpress\Messages\Finance_Message_Lookup;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Payment\Ports\Payment_Gateway_Interface;
+use Racketmanager\Application\Finance\Exceptions\Stripe_API_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Withdrawal_Failed_Exception;
 use Racketmanager\Application\Ports\Charge_Service_Interface;
 
 use Racketmanager\Application\Ports\Invoice_Command_Service_Interface;
@@ -969,6 +971,47 @@ class Finance_Service implements Invoice_Query_Service_Interface, Invoice_Comman
                 $this->invoice_repository->delete( $invoice->id );
             }
         }
+    }
+
+    /**
+     * Cancel open player invoices after cancelling any in-flight payment intent.
+     *
+     * Used when replacing invoices on withdrawal or entry re-submission so a live
+     * Stripe intent is not deleted out from under a completing checkout.
+     *
+     * @param int|null   $player_id         Player ID.
+     * @param Tournament $tournament        Tournament entity.
+     * @param int|null   $except_invoice_id Replacement invoice to retain.
+     * @return void
+     * @throws Tournament_Withdrawal_Failed_Exception If an intent is paid/processing or cannot be cancelled.
+     */
+    public function cancel_player_invoices_after_cancelling_intents( ?int $player_id, Tournament $tournament, ?int $except_invoice_id = null ): void {
+        if ( null === $player_id ) {
+            return;
+        }
+        $invoices = $this->invoice_repository->find_by(
+            array(
+                'billable'    => $player_id,
+                'type'        => 'player',
+                'status'      => 'open',
+                'competition' => $tournament->get_competition_id(),
+                'season'      => $tournament->get_season(),
+            )
+        );
+        foreach ( $invoices as $invoice ) {
+            if ( empty( $invoice->payment_reference ) || $invoice->id === $except_invoice_id ) {
+                continue;
+            }
+            try {
+                $result = $this->payment_gateway->cancel_payment_intent( (string) $invoice->payment_reference );
+            } catch ( Stripe_API_Exception ) {
+                throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Pending payment could not be cancelled', 'racketmanager' ) );
+            }
+            if ( 'canceled' !== $result->status ) {
+                throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'A payment is being processed. Please try again shortly', 'racketmanager' ) );
+            }
+        }
+        $this->cancel_player_invoices_by_tournament( $player_id, $tournament, $except_invoice_id );
     }
 
     /**

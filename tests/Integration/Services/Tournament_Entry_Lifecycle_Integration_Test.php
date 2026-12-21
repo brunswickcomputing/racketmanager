@@ -342,6 +342,12 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             ->willReturn( $replacement_partner_invoice );
 
         $cancelled_players = array();
+        $finance_service->method( 'cancel_player_invoices_after_cancelling_intents' )
+            ->willReturnCallback(
+                static function ( int $pid ) use ( &$cancelled_players ): void {
+                    $cancelled_players[] = $pid;
+                }
+            );
         $finance_service->method( 'cancel_player_invoices_by_tournament' )
             ->willReturnCallback(
                 static function ( int $pid ) use ( &$cancelled_players ): void {
@@ -375,6 +381,7 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             mailer: $mailer,
             option_service: $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
             clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
+            transactions: new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
             player_repository: $this->createMock( Player_Repository_Interface::class ),
             event_repository: $this->createMock( Event_Repository_Interface::class ),
             event_dispatcher: $dispatcher,

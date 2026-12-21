@@ -112,8 +112,18 @@ final class Event_Eligibility_Policy_Test extends TestCase {
         $this->assertSame( Event_Eligibility_Result::REASON_TOO_YOUNG, $result_f34->get_reason() );
     }
 
+    public function test_mixed_and_open_gender_events_accept_either_gender(): void {
+        foreach ( [ 'XD', 'OS' ] as $type ) {
+            $event = (object) [ 'type' => $type, 'age_limit' => 'open', 'age_offset' => 0 ];
+            foreach ( [ 'M', 'F' ] as $gender ) {
+                $player = (object) [ 'gender' => $gender, 'year_of_birth' => 2000 ];
+                $this->assertTrue( Event_Eligibility_Policy::check( $player, $event, 2026 )->is_eligible(), $type . ' ' . $gender );
+            }
+        }
+    }
+
     public function test_supports_objects_with_getter_methods(): void {
-        $player = new class {
+        $player = new class() {
             public function get_gender(): string {
                 return 'M';
             }
@@ -122,7 +132,7 @@ final class Event_Eligibility_Policy_Test extends TestCase {
             }
         };
 
-        $event = new class {
+        $event = new class() {
             public function get_type(): string {
                 return 'MS';
             }

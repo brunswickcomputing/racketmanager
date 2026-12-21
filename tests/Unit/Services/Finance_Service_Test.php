@@ -25,6 +25,7 @@ use Racketmanager\Domain\Finance\Exceptions\Invoice_Not_Found_Exception;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
 use Racketmanager\Application\Finance\Exceptions\Stripe_API_Exception;
 use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Withdrawal_Failed_Exception;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Domain\Finance\Ports\Charge_Repository_Interface;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
@@ -116,6 +117,84 @@ class Finance_Service_Test extends TestCase {
         $invoices->expects( self::once() )->method( 'delete' )->with( 7 )->willReturn( true );
 
         $this->create_service( invoice_repo: $invoices )->cancel_player_invoices_by_tournament( 60, $tournament, 900 );
+    }
+
+    private function run_withdrawal_cancel( ?string $status, bool $gateway_fails, bool $expect_delete, bool $with_reference = true ): void {
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_competition_id' )->willReturn( 1 );
+        $tournament->method( 'get_season' )->willReturn( 2026 );
+        $invoices = $this->createMock( Invoice_Repository_Interface::class );
+        $invoices->method( 'find_by' )->willReturn(
+            [ (object) [ 'id' => 7, 'billable_id' => 60, 'billable_type' => 'player', 'payment_reference' => $with_reference ? 'pi_1' : null ] ]
+        );
+        $invoices->expects( $expect_delete ? self::once() : self::never() )->method( 'delete' )->with( 7 )->willReturn( true );
+        $gateway = $this->createMock( Payment_Gateway_Interface::class );
+        if ( ! $with_reference ) {
+            $gateway->expects( self::never() )->method( 'cancel_payment_intent' );
+        } elseif ( $gateway_fails ) {
+            $gateway->expects( self::once() )->method( 'cancel_payment_intent' )->with( 'pi_1' )->willThrowException( new Stripe_API_Exception( 'boom' ) );
+        } else {
+            $gateway->expects( self::once() )->method( 'cancel_payment_intent' )->with( 'pi_1' )
+                ->willReturn( new Payment_Intent_Result( 'pi_1', '', $status, 1000, 'gbp' ) );
+        }
+        $this->create_service( invoice_repo: $invoices, payment_gateway: $gateway )->cancel_player_invoices_after_cancelling_intents( 60, $tournament, 900 );
+    }
+
+    public function test_withdrawal_cancels_pending_intent_before_deleting_invoice(): void {
+        $this->run_withdrawal_cancel( 'canceled', false, true );
+    }
+
+    public function test_withdrawal_without_payment_reference_skips_gateway_and_deletes(): void {
+        $this->run_withdrawal_cancel( null, false, true, false );
+    }
+
+    public function test_withdrawal_aborts_when_intent_already_succeeded(): void {
+        $this->expectException( Tournament_Withdrawal_Failed_Exception::class );
+        $this->run_withdrawal_cancel( 'succeeded', false, false );
+    }
+
+    public function test_withdrawal_aborts_when_intent_processing(): void {
+        $this->expectException( Tournament_Withdrawal_Failed_Exception::class );
+        $this->run_withdrawal_cancel( 'processing', false, false );
+    }
+
+    public function test_withdrawal_aborts_when_gateway_fails(): void {
+        $this->expectException( Tournament_Withdrawal_Failed_Exception::class );
+        $this->run_withdrawal_cancel( null, true, false );
+    }
+
+    public function test_withdrawal_aborts_without_deleting_when_later_invoice_intent_succeeded(): void {
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_competition_id' )->willReturn( 1 );
+        $tournament->method( 'get_season' )->willReturn( 2026 );
+        $invoices = $this->createMock( Invoice_Repository_Interface::class );
+        $invoices->method( 'find_by' )->willReturn(
+            [
+                (object) [ 'id' => 7, 'billable_id' => 60, 'billable_type' => 'player', 'payment_reference' => 'pi_1' ],
+                (object) [ 'id' => 8, 'billable_id' => 60, 'billable_type' => 'player', 'payment_reference' => 'pi_2' ],
+            ]
+        );
+        $invoices->expects( self::never() )->method( 'delete' );
+        $gateway = $this->createMock( Payment_Gateway_Interface::class );
+        $gateway->expects( self::exactly( 2 ) )->method( 'cancel_payment_intent' )->willReturnCallback(
+            static fn( string $id ): Payment_Intent_Result => new Payment_Intent_Result( $id, '', 'pi_1' === $id ? 'canceled' : 'succeeded', 1000, 'gbp' )
+        );
+        $this->expectException( Tournament_Withdrawal_Failed_Exception::class );
+        $this->create_service( invoice_repo: $invoices, payment_gateway: $gateway )->cancel_player_invoices_after_cancelling_intents( 60, $tournament, 900 );
+    }
+
+    public function test_withdrawal_never_touches_gateway_for_excluded_refund_invoice(): void {
+        $tournament = $this->createStub( Tournament::class );
+        $tournament->method( 'get_competition_id' )->willReturn( 1 );
+        $tournament->method( 'get_season' )->willReturn( 2026 );
+        $invoices = $this->createMock( Invoice_Repository_Interface::class );
+        $invoices->method( 'find_by' )->willReturn(
+            [ (object) [ 'id' => 900, 'billable_id' => 60, 'billable_type' => 'player', 'payment_reference' => 'pi_refund' ] ]
+        );
+        $invoices->expects( self::never() )->method( 'delete' );
+        $gateway = $this->createMock( Payment_Gateway_Interface::class );
+        $gateway->expects( self::never() )->method( 'cancel_payment_intent' );
+        $this->create_service( invoice_repo: $invoices, payment_gateway: $gateway )->cancel_player_invoices_after_cancelling_intents( 60, $tournament, 900 );
     }
 
     public function test_create_tournament_payment_request_success(): void {

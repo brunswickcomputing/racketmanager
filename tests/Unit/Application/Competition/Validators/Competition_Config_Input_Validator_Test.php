@@ -111,6 +111,12 @@ final class Competition_Config_Input_Validator_Test extends TestCase {
         $this->assertContains( 'num_rubbers', $v->get_error_fields() );
     }
 
+    public function test_match_tie_break_scoring_is_accepted_by_competition_settings_validator(): void {
+        $this->validator->scoring( 'MTB' );
+
+        $this->assertFalse( $this->validator->has_errors() );
+    }
+
     public function test_match_date_and_fixture_options_validation(): void {
         $this->validator->match_date_option( true );
         $this->validator->fixture_type( false );

@@ -95,12 +95,6 @@ $billable_type     = $vm->billable_type;
                         <label>
                             <select class="form-select" name="action">
                                 <option selected disabled><?php esc_html_e( 'Choose', 'racketmanager' ); ?></option>
-                                <optgroup label="<?php esc_html_e( 'Status', 'racketmanager' ); ?>">
-                                    <option value="draft"><?php esc_html_e( 'Draft', 'racketmanager' ); ?></option>
-                                    <option value="final"><?php esc_html_e( 'Final', 'racketmanager' ); ?></option>
-                                    <option value="paid"><?php esc_html_e( 'Paid', 'racketmanager' ); ?></option>
-                                    <option value="cancelled"><?php esc_html_e( 'Cancelled', 'racketmanager' ); ?></option>
-                                </optgroup>
                                 <optgroup label="<?php esc_html_e( 'Action', 'racketmanager' ); ?>">
                                     <option value="delete"><?php esc_html_e( 'Delete', 'racketmanager' ); ?></option>
                                 </optgroup>

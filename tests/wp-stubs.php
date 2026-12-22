@@ -2232,7 +2232,7 @@ namespace {
         define( 'RACKETMANAGER_VERSION', '1.0.0' );
     }
     if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-        define( 'RACKETMANAGER_DBVERSION', '10.0.23' );
+        define( 'RACKETMANAGER_DBVERSION', '10.0.24' );
     }
     if ( ! defined( 'WP_CONTENT_DIR' ) ) {
         define( 'WP_CONTENT_DIR', sys_get_temp_dir() . '/wp-content' );

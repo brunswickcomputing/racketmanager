@@ -40,7 +40,6 @@ use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
 use Racketmanager\Application\Shared\Exceptions\Service_Missing_Exception;
-use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter;
 use Racketmanager\Presentation\Presenters\Fixture_Presentation_Adapter;
 use Racketmanager\Presentation\Presenters\Player_Presenter;
@@ -48,6 +47,7 @@ use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\Presenters\Tournament_Presenter;
 use Racketmanager\Presentation\View\Shortcode_Template_Renderer;
 use Racketmanager\Presentation\View_Models\Shortcode_View_Model;
+use Racketmanager\Presentation\View_Models\Tournament_Payment_View_Model;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
@@ -63,6 +63,7 @@ use function current_user_can;
 use function get_current_user_id;
 use function is_array;
 use function is_user_logged_in;
+use function wp_enqueue_script;
 use function wp_get_current_user;
 use function __;
 
@@ -796,31 +797,39 @@ readonly class Competition_Shortcode_Adapter implements Shortcode_Adapter_Interf
      * @return Shortcode_View_Model
      */
     public function present_payment( Competition_Payment_Result $result ): Shortcode_View_Model {
-        $site_url             = defined( 'RACKETMANAGER_SITE' ) ? RACKETMANAGER_SITE : '/';
-        $tournament_presenter = $this->tournament_presenter;
+        $site_url   = defined( 'RACKETMANAGER_SITE' ) ? RACKETMANAGER_SITE : '/';
+        $payment_vm = $this->tournament_presenter->present_payment_page(
+            tournament: $result->tournament,
+            player: $result->player,
+            tournament_entry: $result->tournament_entry,
+            total_due: $result->total_due,
+            invoice_id: $result->invoice_id,
+            publishable_key: $result->stripe?->api_publishable_key,
+            currency: $result->stripe?->currency ?: null,
+            site_url: $site_url,
+            is_complete: $result->complete,
+        );
 
-        $currency            = $result->stripe?->currency ?: null;
-        $total_due_formatted = ( null !== $result->total_due && 0.0 !== (float) $result->total_due )
-            ? Currency_Formatter::format_currency( $result->total_due, $currency )
-            : '';
-
-        $vars = [
-            'tournament'           => $result->tournament,
-            'player'               => $result->player,
-            'tournament_entry'     => $result->tournament_entry,
-            'payment_complete_url' => $tournament_presenter->get_payment_complete_url( $result->tournament, $site_url ),
-            'tournament_header'    => $tournament_presenter->present_header( $result->tournament ),
-            'total_due'            => $result->total_due,
-            'total_due_formatted'  => $total_due_formatted,
-            'invoice_id'           => $result->invoice_id,
-            'stripe'               => $result->stripe,
-        ];
+        if ( $payment_vm->payment_required || $payment_vm->is_complete ) {
+            wp_enqueue_script( 'racketmanager-stripe-js', 'https://js.stripe.com/v3/', array(), null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Stripe.js must not be version-pinned.
+        }
 
         return new Shortcode_View_Model(
             $result->template,
-            $vars,
+            $this->payment_template_vars( $payment_vm ),
             'entry'
         );
+    }
+
+    /**
+     * Builds the template variables for the payment screens.
+     *
+     * @param Tournament_Payment_View_Model $payment_vm Payment view model.
+     *
+     * @return array<string, mixed>
+     */
+    private function payment_template_vars( Tournament_Payment_View_Model $payment_vm ): array {
+        return array( 'vm' => $payment_vm );
     }
 
     /**

@@ -458,7 +458,14 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
             }
 
             $edit_url = null !== $this->url_resolver
-                ? $this->url_resolver->get_url( 'finances', 'invoice', [ 'invoice' => (string) $id, 'tab' => $tab ] )
+                ? $this->url_resolver->get_url(
+                    'finances',
+                    'invoice',
+                    [
+                        'invoice' => (string) $id,
+                        'tab'     => $tab,
+                    ]
+                )
                 : '/wp-admin/admin.php?page=racketmanager-finances&view=invoice&invoice=' . $id;
 
             $items[] = new Finances_Invoice_Item_View_Model(
@@ -581,13 +588,15 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
      * @param object    $invoice Invoice data or wrapper containing invoice details.
      * @param string    $invoice_view Selected invoice view identifier.
      * @param Error_Bag $errors Validation or presentation errors to expose to the template.
+     * @param string    $status_reason_input Previously submitted reason after a validation failure.
      *
      * @return Finances_Invoice_Page_View_Model
      */
     public function present_admin_invoice_page(
         object $invoice,
         string $invoice_view = '',
-        Error_Bag $errors = new Error_Bag()
+        Error_Bag $errors = new Error_Bag(),
+        string $status_reason_input = ''
     ): Finances_Invoice_Page_View_Model {
         $billable_type = '';
         if ( isset( $invoice->invoice->billable_type ) && is_object( $invoice->invoice ) ) {
@@ -635,6 +644,13 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
         $charge_name   = isset( $invoice->charge_name ) ? (string) $invoice->charge_name : '';
         $billable_name = isset( $invoice->billable_name ) ? (string) $invoice->billable_name : '';
 
+        $status_reason = null;
+        if ( isset( $invoice->invoice ) && is_object( $invoice->invoice ) && method_exists( $invoice->invoice, 'get_status_reason' ) ) {
+            $status_reason = $invoice->invoice->get_status_reason();
+        } elseif ( isset( $invoice->status_reason ) ) {
+            $status_reason = (string) $invoice->status_reason;
+        }
+
         $title    = __( 'Invoice', 'racketmanager' ) . ' ' . $inv_number . ' (' . $inv_status . ')';
         $subtitle = ucfirst( $charge_name ) . ' - ' . $billable_name;
 
@@ -648,7 +664,9 @@ class Invoice_Presenter implements Invoice_Presenter_Interface {
             subtitle: $subtitle,
             invoice_status: $inv_status,
             purchase_order: $purchase_order,
-            invoice_id: $invoice_id
+            invoice_id: $invoice_id,
+            status_reason_input: $status_reason_input,
+            status_reason: $status_reason
         );
     }
 

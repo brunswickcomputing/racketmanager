@@ -26,6 +26,7 @@ readonly class Invoice_Hydration_DTO {
      * @param string|null        $payment_reference Payment reference.
      * @param string|null        $purchase_order    Purchase order.
      * @param object|string|null $details           Details object or string.
+     * @param string|null        $status_reason     Reason for the last cancellation or status change.
      */
     public function __construct(
         public ?int $id = null,
@@ -40,6 +41,7 @@ readonly class Invoice_Hydration_DTO {
         public ?string $payment_reference = null,
         public ?string $purchase_order = null,
         public object|string|null $details = null,
+        public ?string $status_reason = null,
     ) {
     }
 
@@ -70,6 +72,7 @@ readonly class Invoice_Hydration_DTO {
             payment_reference: self::nullable_string( $row['payment_reference'] ?? null ),
             purchase_order: self::nullable_string( $row['purchase_order'] ?? null ),
             details: is_object( $details ) || is_string( $details ) ? $details : null,
+            status_reason: self::nullable_string( $row['status_reason'] ?? null ),
         );
     }
 

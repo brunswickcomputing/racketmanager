@@ -319,8 +319,8 @@ final class Finance_Entities_Test extends TestCase {
         $inv_repo->method( 'save' )->willReturn( true );
 
         $res = $finance_svc->action_invoice( 100, 'paid' );
-        self::assertSame( Invoice_Status::PAID, $invoice->get_status_enum() );
-        self::assertStringContainsString( 'status updated', $res );
+        self::assertSame( Invoice_Status::DRAFT, $invoice->get_status_enum(), 'Unaudited bulk status change must be refused.' );
+        self::assertNotSame( '', $res );
 
         // Test get_club_entry fee calculation via Money
         $charge = new Charge();

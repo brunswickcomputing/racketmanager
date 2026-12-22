@@ -693,59 +693,10 @@ class Finance_Service implements Invoice_Query_Service_Interface, Invoice_Comman
     }
 
     /**
-     * Amend invoice status and purchase order.
-     *
-     * @param int|null    $invoice_id     Invoice ID.
-     * @param string|null $status         Invoice status.
-     * @param string|null $purchase_order Purchase order reference.
-     * @return Invoice
-     * @throws Invoice_Not_Found_Exception If invoice is not found.
-     * @throws Invoice_Not_Updated_Exception If invoice cannot be updated.
-     * @throws Validation_Failed_Exception When the status is invalid or the invoice cannot be resent.
-     */
-    public function amend_invoice( ?int $invoice_id, ?string $status, ?string $purchase_order ): Invoice {
-        $invoice = $this->invoice_repository->find_by_id( $invoice_id );
-        if ( ! $invoice ) {
-            throw new Invoice_Not_Found_Exception( esc_html( Finance_Message_Lookup::invoice_not_found( $invoice_id ) ) );
-        }
-        $this->validate_invoice( $invoice_id, $status );
-        $status_enum = Invoice_Status::try_from_value( $status );
-        if ( ! $status_enum ) {
-            $message = Finance_Message_Lookup::invalid_parameter( (string) $status );
-            throw new Validation_Failed_Exception( array( 'status' => $message ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-        }
-        $invoice->set_status_enum( $status_enum );
-        $invoice->set_purchase_order( (string) $purchase_order );
-        $updates = $this->invoice_repository->save( $invoice );
-        if ( $updates ) {
-            return $invoice;
-        } else {
-            throw new Invoice_Not_Updated_Exception( esc_html( Finance_Message_Lookup::no_updates() ) );
-        }
-    }
-
-    /**
-     * Validate invoice for amendment.
-     *
-     * @param int         $invoice_id Invoice ID.
-     * @param string|null $status     Target status.
-     * @return void
-     * @throws Validation_Failed_Exception When the invoice cannot be resent.
-     */
-    private function validate_invoice( int $invoice_id, ?string $status ): void {
-        if ( 'resend' === $status ) {
-            $sent = $this->send_invoice( $invoice_id );
-            if ( ! $sent ) {
-                throw new Validation_Failed_Exception( array( 'status' => __( 'Error on invoice resend', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-            }
-        }
-    }
-
-    /**
      * Perform an action on an invoice.
      *
      * @param int|null    $invoice_id Invoice ID.
-     * @param string|null $action     Action name ('resend', 'delete', or status change).
+     * @param string|null $action     Action name ('resend' or 'delete'; status changes need a reason and are refused).
      * @return string
      * @throws Invoice_Not_Found_Exception If invoice is not found.
      * @throws Invalid_Argument_Exception If action parameter is missing.
@@ -762,7 +713,7 @@ class Finance_Service implements Invoice_Query_Service_Interface, Invoice_Comman
         $result = match ( $action ) {
             'resend' => $this->send_invoice( $invoice_id, true ),
             'delete' => $this->remove_invoice( $invoice_id ),
-            default => $this->invoice_status_change( $invoice, $action ),
+            default => Finance_Message_Lookup::invalid_parameter( $action ),
         };
         if ( true === $result ) {
             if ( 'resend' === $action ) {
@@ -817,32 +768,6 @@ class Finance_Service implements Invoice_Query_Service_Interface, Invoice_Comman
             $code = $this->locale_currency->currency_code();
         }
         return Currency::try_from_symbol_or_code( $code ) ?? Currency::GBP;
-    }
-
-    /**
-     * Change invoice status.
-     *
-     * @param Invoice               $invoice Invoice entity.
-     * @param Invoice_Status|string $status  Target status.
-     * @return string
-     */
-    private function invoice_status_change( Invoice $invoice, Invoice_Status|string $status ): string {
-        $status_enum    = Invoice_Status::try_from_value( $status );
-        $valid_statuses = [ Invoice_Status::DRAFT, Invoice_Status::FINAL, Invoice_Status::PAID, Invoice_Status::CANCELLED ];
-        if ( ! $status_enum || ! in_array( $status_enum, $valid_statuses, true ) ) {
-            return Finance_Message_Lookup::invalid_parameter( is_scalar( $status ) ? (string) $status : '' );
-        }
-        $invoice->set_status_enum( $status_enum );
-        $result = $this->invoice_repository->save( $invoice );
-        if ( $result ) {
-            /* translators: %d: Invoice ID. */
-            $msg = sprintf( __( 'Invoice %d status updated', 'racketmanager' ), $invoice->get_id() );
-        } else {
-            /* translators: %d: Invoice ID. */
-            $msg = sprintf( __( 'Invoice %d not updated', 'racketmanager' ), $invoice->get_id() );
-        }
-
-        return $msg;
     }
 
     /**

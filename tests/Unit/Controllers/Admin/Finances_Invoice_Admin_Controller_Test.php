@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Finances_Invoice_Admin_Controller;
 use Racketmanager\Admin\View_Models\Finances_Invoice_Page_View_Model;
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
+use Racketmanager\Application\Finance\Commands\Set_Invoice_Status_Handler;
 use Racketmanager\Domain\DTO\Finance\Charge_Details_DTO;
 use Racketmanager\Domain\DTO\Finance\Invoice_Full_Details_DTO;
 use Racketmanager\Domain\Finance\Invoice;
@@ -29,6 +30,7 @@ final class Finances_Invoice_Admin_Controller_Test extends TestCase {
     private Finance_Service $finance_service;
     private Action_Guard_Interface $guard;
     private Finance_Invoice_Action_Dispatcher $dispatcher;
+    private Set_Invoice_Status_Handler $status_handler;
     private Finances_Invoice_Admin_Controller $controller;
 
     protected function setUp(): void {
@@ -37,10 +39,12 @@ final class Finances_Invoice_Admin_Controller_Test extends TestCase {
 
         $this->finance_service->method( 'get_currency' )->willReturn( Currency::GBP );
 
+        $this->status_handler = $this->createMock( Set_Invoice_Status_Handler::class );
         $this->dispatcher = new Finance_Invoice_Action_Dispatcher(
             $this->finance_service,
             $this->guard,
-            new Action_Invoice_Handler( $this->finance_service )
+            new Action_Invoice_Handler( $this->finance_service ),
+            $this->status_handler
         );
 
         $this->controller = new Finances_Invoice_Admin_Controller(
@@ -112,6 +116,25 @@ final class Finances_Invoice_Admin_Controller_Test extends TestCase {
         self::assertSame( 'open', $result['view_model']->invoice_status );
     }
 
+    public function test_invoice_page_restores_submitted_reason_and_inline_error_after_redirect(): void {
+        $invoice = $this->create_invoice_entity( 42 );
+        $this->finance_service->method( 'get_full_invoice_details' )->willReturn( $this->create_invoice_dto( $invoice ) );
+
+        $result = $this->controller->invoice_page(
+            array( 'invoice' => 42 ),
+            array(),
+            array(
+                'errors'    => array( 'statusReason' => 'A reason is required' ),
+                'form_data' => array( 'status' => 'cancelled', 'statusReason' => 'Duplicate charge', 'purchaseOrder' => 'PO-1' ),
+            )
+        );
+
+        self::assertSame( 'Duplicate charge', $result['view_model']->status_reason_input );
+        self::assertSame( 'A reason is required', $result['view_model']->errors->message( 'statusReason' ) );
+        self::assertSame( 'cancelled', $result['view_model']->invoice_status );
+        self::assertSame( 'PO-1', $result['view_model']->purchase_order );
+    }
+
     public function test_get_invoice_by_charge_and_club_returns_view_model(): void {
         $this->guard->expects( self::once() )
             ->method( 'assert_capability' )
@@ -148,10 +171,8 @@ final class Finances_Invoice_Admin_Controller_Test extends TestCase {
             ->method( 'assert_allowed' )
             ->with( 'racketmanager_nonce', 'racketmanager_manage-invoice', 'edit_leagues' );
 
-        $this->finance_service->expects( self::once() )
-            ->method( 'amend_invoice' )
-            ->with( 42, 'paid', '' )
-            ->willReturn( new Invoice() );
+        $this->finance_service->method( 'get_invoice' )->willReturn( new Invoice() );
+        $this->status_handler->expects( self::once() )->method( 'handle' );
 
         $result = $this->controller->invoice_page(
             array( 'view' => 'invoice' ),
@@ -159,6 +180,7 @@ final class Finances_Invoice_Admin_Controller_Test extends TestCase {
                 'saveInvoice' => '1',
                 'invoice_id'  => '42',
                 'status'      => 'paid',
+                'statusReason' => 'Paid by cheque',
             )
         );
 
@@ -174,9 +196,8 @@ final class Finances_Invoice_Admin_Controller_Test extends TestCase {
             ->method( 'assert_allowed' )
             ->with( 'racketmanager_nonce', 'racketmanager_manage-invoice', 'edit_leagues' );
 
-        $this->finance_service->expects( self::once() )
-            ->method( 'amend_invoice' )
-            ->willThrowException( new Validation_Failed_Exception( array( 'status' => 'Error on invoice resend' ) ) );
+        $this->finance_service->method( 'get_invoice' )->willReturn( new Invoice() );
+        $this->finance_service->method( 'send_invoice' )->willReturn( false );
 
         $result = $this->controller->invoice_page(
             array( 'view' => 'invoice', 'invoice' => 42 ),

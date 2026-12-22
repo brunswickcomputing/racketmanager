@@ -12,6 +12,7 @@ use Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event;
 use Racketmanager\Domain\Competition\Events\Competition_Season_Cascaded_Event;
 use Racketmanager\Domain\Events\Domain_Event_Interface;
 use Racketmanager\Domain\Events\Domain_Event_Serializer_Interface;
+use Racketmanager\Domain\Finance\Events\Invoice_Cancelled_Event;
 use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Date_Changed_Event;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Approval_Chased_Event;
@@ -112,6 +113,7 @@ final class Json_Domain_Event_Serializer implements Domain_Event_Serializer_Inte
             Fixture_Scheduled_Event::class,
             Team_Withdrawn_From_Fixture_Event::class,
             Invoice_Issued_Event::class,
+            Invoice_Cancelled_Event::class,
             Tournament_Entry_Accepted_Event::class,
             Tournament_Entry_Submitted_Event::class,
             Tournament_Entry_Withdrawn_Event::class,

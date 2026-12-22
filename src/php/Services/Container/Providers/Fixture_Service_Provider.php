@@ -73,6 +73,7 @@ use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Repositories\League_Repository;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
@@ -172,6 +173,7 @@ final readonly class Fixture_Service_Provider implements Service_Provider_Interf
             )
         );
         $container->alias( Fixture_Repository::class, Fixture_Repository_Interface::class );
+        $container->alias( Team_Fixture_Lock_Interface::class, Fixture_Repository_Interface::class );
 
         $container->set(
             Rubber_Repository_Interface::class,

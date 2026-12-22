@@ -11,8 +11,12 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\Enums\Match_Outcome;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Player\Player;
+use Racketmanager\Domain\Tournament\Tournament;
+use Racketmanager\Domain\Tournament\Tournament_Entry;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Presentation\Formatters\Currency_Formatter;
 use Racketmanager\Domain\Value_Objects\Date_Range;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
@@ -28,6 +32,7 @@ use Racketmanager\Presentation\View_Models\Tournament_Date_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Draw_List_Row_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Event_List_Row_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Header_View_Model;
+use Racketmanager\Presentation\View_Models\Tournament_Payment_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Player_Entry_Row_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_Opponent_View_Model;
 use Racketmanager\Presentation\View_Models\Tournament_Match_Card_Set_View_Model;
@@ -371,6 +376,77 @@ readonly class Tournament_Presenter {
      */
     public function get_payment_complete_url( object $tournament, string $site_url = '' ): string {
         return rtrim( $this->get_entry_link( $tournament, $site_url ), '/' ) . '/payment-complete/';
+    }
+
+    /**
+     * Maps tournament payment screen data to scalar view-model fields.
+     *
+     * @param Tournament|null       $tournament      Tournament, or null when lookup failed.
+     * @param Player|null           $player          Current player, or null when lookup failed.
+     * @param Tournament_Entry|null $tournament_entry Tournament entry, or null when the player has not entered.
+     * @param float|null            $total_due        Outstanding amount, if any.
+     * @param int|null              $invoice_id       Open invoice identifier, if any.
+     * @param string|null           $publishable_key  Stripe publishable key.
+     * @param string|null           $currency         Currency code used to format the total.
+     * @param string                $site_url         Site URL used to build the payment-complete return URL.
+     * @param bool                  $is_complete      Whether this is the payment-complete screen.
+     */
+    public function present_payment_page(
+        ?Tournament $tournament,
+        ?Player $player,
+        ?Tournament_Entry $tournament_entry,
+        ?float $total_due,
+        ?int $invoice_id,
+        ?string $publishable_key,
+        ?string $currency,
+        string $site_url = '',
+        bool $is_complete = false,
+    ): Tournament_Payment_View_Model {
+        $has_entry        = null !== $tournament_entry;
+        $has_total        = (bool) $total_due;
+        $payment_required = false;
+        $alert_type       = 'info';
+        $messages         = array();
+        if ( $has_entry ) {
+            $messages[] = __( 'You have been entered into the tournament.', 'racketmanager' );
+            if ( $has_total ) {
+                if ( (float) $total_due > 0 ) {
+                    $messages[]       = __( 'You now need to pay your entry fee.', 'racketmanager' );
+                    $alert_type       = 'success';
+                    $payment_required = true;
+                } else {
+                    $messages[] = __( 'You are due a refund which will be processed when entries close.', 'racketmanager' );
+                    $alert_type = 'warning';
+                }
+            } else {
+                $messages[] = __( 'There are no outstanding entry fees.', 'racketmanager' );
+                $alert_type = 'warning';
+            }
+        } else {
+            $messages[] = __( 'You have not yet entered the tournament.', 'racketmanager' );
+            $alert_type = 'danger';
+        }
+
+        return new Tournament_Payment_View_Model(
+            can_render: null !== $tournament && null !== $player,
+            is_complete: $is_complete,
+            has_total: $has_total,
+            payment_required: $payment_required,
+            total_due: $total_due,
+            total_due_formatted: $has_total ? Currency_Formatter::format_currency( $total_due, '' === $currency ? null : $currency ) : '',
+            publishable_key: (string) ( $publishable_key ?? '' ),
+            player_id: $this->scalar_identifier( $player?->get_id() ),
+            player_name: (string) $player?->get_fullname(),
+            player_email: (string) $player?->get_email(),
+            player_phone: (string) $player?->get_contactno(),
+            entry_id: $this->scalar_identifier( $tournament_entry?->id ),
+            tournament_id: $this->scalar_identifier( $tournament?->get_id() ),
+            invoice_id: $this->scalar_identifier( $invoice_id ),
+            payment_complete_url: $tournament ? $this->get_payment_complete_url( $tournament, $site_url ) : '',
+            alert_type: $alert_type,
+            messages: $messages,
+            tournament_header: $tournament ? $this->present_header( $tournament ) : null,
+        );
     }
 
     /**
@@ -1382,6 +1458,21 @@ readonly class Tournament_Presenter {
         }
 
         return $league_name;
+    }
+
+    /**
+     * Coerces an identifier to a string for template attributes.
+     *
+     * @param mixed $value Identifier value.
+     */
+    private function scalar_identifier( mixed $value ): string {
+        if ( null === $value || false === $value ) {
+            return '';
+        }
+        if ( is_scalar( $value ) ) {
+            return (string) $value;
+        }
+        return '';
     }
 
     /**

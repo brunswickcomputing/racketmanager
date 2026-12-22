@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Finances_Invoices_Admin_Controller;
 use Racketmanager\Admin\View_Models\Finances_Invoices_Page_View_Model;
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
+use Racketmanager\Application\Finance\Commands\Set_Invoice_Status_Handler;
 use Racketmanager\Domain\Tournament\Currency;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Presentation\Presenters\Invoice_Presenter;
@@ -37,7 +38,8 @@ final class Finances_Invoices_Admin_Controller_Test extends TestCase {
         $this->dispatcher = new Finance_Invoice_Action_Dispatcher(
             $this->finance_service,
             $this->guard,
-            new Action_Invoice_Handler( $this->finance_service )
+            new Action_Invoice_Handler( $this->finance_service ),
+            $this->createMock( Set_Invoice_Status_Handler::class )
         );
 
         $this->controller = new Finances_Invoices_Admin_Controller(

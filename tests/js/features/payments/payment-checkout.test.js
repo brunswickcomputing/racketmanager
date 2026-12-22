@@ -2,6 +2,42 @@
  * @jest-environment jsdom
  */
 
+function checkoutMarkup(extra = '') {
+    return `
+        <div data-checkout
+             data-publishable-key="pk_test_123"
+             data-player-id="player-9"
+             data-player-name="Alice"
+             data-player-email="alice@example.com"
+             data-player-phone="0712345678"
+             data-entry-id="entry-1"
+             data-tournament-id="tourn-10"
+             data-invoice-id="inv-5"
+             data-payment-complete-url="http://localhost/complete">
+            <button type="button" data-action="start-card-checkout">Pay Now</button>
+            <form data-action="submit-card-payment" style="display: none;">
+                <div id="payment-element"></div>
+                <div id="payment-block">
+                    <button type="submit" id="submit">
+                        <span id="button-text">Pay now</span>
+                        <span id="spinner" class="spinner hidden"></span>
+                    </button>
+                </div>
+                ${extra}
+            </form>
+            <div id="payment-message" class="hidden"></div>
+        </div>
+    `;
+}
+
+function startButton() {
+    return document.querySelector('[data-action="start-card-checkout"]');
+}
+
+function paymentForm() {
+    return document.querySelector('[data-action="submit-card-payment"]');
+}
+
 describe('features/payments/payment-checkout', () => {
     let mockStripe;
     let mockElements;
@@ -12,7 +48,6 @@ describe('features/payments/payment-checkout', () => {
     beforeEach(() => {
         document.body.innerHTML = '';
         jest.clearAllMocks();
-        window.jQuery = window.$ = require('jquery');
 
         mockPaymentElement = {
             mount: jest.fn()
@@ -32,6 +67,8 @@ describe('features/payments/payment-checkout', () => {
     });
 
     afterEach(() => {
+        paymentCheckoutModule.destroyTournamentCheckout();
+        jest.useRealTimers();
         delete window.Stripe;
         jest.restoreAllMocks();
     });
@@ -41,73 +78,36 @@ describe('features/payments/payment-checkout', () => {
         expect(window.Stripe).not.toHaveBeenCalled();
     });
 
-    test('handles Stripe initialization throwing an error', () => {
+    test('initializes Stripe with the publishable key', () => {
+        document.body.innerHTML = checkoutMarkup();
+        paymentCheckoutModule.initializeTournamentCheckout();
+        expect(window.Stripe).toHaveBeenCalledWith('pk_test_123');
+    });
+
+    test('handles Stripe constructor throwing an error', () => {
         const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-        document.body.innerHTML = `
-            <input id="api_publishable_key" value="pk_invalid" />
-            <button id="checkout-cc-button">Pay Now</button>
-            <div id="payment-message" class="hidden"></div>
-        `;
-        window.Stripe.mockImplementationOnce(() => {
-            throw new Error('Stripe init error');
+        window.Stripe.mockImplementation(() => {
+            throw new Error('Stripe crashed');
         });
 
+        document.body.innerHTML = checkoutMarkup();
         paymentCheckoutModule.initializeTournamentCheckout();
 
-        expect(consoleErrorSpy).toHaveBeenCalledWith('Failed to initialize Stripe:', expect.any(Error));
-
-        const checkoutBtn = document.getElementById('checkout-cc-button');
-        checkoutBtn.click();
-
-        expect(document.getElementById('payment-message').textContent).toBe('Payment system failed to initialize.');
+        expect(consoleErrorSpy).toHaveBeenCalled();
+        expect(document.getElementById('payment-message').textContent).toBe('');
     });
 
-    test('handles checkout click when stripe is not initialized ("Payment system failed to initialize.")', () => {
-        document.body.innerHTML = `
-            <button id="checkout-cc-button">Pay Now</button>
-            <div id="payment-message" class="hidden"></div>
-        `;
+    test('clicking checkout button starts payment and mounts Stripe element', async () => {
+        document.body.innerHTML = checkoutMarkup();
+        jest.spyOn(stripeApiModule, 'createPaymentRequest').mockResolvedValue('secret_123');
 
         paymentCheckoutModule.initializeTournamentCheckout();
-
-        const checkoutBtn = document.getElementById('checkout-cc-button');
-        checkoutBtn.click();
-
-        expect(document.getElementById('payment-message').textContent).toBe('Payment system failed to initialize.');
-    });
-
-    test('initializes Stripe, mounts payment element, and handles form submit', async () => {
-        document.body.innerHTML = `
-            <input id="api_publishable_key" value="pk_test_123" />
-            <button id="checkout-cc-button">Pay Now</button>
-            <form id="payment-form" style="display: none;">
-                <div id="payment-element"></div>
-                <input id="tournamentEntryId" value="entry-1" />
-                <input id="tournamentId" value="tourn-10" />
-                <input id="playerId" value="player-9" />
-                <input id="invoiceId" value="inv-5" />
-                <input id="playerName" value="Alice" />
-                <input id="playerEmail" value="alice@example.com" />
-                <input id="playerContactNo" value="0712345678" />
-                <input id="paymentCompleteUrl" value="http://localhost/complete" />
-                <button type="submit" id="submit-btn">Confirm</button>
-            </form>
-            <div id="payment-message" class="hidden"></div>
-        `;
-
-        jest.spyOn(stripeApiModule, 'createPaymentRequest').mockResolvedValue('pi_secret_123');
-
-        paymentCheckoutModule.initializeTournamentCheckout();
-
-        expect(window.Stripe).toHaveBeenCalledWith('pk_test_123');
-
-        const checkoutBtn = document.getElementById('checkout-cc-button');
-        checkoutBtn.click();
+        startButton().click();
 
         await new Promise(resolve => setTimeout(resolve, 20));
 
         expect(stripeApiModule.createPaymentRequest).toHaveBeenCalledWith('entry-1', 'inv-5', 'tourn-10', 'player-9');
-        expect(mockStripe.elements).toHaveBeenCalledWith({ clientSecret: 'pi_secret_123' });
+        expect(mockStripe.elements).toHaveBeenCalledWith({ clientSecret: 'secret_123' });
         expect(mockElements.create).toHaveBeenCalledWith('payment', expect.objectContaining({
             layout: 'accordion',
             defaultValues: {
@@ -119,157 +119,17 @@ describe('features/payments/payment-checkout', () => {
             }
         }));
         expect(mockPaymentElement.mount).toHaveBeenCalledWith('#payment-element');
-        expect(document.getElementById('payment-form').style.display).not.toBe('none');
-
-        // Form submit - validation error case
-        mockStripe.confirmPayment.mockResolvedValueOnce({
-            error: {
-                type: 'validation_error',
-                message: 'Invalid card details'
-            }
-        });
-
-        const paymentForm = document.getElementById('payment-form');
-        paymentForm.dispatchEvent(new Event('submit', { cancelable: true }));
-
-        await new Promise(resolve => setTimeout(resolve, 20));
-
-        expect(mockStripe.confirmPayment).toHaveBeenCalledWith(expect.objectContaining({
-            elements: mockElements,
-            confirmParams: {
-                return_url: 'http://localhost/complete'
-            }
-        }));
-        expect(document.getElementById('payment-message').textContent).toBe('Invalid card details');
-    });
-
-    test('handles card_error on payment confirmation', async () => {
-        document.body.innerHTML = `
-            <input id="api_publishable_key" value="pk_test_123" />
-            <button id="checkout-cc-button">Pay Now</button>
-            <form id="payment-form" style="display: none;">
-                <div id="payment-element"></div>
-                <input id="paymentCompleteUrl" value="http://localhost/complete" />
-                <button type="submit" id="submit-btn">Confirm</button>
-            </form>
-            <div id="payment-message" class="hidden"></div>
-        `;
-
-        jest.spyOn(stripeApiModule, 'createPaymentRequest').mockResolvedValue('pi_secret_123');
-
-        paymentCheckoutModule.initializeTournamentCheckout();
-        document.getElementById('checkout-cc-button').click();
-        await new Promise(resolve => setTimeout(resolve, 20));
-
-        mockStripe.confirmPayment.mockResolvedValueOnce({
-            error: {
-                type: 'card_error',
-                message: 'Your card was declined.'
-            }
-        });
-
-        const paymentForm = document.getElementById('payment-form');
-        paymentForm.dispatchEvent(new Event('submit', { cancelable: true }));
-        await new Promise(resolve => setTimeout(resolve, 20));
-
-        expect(document.getElementById('payment-message').textContent).toBe('Your card was declined.');
-    });
-
-    test('handles non-card/validation error (unexpected error) on payment confirmation', async () => {
-        document.body.innerHTML = `
-            <input id="api_publishable_key" value="pk_test_123" />
-            <button id="checkout-cc-button">Pay Now</button>
-            <form id="payment-form" style="display: none;">
-                <div id="payment-element"></div>
-                <input id="paymentCompleteUrl" value="http://localhost/complete" />
-                <button type="submit" id="submit-btn">Confirm</button>
-            </form>
-            <div id="payment-message" class="hidden"></div>
-        `;
-
-        jest.spyOn(stripeApiModule, 'createPaymentRequest').mockResolvedValue('pi_secret_123');
-
-        paymentCheckoutModule.initializeTournamentCheckout();
-        document.getElementById('checkout-cc-button').click();
-        await new Promise(resolve => setTimeout(resolve, 20));
-
-        mockStripe.confirmPayment.mockResolvedValueOnce({
-            error: {
-                type: 'api_connection_error',
-                message: 'Connection failed'
-            }
-        });
-
-        const paymentForm = document.getElementById('payment-form');
-        paymentForm.dispatchEvent(new Event('submit', { cancelable: true }));
-        await new Promise(resolve => setTimeout(resolve, 20));
-
-        expect(document.getElementById('payment-message').textContent).toBe('An unexpected error occurred.');
-    });
-
-    test('submitting form before elements exist displays "Payment is not ready yet."', async () => {
-        document.body.innerHTML = `
-            <input id="api_publishable_key" value="pk_test_123" />
-            <form id="payment-form">
-                <button type="submit" id="submit-btn">Confirm</button>
-            </form>
-            <div id="payment-message" class="hidden"></div>
-        `;
-
-        paymentCheckoutModule.initializeTournamentCheckout();
-
-        const paymentForm = document.getElementById('payment-form');
-        paymentForm.dispatchEvent(new Event('submit', { cancelable: true }));
-
-        expect(document.getElementById('payment-message').textContent).toBe('Payment is not ready yet.');
-    });
-
-    test('handles successful confirmPayment with no error and toggles loading spinner', async () => {
-        document.body.innerHTML = `
-            <input id="api_publishable_key" value="pk_test_123" />
-            <button id="checkout-cc-button">Pay Now</button>
-            <form id="payment-form" style="display: none;">
-                <div id="payment-element"></div>
-                <input id="paymentCompleteUrl" value="http://localhost/complete" />
-                <button type="submit" id="submit-btn">
-                    <span id="button-text">Pay now</span>
-                    <span id="spinner" class="spinner hidden"></span>
-                </button>
-            </form>
-            <div id="payment-message" class="hidden"></div>
-        `;
-
-        jest.spyOn(stripeApiModule, 'createPaymentRequest').mockResolvedValue('pi_secret_123');
-        mockStripe.confirmPayment.mockResolvedValueOnce({}); // no error
-
-        paymentCheckoutModule.initializeTournamentCheckout();
-        document.getElementById('checkout-cc-button').click();
-        await new Promise(resolve => setTimeout(resolve, 20));
-
-        const paymentForm = document.getElementById('payment-form');
-        paymentForm.dispatchEvent(new Event('submit', { cancelable: true }));
-        await new Promise(resolve => setTimeout(resolve, 20));
-
-        // Loading should have been toggled on and off
-        expect(mockStripe.confirmPayment).toHaveBeenCalled();
-        expect(document.getElementById('spinner').classList.contains('hidden')).toBe(true);
-        expect(document.getElementById('submit-btn').disabled).toBe(false);
+        expect(paymentForm().style.display).toBe('');
+        expect(startButton().style.display).toBe('none');
     });
 
     test('handles checkout start failure gracefully and re-shows checkout button', async () => {
         const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-        document.body.innerHTML = `
-            <input id="api_publishable_key" value="pk_test_123" />
-            <button id="checkout-cc-button">Pay Now</button>
-            <form id="payment-form"></form>
-            <div id="payment-message" class="hidden"></div>
-        `;
-
+        document.body.innerHTML = checkoutMarkup();
         jest.spyOn(stripeApiModule, 'createPaymentRequest').mockRejectedValue(new Error('Gateway error'));
 
         paymentCheckoutModule.initializeTournamentCheckout();
-
-        const checkoutBtn = document.getElementById('checkout-cc-button');
+        const checkoutBtn = startButton();
         checkoutBtn.click();
 
         await new Promise(resolve => setTimeout(resolve, 20));
@@ -277,5 +137,62 @@ describe('features/payments/payment-checkout', () => {
         expect(consoleErrorSpy).toHaveBeenCalled();
         expect(document.getElementById('payment-message').textContent).toBe('Gateway error');
         expect(checkoutBtn.style.display).not.toBe('none');
+    });
+
+    test('handles successful confirmPayment with no error and resets loading state', async () => {
+        document.body.innerHTML = checkoutMarkup();
+        paymentCheckoutModule.initializeTournamentCheckout();
+        paymentCheckoutModule.createPaymentBlock('secret_123');
+
+        const confirmPromise = new Promise(() => {});
+        mockStripe.confirmPayment.mockReturnValueOnce(confirmPromise);
+
+        paymentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        expect(document.getElementById('payment-block').classList.contains('is-loading')).toBe(true);
+
+        mockStripe.confirmPayment.mockResolvedValueOnce({});
+        paymentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise(resolve => setTimeout(resolve, 20));
+
+        expect(mockStripe.confirmPayment).toHaveBeenCalledWith({
+            elements: mockElements,
+            confirmParams: {
+                return_url: 'http://localhost/complete',
+            },
+        });
+        expect(document.getElementById('payment-block').classList.contains('is-loading')).toBe(false);
+    });
+
+    test('handles card_error and validation_error from confirmPayment', async () => {
+        document.body.innerHTML = checkoutMarkup();
+        paymentCheckoutModule.initializeTournamentCheckout();
+        paymentCheckoutModule.createPaymentBlock('secret_123');
+
+        mockStripe.confirmPayment.mockResolvedValueOnce({
+            error: { type: 'card_error', message: 'Your card was declined.' }
+        });
+        paymentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(document.getElementById('payment-message').textContent).toBe('Your card was declined.');
+
+        mockStripe.confirmPayment.mockResolvedValueOnce({
+            error: { type: 'validation_error', message: 'Incomplete card details.' }
+        });
+        paymentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(document.getElementById('payment-message').textContent).toBe('Incomplete card details.');
+    });
+
+    test('handles unexpected error type from confirmPayment', async () => {
+        document.body.innerHTML = checkoutMarkup();
+        paymentCheckoutModule.initializeTournamentCheckout();
+        paymentCheckoutModule.createPaymentBlock('secret_123');
+
+        mockStripe.confirmPayment.mockResolvedValueOnce({
+            error: { type: 'api_error', message: 'Boom' }
+        });
+        paymentForm().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise(resolve => setTimeout(resolve, 20));
+        expect(document.getElementById('payment-message').textContent).toBe('An unexpected error occurred.');
     });
 });

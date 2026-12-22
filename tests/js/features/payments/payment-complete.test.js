@@ -33,8 +33,7 @@ describe('features/payments/payment-complete', () => {
         expect(window.Stripe).not.toHaveBeenCalled();
 
         document.body.innerHTML = `
-            <div id="paymentAlert"><div id="paymentAlertResponse"></div></div>
-            <input id="api_publishable_key" value="" />
+            <div id="paymentAlert" data-publishable-key=""><div id="paymentAlertResponse"></div></div>
         `;
         initializeStripePaymentComplete();
         expect(window.Stripe).not.toHaveBeenCalled();
@@ -45,8 +44,7 @@ describe('features/payments/payment-complete', () => {
         delete window.Stripe;
 
         document.body.innerHTML = `
-            <div id="paymentAlert"><div id="paymentAlertResponse"></div></div>
-            <input id="api_publishable_key" value="pk_test_123" />
+            <div id="paymentAlert" data-publishable-key="pk_test_123"><div id="paymentAlertResponse"></div></div>
         `;
 
         initializeStripePaymentComplete();
@@ -60,6 +58,15 @@ describe('features/payments/payment-complete', () => {
         expect(window.Stripe).toHaveBeenCalledWith('pk_test_123');
     });
 
+    test('shows an error after bounded retries when Stripe.js never loads', () => {
+        jest.useFakeTimers();
+        delete window.Stripe;
+        document.body.innerHTML = '<div id="paymentAlert" style="display: none;" data-publishable-key="pk_test_123"><div id="paymentAlertResponse"></div></div>';
+        initializeStripePaymentComplete();
+        jest.runAllTimers();
+        expect(document.getElementById('paymentAlertResponse').textContent).toBe('Payment system failed to load.');
+    });
+
     test('handles Stripe initialization failure', () => {
         const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         window.Stripe = jest.fn().mockImplementation(() => {
@@ -67,8 +74,7 @@ describe('features/payments/payment-complete', () => {
         });
 
         document.body.innerHTML = `
-            <div id="paymentAlert" style="display: none;"><div id="paymentAlertResponse"></div></div>
-            <input id="api_publishable_key" value="pk_test_123" />
+            <div id="paymentAlert" style="display: none;" data-publishable-key="pk_test_123"><div id="paymentAlertResponse"></div></div>
         `;
 
         initializeStripePaymentComplete();
@@ -82,8 +88,7 @@ describe('features/payments/payment-complete', () => {
     test('exits early if payment_intent_client_secret is absent from URL', () => {
         window.history.pushState({}, '', 'http://localhost/payment-complete/');
         document.body.innerHTML = `
-            <div id="paymentAlert"><div id="paymentAlertResponse"></div></div>
-            <input id="api_publishable_key" value="pk_test_123" />
+            <div id="paymentAlert" data-publishable-key="pk_test_123"><div id="paymentAlertResponse"></div></div>
         `;
 
         initializeStripePaymentComplete();
@@ -95,8 +100,7 @@ describe('features/payments/payment-complete', () => {
     test('handles payment retrieval error or missing paymentIntent', async () => {
         window.history.pushState({}, '', 'http://localhost/payment-complete/?payment_intent_client_secret=sec_fail');
         document.body.innerHTML = `
-            <div id="paymentAlert" style="display: none;"><div id="paymentAlertResponse"></div></div>
-            <input id="api_publishable_key" value="pk_test_123" />
+            <div id="paymentAlert" style="display: none;" data-publishable-key="pk_test_123"><div id="paymentAlertResponse"></div></div>
         `;
 
         mockStripe.retrievePaymentIntent.mockResolvedValueOnce({
@@ -121,8 +125,7 @@ describe('features/payments/payment-complete', () => {
         for (const item of statuses) {
             window.history.pushState({}, '', 'http://localhost/payment-complete/?payment_intent_client_secret=sec_' + item.status);
             document.body.innerHTML = `
-                <div id="paymentAlert" style="display: none;"><div id="paymentAlertResponse"></div></div>
-                <input id="api_publishable_key" value="pk_test_123" />
+                <div id="paymentAlert" style="display: none;" data-publishable-key="pk_test_123"><div id="paymentAlertResponse"></div></div>
             `;
 
             mockStripe.retrievePaymentIntent.mockResolvedValueOnce({
@@ -137,12 +140,27 @@ describe('features/payments/payment-complete', () => {
         }
     });
 
+    test('renders markup in the status as literal text, never as elements', async () => {
+        const payload = '<img src=x onerror=1>';
+        window.history.pushState({}, '', 'http://localhost/payment-complete/?payment_intent_client_secret=sec_x');
+        document.body.innerHTML = `
+            <div id="paymentAlert" style="display: none;" data-publishable-key="pk_test_123"><div id="paymentAlertResponse"></div></div>
+        `;
+        mockStripe.retrievePaymentIntent.mockResolvedValueOnce({ paymentIntent: { status: payload } });
+
+        initializeStripePaymentComplete();
+        await flushPromises();
+
+        const response = document.getElementById('paymentAlertResponse');
+        expect(response.children.length).toBe(0);
+        expect(response.textContent).toBe('Unknown status: ' + payload);
+    });
+
     test('handles promise rejection from retrievePaymentIntent', async () => {
         const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         window.history.pushState({}, '', 'http://localhost/payment-complete/?payment_intent_client_secret=sec_err');
         document.body.innerHTML = `
-            <div id="paymentAlert" style="display: none;"><div id="paymentAlertResponse"></div></div>
-            <input id="api_publishable_key" value="pk_test_123" />
+            <div id="paymentAlert" style="display: none;" data-publishable-key="pk_test_123"><div id="paymentAlertResponse"></div></div>
         `;
 
         mockStripe.retrievePaymentIntent.mockRejectedValueOnce(new Error('Network crash'));

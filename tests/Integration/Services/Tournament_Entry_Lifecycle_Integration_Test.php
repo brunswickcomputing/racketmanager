@@ -385,7 +385,8 @@ final class Tournament_Entry_Lifecycle_Integration_Test extends TestCase {
             player_repository: $this->createMock( Player_Repository_Interface::class ),
             event_repository: $this->createMock( Event_Repository_Interface::class ),
             event_dispatcher: $dispatcher,
-            fixture_repository: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class )
+            fixture_repository: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class )
         );
 
         // Drive the public withdrawal flow

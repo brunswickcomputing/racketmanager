@@ -64,6 +64,8 @@ use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
 use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface;
+use Racketmanager\Domain\Fixture\Played_Fixtures_Policy;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
@@ -96,9 +98,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private Clock_Interface $clock;
     private Transaction_Manager_Interface $transactions;
     private Event_Query_Service $event_query_service;
-    private ?Player_Repository_Interface $player_repository;
-    private ?Event_Repository_Interface $event_repository;
-    private ?Fixture_Repository_Interface $fixture_repository;
+    private Player_Repository_Interface $player_repository;
+    private Event_Repository_Interface $event_repository;
+    private Fixture_Repository_Interface $fixture_repository;
+    private Team_Fixture_Lock_Interface $team_fixture_lock;
 
     /**
      * Initialises the service with repositories, services, and optional collaborators.
@@ -122,9 +125,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param Option_Service                        $option_service Option service dependency.
      * @param Clock_Interface                       $clock Clock port.
      * @param Transaction_Manager_Interface         $transactions Transaction manager.
-     * @param Player_Repository_Interface|null      $player_repository Optional player repository dependency.
-     * @param Event_Repository_Interface|null       $event_repository Optional event repository dependency.
-     * @param Fixture_Repository_Interface|null     $fixture_repository Optional fixture repository dependency.
+     * @param Player_Repository_Interface           $player_repository Player repository dependency.
+     * @param Event_Repository_Interface            $event_repository Event repository dependency.
+     * @param Fixture_Repository_Interface          $fixture_repository Fixture repository dependency.
+     * @param Team_Fixture_Lock_Interface           $team_fixture_lock Fixture locking dependency.
      *
      * @return void
      */
@@ -148,9 +152,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         Option_Service $option_service,
         Clock_Interface $clock,
         Transaction_Manager_Interface $transactions,
-        ?Player_Repository_Interface $player_repository = null,
-        ?Event_Repository_Interface $event_repository = null,
-        ?Fixture_Repository_Interface $fixture_repository = null
+        Player_Repository_Interface $player_repository,
+        Event_Repository_Interface $event_repository,
+        Fixture_Repository_Interface $fixture_repository,
+        Team_Fixture_Lock_Interface $team_fixture_lock
     ) {
         $this->view_renderer               = $view_renderer;
         $this->club_repository             = $club_repository;
@@ -174,6 +179,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $this->event_repository            = $event_repository;
         $this->event_dispatcher            = $event_dispatcher;
         $this->fixture_repository          = $fixture_repository;
+        $this->team_fixture_lock           = $team_fixture_lock;
     }
 
     /**
@@ -1600,7 +1606,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                                 if ( ! empty( $entry->new_partner ) && $is_post_closing ) {
                                     if ( $is_restricted ) {
                                         $validator->set_errors( $err_field, __( 'Partner changes are not permitted after entries close', 'racketmanager' ) );
-                                    } elseif ( $this->fixture_repository && ! empty( $player_team->team_id ) ) {
+                                    } elseif ( ! empty( $player_team->team_id ) ) {
                                         $team_fixtures = $this->fixture_repository->find_by_league_and_team( $league_id, (string) $season, (string) $player_team->team_id );
                                         if ( $this->has_played_fixtures( $team_fixtures ) ) {
                                             $validator->set_errors( $err_field, __( 'Partner cannot be changed because match play has already started', 'racketmanager' ) );
@@ -1720,16 +1726,38 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
+     * Rechecks, inside the write transaction, that the team being swapped has not played any fixtures.
+     *
+     * @param int    $league_id League identifier.
+     * @param string $season Season.
+     * @param int    $team_id Team being replaced.
+     *
+     * @return \Racketmanager\Domain\Fixture\Fixture[] Locked unplayed fixtures.
+     * @throws Validation_Failed_Exception When match play has started, so the transaction rolls back.
+     */
+    private function assert_no_fixtures_played_for_swap( int $league_id, string $season, int $team_id ): array {
+        try {
+            $team_fixtures = $this->team_fixture_lock->lock_team_fixtures( $league_id, $season, $team_id );
+        } catch ( Throwable ) {
+            throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Unable to verify team fixtures for partner change', 'racketmanager' ) ), null, 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+        if ( $this->has_played_fixtures( $team_fixtures ) ) {
+            throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Partner cannot be changed because match play has already started', 'racketmanager' ) ), null, 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+        return $team_fixtures;
+    }
+
+    /**
      * Determines whether any fixture has recorded play data.
      *
      * A fixture counts as played when it has a winner, non-zero status, result entry date, or recorded home or away points.
      *
-     * @param array<int, object{winner_id:mixed,status:mixed,date_result_entered:mixed,home_points?:mixed,away_points?:mixed}> $fixtures Fixtures to inspect.
+     * @param \Racketmanager\Domain\Fixture\Fixture[] $fixtures Fixtures to inspect.
      *
      * @return bool True when at least one fixture appears to have been played; otherwise false.
      */
     private function has_played_fixtures( array $fixtures ): bool {
-        return array_any( $fixtures, fn( $fixture ) => ! empty( $fixture->winner_id ) || ( null !== $fixture->status && 0 !== (int) $fixture->status ) || ! empty( $fixture->date_result_entered ) || ( isset( $fixture->home_points ) && '' !== (string) $fixture->home_points ) || ( isset( $fixture->away_points ) && '' !== (string) $fixture->away_points ) );
+        return Played_Fixtures_Policy::any_played( $fixtures );
     }
 
     /**
@@ -1801,21 +1829,9 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                     // check if the team exists.
                     $team_id = $this->team_repository->find_team_by_players( array( $player_id, $partner_id ) );
                 }
-                // if team does not exist create team.
-                if ( empty( $team_id ) ) {
-                    $team_id = $this->add_team_with_players( array( $player, $entry->partner ), $entry->event_type );
-                }
             } elseif ( ! $existing_entry ) {
                 // check if the team exists.
                 $team_id = $this->team_repository->find_team_by_players( array( $player_id ) );
-                // if team does not exist create team.
-                if ( ! $team_id ) {
-                    $team_id = $this->add_team_with_players( array( $player ), $entry->event_type );
-                }
-            }
-
-            if ( ! $existing_entry && empty( $team_id ) ) {
-                throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Unable to create team for entry', 'racketmanager' ) ), null, 500 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
 
             $entry_details['event_name'] = $entry->event_name;
@@ -1827,13 +1843,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 'delete_league_team_id' => $delete_league_team_id,
                 'old_partner_id'        => $old_partner_id,
                 'entry_details'         => $entry_details,
+                'locked_fixtures'       => array(),
             );
-        }
-
-        try {
-            $this->player_service->handle_tournament_entry_personal_information( $player_id, '' === (string) $tournament_entry->btm ? null : (int) $tournament_entry->btm, $tournament_entry->contactno, $tournament_entry->contactemail );
-        } catch ( Exception $e ) {
-            error_log( $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
         }
 
         $tournament_events = $this->tournament_service->get_events_for_tournament( $tournament_id );
@@ -1842,6 +1853,23 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         try {
             $result = $this->transactions->run(
                 function () use ( &$updates, &$removed_partners, &$tournament_entries, $tournament_entry, $tournament_id, $player_id, $player, $club, $tournament, $tournament_events, $prepared_entries ): array {
+                    foreach ( $prepared_entries as $item ) {
+                        if ( $item->delete_league_team_id ) {
+                            $item->locked_fixtures = $this->assert_no_fixtures_played_for_swap( (int) $item->entry->league_id, (string) $tournament->season, (int) $item->entry->team_id );
+                        }
+                        if ( ! $item->existing_entry && empty( $item->team_id ) ) {
+                            $players       = $item->entry->is_doubles ? array( $player, $item->entry->partner ) : array( $player );
+                            $item->team_id = $this->add_team_with_players( $players, $item->entry->event_type );
+                            if ( empty( $item->team_id ) ) {
+                                throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Unable to create team for entry', 'racketmanager' ) ), null, 500 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+                            }
+                        }
+                    }
+                    try {
+                        $this->player_service->handle_tournament_entry_personal_information( $player_id, '' === (string) $tournament_entry->btm ? null : (int) $tournament_entry->btm, $tournament_entry->contactno, $tournament_entry->contactemail );
+                    } catch ( Exception $e ) {
+                        error_log( $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    }
                     $deferred_events = array();
                     if ( ! empty( $tournament_entry->missed_events ) ) {
                         $entries_to_withdraw = $this->league_team_repository->find_player_teams_by_player_for_events( $player_id, $tournament_entry->missed_events, (int) $tournament->season );
@@ -1884,6 +1912,16 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
 
                         if ( $delete_league_team_id ) {
                             $deleted = $this->league_team_repository->delete( $delete_league_team_id );
+                            /** @var \Racketmanager\Domain\Fixture\Fixture[] $fixtures_to_move */
+                            $fixtures_to_move = $deleted ? $item->locked_fixtures : array();
+                            foreach ( $fixtures_to_move as $fixture ) {
+                                $old_team = (string) $entry->team_id;
+                                $home     = (string) $fixture->home_team === $old_team ? (string) $team_id : (string) $fixture->home_team;
+                                $away     = (string) $fixture->away_team === $old_team ? (string) $team_id : (string) $fixture->away_team;
+                                if ( ! $this->fixture_repository->update_teams( (int) $fixture->get_id(), $home, $away ) ) {
+                                    throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Unable to update fixtures for partner change', 'racketmanager' ) ), null, 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+                                }
+                            }
                             if ( $deleted && ! empty( $old_partner_id ) && $old_partner_id !== $player_id && ! empty( $entry->event_name ) ) {
                                 $removed_partners[ $old_partner_id ][] = $entry->event_name;
                             }
@@ -2399,6 +2437,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 'competition' => $tournament->get_competition_id(),
                 'season'      => $tournament->get_season(),
             )
+        );
+        $prior_invoices = array_filter(
+            $prior_invoices,
+            static fn( $prior ): bool => ! ( $prior instanceof Invoice && $prior->is_cancelled() )
         );
         $partner_entry  = $this->get_tournament_entry_by_tournament_and_player( $tournament->get_id(), $partner_id );
         $pending_events = array();

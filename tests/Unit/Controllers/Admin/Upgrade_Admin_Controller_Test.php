@@ -17,7 +17,7 @@ use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 require_once __DIR__ . '/../../../wp-stubs.php';
 
 if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-    define( 'RACKETMANAGER_DBVERSION', '10.0.23' );
+    define( 'RACKETMANAGER_DBVERSION', '10.0.24' );
 }
 
 #[AllowMockObjectsWithoutExpectations]

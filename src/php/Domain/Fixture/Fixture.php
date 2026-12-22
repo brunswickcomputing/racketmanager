@@ -2302,6 +2302,20 @@ class Fixture implements Records_Events_Interface {
     }
 
     /**
+     * Whether play or result recording has started for this fixture.
+     *
+     * @return bool
+     */
+    public function has_been_played(): bool {
+        return ! empty( $this->winner_id )
+            || ( null !== $this->status && 0 !== $this->status )
+            || ( null !== $this->date_result_entered && '' !== $this->date_result_entered )
+            || ( null !== $this->home_points && '' !== $this->home_points )
+            || ( null !== $this->away_points && '' !== $this->away_points )
+            || $this->is_result_confirmed();
+    }
+
+    /**
      * Rubbers mutated since the last successful aggregate save.
      *
      * @return Rubber[]

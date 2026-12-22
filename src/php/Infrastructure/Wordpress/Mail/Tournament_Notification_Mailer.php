@@ -72,6 +72,7 @@ final readonly class Tournament_Notification_Mailer implements Tournament_Notifi
             Tournament_Mail_Subject::ENTRY_PENDING    => $site_name . ' - ' . ucfirst( $tournament_name ) . ' ' . __( 'Entry Confirmation Pending', 'racketmanager' ),
             Tournament_Mail_Subject::PAYMENT_REMINDER => $site_name . ' - ' . ucfirst( $tournament_name ) . ' ' . __( 'Payment Reminder', 'racketmanager' ),
             Tournament_Mail_Subject::PAYMENT_RECEIPT  => $site_name . ' - ' . __( 'Payment Receipt', 'racketmanager' ) . ' - ' . ucfirst( $tournament_name ),
+            Tournament_Mail_Subject::INVOICE_CANCELLED => $site_name . ' - ' . __( 'Invoice Cancelled', 'racketmanager' ),
         };
     }
 

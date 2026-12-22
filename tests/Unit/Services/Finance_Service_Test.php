@@ -651,68 +651,12 @@ class Finance_Service_Test extends TestCase {
         return $service;
     }
 
-    public function test_amend_invoice_normalizes_resend_to_sent(): void {
-        $invoice_repo = $this->createMock( Invoice_Repository_Interface::class );
-        $invoice      = new Invoice();
-        $invoice->set_id( 10 );
-        $invoice->set_status( 'draft' );
-
-        $invoice_repo->method( 'find_by_id' )->willReturn( $invoice );
-        $invoice_repo->expects( self::once() )->method( 'save' )->willReturn( true );
-
-        $service = $this->getMockBuilder( Finance_Service::class )
-            ->setConstructorArgs(
-                [
-                    $this->charge_repo,
-                    $invoice_repo,
-                    $this->club_repo,
-                    $this->tournament_repo,
-                    $this->competition_service,
-                    $this->player_service,
-                    $this->createStub( Payment_Gateway_Interface::class ),
-                    $this->createStub( Mailer_Interface::class ),
-                    $this->createStub( Option_Service::class ),
-                    $this->createStub( Locale_Currency_Interface::class ),
-                    $this->createStub( View_Renderer_Interface::class ),
-                    new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
-                ]
-            )
-            ->onlyMethods( [ 'send_invoice' ] )
-            ->getMock();
-        $service->expects( self::once() )->method( 'send_invoice' )->willReturn( true );
-
-        $result = $service->amend_invoice( 10, 'resend', 'PO-1' );
-
-        self::assertInstanceOf( Invoice::class, $result );
-        self::assertSame( Invoice_Status::SENT, $invoice->get_status_enum() );
-        self::assertSame( 'sent', $invoice->get_status() );
-    }
-
     private function call_service( object $target, string $method, mixed ...$args ): mixed {
         try {
             return $target->$method( ...$args );
         } catch ( \Racketmanager\Domain\Shared\Validation_Failed_Exception $e ) {
             return $e;
         }
-    }
-
-    public function test_amend_invoice_rejects_invalid_status(): void {
-        $invoice_repo = $this->createMock( Invoice_Repository_Interface::class );
-        $invoice      = new Invoice();
-        $invoice->set_id( 10 );
-        $invoice->set_status( 'draft' );
-        $invoice_repo->method( 'find_by_id' )->willReturn( $invoice );
-        $invoice_repo->expects( self::never() )->method( 'save' );
-
-        $service = $this->create_service(
-            invoice_repo: $invoice_repo
-        );
-
-        $result = $this->call_service( $service, 'amend_invoice', 10, 'bogus', 'PO-1' );
-
-        self::assertInstanceOf( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class, $result );
-        self::assertSame( 'draft', $invoice->get_status() );
-        self::assertStringContainsString( 'bogus', $result->errors['status'] );
     }
 
     public function test_action_invoice_rejects_new_and_sent_statuses(): void {

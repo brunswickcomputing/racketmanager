@@ -173,6 +173,7 @@ use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Competition_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
@@ -602,7 +603,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Transaction_Manager_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
-                $c->has( Fixture_Repository_Interface::class ) ? $c->get( Fixture_Repository_Interface::class ) : null
+                $c->get( Fixture_Repository_Interface::class ),
+                $c->get( Team_Fixture_Lock_Interface::class )
             )
         );
         $container->alias( Competition_Entry_Service::class, Competition_Entry_Service_Interface::class );

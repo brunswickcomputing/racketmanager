@@ -67,6 +67,7 @@ use Racketmanager\Services\Finance_Service;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
+use Racketmanager\Tests\Helpers\Fixture_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use stdClass;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
@@ -102,6 +103,7 @@ class Competition_Entry_Service_Test extends TestCase {
     private array $events_to_return = [];
     private Domain_Event_Dispatcher_Interface $event_dispatcher;
     private Fixture_Repository_Interface|MockObject $fixture_repository;
+    private \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface|MockObject $team_fixture_lock;
 
     protected function setUp(): void {
         parent::setUp();
@@ -175,6 +177,7 @@ class Competition_Entry_Service_Test extends TestCase {
 
         $this->tournament_entry_repository = $this->createMock( Tournament_Entry_Repository::class );
         $this->fixture_repository          = $this->createMock( Fixture_Repository_Interface::class );
+        $this->team_fixture_lock           = $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class );
 
         $this->service = $this->create_competition_entry_service();
     }
@@ -202,7 +205,8 @@ class Competition_Entry_Service_Test extends TestCase {
             player_repository: $this->player_repository,
             event_repository: $this->event_repository,
             event_dispatcher: $this->event_dispatcher,
-            fixture_repository: $this->fixture_repository
+            fixture_repository: $this->fixture_repository,
+            team_fixture_lock: $this->team_fixture_lock
         );
     }
 
@@ -2297,7 +2301,7 @@ class Competition_Entry_Service_Test extends TestCase {
             [ $this->create_tournament_event( 20, 'MD' ) ],
             [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
         );
-        $played = (object) [ 'winner_id' => 6, 'status' => 1, 'date_result_entered' => '2026-06-01', 'home_points' => '1', 'away_points' => '0' ];
+        $played = Fixture_Test_Factory::create( winner_id: 6, status: 1, date_result_entered: '2026-06-01', home_points: '1', away_points: '0' );
         $this->fixture_repository->expects( $this->once() )
             ->method( 'find_by_league_and_team' )
             ->with( 1020, '2026', '6' )
@@ -2320,9 +2324,11 @@ class Competition_Entry_Service_Test extends TestCase {
             [ $this->create_tournament_event( 20, 'MD' ) ],
             [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
         );
-        $unplayed = (object) [ 'winner_id' => null, 'status' => null, 'date_result_entered' => null, 'home_points' => null, 'away_points' => null ];
+        $unplayed = Fixture_Test_Factory::create( home_team: '6' );
         $this->fixture_repository->method( 'find_by_league_and_team' )->willReturn( [ $unplayed ] );
-        $this->league_team_repository->expects( $this->once() )->method( 'delete' )->with( 60 );
+        $this->team_fixture_lock->method( 'lock_team_fixtures' )->willReturn( [ $unplayed ] );
+        $this->fixture_repository->method( 'update_teams' )->willReturn( true );
+        $this->league_team_repository->expects( $this->once() )->method( 'delete' )->with( 60 )->willReturn( true );
         $this->league_team_repository->expects( $this->once() )->method( 'save' );
 
         $result = $this->call_service(
@@ -2332,6 +2338,149 @@ class Competition_Entry_Service_Test extends TestCase {
         );
 
         $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+    }
+
+    public function test_tournament_entry_partner_change_aborts_when_fixture_played_after_pre_validation(): void {
+        $this->arrange_tournament_phase( 'closed', true );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
+        );
+        $unplayed = Fixture_Test_Factory::create( home_team: '6' );
+        $played   = Fixture_Test_Factory::create( winner_id: 6, status: 1, date_result_entered: '2026-06-01' );
+        $this->fixture_repository->expects( $this->once() )
+            ->method( 'find_by_league_and_team' )
+            ->willReturn( [ $unplayed ] );
+        $this->team_fixture_lock->expects( $this->once() )->method( 'lock_team_fixtures' )
+            ->with( 1020, '2026', 6 )->willReturn( [ $played ] );
+        $this->league_team_repository->expects( $this->never() )->method( 'delete' );
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+
+        $result = $this->call_service(
+            $this->service,
+            'request_tournament_entry',
+            $this->create_tournament_entry_request( [ 'event' => [ '20' ], 'partnerId' => [ '20' => '11' ] ] )
+        );
+
+        $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
+        $this->assertContains( 'Partner cannot be changed because match play has already started', $result->messages );
+    }
+
+    public function test_tournament_entry_partner_swap_repoints_unplayed_home_and_away_fixtures(): void {
+        $this->arrange_tournament_phase( 'closed', true );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
+        );
+        $home = Fixture_Test_Factory::create( id: 101, home_team: '6', away_team: '8' );
+        $away = Fixture_Test_Factory::create( id: 102, home_team: '9', away_team: '6' );
+        $this->fixture_repository->method( 'find_by_league_and_team' )->willReturn( [ $home, $away ] );
+        $this->team_fixture_lock->expects( $this->once() )->method( 'lock_team_fixtures' )
+            ->with( 1020, '2026', 6 )->willReturn( [ $home, $away ] );
+        $this->league_team_repository->method( 'delete' )->willReturn( true );
+        $this->fixture_repository->expects( $this->exactly( 2 ) )->method( 'update_teams' )
+            ->willReturnCallback(
+                function ( int $id, string $home_team, string $away_team ): bool {
+                    $this->assertContains( [ $id, $home_team, $away_team ], [ [ 101, '1', '8' ], [ 102, '9', '1' ] ] );
+                    return true;
+                }
+            );
+
+        $result = $this->call_service( $this->service, 'request_tournament_entry', $this->create_tournament_entry_request( [ 'event' => [ '20' ], 'partnerId' => [ '20' => '11' ] ] ) );
+
+        $this->assertInstanceOf( Tournament_Entry_Response_DTO::class, $result );
+    }
+
+    public function test_tournament_entry_partner_swap_fails_closed_when_fixture_lock_fails(): void {
+        $this->arrange_tournament_phase( 'closed', true );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
+        );
+        $this->team_fixture_lock->method( 'lock_team_fixtures' )->willThrowException( new \RuntimeException( 'Database read failed' ) );
+        $this->league_team_repository->expects( $this->never() )->method( 'delete' );
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+        $this->team_repository->expects( $this->never() )->method( 'save_with_players' );
+
+        $result = $this->call_service( $this->service, 'request_tournament_entry', $this->create_tournament_entry_request( [ 'event' => [ '20' ], 'partnerId' => [ '20' => '11' ] ] ) );
+
+        $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
+        $this->assertSame( 409, $result->getCode() );
+        $this->assertSame( 'Unable to verify team fixtures for partner change', $result->errors['entry_error'] );
+    }
+
+    public function test_tournament_entry_partner_swap_rolls_back_without_save_or_event_when_fixture_update_fails(): void {
+        $GLOBALS['wp_stubs_get_current_user_id'] = 10;
+        $dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher = $dispatcher;
+
+        $spy = new class() implements \Racketmanager\Application\Ports\Transaction_Manager_Interface {
+            public int $depth = 0;
+            public ?\Throwable $escaped = null;
+
+            public function run( callable $work ): mixed {
+                ++$this->depth;
+                try {
+                    return $work();
+                } catch ( \Throwable $exception ) {
+                    $this->escaped = $exception;
+                    throw $exception;
+                } finally {
+                    --$this->depth;
+                }
+            }
+        };
+        $this->transactions_override = $spy;
+
+        $this->service = $this->create_competition_entry_service();
+
+        /** @var object[] $dispatched_events */
+        $dispatched_events = [];
+        $dispatcher->subscribe(
+            Tournament_Partner_Removed_Event::class,
+            static function ( object $event ) use ( &$dispatched_events ): void {
+                $dispatched_events[] = $event;
+            }
+        );
+
+        $this->arrange_tournament_phase( 'closed', true );
+        $this->arrange_tournament_entry_mocks(
+            [ $this->create_tournament_event( 20, 'MD' ) ],
+            [ '10:1020' => (object) [ 'team_id' => 6, 'league_team_id' => 60 ] ]
+        );
+        $unplayed = Fixture_Test_Factory::create( id: 101, home_team: '6' );
+        $this->fixture_repository->method( 'find_by_league_and_team' )->willReturn( [ $unplayed ] );
+        $this->team_fixture_lock->method( 'lock_team_fixtures' )->willReturn( [ $unplayed ] );
+
+        $this->league_team_repository->expects( $this->once() )->method( 'delete' )->with( 60 )->willReturnCallback(
+            static function () use ( $spy ): bool {
+                if ( 1 !== $spy->depth ) {
+                    throw new \RuntimeException( 'Should be inside transaction' );
+                }
+                return true;
+            }
+        );
+
+        $this->fixture_repository->expects( $this->once() )->method( 'update_teams' )->willReturnCallback(
+            static function () use ( $spy ): bool {
+                if ( 1 !== $spy->depth ) {
+                    throw new \RuntimeException( 'Should be inside transaction' );
+                }
+                return false;
+            }
+        );
+
+        $this->league_team_repository->expects( $this->never() )->method( 'save' );
+        $this->team_repository->expects( $this->never() )->method( 'save_with_players' );
+
+        $result = $this->call_service( $this->service, 'request_tournament_entry', $this->create_tournament_entry_request( [ 'event' => [ '20' ], 'partnerId' => [ '20' => '11' ] ] ) );
+
+        $this->assertInstanceOf( Validation_Failed_Exception::class, $result );
+        $this->assertSame( 409, $result->getCode() );
+        $this->assertSame( 'Unable to update fixtures for partner change', $result->errors['entry_error'] );
+        $this->assertSame( $result, $spy->escaped );
+        $this->assertSame( 0, $spy->depth );
+        $this->assertSame( [], $dispatched_events, 'No partner-removed event must be dispatched when the swap rolls back.' );
     }
 
     public function test_tournament_entry_rejects_season_mismatch(): void {
@@ -4578,7 +4727,11 @@ class Competition_Entry_Service_Test extends TestCase {
             mailer: $fake_mailer,
             option_service: $this->option_service,
             clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
-            transactions: new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager()
+            transactions: new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
+            player_repository: $this->createStub( Player_Repository_Interface::class ),
+            event_repository: $this->createStub( Event_Repository_Interface::class ),
+            fixture_repository: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class )
         );
 
         $competition = Competition_Test_Factory::create(
@@ -4712,7 +4865,11 @@ class Competition_Entry_Service_Test extends TestCase {
             mailer: $fake_mailer,
             option_service: $this->option_service,
             clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
-            transactions: new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager()
+            transactions: new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
+            player_repository: $this->createStub( Player_Repository_Interface::class ),
+            event_repository: $this->createStub( Event_Repository_Interface::class ),
+            fixture_repository: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class )
         );
 
         $competition = Competition_Test_Factory::create(
@@ -4856,7 +5013,11 @@ class Competition_Entry_Service_Test extends TestCase {
             mailer: $fake_mailer,
             option_service: $this->option_service,
             clock: new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' ),
-            transactions: new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager()
+            transactions: new \Racketmanager\Tests\Support\Passthrough_Transaction_Manager(),
+            player_repository: $this->createStub( Player_Repository_Interface::class ),
+            event_repository: $this->createStub( Event_Repository_Interface::class ),
+            fixture_repository: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
+            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class )
         );
 
         $club = new Club();
@@ -6116,6 +6277,19 @@ class Competition_Entry_Service_Test extends TestCase {
         self::assertSame( [], $scenario['events'][0]->remaining_events );
         self::assertSame( 0.0, $scenario['events'][0]->refund_amount );
         self::assertSame( Tournament_Entry::STATUS_WITHDRAWN, $scenario['partner_entry']->get_status() );
+        self::assertSame( [], $scenario['invoices'] );
+        self::assertNotContains( 60, $scenario['cancelled_players'] );
+    }
+
+    public function test_confirm_tournament_withdrawal_does_not_rebill_partner_whose_prior_invoice_is_cancelled(): void {
+        $cancelled = new Invoice();
+        $cancelled->set_id( 77 );
+        $cancelled->set_status_enum( \Racketmanager\Domain\Enums\Invoice_Status::CANCELLED );
+
+        $scenario = $this->run_partner_withdrawal_scenario( 'MD', [ 11 ], 0.0, [ $cancelled ] );
+
+        self::assertCount( 1, $scenario['events'] );
+        self::assertSame( 0.0, $scenario['events'][0]->refund_amount );
         self::assertSame( [], $scenario['invoices'] );
         self::assertNotContains( 60, $scenario['cancelled_players'] );
     }

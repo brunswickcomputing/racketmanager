@@ -236,9 +236,9 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $vm = $this->adapter( $presenter )->present_payment( $handler->handle( $query ) );
         $this->assertFalse( $vm->is_error() );
         $this->assertSame( 'tournament-payment', $vm->template );
-        $this->assertSame( 25.00, $vm->vars['total_due'] );
-        $this->assertSame( '£25.00', $vm->vars['total_due_formatted'] );
-        $this->assertStringContainsString( 'entry-form/autumn-closed-tournament/payment-complete/', $vm->vars['payment_complete_url'] );
+        $this->assertSame( 25.00, $vm->vars['vm']->total_due );
+        $this->assertSame( '£25.00', $vm->vars['vm']->total_due_formatted );
+        $this->assertStringContainsString( 'entry-form/autumn-closed-tournament/payment-complete/', $vm->vars['vm']->payment_complete_url );
 
         $warnings = [];
         $output   = $this->render_and_capture_warnings(
@@ -249,7 +249,13 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $this->assertSame( [], $warnings, 'Rendering tournament-payment must produce zero warnings' );
         $this->assertStringContainsString( 'You now need to pay your entry fee', $output );
         $this->assertStringContainsString( 'Total: £25.00', $output );
-        $this->assertStringContainsString( 'id="paymentCompleteUrl"', $output );
+        $this->assertStringContainsString( 'data-action="start-card-checkout"', $output );
+        $this->assertStringContainsString( 'data-action="submit-card-payment"', $output );
+        $this->assertStringContainsString( 'data-checkout', $output );
+        $this->assertStringContainsString( 'data-payment-complete-url', $output );
+        $this->assertStringContainsString( 'data-player-id', $output );
+        $this->assertStringNotContainsString( 'id="paymentCompleteUrl"', $output );
+        $this->assertStringNotContainsString( 'id="api_publishable_key"', $output );
         $this->assertStringContainsString( 'entry-form/autumn-closed-tournament/payment-complete/', $output );
 
         // Zero total_due: no total block, no warning
@@ -264,8 +270,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             entry_service: $comp_entry_service
         );
         $vm_zero = $this->adapter( $presenter )->present_payment( $handler_zero->handle( $query ) );
-        $this->assertSame( 0.0, $vm_zero->vars['total_due'] );
-        $this->assertSame( '', $vm_zero->vars['total_due_formatted'] );
+        $this->assertSame( 0.0, $vm_zero->vars['vm']->total_due );
+        $this->assertSame( '', $vm_zero->vars['vm']->total_due_formatted );
         $warnings_zero = [];
         $out_zero      = $this->render_and_capture_warnings(
             fn() => $this->template_renderer->render( $vm_zero->template, $vm_zero->vars, $vm_zero->template_type ),
@@ -291,8 +297,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             entry_service: $comp_entry_service
         );
         $vm_neg = $this->adapter( $presenter )->present_payment( $handler_neg->handle( $query ) );
-        $this->assertSame( -15.00, $vm_neg->vars['total_due'] );
-        $this->assertSame( '-£15.00', $vm_neg->vars['total_due_formatted'] );
+        $this->assertSame( -15.00, $vm_neg->vars['vm']->total_due );
+        $this->assertSame( '-£15.00', $vm_neg->vars['vm']->total_due_formatted );
         $warnings_neg = [];
         $out_neg      = $this->render_and_capture_warnings(
             fn() => $this->template_renderer->render( $vm_neg->template, $vm_neg->vars, $vm_neg->template_type ),
@@ -310,7 +316,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             billing_options: [ 'billingCurrency' => '' ]
         );
         $vm_blank = $this->adapter( $presenter )->present_payment( $handler->handle( $query_blank_currency ) );
-        $this->assertSame( '£25.00', $vm_blank->vars['total_due_formatted'] );
+        $this->assertSame( '£25.00', $vm_blank->vars['vm']->total_due_formatted );
         $warnings_blank = [];
         $out_blank      = $this->render_and_capture_warnings(
             fn() => $this->template_renderer->render( $vm_blank->template, $vm_blank->vars, $vm_blank->template_type ),
@@ -318,6 +324,79 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         );
         $this->assertSame( [], $warnings_blank );
         $this->assertStringContainsString( 'Total: £25.00', $out_blank );
+    }
+
+    public function test_tournament_payment_enqueues_stripe_js_in_footer_only_on_pay_and_complete_routes(): void {
+        $presenter = new Tournament_Presenter();
+
+        $tournament = new Tournament();
+        $tournament->set_id( 7 );
+        $tournament->set_name( 'Autumn Closed' );
+
+        $player = Player_Test_Factory::create( id: 42, display_name: 'Test Player' );
+
+        $entry = new Tournament_Entry();
+        $entry->set_id( 10 );
+
+        $stripe = new Stripe_Settings( [ 'billingCurrency' => 'GBP', 'api_publishable_key_test' => 'pk_test_123' ] );
+
+        $GLOBALS['wp_stubs_enqueued_scripts'] = [];
+        $pay_vm = $this->adapter( $presenter )->present_payment(
+            new Competition_Payment_Result(
+                tournament: $tournament,
+                player: $player,
+                tournament_entry: $entry,
+                total_due: 25.00,
+                invoice_id: 101,
+                stripe: $stripe,
+                complete: false,
+                template: 'tournament-payment'
+            )
+        );
+        $this->assertTrue( $pay_vm->vars['vm']->payment_required );
+        $this->assertArrayHasKey( 'racketmanager-stripe-js', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        $this->assertSame( 'https://js.stripe.com/v3/', $GLOBALS['wp_stubs_enqueued_scripts']['racketmanager-stripe-js']['src'] );
+        $this->assertTrue( $GLOBALS['wp_stubs_enqueued_scripts']['racketmanager-stripe-js']['in_footer'] );
+
+        $GLOBALS['wp_stubs_enqueued_scripts'] = [];
+        $complete_vm = $this->adapter( $presenter )->present_payment(
+            new Competition_Payment_Result(
+                tournament: $tournament,
+                player: $player,
+                tournament_entry: $entry,
+                total_due: 0.0,
+                stripe: $stripe,
+                complete: true,
+                template: 'tournament-payment-complete'
+            )
+        );
+        $this->assertTrue( $complete_vm->vars['vm']->is_complete );
+        $this->assertArrayHasKey( 'racketmanager-stripe-js', $GLOBALS['wp_stubs_enqueued_scripts'] );
+        $this->assertTrue( $GLOBALS['wp_stubs_enqueued_scripts']['racketmanager-stripe-js']['in_footer'] );
+
+        $warnings = [];
+        $output   = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $complete_vm->template, $complete_vm->vars, $complete_vm->template_type ),
+            $warnings
+        );
+        $this->assertSame( [], $warnings );
+        $this->assertStringContainsString( 'id="paymentAlert" data-publishable-key="pk_test_123"', $output );
+
+        $GLOBALS['wp_stubs_enqueued_scripts'] = [];
+        $idle_vm = $this->adapter( $presenter )->present_payment(
+            new Competition_Payment_Result(
+                tournament: $tournament,
+                player: $player,
+                tournament_entry: $entry,
+                total_due: 0.0,
+                stripe: $stripe,
+                complete: false,
+                template: 'tournament-payment'
+            )
+        );
+        $this->assertFalse( $idle_vm->vars['vm']->payment_required );
+        $this->assertFalse( $idle_vm->vars['vm']->is_complete );
+        $this->assertArrayNotHasKey( 'racketmanager-stripe-js', $GLOBALS['wp_stubs_enqueued_scripts'] );
     }
 
     public function test_tournament_events_and_single_event_render_with_presenter_urls_and_zero_warnings(): void {
@@ -727,9 +806,9 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $vm = $this->adapter( $presenter )->present_payment( $handler->handle( $query ) );
         $this->assertFalse( $vm->is_error() );
         $this->assertSame( 'tournament-payment-complete', $vm->template );
-        $this->assertNull( $vm->vars['total_due'] );
-        $this->assertSame( '', $vm->vars['total_due_formatted'] );
-        $this->assertStringContainsString( 'entry-form/spring-open-tournament/payment-complete/', $vm->vars['payment_complete_url'] );
+        $this->assertNull( $vm->vars['vm']->total_due );
+        $this->assertSame( '', $vm->vars['vm']->total_due_formatted );
+        $this->assertStringContainsString( 'entry-form/spring-open-tournament/payment-complete/', $vm->vars['vm']->payment_complete_url );
 
         $warnings = [];
         $output   = $this->render_and_capture_warnings(
@@ -757,7 +836,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
                 template: 'tournament-payment-complete'
             )
         );
-        $this->assertSame( '£35.00', $vm_fee->vars['total_due_formatted'] );
+        $this->assertSame( '£35.00', $vm_fee->vars['vm']->total_due_formatted );
         $warnings_fee = [];
         $out_fee      = $this->render_and_capture_warnings(
             fn() => $this->template_renderer->render( $vm_fee->template, $vm_fee->vars, $vm_fee->template_type ),
@@ -777,7 +856,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
                 template: 'tournament-payment-complete'
             )
         );
-        $this->assertSame( '', $vm_complete_zero->vars['total_due_formatted'] );
+        $this->assertSame( '', $vm_complete_zero->vars['vm']->total_due_formatted );
         $warnings_zero = [];
         $out_zero      = $this->render_and_capture_warnings(
             fn() => $this->template_renderer->render( $vm_complete_zero->template, $vm_complete_zero->vars, $vm_complete_zero->template_type ),
@@ -797,7 +876,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
                 template: 'tournament-payment-complete'
             )
         );
-        $this->assertSame( '-£20.00', $vm_complete_neg->vars['total_due_formatted'] );
+        $this->assertSame( '-£20.00', $vm_complete_neg->vars['vm']->total_due_formatted );
         $warnings_neg = [];
         $out_neg      = $this->render_and_capture_warnings(
             fn() => $this->template_renderer->render( $vm_complete_neg->template, $vm_complete_neg->vars, $vm_complete_neg->template_type ),
@@ -819,7 +898,7 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
                 template: 'tournament-payment-complete'
             )
         );
-        $this->assertSame( '£15.00', $vm_complete_blank->vars['total_due_formatted'] );
+        $this->assertSame( '£15.00', $vm_complete_blank->vars['vm']->total_due_formatted );
         $warnings_blank = [];
         $out_blank      = $this->render_and_capture_warnings(
             fn() => $this->template_renderer->render( $vm_complete_blank->template, $vm_complete_blank->vars, $vm_complete_blank->template_type ),

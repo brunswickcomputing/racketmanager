@@ -25,7 +25,7 @@ use wpdb;
 require_once __DIR__ . '/../../wp-stubs.php';
 
 if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-    define( 'RACKETMANAGER_DBVERSION', '10.0.23' );
+    define( 'RACKETMANAGER_DBVERSION', '10.0.24' );
 }
 
 final class Upgrade_Test extends TestCase {
@@ -97,7 +97,7 @@ final class Upgrade_Test extends TestCase {
 
     public function test_v10_0_22_flushes_entity_groups_once_for_sites_at_10_0_21(): void {
         $db = $this->createMock( wpdb::class );
-        $db->expects( self::never() )->method( 'query' );
+        $db->expects( self::once() )->method( 'query' )->with( self::stringContains( 'status_reason' ) );
 
         $plugin = $this->make_plugin( '10.0.21' );
         $plugin->expects( self::once() )->method( 'update_plugin_options' )
@@ -111,7 +111,7 @@ final class Upgrade_Test extends TestCase {
         );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
 
         self::assertSame( [ 'unrelated' => [ 'cached' => 'old' ] ], $GLOBALS['wp_stubs_cache'] );
         self::assertSame( [ 'tournaments', 'clubs', 'players', 'competitions', 'leagues' ], $GLOBALS['wp_stubs_cache_flushed_groups'] ?? [] );
@@ -129,7 +129,7 @@ final class Upgrade_Test extends TestCase {
         $GLOBALS['wp_stubs_cache'] = [ 'tournaments' => [ 1 => 'old' ], 'unrelated' => [ 2 => 'other' ] ];
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
 
         self::assertSame( [], $GLOBALS['wp_stubs_cache'] );
         self::assertSame( [], $GLOBALS['wp_stubs_cache_flushed_groups'] ?? [] );
@@ -142,9 +142,14 @@ final class Upgrade_Test extends TestCase {
         $db->expects( self::atLeastOnce() )
             ->method( 'get_var' )
             ->willReturn( null );
-        $db->expects( self::once() )
+        $db->expects( self::exactly( 2 ) )
             ->method( 'query' )
-            ->with( self::stringContains( 'ALTER TABLE `wp_racketmanager_matches` ADD `date_result_confirmed` DATETIME NULL DEFAULT NULL AFTER `date_result_entered`' ) );
+            ->with(
+                self::logicalOr(
+                    self::stringContains( 'ALTER TABLE `wp_racketmanager_matches` ADD `date_result_confirmed` DATETIME NULL DEFAULT NULL AFTER `date_result_entered`' ),
+                    self::stringContains( 'status_reason' )
+                )
+            );
 
         $plugin = $this->make_plugin( '10.0.18' );
         $plugin->expects( self::once() )
@@ -152,7 +157,7 @@ final class Upgrade_Test extends TestCase {
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.19 upgrade', 'starting 10.0.20 upgrade', 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.19 upgrade', 'starting 10.0.20 upgrade', 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
     }
 
     public function test_v10_0_19_skips_alter_when_column_already_exists(): void {
@@ -161,13 +166,13 @@ final class Upgrade_Test extends TestCase {
         $db->expects( self::atLeastOnce() )
             ->method( 'get_var' )
             ->willReturnCallback( static fn( $sql ) => str_contains( (string) $sql, 'date_result_confirmed' ) ? 'date_result_confirmed' : null );
-        $db->expects( self::never() )->method( 'query' );
+        $db->expects( self::once() )->method( 'query' )->with( self::stringContains( 'status_reason' ) );
 
         $plugin = $this->make_plugin( '10.0.18' );
         $plugin->expects( self::once() )->method( 'update_plugin_options' );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.19 upgrade', 'starting 10.0.20 upgrade', 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.19 upgrade', 'starting 10.0.20 upgrade', 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
     }
 
     public function test_v10_0_21_migrates_orderofplay_column_to_json(): void {
@@ -215,7 +220,7 @@ final class Upgrade_Test extends TestCase {
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
     }
 
     public function test_admin_upgrade_page_runs_the_upgrade_with_the_global_connection_and_flashes_its_output(): void {
@@ -331,7 +336,7 @@ final class Upgrade_Test extends TestCase {
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.23 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
     }
 
     public function test_v10_0_23_migration_error_prevents_dbversion_update(): void {

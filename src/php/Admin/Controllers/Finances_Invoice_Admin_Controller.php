@@ -82,6 +82,9 @@ final readonly class Finances_Invoice_Admin_Controller {
             invoice: $invoice,
             invoice_view: $invoice_view,
             errors: $errors,
+            status_reason_input: isset( $flash_data['form_data']['statusReason'] ) && is_string( $flash_data['form_data']['statusReason'] )
+                ? sanitize_text_field( $flash_data['form_data']['statusReason'] )
+                : '',
         );
 
         return array(

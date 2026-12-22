@@ -77,6 +77,7 @@ use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interf
 use Racketmanager\Application\Competition\Ports\Competition_Season_Service_Interface;
 use Racketmanager\Services\Competition\Event_Query_Service;
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
+use Racketmanager\Application\Finance\Commands\Set_Invoice_Status_Handler;
 use Racketmanager\Application\Finance\Commands\Generate_Charge_Invoices_Handler;
 use Racketmanager\Application\Fixture\Ports\Fixture_Maintenance_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
@@ -753,7 +754,8 @@ final readonly class Admin_Service_Provider implements Service_Provider_Interfac
             fn( Simple_Container $c ) => new Finance_Invoice_Action_Dispatcher(
                 $c->get( Finance_Service::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( Action_Invoice_Handler::class )
+                $c->get( Action_Invoice_Handler::class ),
+                $c->get( Set_Invoice_Status_Handler::class )
             )
         );
     }

@@ -7,6 +7,8 @@ namespace Racketmanager\Services\Admin\Finance;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Application\Admin\Ports\Finance_Invoice_Action_Dispatcher_Interface;
 use Racketmanager\Application\Finance\Commands\Action_Invoice_Handler;
+use Racketmanager\Application\Finance\Commands\Set_Invoice_Status_Command;
+use Racketmanager\Application\Finance\Commands\Set_Invoice_Status_Handler;
 use Racketmanager\Infrastructure\Wordpress\Request\Finance\Finance_Request_Parser;
 use Racketmanager\Application\Admin\DTO\Action_Result_DTO;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
@@ -27,9 +29,10 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
     /**
      * Initialise the invoice action handler dependencies.
      *
-     * @param Finance_Service        $finance_service Service for finance-related operations.
-     * @param Action_Guard_Interface $action_guard Guard that authorizes or validates actions.
-     * @param Action_Invoice_Handler $action_invoice_handler Handler for invoice-specific actions.
+     * @param Finance_Service            $finance_service Service for finance-related operations.
+     * @param Action_Guard_Interface     $action_guard Guard that authorizes or validates actions.
+     * @param Action_Invoice_Handler     $action_invoice_handler Handler for invoice-specific actions.
+     * @param Set_Invoice_Status_Handler $set_invoice_status_handler Handler for status changes and cancellation with a reason.
      *
      * @return void
      */
@@ -37,6 +40,7 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
         private Finance_Service $finance_service,
         private Action_Guard_Interface $action_guard,
         private Action_Invoice_Handler $action_invoice_handler,
+        private Set_Invoice_Status_Handler $set_invoice_status_handler,
     ) {
     }
 
@@ -99,7 +103,7 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
         }
 
         $messages      = array();
-        $message_error = false;
+        $message_error = ! in_array( $action, array( 'resend', 'delete' ), true );
 
         foreach ( $invoices as $invoice_id ) {
             try {
@@ -130,6 +134,9 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
      * @param array<string, mixed> $post Submitted form data containing invoice fields.
      *
      * @return Action_Result_DTO Result message, redirect query parameters, and optional flash validation data.
+     * @throws Invoice_Not_Found_Exception When the invoice does not exist.
+     * @throws Validation_Failed_Exception When the invoice cannot be resent.
+     * @throws Invoice_Not_Updated_Exception When the purchase order cannot be saved.
      */
     private function handle_save_invoice( array $query, array $post ): Action_Result_DTO {
         $invoice_id = isset( $post['invoice_id'] ) && '' !== strval( $post['invoice_id'] )
@@ -161,6 +168,8 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
         $status         = isset( $post['status'] ) ? sanitize_text_field( wp_unslash( strval( $post['status'] ) ) ) : '';
         $purchase_order = isset( $post['purchaseOrder'] ) ? sanitize_text_field( wp_unslash( strval( $post['purchaseOrder'] ) ) ) : '';
 
+        $status_reason = isset( $post['statusReason'] ) ? sanitize_text_field( wp_unslash( strval( $post['statusReason'] ) ) ) : '';
+
         if ( '' === $status ) {
             return new Action_Result_DTO(
                 message: __( 'Please select an invoice status', 'racketmanager' ),
@@ -177,7 +186,42 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
         }
 
         try {
-            $this->finance_service->amend_invoice( $invoice_id, $status, $purchase_order );
+            $invoice = $this->finance_service->get_invoice( $invoice_id );
+            if ( ! $invoice ) {
+                throw new Invoice_Not_Found_Exception( esc_html( sprintf( 'Invoice %d not found', $invoice_id ) ) );
+            }
+            if ( 'resend' === $status ) {
+                if ( ! $this->finance_service->send_invoice( $invoice_id, true ) ) {
+                    throw new Validation_Failed_Exception( array( 'status' => __( 'Error on invoice resend', 'racketmanager' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+                }
+            } elseif ( $status !== $invoice->get_status() ) {
+                if ( '' === $status_reason ) {
+                    $reason_message = __( 'A reason is required to change an invoice status', 'racketmanager' );
+                    return new Action_Result_DTO(
+                        message: $reason_message,
+                        message_type: Admin_Message_Type::ERROR,
+                        query_params: array(
+                            'view'    => 'invoice',
+                            'invoice' => $invoice_id,
+                        ),
+                        flash_data: array(
+                            'errors'    => array( 'statusReason' => $reason_message ),
+                            'form_data' => $form_data,
+                        ),
+                    );
+                }
+                $this->set_invoice_status_handler->handle( new Set_Invoice_Status_Command( $invoice_id, $status, $status_reason ) );
+            }
+            if ( $purchase_order !== (string) $invoice->get_purchase_order() ) {
+                try {
+                    $saved = $this->finance_service->set_purchase_order_for_invoice( $invoice_id, $purchase_order );
+                } catch ( Invalid_Argument_Exception $e ) {
+                    throw new Invoice_Not_Updated_Exception( $e->getMessage(), previous: $e );
+                }
+                if ( ! $saved ) {
+                    throw new Invoice_Not_Updated_Exception( esc_html__( 'Purchase order not saved', 'racketmanager' ) );
+                }
+            }
 
             return new Action_Result_DTO(
                 message: __( 'Invoice updated', 'racketmanager' ),
@@ -250,10 +294,10 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
      *
      * @param array<string, mixed> $post Submitted form data keyed by field name.
      *
-     * @return array{invoice_id?: mixed, status?: mixed, purchaseOrder?: mixed} Sanitized whitelisted form data.
+     * @return array{invoice_id?: mixed, status?: mixed, purchaseOrder?: mixed, statusReason?: mixed} Sanitized whitelisted form data.
      */
     private function sanitize_form_data( array $post ): array {
-        $whitelist = array( 'invoice_id', 'status', 'purchaseOrder' );
+        $whitelist = array( 'invoice_id', 'status', 'purchaseOrder', 'statusReason' );
         $sanitized = array();
 
         foreach ( $whitelist as $field ) {

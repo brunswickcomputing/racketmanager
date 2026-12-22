@@ -11,7 +11,13 @@ use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Player\Ports\Player_Reader_Interface;
 use Racketmanager\Application\Finance\Commands\Set_Purchase_Order_Handler;
 use Racketmanager\Application\Finance\Commands\Update_Payment_Handler;
+use Racketmanager\Application\Finance\Commands\Cancel_Invoice_Handler;
+use Racketmanager\Application\Finance\Commands\Set_Invoice_Status_Handler;
+use Racketmanager\Application\Finance\Listeners\Invoice_Cancelled_Listener;
 use Racketmanager\Application\Finance\Listeners\Invoice_Issued_Listener;
+use Racketmanager\Application\Finance\Notifications\Send_Invoice_Cancelled_Email_Handler;
+use Racketmanager\Application\Tournament\Ports\Tournament_Notification_Mailer_Interface;
+use Racketmanager\Domain\Finance\Events\Invoice_Cancelled_Event;
 use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
 use Racketmanager\Application\Tournament\Notifications\Send_Tournament_Payment_Receipt_Email_Handler;
 use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
@@ -96,6 +102,7 @@ use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_14;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_15;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_16;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_17;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_24;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_18;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_19;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_20;
@@ -482,6 +489,39 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->alias( Payment_Service_Interface::class, Finance_Service::class );
 
         $container->set(
+            Cancel_Invoice_Handler::class,
+            fn( Simple_Container $c ): Cancel_Invoice_Handler => new Cancel_Invoice_Handler(
+                $c->get( Invoice_Repository_Interface::class ),
+                $c->get( Payment_Gateway_Interface::class ),
+                $c->get( Transaction_Manager_Interface::class ),
+                $c->get( Clock_Interface::class ),
+                $c->get( Domain_Event_Dispatcher_Interface::class )
+            )
+        );
+        $container->set(
+            Set_Invoice_Status_Handler::class,
+            fn( Simple_Container $c ): Set_Invoice_Status_Handler => new Set_Invoice_Status_Handler(
+                $c->get( Invoice_Repository_Interface::class ),
+                $c->get( Cancel_Invoice_Handler::class )
+            )
+        );
+        $container->set(
+            Send_Invoice_Cancelled_Email_Handler::class,
+            fn( Simple_Container $c ): Send_Invoice_Cancelled_Email_Handler => new Send_Invoice_Cancelled_Email_Handler(
+                $c->get( Player_Repository_Interface::class ),
+                $c->get( Site_Info_Interface::class ),
+                $c->get( Tournament_Notification_Mailer_Interface::class )
+            )
+        );
+        $container->set(
+            Invoice_Cancelled_Listener::class,
+            fn( Simple_Container $c ): Invoice_Cancelled_Listener => new Invoice_Cancelled_Listener(
+                $c->get( Event_Dispatcher_Interface::class ),
+                $c->get( Send_Invoice_Cancelled_Email_Handler::class )
+            )
+        );
+
+        $container->set(
             Invoice_Issued_Listener::class,
             fn( Simple_Container $c ): Invoice_Issued_Listener => new Invoice_Issued_Listener( $c->get( Event_Dispatcher_Interface::class ) )
         );
@@ -494,6 +534,14 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
                 function ( Invoice_Issued_Event $event ) use ( $container ): void {
                     /** @var Invoice_Issued_Listener $listener */
                     $listener = $container->get( Invoice_Issued_Listener::class );
+                    $listener( $event );
+                }
+            );
+            $dispatcher->subscribe(
+                Invoice_Cancelled_Event::class,
+                function ( Invoice_Cancelled_Event $event ) use ( $container ): void {
+                    /** @var Invoice_Cancelled_Listener $listener */
+                    $listener = $container->get( Invoice_Cancelled_Listener::class );
                     $listener( $event );
                 }
             );
@@ -605,6 +653,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             new Migration_10_0_21( $db ),
             new Migration_10_0_22( $db ),
             new Migration_10_0_23( $db ),
+            new Migration_10_0_24( $db ),
         );
     }
 

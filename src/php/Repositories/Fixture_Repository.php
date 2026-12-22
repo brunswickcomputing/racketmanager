@@ -21,6 +21,7 @@ use Racketmanager\Application\Shared\Exceptions\Repository_Missing_Exception;
 use Racketmanager\Repositories\Concerns\Dispatches_Recorded_Events;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
@@ -31,7 +32,7 @@ use wpdb;
 /**
  * Class to implement the fixture repository
  */
-class Fixture_Repository implements Fixture_Repository_Interface {
+class Fixture_Repository implements Fixture_Repository_Interface, Team_Fixture_Lock_Interface {
     use Wpdb_Transactions;
     use Dispatches_Recorded_Events;
 
@@ -78,7 +79,7 @@ class Fixture_Repository implements Fixture_Repository_Interface {
     /**
      * Constructor.
      *
-     * @param wpdb                              $db                WordPress database connection.
+     * @param wpdb                                   $db                WordPress database connection.
      * @param Rubber_Repository_Interface|null       $rubber_repository Rubber repository.
      * @param League_Repository_Interface|null       $league_repository League repository.
      * @param Team_Repository_Interface|null         $team_repository   Team repository.
@@ -587,6 +588,36 @@ class Fixture_Repository implements Fixture_Repository_Interface {
             fn( $row ): ?Fixture => $this->hydrate_fixture( $row, true ),
             $results
         );
+    }
+
+    /**
+     * Lock all fixtures referencing a team within the caller's transaction.
+     *
+     * @param int    $league_id League identifier.
+     * @param string $season Season identifier.
+     * @param int    $team_id Team identifier.
+     * @return Fixture[] Locked fixtures.
+     * @throws \RuntimeException If the lock read or hydration fails.
+     */
+    public function lock_team_fixtures( int $league_id, string $season, int $team_id ): array {
+        $sql  = $this->wpdb->prepare(
+            'SELECT * FROM %i WHERE `league_id` = %d AND `season` = %s AND (`home_team` = %s OR `away_team` = %s) ORDER BY `id` FOR UPDATE',
+            $this->table_name,
+            $league_id,
+            $season,
+            (string) $team_id,
+            (string) $team_id
+        );
+        $rows = $this->wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Already prepared above.
+        if ( ! is_array( $rows ) || '' !== $this->wpdb->last_error ) {
+            throw new \RuntimeException( 'Unable to lock team fixtures' );
+        }
+
+        $fixtures = array();
+        foreach ( $rows as $row ) {
+            $fixtures[] = $this->hydrate_fixture( $row, true );
+        }
+        return $fixtures;
     }
 
     /**

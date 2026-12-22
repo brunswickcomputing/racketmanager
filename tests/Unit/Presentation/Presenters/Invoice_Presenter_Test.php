@@ -499,12 +499,15 @@ class Invoice_Presenter_Test extends TestCase {
                     return 'final'; }
                 public function get_purchase_order(): string {
                     return 'PO-THORPE-1'; }
+                public function get_status_reason(): ?string {
+                    return 'Annual renewal approved'; }
             },
         ];
 
         $vm = $this->presenter->present_admin_invoice_page(
             invoice: $invoice,
-            invoice_view: '<div>Rendered HTML Table</div>'
+            invoice_view: '<div>Rendered HTML Table</div>',
+            status_reason_input: 'Pending edit'
         );
 
         $this->assertSame( 'club-invoices', $vm->view );
@@ -515,6 +518,27 @@ class Invoice_Presenter_Test extends TestCase {
         $this->assertSame( 'PO-THORPE-1', $vm->purchase_order );
         $this->assertSame( 301, $vm->invoice_id );
         $this->assertSame( '<div>Rendered HTML Table</div>', $vm->invoice_view );
+        $this->assertSame( 'Annual renewal approved', $vm->status_reason );
+        $this->assertSame( 'Pending edit', $vm->status_reason_input );
+    }
+
+    public function test_present_admin_invoice_page_reads_status_reason_from_wrapper_property(): void {
+        $invoice = (object) [
+            'id'            => 302,
+            'charge_name'   => 'entry fee',
+            'billable_name' => 'John Doe',
+            'billable_type' => 'player',
+            'status'        => 'cancelled',
+            'status_reason' => 'Player withdrew due to injury',
+        ];
+
+        $vm = $this->presenter->present_admin_invoice_page(
+            invoice: $invoice,
+            invoice_view: '<div>Invoice View</div>'
+        );
+
+        $this->assertSame( 'player-invoices', $vm->view );
+        $this->assertSame( 'Player withdrew due to injury', $vm->status_reason );
     }
 
     public function test_present_invoice_with_unknown_statuses(): void {

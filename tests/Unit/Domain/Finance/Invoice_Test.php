@@ -394,8 +394,9 @@ final class Invoice_Test extends TestCase {
                     'payment_reference' => 'REF-001',
                     'purchase_order'    => 'PO-001',
                     'details'           => '{"items":1}',
+                    'status_reason'     => null,
                 ),
-                array( '%d', '%d', '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s' )
+                array( '%d', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s' )
             )
             ->willReturn( 1 );
 
@@ -434,9 +435,10 @@ final class Invoice_Test extends TestCase {
                     'payment_reference' => 'REF-001',
                     'purchase_order'    => 'PO-001',
                     'details'           => '{"items":1}',
+                    'status_reason'     => null,
                 ),
                 array( 'id' => 789 ),
-                array( '%d', '%d', '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s' ),
+                array( '%d', '%d', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s' ),
                 array( '%d' )
             )
             ->willReturn( 1 );

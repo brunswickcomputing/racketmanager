@@ -1,113 +1,167 @@
-// payment-checkout.js
-// Stripe checkout initialiser wired into the main app entry (src/js/index.js)
+import {createPaymentRequest} from './stripe-api';
+import {showMessage, setLoading} from './stripe-helpers';
 
-import { showMessage, setLoading } from './stripe-helpers.js';
-import { createPaymentRequest } from './stripe-api.js';
+let stripe;
+let elements;
 
-let stripe = null;
-let elements = null;
-let initialized = false; // avoid double-binding on re-initialisation
+const START_ACTION = 'start-card-checkout';
+const SUBMIT_ACTION = 'submit-card-payment';
 
-export function initializeTournamentCheckout() {
-  // Only run on pages that contain the checkout button or payment form
-  const checkoutBtn = document.getElementById('checkout-cc-button');
-  const paymentFormEl = document.getElementById('payment-form');
-  const publishableKeyEl = document.getElementById('api_publishable_key');
-
-  if (!checkoutBtn && !paymentFormEl) {
-    return; // nothing to do on this page
-  }
-
-  // Initialise Stripe once
-  if (!stripe && publishableKeyEl?.value) {
-    try {
-      stripe = Stripe(publishableKeyEl.value);
-    } catch (e) {
-      console.error('Failed to initialize Stripe:', e);
-      stripe = null;
+export function getStripe(publishableKey) {
+    if (!publishableKey || typeof Stripe !== 'function') {
+        return null;
     }
-  }
+    try {
+        stripe = Stripe(publishableKey);
+        return stripe;
+    } catch (e) {
+        console.error('Stripe initialization failed:', e);
+        return null;
+    }
+}
 
-  // Bind submit handler once
-  if (paymentFormEl && !paymentFormEl.dataset.rmSubmitBound) {
-    paymentFormEl.addEventListener('submit', handleSubmit);
-    paymentFormEl.dataset.rmSubmitBound = '1';
-  }
+function checkoutRootFrom(el) {
+    return el?.closest?.('[data-checkout]') ?? document.querySelector('[data-checkout]');
+}
 
-  // Bind checkout button click once
-  if (checkoutBtn && !checkoutBtn.dataset.rmClickBound) {
-    checkoutBtn.addEventListener('click', async (e) => {
-      e.preventDefault();
-      if (!stripe) {
+function readCheckoutContext(el) {
+    const root = checkoutRootFrom(el);
+    const data = root?.dataset ?? {};
+    return {
+        publishableKey: data.publishableKey ?? '',
+        playerId: data.playerId ?? '',
+        playerName: data.playerName ?? '',
+        playerEmail: data.playerEmail ?? '',
+        playerPhone: data.playerPhone ?? '',
+        entryId: data.entryId ?? '',
+        tournamentId: data.tournamentId ?? '',
+        invoiceId: data.invoiceId ?? '',
+        paymentCompleteUrl: data.paymentCompleteUrl ?? '',
+        form: root?.querySelector(`[data-action="${SUBMIT_ACTION}"]`) ?? document.querySelector(`[data-action="${SUBMIT_ACTION}"]`),
+        startButton: root?.querySelector(`[data-action="${START_ACTION}"]`) ?? document.querySelector(`[data-action="${START_ACTION}"]`),
+    };
+}
+
+export function createPaymentBlock(clientSecret, context = readCheckoutContext()) {
+    if (!stripe) {
+        throw new Error('Stripe is not initialised');
+    }
+    elements = stripe.elements({clientSecret});
+    const paymentElement = elements.create('payment', {
+        layout: 'accordion',
+        defaultValues: {
+            billingDetails: {
+                name: context.playerName || undefined,
+                email: context.playerEmail || undefined,
+                phone: context.playerPhone || undefined,
+            }
+        }
+    });
+    paymentElement.mount('#payment-element');
+    if (context.form) {
+        context.form.style.display = '';
+    }
+}
+
+export async function initialize(context) {
+    const startButton = context.startButton;
+    if (startButton) {
+        startButton.style.display = 'none';
+    }
+    try {
+        const clientSecret = await createPaymentRequest(
+            context.entryId,
+            context.invoiceId,
+            context.tournamentId,
+            context.playerId
+        );
+        if (!clientSecret) {
+            showMessage('Unable to start payment.');
+            if (startButton) {
+                startButton.style.display = '';
+            }
+            return;
+        }
+        await createPaymentBlock(clientSecret, context);
+    } catch (e) {
+        console.error('Checkout start failed:', e);
+        showMessage(e?.message || 'Unable to start payment.');
+        if (startButton) {
+            startButton.style.display = '';
+        }
+    }
+}
+
+async function handleSubmit(e, context) {
+    e.preventDefault();
+    if (!stripe || !elements) {
+        showMessage('Payment is not ready yet.');
+        return;
+    }
+    setLoading(true);
+    try {
+        const {error} = await stripe.confirmPayment({
+            elements,
+            confirmParams: {
+                return_url: context.paymentCompleteUrl,
+            },
+        });
+        if (error) {
+            if (error.type === 'card_error' || error.type === 'validation_error') {
+                showMessage(error.message);
+            } else {
+                showMessage('An unexpected error occurred.');
+            }
+        }
+    } catch (err) {
+        console.error('Payment confirmation failed:', err);
+        showMessage('An unexpected error occurred.');
+    } finally {
+        setLoading(false);
+    }
+}
+
+function handleStartCheckoutClick(e) {
+    const btn = e.target.closest?.(`[data-action="${START_ACTION}"]`);
+    if (!btn) {
+        return;
+    }
+    e.preventDefault();
+    const context = readCheckoutContext(btn);
+    if (!getStripe(context.publishableKey)) {
         showMessage('Payment system failed to initialize.');
         return;
-      }
-      // Hide the button to prevent duplicate inits
-      checkoutBtn.style.display = 'none';
-      await initialize(checkoutBtn);
-    });
-    checkoutBtn.dataset.rmClickBound = '1';
-  }
-
-  initialized = true;
+    }
+    initialize(context);
 }
 
-async function initialize(checkoutBtn) {
-  try {
-    const tournamentEntry = document.getElementById('tournamentEntryId')?.value || '';
-    const tournamentId = document.getElementById('tournamentId')?.value || document.getElementById('tournament_id')?.value || '';
-    const playerId = document.getElementById('playerId')?.value || '';
-    const invoiceId = document.getElementById('invoiceId')?.value || '';
-    const clientSecret = await createPaymentRequest(tournamentEntry, invoiceId, tournamentId, playerId);
-    createPaymentBlock(clientSecret);
-  } catch (err) {
-    console.error(err);
-    showMessage(typeof err?.message === 'string' ? err.message : 'Unable to start payment.');
-    // Re-show the button so the user can retry
-    if (checkoutBtn) {checkoutBtn.style.display = '';}
-  }
+function handlePaymentSubmit(e) {
+    const form = e.target.closest?.(`[data-action="${SUBMIT_ACTION}"]`);
+    if (!form) {
+        return;
+    }
+    handleSubmit(e, readCheckoutContext(form));
 }
 
-function createPaymentBlock(clientSecret) {
-  const paymentForm = document.getElementById('payment-form');
-  const playerName = document.getElementById('playerName')?.value || '';
-  const playerEmail = document.getElementById('playerEmail')?.value || '';
-  const playerContactNo = document.getElementById('playerContactNo')?.value || '';
-  elements = stripe.elements({ clientSecret });
-  const paymentElementOptions = {
-    defaultValues: {
-      billingDetails: {
-        email: playerEmail,
-        name: playerName,
-        phone: playerContactNo,
-      },
-    },
-    layout: 'accordion',
-  };
-  const paymentElement = elements.create('payment', paymentElementOptions);
-  paymentElement.mount('#payment-element');
-  if (paymentForm) {paymentForm.style.display = '';}
+let disposeListeners = null;
+
+export function destroyTournamentCheckout() {
+    if (disposeListeners) {
+        disposeListeners();
+        disposeListeners = null;
+    }
 }
 
-async function handleSubmit(e) {
-  e.preventDefault();
-  if (!stripe || !elements) {
-    showMessage('Payment is not ready yet.');
-    return;
-  }
-  setLoading(true);
-  const paymentCompleteUrl = document.getElementById('paymentCompleteUrl')?.value || '';
-  const { error } = await stripe.confirmPayment({
-    elements,
-    confirmParams: {
-      return_url: paymentCompleteUrl,
-    },
-  });
+export function initializeTournamentCheckout() {
+    destroyTournamentCheckout();
+    const controller = new AbortController();
+    document.addEventListener('click', handleStartCheckoutClick, {signal: controller.signal});
+    document.addEventListener('submit', handlePaymentSubmit, {signal: controller.signal});
+    disposeListeners = () => controller.abort();
 
-  if (error && (error.type === 'card_error' || error.type === 'validation_error')) {
-    showMessage(error.message);
-  } else if (error) {
-    showMessage('An unexpected error occurred.');
-  }
-  setLoading(false);
+    const root = document.querySelector('[data-checkout]');
+    if (root) {
+        getStripe(root.dataset.publishableKey);
+    }
+    return destroyTournamentCheckout;
 }

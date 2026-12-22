@@ -45,6 +45,7 @@ use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
 use Racketmanager\Tests\Helpers\Player_Test_Factory;
 use Racketmanager\Presentation\Presenters\Shortcode_View_Presenter;
 use Racketmanager\Presentation\View_Models\Tournament_Header_View_Model;
+use Racketmanager\Presentation\View_Models\Tournament_Payment_View_Model;
 
 class Competition_Entry_Flow_Test extends TestCase {
     use Creates_Event_Row_Collaborators;
@@ -309,14 +310,15 @@ class Competition_Entry_Flow_Test extends TestCase {
         $renderer = $this->createMock( Shortcode_Template_Renderer::class );
         $renderer->expects( $this->exactly( 2 ) )->method( 'render' )
             ->willReturnCallback(
-                static function ( string $template, array $vars, $type ) use ( $entry ): string {
+                static function ( string $template, array $vars, $type ): string {
                     TestCase::assertSame( 'entry', $type );
-                    TestCase::assertSame( $entry, $vars['tournament_entry'] );
-                    TestCase::assertInstanceOf( Tournament_Header_View_Model::class, $vars['tournament_header'] );
-                    TestCase::assertFalse( $vars['tournament_header']->show_entry_button );
+                    TestCase::assertInstanceOf( Tournament_Payment_View_Model::class, $vars['vm'] );
+                    TestCase::assertSame( '42', $vars['vm']->entry_id );
+                    TestCase::assertInstanceOf( Tournament_Header_View_Model::class, $vars['vm']->tournament_header );
+                    TestCase::assertFalse( $vars['vm']->tournament_header->show_entry_button );
                     if ( 'tournament-payment' === $template ) {
-                        TestCase::assertEquals( 35, $vars['total_due'] );
-                        TestCase::assertSame( 3, $vars['invoice_id'] );
+                        TestCase::assertEquals( 35, $vars['vm']->total_due );
+                        TestCase::assertSame( '3', $vars['vm']->invoice_id );
                     } else {
                         TestCase::assertSame( 'tournament-payment-complete', $template );
                     }

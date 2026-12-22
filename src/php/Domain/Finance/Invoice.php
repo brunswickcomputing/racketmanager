@@ -15,6 +15,7 @@ use DomainException;
 use Racketmanager\Domain\DTO\Finance\Invoice_Hydration_DTO;
 use Racketmanager\Domain\Enums\Invoice_Status;
 use Racketmanager\Domain\Events\Records_Events_Interface;
+use Racketmanager\Domain\Finance\Events\Invoice_Cancelled_Event;
 use Racketmanager\Domain\Finance\Events\Invoice_Issued_Event;
 use Racketmanager\Domain\Shared\Record_Events;
 use Racketmanager\Domain\Tournament\Currency;
@@ -86,6 +87,13 @@ class Invoice implements Records_Events_Interface {
     public private(set) string $status = 'draft';
 
     /**
+     * Reason recorded for the last cancellation or status change.
+     *
+     * @var string|null
+     */
+    public private(set) ?string $status_reason = null;
+
+    /**
      * Invoice date
      *
      * @var string|null
@@ -148,6 +156,7 @@ class Invoice implements Records_Events_Interface {
         $this->set_payment_reference( $dto->payment_reference );
         $this->set_purchase_order( $dto->purchase_order );
         $this->set_details( $dto->details );
+        $this->status_reason = $dto->status_reason;
     }
 
     /**
@@ -564,6 +573,80 @@ class Invoice implements Records_Events_Interface {
         }
         $encoded = Json_Encoder::encode( $this->details );
         return is_string( $encoded ) ? $encoded : null;
+    }
+
+    /**
+     * Gets the reason recorded for the last cancellation or status change.
+     *
+     * @return string|null Reason, or null if none recorded.
+     */
+    public function get_status_reason(): ?string {
+        return $this->status_reason;
+    }
+
+    /**
+     * Cancel the invoice with a reason and record an Invoice_Cancelled_Event.
+     *
+     * @param string            $reason Reason for cancelling.
+     * @param DateTimeImmutable $date   Cancellation date.
+     * @return self
+     *
+     * @throws DomainException If the reason is blank, or the invoice is paid, cancelled or unpersisted.
+     */
+    public function cancel( string $reason, DateTimeImmutable $date ): self {
+        $reason = trim( $reason );
+        if ( '' === $reason ) {
+            throw new DomainException( 'A reason is required to cancel an invoice.' );
+        }
+        if ( empty( $this->id ) || empty( $this->billable_id ) || empty( $this->billable_type ) ) {
+            throw new DomainException( 'Cannot cancel an incomplete or unpersisted invoice.' );
+        }
+        if ( $this->is_paid() ) {
+            throw new DomainException( 'A paid invoice cannot be cancelled.' );
+        }
+        if ( $this->is_cancelled() ) {
+            throw new DomainException( 'The invoice is already cancelled.' );
+        }
+        $this->status        = Invoice_Status::CANCELLED->value;
+        $this->status_reason = $reason;
+        $this->record_event(
+            new Invoice_Cancelled_Event(
+                invoice_id: $this->id,
+                invoice_number: $this->invoice_number,
+                billable_id: $this->billable_id,
+                billable_type: $this->billable_type,
+                reason: $reason,
+                occurred_on: $date,
+            )
+        );
+        return $this;
+    }
+
+    /**
+     * Change the status to a non-cancelled status, recording the reason.
+     *
+     * Cancellation must use cancel(); paid and cancelled invoices are final.
+     *
+     * @param Invoice_Status $status New status.
+     * @param string         $reason Reason for the change.
+     * @return self
+     *
+     * @throws DomainException If the reason is blank or the transition is not allowed.
+     */
+    public function change_status( Invoice_Status $status, string $reason ): self {
+        $reason = trim( $reason );
+        if ( '' === $reason ) {
+            throw new DomainException( 'A reason is required to change an invoice status.' );
+        }
+        if ( Invoice_Status::CANCELLED === $status ) {
+            throw new DomainException( 'Use cancel() to cancel an invoice.' );
+        }
+        if ( $this->is_paid() || $this->is_cancelled() ) {
+            throw new DomainException( 'A paid or cancelled invoice status cannot be changed.' );
+        }
+        $this->status        = $status->value;
+        $this->status_reason = $reason;
+        return $this;
     }
 
     /**

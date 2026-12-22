@@ -31,6 +31,7 @@ class Invoice_Repository implements Invoice_Repository_Interface {
     /**
      * Constructor.
      *
+     * @param wpdb                                   $wpdb       WordPress database.
      * @param Domain_Event_Dispatcher_Interface|null $dispatcher Optional domain event dispatcher.
      */
     public function __construct( wpdb $wpdb, ?Domain_Event_Dispatcher_Interface $dispatcher = null ) {
@@ -222,6 +223,7 @@ class Invoice_Repository implements Invoice_Repository_Interface {
             'date'              => $entity->get_date(),
             'date_due'          => $entity->get_date_due(),
             'status'            => $entity->get_status(),
+            'status_reason'     => $entity->get_status_reason(),
             'amount'            => $entity->get_amount(),
             'payment_reference' => $entity->get_payment_reference(),
             'purchase_order'    => $entity->get_purchase_order(),
@@ -232,6 +234,7 @@ class Invoice_Repository implements Invoice_Repository_Interface {
             '%d',
             '%s',
             '%d',
+            '%s',
             '%s',
             '%s',
             '%s',

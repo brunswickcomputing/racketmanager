@@ -9,20 +9,22 @@ use Racketmanager\Domain\DTO\Finance\Invoice_Hydration_DTO;
 final class Invoice_Hydration_DTO_Test extends TestCase {
 
     public function test_from_object_casts_string_db_row_and_decodes_json_details(): void {
-        $dto = Invoice_Hydration_DTO::from_object( (object) [
-            'id'                => '5',
-            'invoice_number'    => '1001',
-            'charge_id'         => '2',
-            'billable_id'       => '42',
-            'billable_type'     => 'club',
-            'status'            => 'final',
-            'date'              => '2026-01-01',
-            'date_due'          => '2026-02-01',
-            'amount'            => '125.50',
-            'payment_reference' => 'REF1',
-            'purchase_order'    => 'PO1',
-            'details'           => '{"item":"Entry fee"}',
-        ] );
+        $dto = Invoice_Hydration_DTO::from_object(
+            (object) [
+                'id'                => '5',
+                'invoice_number'    => '1001',
+                'charge_id'         => '2',
+                'billable_id'       => '42',
+                'billable_type'     => 'club',
+                'status'            => 'final',
+                'date'              => '2026-01-01',
+                'date_due'          => '2026-02-01',
+                'amount'            => '125.50',
+                'payment_reference' => 'REF1',
+                'purchase_order'    => 'PO1',
+                'details'           => '{"item":"Entry fee"}',
+            ]
+        );
 
         $this->assertSame( 5, $dto->id );
         $this->assertSame( 1001, $dto->invoice_number );
@@ -40,13 +42,15 @@ final class Invoice_Hydration_DTO_Test extends TestCase {
     }
 
     public function test_identifier_columns_become_null_for_empty_and_null_and_amount_is_stringified(): void {
-        $dto = Invoice_Hydration_DTO::from_object( (object) [
-            'id'          => '',
-            'charge_id'   => null,
-            'billable_id' => '',
-            'amount'      => 99.5,
-            'details'     => (object) [ 'a' => 1 ],
-        ] );
+        $dto = Invoice_Hydration_DTO::from_object(
+            (object) [
+                'id'          => '',
+                'charge_id'   => null,
+                'billable_id' => '',
+                'amount'      => 99.5,
+                'details'     => (object) [ 'a' => 1 ],
+            ]
+        );
 
         $this->assertNull( $dto->id );
         $this->assertNull( $dto->charge_id );
@@ -67,7 +71,7 @@ final class Invoice_Hydration_DTO_Test extends TestCase {
 
         $this->assertArrayNotHasKey( 'club_id', get_object_vars( $dto ) );
         $this->assertArrayNotHasKey( 'club', get_object_vars( $dto ) );
-        $this->assertCount( 12, get_object_vars( $dto ) );
+        $this->assertCount( 13, get_object_vars( $dto ) );
     }
 
     public function test_from_array_matches_from_object(): void {

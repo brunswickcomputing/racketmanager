@@ -82,7 +82,7 @@ export async function initialize(context) {
             }
             return;
         }
-        await createPaymentBlock(clientSecret, context);
+        createPaymentBlock(clientSecret, context);
     } catch (e) {
         console.error('Checkout start failed:', e);
         showMessage(e?.message || 'Unable to start payment.');
@@ -132,7 +132,10 @@ function handleStartCheckoutClick(e) {
         showMessage('Payment system failed to initialize.');
         return;
     }
-    initialize(context);
+    initialize(context).catch((err) => {
+        console.error('Checkout start failed:', err);
+        showMessage('Unable to start payment.');
+    });
 }
 
 function handlePaymentSubmit(e) {
@@ -140,7 +143,10 @@ function handlePaymentSubmit(e) {
     if (!form) {
         return;
     }
-    handleSubmit(e, readCheckoutContext(form));
+    handleSubmit(e, readCheckoutContext(form)).catch((err) => {
+        console.error('Payment submit failed:', err);
+        showMessage('An unexpected error occurred.');
+    });
 }
 
 let disposeListeners = null;

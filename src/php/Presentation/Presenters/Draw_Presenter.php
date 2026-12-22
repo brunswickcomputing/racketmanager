@@ -72,6 +72,9 @@ class Draw_Presenter {
             $home_team_dto = $fixture_details->home_team ?? null;
             $away_team_dto = $fixture_details->away_team ?? null;
             $detail_link   = $fixture_details->link ?? '';
+            if ( ! empty( $fixture->leg ) && ! empty( $fixture_details->tie_link ) ) {
+                $detail_link = $fixture_details->tie_link;
+            }
         } else {
             return new Draw_Fixture_View_Model( skip_render: true );
         }

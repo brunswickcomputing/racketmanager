@@ -41,6 +41,7 @@ class Fixture_Details_DTO {
     public readonly ?string $score_display;
     public readonly array $status_flags;
     public readonly string $fixture_title;
+    public readonly ?string $tie_link;
 
     /**
      * Fixture_Details_DTO constructor.
@@ -58,8 +59,9 @@ class Fixture_Details_DTO {
      * @param string|null           $score_display           Score display.
      * @param array                 $status_flags            Status flags.
      * @param string                $fixture_title           Fixture title.
+     * @param string|null           $tie_link                Leg-less tie link for fixtures with a leg.
      */
-    public function __construct( Fixture $fixture, League $league, Event $event, Competition $competition, ?Team_Details_DTO $home_team = null, ?Team_Details_DTO $away_team = null, ?string $prev_home_fixture_title = null, ?string $prev_away_fixture_title = null, ?object $is_update_allowed = null, string $link = '', ?string $score_display = null, array $status_flags = array(), string $fixture_title = '' ) {
+    public function __construct( Fixture $fixture, League $league, Event $event, Competition $competition, ?Team_Details_DTO $home_team = null, ?Team_Details_DTO $away_team = null, ?string $prev_home_fixture_title = null, ?string $prev_away_fixture_title = null, ?object $is_update_allowed = null, string $link = '', ?string $score_display = null, array $status_flags = array(), string $fixture_title = '', ?string $tie_link = null ) {
         $this->fixture                 = $fixture;
         $this->league                  = $league;
         $this->event                   = $event;
@@ -73,5 +75,6 @@ class Fixture_Details_DTO {
         $this->score_display           = $score_display;
         $this->status_flags            = $status_flags;
         $this->fixture_title           = $fixture_title;
+        $this->tie_link                = $tie_link;
     }
 }

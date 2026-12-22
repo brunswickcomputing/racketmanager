@@ -100,6 +100,7 @@ readonly class Fixture_Detail_Service implements Fixture_Detail_Service_Interfac
             $is_update_allowed = $this->permission_service->is_update_allowed( $fixture );
 
             $link          = $this->link_service->get_fixture_link( $fixture, $league, $home_team, $away_team );
+            $tie_link      = empty( $fixture->get_leg() ) ? null : $this->link_service->get_tie_link( $fixture, $league, $home_team, $away_team );
             $score_display = $this->generate_score_display( $fixture, $event );
             $status_flags  = $this->generate_status_flags( $fixture );
             $fixture_title = $this->generate_fixture_title( $home_team, $away_team, $prev_home_fixture_title, $prev_away_fixture_title );
@@ -108,7 +109,7 @@ readonly class Fixture_Detail_Service implements Fixture_Detail_Service_Interfac
             throw new Fixture_Not_Found_Exception( esc_html( $e->getMessage() ) );
         }
 
-        return new Fixture_Details_DTO( $fixture, $league, $event, $competition, $home_team, $away_team, $prev_home_fixture_title, $prev_away_fixture_title, $is_update_allowed, $link, $score_display, $status_flags, $fixture_title );
+        return new Fixture_Details_DTO( $fixture, $league, $event, $competition, $home_team, $away_team, $prev_home_fixture_title, $prev_away_fixture_title, $is_update_allowed, $link, $score_display, $status_flags, $fixture_title, $tie_link );
     }
 
     /**

@@ -11,6 +11,7 @@ use Racketmanager\Application\Fixture\DTOs\Fixture_Date_Update_Read_Model;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Detail_Read_Model;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Details_DTO as Application_Fixture_Details_DTO;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Header_Read_Model;
+use Racketmanager\Application\Fixture\DTOs\Fixture_Leg_List_Read_Model;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Result_Read_Model;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Status_Read_Model;
 use Racketmanager\Application\Fixture\DTOs\Fixture_Switch_Teams_Read_Model;
@@ -884,6 +885,52 @@ readonly class Fixture_Presenter {
      */
     public function render_header( Fixture_Header_Read_Model $model ): string {
         return $this->render( 'match/fragments/header', [ 'model' => $model ] );
+    }
+
+    /**
+     * Render the list of legs for a tie.
+     *
+     * @param Application_Fixture_Details_DTO[] $legs   Enriched legs.
+     * @param string                            $action Current action suffix for the leg links.
+     * @return string Rendered HTML.
+     */
+    public function render_leg_list( array $legs, string $action = '' ): string {
+        $first   = $legs[0];
+        $fixture = $first->fixture;
+        $comp    = $this->resolve_header_competition_type( $first->competition );
+        $format  = $this->get_date_format();
+        $heading = null;
+
+        $league    = $first->league ?? (object) [ 'title' => '' ];
+        $home_name = $this->resolve_header_team_name( $first, self::HOME );
+        $away_name = $this->resolve_header_team_name( $first, self::AWAY );
+
+        if ( $fixture->get_final() ) {
+            $heading = Final_Round_Lookup::name( $fixture->get_final(), '__' );
+        } elseif ( $fixture->get_match_day() ) {
+            /* translators: %d: match day */
+            $heading = sprintf( __( 'Match Day %d', 'racketmanager' ), (int) $fixture->get_match_day() );
+        }
+        $rows = array();
+        foreach ( $legs as $leg ) {
+            $url    = (string) $leg->link;
+            $rows[] = array(
+                'leg'  => (int) $leg->fixture->get_leg(),
+                'date' => (string) mysql2date( $format, (string) $leg->fixture->get_date() ),
+                'url'  => $action ? $url . $action . '/' : $url,
+            );
+        }
+        $model = new Fixture_Leg_List_Read_Model(
+            event_name: (string) ( $first->event?->name ?? '' ),
+            event_url: '/' . $comp . 's/' . Seo_Slug::encode( (string) ( $first->event?->name ?? '' ) ) . '/' . $fixture->get_season() . '/',
+            heading: $heading,
+            home_team: $home_name,
+            home_team_url: $this->build_header_team_url( $comp, $league, $fixture->get_season(), $home_name ),
+            away_team: $away_name,
+            away_team_url: $this->build_header_team_url( $comp, $league, $fixture->get_season(), $away_name ),
+            legs: $rows
+        );
+        return $this->render( 'match/fragments/leg-list', array( 'model' => $model ) );
     }
 
     /**

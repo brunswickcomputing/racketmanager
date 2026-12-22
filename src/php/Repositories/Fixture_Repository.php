@@ -22,6 +22,7 @@ use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Racketmanager\Repositories\Concerns\Dispatches_Recorded_Events;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
+use Racketmanager\Domain\Fixture\Ports\Fixture_Slug_Query_Interface;
 use Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
@@ -33,7 +34,7 @@ use wpdb;
 /**
  * Class to implement the fixture repository
  */
-class Fixture_Repository implements Fixture_Repository_Interface, Team_Fixture_Lock_Interface {
+class Fixture_Repository implements Fixture_Repository_Interface, Team_Fixture_Lock_Interface, Fixture_Slug_Query_Interface {
     use Wpdb_Transactions;
     use Dispatches_Recorded_Events;
 
@@ -916,18 +917,35 @@ class Fixture_Repository implements Fixture_Repository_Interface, Team_Fixture_L
      * @return Fixture|null The fixture object or null if not found.
      */
     public function find_one_by_slug_criteria( array $criteria ): ?Fixture {
+        $fixtures = $this->find_by_slug_criteria( $criteria );
+
+        return 1 === count( $fixtures ) ? $fixtures[0] : null;
+    }
+
+    /**
+     * Find all fixtures matching slug criteria, ordered as returned by the league query.
+     *
+     * @param array $criteria The query criteria containing league, team slugs, etc.
+     * @return Fixture[] Matching fixtures.
+     */
+    public function find_by_slug_criteria( array $criteria ): array {
         $league     = $this->resolve_league_by_slug( $criteria['league_slug'] ?? $criteria['league_id'] ?? null );
         $query_args = $league ? $this->build_slug_query_args( $league, $criteria ) : null;
         if ( ! $league || ! $query_args ) {
-            return null;
+            return array();
         }
 
         $rows = $this->league_repository->query_matches( (int) $league->id, $query_args );
-        if ( empty( $rows ) || ! is_array( $rows ) || 1 !== count( $rows ) ) {
-            return null;
+        if ( empty( $rows ) || ! is_array( $rows ) ) {
+            return array();
         }
 
-        return $this->hydrate_fixture( $rows[0], true );
+        $fixtures = array();
+        foreach ( $rows as $row ) {
+            $fixtures[] = $this->hydrate_fixture( $row, true );
+        }
+
+        return $fixtures;
     }
 
     /**

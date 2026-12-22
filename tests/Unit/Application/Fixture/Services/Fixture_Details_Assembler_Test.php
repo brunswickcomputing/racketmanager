@@ -242,6 +242,50 @@ class Fixture_Details_Assembler_Test extends TestCase {
         $this->assertEquals( 'https://example.com/match/123', $result->link );
     }
 
+    private function enrich_with_leg( ?int $leg, int $tie_calls ): Fixture_Details_DTO {
+        $fixture = $this->createStub( Fixture::class );
+        $fixture->method( 'get_id' )->willReturn( 123 );
+        $fixture->method( 'get_league_id' )->willReturn( 10 );
+        $fixture->method( 'get_season' )->willReturn( '2025' );
+        $fixture->method( 'get_leg' )->willReturn( $leg );
+
+        $league_repo = $this->createStub( League_Repository_Interface::class );
+        $league_repo->method( 'find_by_id' )->willReturn( $this->createStub( League::class ) );
+
+        $link_service = $this->createMock( Fixture_Link_Service_Interface::class );
+        $link_service->method( 'get_fixture_link' )->willReturn( '/match/x/leg-2/' );
+        $link_service->expects( $this->exactly( $tie_calls ) )->method( 'get_tie_link' )->willReturn( '/match/x/' );
+
+        $service = new Fixture_Details_Assembler(
+            $league_repo,
+            $this->createStub( Event_Repository_Interface::class ),
+            $this->createStub( Competition_Repository_Interface::class ),
+            $this->team_repository,
+            $this->club_repository,
+            $this->createStub( Rubber_Repository_Interface::class ),
+            $this->league_team_repository,
+            $this->player_repository,
+            $link_service,
+            $this->permission_service,
+            $this->club_role_repository
+        );
+
+        return $service->enrich( new Fixture_Details_DTO( $fixture ) );
+    }
+
+    public function test_enrich_sets_tie_link_for_leg_fixture(): void {
+        $result = $this->enrich_with_leg( 2, 1 );
+
+        $this->assertSame( '/match/x/', $result->tie_link );
+        $this->assertSame( '/match/x/leg-2/', $result->link );
+    }
+
+    public function test_enrich_leaves_tie_link_null_without_leg(): void {
+        $result = $this->enrich_with_leg( null, 0 );
+
+        $this->assertNull( $result->tie_link );
+    }
+
     public function test_enrich_populates_club_players_filtered_by_gender(): void {
         $event_types_men_only   = [ 'MD', 'MS', 'BD', 'BS' ];
         $event_types_women_only = [ 'WD', 'WS', 'GD', 'GS' ];

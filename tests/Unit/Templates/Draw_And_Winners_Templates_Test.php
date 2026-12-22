@@ -93,6 +93,46 @@ class Draw_And_Winners_Templates_Test extends TestCase {
         }
     }
 
+    public function test_present_fixture_uses_tie_link_for_leg_entries(): void {
+        $fixture = $this->make_fixture( [ 'id' => 902, 'home_team' => '31', 'away_team' => '32', 'leg' => 2 ] );
+        $details = (object) [
+            'fixture'   => $fixture,
+            'home_team' => new Team_Details_DTO( $this->make_team( 31, 'Home' ) ),
+            'away_team' => new Team_Details_DTO( $this->make_team( 32, 'Away' ) ),
+            'link'      => '/match/x/leg-2/',
+            'tie_link'  => '/match/x/',
+        ];
+
+        $row = Draw_Presenter::present_fixture( $details );
+
+        $this->assertSame( '/match/x/', $row->match_link );
+    }
+
+    public function test_present_fixture_keeps_link_for_single_leg_fixture_with_tie_link(): void {
+        $fixture = $this->make_fixture( [ 'id' => 903, 'home_team' => '31', 'away_team' => '32' ] );
+        $details = (object) [
+            'fixture'   => $fixture,
+            'home_team' => new Team_Details_DTO( $this->make_team( 31, 'Home' ) ),
+            'away_team' => new Team_Details_DTO( $this->make_team( 32, 'Away' ) ),
+            'link'      => '/match/y/',
+            'tie_link'  => '/match/other/',
+        ];
+
+        $this->assertSame( '/match/y/', Draw_Presenter::present_fixture( $details )->match_link );
+    }
+
+    public function test_present_fixture_falls_back_to_link_when_leg_entry_has_no_tie_link(): void {
+        $fixture = $this->make_fixture( [ 'id' => 904, 'home_team' => '31', 'away_team' => '32', 'leg' => 2 ] );
+        $details = (object) [
+            'fixture'   => $fixture,
+            'home_team' => new Team_Details_DTO( $this->make_team( 31, 'Home' ) ),
+            'away_team' => new Team_Details_DTO( $this->make_team( 32, 'Away' ) ),
+            'link'      => '/match/z/leg-2/',
+        ];
+
+        $this->assertSame( '/match/z/leg-2/', Draw_Presenter::present_fixture( $details )->match_link );
+    }
+
     public function test_present_competition_winners_generates_correct_urls(): void {
         $presenter = new Competition_Shortcode_Presenter(
             $this->view_renderer,

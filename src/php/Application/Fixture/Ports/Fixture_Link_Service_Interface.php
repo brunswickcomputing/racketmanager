@@ -12,10 +12,10 @@ interface Fixture_Link_Service_Interface {
     /**
      * Generate HTML link for fixture.
      *
-     * @param Fixture $fixture
-     * @param object $league
-     * @param object|null $home_team
-     * @param object|null $away_team
+     * @param Fixture     $fixture Fixture.
+     * @param object      $league League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
      *
      * @return string
      */
@@ -24,8 +24,8 @@ interface Fixture_Link_Service_Interface {
     /**
      * Generate HTML link for tournament fixture.
      *
-     * @param Fixture $fixture
-     * @param object $league
+     * @param Fixture $fixture Fixture.
+     * @param object  $league League.
      *
      * @return string
      */
@@ -34,10 +34,10 @@ interface Fixture_Link_Service_Interface {
     /**
      * Resolve fixture link based on tournament flag.
      *
-     * @param Fixture $fixture
-     * @param object $league
-     * @param object|null $home_team
-     * @param object|null $away_team
+     * @param Fixture     $fixture Fixture.
+     * @param object      $league League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
      *
      * @return string
      */
@@ -46,12 +46,24 @@ interface Fixture_Link_Service_Interface {
     /**
      * Generate standard league fixture link.
      *
-     * @param Fixture $fixture
-     * @param object $league
-     * @param object|null $home_team
-     * @param object|null $away_team
+     * @param Fixture     $fixture Fixture.
+     * @param object      $league League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
      *
      * @return string
      */
     public function generate_standard_fixture_link( Fixture $fixture, object $league, ?object $home_team, ?object $away_team ): string;
+
+    /**
+     * Generate the leg-less link for the tie a fixture belongs to.
+     *
+     * @param Fixture     $fixture Fixture.
+     * @param object      $league League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
+     *
+     * @return string
+     */
+    public function get_tie_link( Fixture $fixture, object $league, ?object $home_team, ?object $away_team ): string;
 }

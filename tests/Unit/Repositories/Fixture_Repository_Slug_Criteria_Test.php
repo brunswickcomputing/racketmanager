@@ -28,7 +28,7 @@ class Fixture_Repository_Slug_Criteria_Test extends TestCase {
 		$this->backup_globals();
 		$this->wpdb              = $this->createMock( wpdb::class );
 		$this->wpdb->prefix      = 'wp_';
-		$GLOBALS['wpdb']         = $this->wpdb;
+		$GLOBALS['wpdb']         = $this->wpdb; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		$this->league_repository = $this->createMock( League_Repository_Interface::class );
 
 		$this->repository = new Fixture_Repository(
@@ -125,6 +125,28 @@ class Fixture_Repository_Slug_Criteria_Test extends TestCase {
 		);
 
 		$this->assertNull( $result );
+	}
+
+	public function test_find_by_slug_criteria_returns_every_matching_fixture(): void {
+		$league = League_Test_Factory::from_object( (object) array( 'id' => 24 ) );
+		$this->league_repository->expects( $this->exactly( 2 ) )->method( 'find_by_id' )->with( 24 )->willReturn( $league );
+		$this->league_repository->method( 'query_matches' )->willReturn(
+			array(
+				(object) array( 'id' => 101, 'season' => '2017', 'home_team' => '6', 'away_team' => '3', 'leg' => 1 ),
+				(object) array( 'id' => 102, 'season' => '2017', 'home_team' => '3', 'away_team' => '6', 'leg' => 2 ),
+			)
+		);
+
+		$result = $this->repository->find_by_slug_criteria( array( 'league_slug' => 24, 'season' => '2017' ) );
+
+		$this->assertCount( 2, $result );
+		$this->assertSame( 101, $result[0]->get_id() );
+		$this->assertSame( 102, $result[1]->get_id() );
+		$this->assertNull( $this->repository->find_one_by_slug_criteria( array( 'league_slug' => 24, 'season' => '2017' ) ) );
+	}
+
+	public function test_find_by_slug_criteria_returns_empty_when_league_missing(): void {
+		$this->assertSame( array(), $this->repository->find_by_slug_criteria( array( 'season' => '2017' ) ) );
 	}
 
 	public function test_find_one_by_slug_criteria_forwards_filters_and_hydrates_fixture(): void {

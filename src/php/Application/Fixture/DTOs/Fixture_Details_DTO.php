@@ -40,6 +40,7 @@ class Fixture_Details_DTO {
     public ?string $prev_away_fixture_title = null;
     public ?object $is_update_allowed       = null;
     public ?string $link                    = null;
+    public ?string $tie_link                = null;
     public ?string $score_display           = null;
     public array $status_flags              = [];
     public ?string $fixture_title           = null;

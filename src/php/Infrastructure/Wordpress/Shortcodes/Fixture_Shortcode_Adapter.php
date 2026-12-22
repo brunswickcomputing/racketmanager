@@ -5,6 +5,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Shortcodes;
 
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Handler;
 use Racketmanager\Application\Fixture\Queries\Get_Fixture_Details_Query;
+use Racketmanager\Application\Fixture\Queries\Get_Fixture_Legs_Handler;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Presentation\Presenters\Fixture_Presenter;
@@ -18,6 +19,7 @@ readonly class Fixture_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      * Initialise the fixture details shortcode with its handler, presenter, and optional query variables provider.
      *
      * @param Get_Fixture_Details_Handler $handler Fixture details handler.
+     * @param Get_Fixture_Legs_Handler    $legs_handler Leg list handler.
      * @param Fixture_Presenter           $presenter Fixture presenter.
      * @param Query_Vars_Interface|null   $query_vars Optional query variables provider.
      *
@@ -25,6 +27,7 @@ readonly class Fixture_Shortcode_Adapter implements Shortcode_Adapter_Interface 
      */
     public function __construct(
         private Get_Fixture_Details_Handler $handler,
+        private Get_Fixture_Legs_Handler $legs_handler,
         private Fixture_Presenter $presenter,
         private ?Query_Vars_Interface $query_vars = null
     ) {}
@@ -55,6 +58,12 @@ readonly class Fixture_Shortcode_Adapter implements Shortcode_Adapter_Interface 
         $dto = $this->handler->handle( $query );
 
         if ( ! $dto ) {
+            if ( null === $query->fixture_id && ! empty( $slug_criteria['league_slug'] ) && empty( $slug_criteria['leg'] ) ) {
+                $legs = $this->legs_handler->handle( $query );
+                if ( $legs ) {
+                    return $this->presenter->render_leg_list( $legs, $action );
+                }
+            }
             return 'not found';
         }
 

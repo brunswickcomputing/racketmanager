@@ -125,6 +125,9 @@ class Fixture_Details_Assembler {
                 $dto->away_team
             );
             $dto->link         = $dto->fixture_link;
+            if ( ! empty( $fixture->get_leg() ) ) {
+                $dto->tie_link = $this->link_service->get_tie_link( $fixture, $dto->league, $dto->home_team, $dto->away_team );
+            }
         }
 
         // Load Rubbers.

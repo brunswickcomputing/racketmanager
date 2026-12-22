@@ -13,8 +13,8 @@ use Racketmanager\Services\Tournament_Service;
  * Service to encapsulate fixture link generation logic.
  */
 class Fixture_Link_Service implements Fixture_Link_Service_Interface {
-    private const string MATCH_URL_PATH = '/match/';
-    private const string LEAGUE_URL_PATH = '/league/';
+    private const string MATCH_URL_PATH      = '/match/';
+    private const string LEAGUE_URL_PATH     = '/league/';
     private const string TOURNAMENT_URL_PATH = '/tournament/';
 
     private Tournament_Service $tournament_service;
@@ -27,6 +27,10 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
 
     /**
      * Set the tournament service.
+     *
+     * @param Tournament_Service $tournament_service Tournament service.
+     *
+     * @return void
      */
     public function set_tournament_service( Tournament_Service $tournament_service ): void {
         $this->tournament_service = $tournament_service;
@@ -34,6 +38,13 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
 
     /**
      * Get the fixture link for a fixture.
+     *
+     * @param Fixture     $fixture   Fixture.
+     * @param object      $league    League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
+     *
+     * @return string
      */
     public function get_fixture_link( Fixture $fixture, object $league, ?object $home_team, ?object $away_team ): string {
         $type = method_exists( $league, 'get_competition_type' ) ? $league->get_competition_type() : ( $league->competition_type ?? 'league' );
@@ -47,6 +58,11 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
 
     /**
      * Get the tournament link for a fixture.
+     *
+     * @param Fixture $fixture Fixture.
+     * @param object  $league  League.
+     *
+     * @return string
      */
     public function get_tournament_link( Fixture $fixture, object $league ): string {
         $event_id        = method_exists( $league, 'get_event_id' ) ? $league->get_event_id() : ( $league->event_id ?? 0 );
@@ -66,7 +82,7 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
                 return home_url( self::TOURNAMENT_URL_PATH . Seo_Slug::encode( $tournament->name ) . self::MATCH_URL_PATH . Seo_Slug::encode( $league_name ) . '/' . Seo_Slug::encode( $home_team_name ) . '-vs-' . Seo_Slug::encode( $away_team_name ) . '/' . $fixture->get_id() . '/' );
             }
         } catch ( Tournament_Not_Found_Exception ) {
-            // Fallback to league link if tournament not found
+            $tournament = null; // Fall back to the league link if the tournament is not found.
         }
 
         return home_url( self::LEAGUE_URL_PATH . Seo_Slug::encode( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/' );
@@ -74,14 +90,21 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
 
     /**
      * Resolve fixture link for a fixture.
+     *
+     * @param Fixture     $fixture   Fixture.
+     * @param object      $league    League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
+     *
+     * @return string
      */
     public function resolve_fixture_link( Fixture $fixture, object $league, ?object $home_team, ?object $away_team ): string {
         $type = method_exists( $league, 'get_competition_type' ) ? $league->get_competition_type() : ( $league->competition_type ?? 'league' );
 
         if ( 'box' === $type ) {
             $league_name = method_exists( $league, 'get_name' ) ? $league->get_name() : ( $league->name ?? $league->title ?? '' );
-            $url = home_url( self::LEAGUE_URL_PATH );
-            $url .= Seo_Slug::encode( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/';
+            $url         = home_url( self::LEAGUE_URL_PATH );
+            $url        .= Seo_Slug::encode( $league_name ) . self::MATCH_URL_PATH . $fixture->get_id() . '/';
 
             return $url;
         }
@@ -91,8 +114,55 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
 
     /**
      * Generate a standard fixture link for a fixture.
+     *
+     * @param Fixture     $fixture   Fixture.
+     * @param object      $league    League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
+     *
+     * @return string
      */
     public function generate_standard_fixture_link( Fixture $fixture, object $league, ?object $home_team, ?object $away_team ): string {
+        $url = $this->build_tie_url( $fixture, $league, $home_team, $away_team );
+
+        if ( '' !== $url && $fixture->get_leg() ) {
+            $url .= 'leg-' . $fixture->get_leg() . '/';
+        }
+
+        return $url;
+    }
+
+    /**
+     * Get the leg-less link for the tie a fixture belongs to.
+     *
+     * @param Fixture     $fixture   Fixture.
+     * @param object      $league    League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
+     *
+     * @return string
+     */
+    public function get_tie_link( Fixture $fixture, object $league, ?object $home_team, ?object $away_team ): string {
+        $type = method_exists( $league, 'get_competition_type' ) ? $league->get_competition_type() : ( $league->competition_type ?? 'league' );
+
+        if ( 'tournament' === $type || 'box' === $type ) {
+            return $this->get_fixture_link( $fixture, $league, $home_team, $away_team );
+        }
+
+        return $this->build_tie_url( $fixture, $league, $home_team, $away_team );
+    }
+
+    /**
+     * Build the standard URL for a tie (no leg segment).
+     *
+     * @param Fixture     $fixture   Fixture.
+     * @param object      $league    League.
+     * @param object|null $home_team Home team.
+     * @param object|null $away_team Away team.
+     *
+     * @return string
+     */
+    private function build_tie_url( Fixture $fixture, object $league, ?object $home_team, ?object $away_team ): string {
         if ( ! empty( $league->is_championship ) ) {
             $match_ref = $fixture->get_final();
         } else {
@@ -112,10 +182,6 @@ class Fixture_Link_Service implements Fixture_Link_Service_Interface {
             $url = home_url( self::MATCH_URL_PATH . Seo_Slug::encode( $league_name ) . '/' . $fixture->get_season() . '/' . $match_ref . '/' . Seo_Slug::encode( $home_team_name ) . '-vs-' . Seo_Slug::encode( $away_team_name ) . '/' );
         } else {
             return '';
-        }
-
-        if ( $fixture->get_leg() ) {
-            $url .= 'leg-' . $fixture->get_leg() . '/';
         }
 
         return $url;

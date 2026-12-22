@@ -921,8 +921,8 @@ readonly class Fixture_Presenter {
             );
         }
         $model = new Fixture_Leg_List_Read_Model(
-            event_name: (string) ( $first->event?->name ?? '' ),
-            event_url: '/' . $comp . 's/' . Seo_Slug::encode( (string) ( $first->event?->name ?? '' ) ) . '/' . $fixture->get_season() . '/',
+            event_name: (string) ( $first->event->name ?? '' ),
+            event_url: '/' . $comp . 's/' . Seo_Slug::encode( (string) ( $first->event->name ?? '' ) ) . '/' . $fixture->get_season() . '/',
             heading: $heading,
             home_team: $home_name,
             home_team_url: $this->build_header_team_url( $comp, $league, $fixture->get_season(), $home_name ),

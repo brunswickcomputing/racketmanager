@@ -18,6 +18,7 @@ use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Time_Parser;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Application\Shared\Exceptions\Repository_Missing_Exception;
+use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Racketmanager\Repositories\Concerns\Dispatches_Recorded_Events;
 use Racketmanager\Repositories\Concerns\Wpdb_Transactions;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
@@ -597,7 +598,7 @@ class Fixture_Repository implements Fixture_Repository_Interface, Team_Fixture_L
      * @param string $season Season identifier.
      * @param int    $team_id Team identifier.
      * @return Fixture[] Locked fixtures.
-     * @throws \RuntimeException If the lock read or hydration fails.
+     * @throws Plugin_Exception If the lock read or hydration fails.
      */
     public function lock_team_fixtures( int $league_id, string $season, int $team_id ): array {
         $sql  = $this->wpdb->prepare(
@@ -610,7 +611,7 @@ class Fixture_Repository implements Fixture_Repository_Interface, Team_Fixture_L
         );
         $rows = $this->wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Already prepared above.
         if ( ! is_array( $rows ) || '' !== $this->wpdb->last_error ) {
-            throw new \RuntimeException( 'Unable to lock team fixtures' );
+            throw new Plugin_Exception( 'Unable to lock team fixtures' );
         }
 
         $fixtures = array();

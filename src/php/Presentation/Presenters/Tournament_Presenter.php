@@ -405,7 +405,6 @@ readonly class Tournament_Presenter {
         $has_entry        = null !== $tournament_entry;
         $has_total        = (bool) $total_due;
         $payment_required = false;
-        $alert_type       = 'info';
         $messages         = array();
         if ( $has_entry ) {
             $messages[] = __( 'You have been entered into the tournament.', 'racketmanager' );

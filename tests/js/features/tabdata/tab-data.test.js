@@ -122,7 +122,8 @@ describe('features/tabdata/tab-data', () => {
 
             tabData(event, 'league', 1, '2024', 'summer', 'mens');
 
-            expect(spyLog).toHaveBeenCalledWith(expect.stringContaining('Tab already loaded'));
+            expect(event.preventDefault).toHaveBeenCalled();
+            expect(spyLog).not.toHaveBeenCalled();
             expect(global.fetch).not.toHaveBeenCalled();
             spyLog.mockRestore();
         });

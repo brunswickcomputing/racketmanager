@@ -134,6 +134,8 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
      * @param array<string, mixed> $post Submitted form data containing invoice fields.
      *
      * @return Action_Result_DTO Result message, redirect query parameters, and optional flash validation data.
+     *
+     * @throws Invoice_Not_Found_Exception When the invoice ID is invalid.
      */
     private function handle_save_invoice( array $query, array $post ): Action_Result_DTO {
         $invoice_id   = $this->resolve_invoice_id( $query, $post );
@@ -242,7 +244,7 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
             try {
                 $saved = $this->finance_service->set_purchase_order_for_invoice( $invoice_id, $purchase_order );
             } catch ( Invalid_Argument_Exception $e ) {
-                throw new Invoice_Not_Updated_Exception( $e->getMessage(), previous: $e );
+                throw new Invoice_Not_Updated_Exception( esc_html( $e->getMessage() ), previous: esc_html( $e ) );
             }
             if ( ! $saved ) {
                 throw new Invoice_Not_Updated_Exception( esc_html__( 'Purchase order not saved', 'racketmanager' ) );

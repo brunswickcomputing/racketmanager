@@ -8,7 +8,6 @@ if ( ! function_exists( 'Racketmanager\Domain\maybe_unserialize' ) ) {
     eval( 'namespace Racketmanager\Domain { function maybe_unserialize($data) { return $data; } }' );
 }
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
 use Racketmanager\Services\Validator\Player_Validation_Service;
 use PHPUnit\Framework\TestCase;
@@ -643,7 +642,6 @@ class Rubber_Result_Manager_Test extends TestCase {
         ];
     }
 
-    #[DataProvider( 'player_validation_provider' )]
     #[\PHPUnit\Framework\Attributes\DataProvider( 'player_validation_provider' )]
     public function test_player_validation_depends_on_status( string $status, bool $withdrawn, bool $cancelled, int $calls, ?bool $skip_empty ): void {
         $fixture_data            = new stdClass();

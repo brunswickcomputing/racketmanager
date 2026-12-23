@@ -59,6 +59,10 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     public array $public_properties = [];
     /** @var array<int,array{receiver: string, method: string, key: string, line: int}> */
     public array $literal_key_method_calls = [];
+    /** @var array<int,array{value: string, line: int, is_key: bool}> */
+    public array $string_literals = [];
+    /** @var array<int,true> Object ids of string nodes used as an array key or dimension. */
+    private array $key_literal_ids = [];
     /** @var array<int,array{receiver: string, method: string, line: int}> */
     public array $method_calls = [];
     /** @var array<int,array{class: ?string, name: string, visibility: string, static: bool, docblock: ?string, resets_static_state: bool, has_test_docblock: bool, line: int}> */
@@ -76,6 +80,11 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
     private array $readonly_class_stack = [];
 
     public function enterNode( Node $node ): null {
+        if ( $node instanceof Expr\ArrayDimFetch && $node->dim instanceof Scalar\String_ ) {
+            $this->key_literal_ids[ spl_object_id( $node->dim ) ] = true;
+        } elseif ( $node instanceof Node\ArrayItem && $node->key instanceof Scalar\String_ ) {
+            $this->key_literal_ids[ spl_object_id( $node->key ) ] = true;
+        }
         match ( true ) {
             $node instanceof Stmt\Namespace_    => $this->enter_namespace( $node ),
             $node instanceof Stmt\Declare_      => $this->enter_declare( $node ),
@@ -103,6 +112,11 @@ final class Fact_Collector_Visitor extends NodeVisitorAbstract {
             $node instanceof Expr\ClassConstFetch,
             $node instanceof Expr\StaticPropertyFetch => $this->add_class_reference_if_name( $node->class, 'static' ),
             $node instanceof Expr\Instanceof_   => $this->add_class_reference_if_name( $node->class, 'instanceof' ),
+            $node instanceof Scalar\String_     => $this->string_literals[] = [
+                'value'  => $node->value,
+                'line'   => $node->getStartLine(),
+                'is_key' => isset( $this->key_literal_ids[ spl_object_id( $node ) ] ),
+            ],
             $node instanceof Expr\Include_      => $this->enter_include( $node ),
             $node instanceof Param              => $this->enter_param( $node ),
             $node instanceof Stmt\Property      => $this->enter_property( $node ),

@@ -9,6 +9,14 @@ use Racketmanager\Domain\Fixture\Player_Selection_Result;
 
 final class Player_Selection_Policy_Test extends TestCase {
 
+    public function test_player_selection_is_not_required_for_non_played_statuses(): void {
+        $this->assertFalse( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'share' ) ) );
+        $this->assertFalse( Player_Selection_Policy::requires_players( new \Racketmanager\Domain\Fixture\Fixture_Result_Status( \Racketmanager\Domain\Enums\Fixture_Status::WITHDRAWN ) ) );
+        $this->assertFalse( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'cancelled' ) ) );
+        $this->assertTrue( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'none' ) ) );
+        $this->assertTrue( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ) ) );
+    }
+
     public function test_is_valid_player_ref(): void {
         $this->assertFalse( Player_Selection_Policy::is_valid_player_ref( null ) );
         $this->assertFalse( Player_Selection_Policy::is_valid_player_ref( '' ) );
@@ -83,5 +91,13 @@ final class Player_Selection_Policy_Test extends TestCase {
 
         $this->assertTrue( $result->is_valid() );
         $this->assertNull( $result->get_error_reason() );
+    }
+
+    public function test_requires_players_accepts_numeric_keys(): void {
+        $this->assertFalse( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 3 ) ) );
+        $this->assertFalse( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( '3' ) ) );
+        $this->assertFalse( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 8 ) ) );
+        $this->assertTrue( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 0 ) ) );
+        $this->assertFalse( Player_Selection_Policy::requires_players( \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'share' ) ) );
     }
 }

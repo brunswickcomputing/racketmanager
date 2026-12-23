@@ -105,6 +105,9 @@ enum Rule_Kind: string {
      */
     case FORBIDDEN_LITERAL_CONTAINER_KEY = 'forbidden_literal_container_key';
 
+    /** Arguments: lower-case string literal values (e.g. `share`) that must not appear (case-insensitive; array keys/dims ignored). Detail: `'share'`. */
+    case FORBIDDEN_STRING_LITERAL = 'forbidden_string_literal';
+
     /**
      * Arguments: variable names (without `$`) that every file in scope must use at least once, e.g.
      * `vm` for templates. One violation per missing variable, reported at line 1 as `missing $vm`.

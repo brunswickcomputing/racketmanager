@@ -135,6 +135,18 @@ PHPUnit Unit tests with mocked context. Integration tests with two seeded organi
 
 # Delivery Steps
 
+###   Step 0: Typed settings ports (before multi-organisation work)
+Settings are read through narrow typed ports instead of string keys. Data stays in the single `racketmanager` option, so behaviour does not change and the step is easy to roll back. Doing it first means Step 3 only changes where the adapters read from, not about 30 callers.
+
+- Add a port, value object and adapter per section in `Infrastructure/Wordpress/Options/`, depending only on `Option_Gateway_Interface`: `Integration_Keys_Interface` (`keys`), `Billing_Settings_Interface` (`billing`), `Roster_Policy_Interface` (`rosters`), `Display_Settings_Interface` (`display`, `colors`), `Competition_Rules_Settings_Interface` (per-type sections, `checks`, `championship`) and `Plugin_Version_Interface` (`version`, `dbversion`).
+- Adapters apply defaults and validation in one place; Domain and Application code never see arrays. Writes go through a separate writer port called from an Application handler.
+- Bind the ports in a `*_Service_Provider` and migrate callers one section at a time: `keys` first (smallest, holds secrets), then `billing`, then `rosters` and `display`, then the competition sections. If time is short, do only `billing` and `rosters`, the sections that become organisation-level.
+- Remove `Option_Service::get_options()`, `get_option()` and `set_options()` once no caller remains.
+- Add the `all.no_raw_racketmanager_option` Architecture ratchet rule (baseline = current callers) to block new string-key callers; flip it to strict at zero.
+- Add unit tests per adapter (missing keys, wrong types, defaults).
+- Do not do a storage split or secrets-via-constants here: the storage split is replaced by the organisation `settings_json` column in Step 3. Secrets-via-constants is independent and can happen at any time.
+- This step does not depend on the organisation context and can run in parallel with Steps 1 and 2.
+
 ###   Step 1: Introduce Organisation domain, table and context
 An Organisation entity, repository and context port exist, and existing data belongs to a default organisation.
 
@@ -157,7 +169,7 @@ All repositories read and write only within the current organisation.
 ###   Step 3: Per-organisation settings, roles and background contexts
 Settings, permissions, mail and background jobs respect the organisation.
 
-- Move `billing`, `rosters`, `display`, `colors`, `checks`, `championship` and the per-type sections to organisation-level settings behind typed ports; keep `keys` (Google Maps, reCAPTCHA), `version` and `dbversion` at system level.
+- Point the Step 0 adapters for `billing`, `rosters`, `display`, `colors`, `checks`, `championship` and the per-type sections at the organisation's `settings_json` instead of the option; keep `keys` (Google Maps, reCAPTCHA), `version` and `dbversion` at system level.
 - Make the Stripe gateway, `Finance_Service`, invoice handlers and the Stripe webhook resolve billing settings by organisation.
 - Add an idempotent migration that copies the existing sections into the default organisation's settings.
 - Scope `Option_Gateway_Interface` and the settings service per organisation for organisation-level keys only; system keys stay global.

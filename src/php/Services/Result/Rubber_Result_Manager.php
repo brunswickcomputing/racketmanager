@@ -5,10 +5,11 @@ namespace Racketmanager\Services\Result;
 
 use Racketmanager\Domain\DTO\Rubber\Rubber_Update_Request;
 use Racketmanager\Domain\DTO\Rubber\Rubber_Update_Result;
-use Racketmanager\Domain\Enums\Fixture_Status;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Fixture\Player_Selection_Policy;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 use Racketmanager\Domain\Scoring\Scoring_Context;
 use Racketmanager\Services\League_Service;
@@ -23,6 +24,14 @@ class Rubber_Result_Manager {
     private Rubber_Repository_Interface $rubber_repository;
     private Player_Validation_Service $player_validator;
 
+    /**
+     * Constructor.
+     *
+     * @param Score_Validation_Service    $score_validator Score validator.
+     * @param League_Service              $league_service League service.
+     * @param Rubber_Repository_Interface $rubber_repository Rubber repository.
+     * @param Player_Validation_Service   $player_validator Player validator.
+     */
     public function __construct(
         Score_Validation_Service $score_validator,
         League_Service $league_service,
@@ -38,35 +47,38 @@ class Rubber_Result_Manager {
     /**
      * Handle the update of a single rubber.
      *
-     * @param Fixture $fixture
-     * @param Rubber_Update_Request $request
-     * @param array $dummy_players
+     * @param Fixture               $fixture Fixture.
+     * @param Rubber_Update_Request $request Update request.
+     * @param array                 $dummy_players Dummy players.
+     *
      * @return Rubber_Update_Result
-     * @throws Fixture_Validation_Exception
+     * @throws Fixture_Validation_Exception When validation fails.
      */
     public function handle_rubber_update( Fixture $fixture, Rubber_Update_Request $request, array $dummy_players = [] ): Rubber_Update_Result {
         $rubber = $this->rubber_repository->find_by_id( $request->rubber_id );
         if ( ! $rubber ) {
-            throw new Fixture_Validation_Exception( [ __( 'Rubber not found', 'racketmanager' ) ] );
+            throw new Fixture_Validation_Exception( [ __( 'Rubber not found', 'racketmanager' ) ] ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         if ( (int) $rubber->get_match_id() !== (int) $fixture->get_id() ) {
-            throw new Fixture_Validation_Exception( [ __( 'Rubber does not belong to this fixture', 'racketmanager' ) ] );
+            throw new Fixture_Validation_Exception( [ __( 'Rubber does not belong to this fixture', 'racketmanager' ) ] ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $league = $this->league_service->get_league( $fixture->get_league_id() );
-        
+
+        $result_status = $request->result_status ?? Fixture_Result_Status::from_form_value( $request->rubber_status );
+
         // 1. Handle Dummy Players
-        $players = $this->player_validator->apply_dummy_players( $league->type ?? '', $request->rubber_status ?? 'none', $request->players, $dummy_players );
+        $players = $this->player_validator->apply_dummy_players( $league->type ?? '', $result_status, $request->players, $dummy_players );
 
         // 2. Validate Players Involved
-        if ( ! $request->is_cancelled ) {
+        if ( ! $request->is_cancelled && ! $request->is_withdrawn && Player_Selection_Policy::requires_players( $result_status ) ) {
             $player_numbers = [ 1 ];
             if ( $request->rubber_type && ( str_contains( $request->rubber_type, 'D' ) || str_contains( $request->rubber_type, 'X' ) ) ) {
                 $player_numbers[] = 2;
             }
 
-            $this->player_validator->validate_players_involved( [ $request->rubber_number => $request->players ], $player_numbers, $request->rubber_number, false, false, $request->rubber_type, $league->type ?? null );
+            $this->player_validator->validate_players_involved( [ $request->rubber_number => $players ], $player_numbers, $request->rubber_number, false, false, $request->rubber_type, $league->type ?? null, $result_status->is_walkover() );
         }
 
         // 3. Validate Score
@@ -82,7 +94,7 @@ class Rubber_Result_Manager {
         );
 
         $set_prefix = 'set_' . $request->rubber_number . '_';
-        $this->score_validator->validate( $scoring_context, $request->sets, $request->rubber_status, $set_prefix, $request->rubber_number );
+        $this->score_validator->validate( $scoring_context, $request->sets, $result_status, $set_prefix, $request->rubber_number );
 
         $errors   = $this->score_validator->get_err_msgs();
         $err_flds = $this->score_validator->get_err_flds();
@@ -94,64 +106,23 @@ class Rubber_Result_Manager {
         }
 
         if ( ! empty( $errors ) ) {
+            // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
             throw new Fixture_Validation_Exception(
                 $errors,
                 $err_flds
             );
+            // phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
         }
 
         $sets   = $this->score_validator->get_sets();
         $stats  = $this->score_validator->get_stats();
         $points = $this->score_validator->get_points();
 
-        // 4. Determine Status and Custom data
-        $status = Fixture_Status::COMPLETE->value;
-        $custom = [ 'sets' => $sets, 'stats' => $stats ];
-
-        switch ( $request->rubber_status ) {
-            case 'share':
-                $status          = Fixture_Status::SHARED->value;
-                $custom['share'] = true;
-                break;
-            case 'walkover_player1':
-                $status             = Fixture_Status::WALKOVER->value;
-                $custom['walkover'] = 'home';
-                break;
-            case 'walkover_player2':
-                $status             = Fixture_Status::WALKOVER->value;
-                $custom['walkover'] = 'away';
-                break;
-            case 'retired_player1':
-                $status            = Fixture_Status::RETIRED->value;
-                $custom['retired'] = 'home';
-                break;
-            case 'retired_player2':
-                $status            = Fixture_Status::RETIRED->value;
-                $custom['retired'] = 'away';
-                break;
-            case 'abandoned':
-                $status              = Fixture_Status::ABANDONED->value;
-                $custom['abandoned'] = true;
-                break;
-            case 'cancelled':
-                $status              = Fixture_Status::CANCELLED->value;
-                $custom['cancelled'] = true;
-                break;
-            case 'invalid_player1':
-                $status            = Fixture_Status::INVALID->value;
-                $custom['invalid'] = 'home';
-                break;
-            case 'invalid_player2':
-                $status            = Fixture_Status::INVALID->value;
-                $custom['invalid'] = 'away';
-                break;
-            case 'invalid_players':
-                $status            = Fixture_Status::INVALID->value;
-                $custom['invalid'] = 'both';
-                break;
-            default:
-                break;
-        }
+        // 4. Custom data (status flags are written by the typed status).
+        $custom = [
+            'sets'  => $sets,
+            'stats' => $stats,
+        ];
 
         // 5. Calculate Result
         $points['home']['team'] = $fixture->get_home_team();
@@ -164,9 +135,10 @@ class Rubber_Result_Manager {
             (float) $calc_result->away,
             (int) $calc_result->winner,
             (int) $calc_result->loser,
-            $status,
+            null,
             $custom,
-            $players
+            $players,
+            $result_status
         );
 
         return new Rubber_Update_Result(
@@ -176,8 +148,8 @@ class Rubber_Result_Manager {
             winner_id: $calc_result->winner ? (int) $calc_result->winner : null,
             players: $players,
             sets: $sets,
-            status: $status,
-            custom: $custom,
+            status: $rubber->get_status(),
+            custom: $rubber->get_custom(),
             stats: $stats
         );
     }

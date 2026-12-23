@@ -4,6 +4,8 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Validator;
 
 use Racketmanager\Domain\DTO\Match\Set_Info_DTO;
+use Racketmanager\Domain\Enums\Fixture_Status;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Match\Set_Type_Rules;
 use Racketmanager\Domain\Scoring\Scoring_Context;
 
@@ -36,15 +38,15 @@ class Score_Validation_Service {
     /**
      * Validates set scores within the provided scoring context and finalises match validation results.
      *
-     * @param Scoring_Context $context Scoring configuration and match structure details used to validate the sets.
-     * @param array|null      $sets Set score data to validate, or null when no set data is available.
-     * @param string|null     $match_status Current match status used to determine set handling and result awards.
-     * @param string          $set_prefix_start Prefix used to build field identifiers for set validation errors.
-     * @param int|null        $rubber_number Optional rubber number used when determining set type rules.
+     * @param Scoring_Context            $context Scoring configuration and match structure details used to validate the sets.
+     * @param array|null                 $sets Set score data to validate, or null when no set data is available.
+     * @param Fixture_Result_Status|null $result_status Current result status used to determine set handling and result awards.
+     * @param string                     $set_prefix_start Prefix used to build field identifiers for set validation errors.
+     * @param int|null                   $rubber_number Optional rubber number used when determining set type rules.
      *
      * @return self The current validator instance with updated validation state, errors, scores, stats, and points.
      */
-    public function validate( Scoring_Context $context, ?array $sets, ?string $match_status, string $set_prefix_start, ?int $rubber_number = null ): self {
+    public function validate( Scoring_Context $context, ?array $sets, ?Fixture_Result_Status $result_status, string $set_prefix_start, ?int $rubber_number = null ): self {
         $this->reset_validation_state();
 
         $num_sets_to_win  = $context->num_sets_to_win;
@@ -60,7 +62,7 @@ class Score_Validation_Service {
         $points       = $this->initialize_points_array();
 
         if ( ! empty( $sets ) ) {
-            $set_retired = $this->find_retired_set_index( $sets, $match_status );
+            $set_retired = $this->find_retired_set_index( $sets, $result_status );
 
             foreach ( $sets as $s => $set ) {
                 $set_prefix = $set_prefix_start . $s . '_';
@@ -70,7 +72,7 @@ class Score_Validation_Service {
                     $num_games_to_win = $set_info->min_win;
                 }
 
-                $status_and_info    = $this->determine_set_status_and_info( $s, $match_status, $set_retired, $set_info, $num_sets_to_win, $home_score, $away_score );
+                $status_and_info    = $this->determine_set_status_and_info( $s, $result_status, $set_retired, $set_info, $num_sets_to_win, $home_score, $away_score );
                 $set_status         = $status_and_info['status'];
                 $effective_set_info = $status_and_info['info'];
 
@@ -94,7 +96,7 @@ class Score_Validation_Service {
                 'num_sets_to_win'  => $num_sets_to_win,
                 'num_games_to_win' => $num_games_to_win,
             ];
-            $this->match_validator->handle_match_status_awards( $context, $match_status, $match_info, $stats, $points, $home_score, $away_score );
+            $this->match_validator->handle_match_status_awards( $context, $result_status, $match_info, $stats, $points, $home_score, $away_score );
         }
 
         $this->finalize_validation_results( $home_score, $away_score, $sets_updated, $stats, $points );
@@ -148,13 +150,13 @@ class Score_Validation_Service {
     /**
      * Finds the index of the last set containing a score when the match ended by retirement or abandonment.
      *
-     * @param array       $sets Set score data indexed by set number.
-     * @param string|null $match_status Match status used to determine whether a retired or abandoned set should be found.
+     * @param array                      $sets Set score data indexed by set number.
+     * @param Fixture_Result_Status|null $match_status Match status used to determine whether a retired or abandoned set should be found.
      *
      * @return int|null The index of the last set containing a player score, or null when the match status is not applicable or no scored set is found.
      */
-    private function find_retired_set_index( array $sets, ?string $match_status ): ?int {
-        if ( ! in_array( $match_status, [ 'retired_player1', 'retired_player2', 'abandoned' ], true ) ) {
+    private function find_retired_set_index( array $sets, ?Fixture_Result_Status $match_status ): ?int {
+        if ( null === $match_status || ! ( $match_status->is_retired() || $match_status->is_abandoned() ) ) {
             return null;
         }
 
@@ -171,27 +173,26 @@ class Score_Validation_Service {
     /**
      * Determines the status and effective Set_Info_DTO for a set.
      *
-     * @param int          $s Set number being evaluated.
-     * @param string|null  $match_status Current match status, if available.
-     * @param int|null     $set_retired Set number in which the match was retired or abandoned, if applicable.
-     * @param Set_Info_DTO $set_info Set information DTO.
-     * @param int          $num_sets_to_win Number of sets required to win the match.
-     * @param float        $home_score Current home player or team match score.
-     * @param float        $away_score Current away player or team match score.
+     * @param int                        $s Set number being evaluated.
+     * @param Fixture_Result_Status|null $match_status Current match status, if available.
+     * @param int|null                   $set_retired Set number in which the match was retired or abandoned, if applicable.
+     * @param Set_Info_DTO               $set_info Set information DTO.
+     * @param int                        $num_sets_to_win Number of sets required to win the match.
+     * @param float                      $home_score Current home player or team match score.
+     * @param float                      $away_score Current away player or team match score.
      *
-     * @return array{status: ?string, info: Set_Info_DTO} Status to apply and effective Set_Info_DTO.
+     * @return array{status: ?Fixture_Result_Status, info: Set_Info_DTO} Status to apply and effective Set_Info_DTO.
      */
-    private function determine_set_status_and_info( int $s, ?string $match_status, ?int $set_retired, Set_Info_DTO $set_info, int $num_sets_to_win, float $home_score, float $away_score ): array {
+    private function determine_set_status_and_info( int $s, ?Fixture_Result_Status $match_status, ?int $set_retired, Set_Info_DTO $set_info, int $num_sets_to_win, float $home_score, float $away_score ): array {
         $effective_info = $set_info;
 
         if ( ( $s > $num_sets_to_win ) && ( $home_score === (float) $num_sets_to_win || $away_score === (float) $num_sets_to_win ) ) {
             $effective_info = $effective_info->with_set_type( 'null' );
         }
 
-        switch ( $match_status ) {
-            case 'retired_player1':
-            case 'retired_player2':
-            case 'abandoned':
+        switch ( $match_status?->status ) {
+            case Fixture_Status::RETIRED:
+            case Fixture_Status::ABANDONED:
                 if ( $set_retired === $s ) {
                     return [
                         'status' => $match_status,
@@ -206,7 +207,7 @@ class Score_Validation_Service {
                     'status' => null,
                     'info'   => $effective_info,
                 ];
-            case 'cancelled':
+            case Fixture_Status::CANCELLED:
             default:
                 return [
                     'status' => $match_status,
@@ -218,14 +219,14 @@ class Score_Validation_Service {
     /**
      * Validates a single set and records any validation errors returned by the set validator.
      *
-     * @param array        $set Set data to validate.
-     * @param string       $set_prefix Prefix used to identify fields belonging to the set.
-     * @param Set_Info_DTO $set_info Set configuration or metadata used during validation.
-     * @param string|null  $match_status Current match status, or null when no status is available.
+     * @param array                      $set Set data to validate.
+     * @param string                     $set_prefix Prefix used to identify fields belonging to the set.
+     * @param Set_Info_DTO               $set_info Set configuration or metadata used during validation.
+     * @param Fixture_Result_Status|null $match_status Current match status, or null when no status is available.
      *
      * @return array Validation result returned by the set validator.
      */
-    public function validate_set( array $set, string $set_prefix, Set_Info_DTO $set_info, ?string $match_status ): array {
+    public function validate_set( array $set, string $set_prefix, Set_Info_DTO $set_info, ?Fixture_Result_Status $match_status ): array {
         $result = $this->set_validator->validate_set( $set, $set_prefix, $set_info, $match_status );
         if ( $this->set_validator->get_error() ) {
             $this->error    = true;

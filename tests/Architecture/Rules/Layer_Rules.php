@@ -955,6 +955,46 @@ final class Layer_Rules {
                 Rule_Mode::STRICT
             ),
             new Layer_Rule(
+                'all.no_status_form_literals',
+                'Result status form values (share, walkover_player1/2) must come from Fixture_Result_Status, not string literals',
+                'Build a Fixture_Result_Status (from_stored / from_form_value) and compare or emit it with to_form_value(); only the value object, the Fixture_Status enum and form-option presenters may spell the values.',
+                [
+                    self::APPLICATION,
+                    self::DOMAIN . 'Fixture/',
+                    self::SERVICES . 'Fixture/',
+                    self::SERVICES . 'Result/',
+                    self::SERVICES . 'Validator/',
+                    self::INFRASTRUCTURE . 'Wordpress/Request/Fixture/',
+                ],
+                Rule_Kind::FORBIDDEN_STRING_LITERAL,
+                [ 'walkover_player1', 'walkover_player2' ],
+                Rule_Mode::STRICT,
+                [
+                    self::DOMAIN . 'Fixture/Fixture_Result_Status.php',
+                    self::INFRASTRUCTURE . 'Wordpress/Request/Fixture/Fixture_Status_Update_Request.php',
+                ]
+            ),
+            new Layer_Rule(
+                'all.no_status_share_literal',
+                'The \'share\' status form value must come from Fixture_Result_Status, not a string literal, in core status code',
+                'Use Fixture_Result_Status::is_shared() / to_form_value(). Array keys and dimensions (custom[\'share\'], dummy-player \'share\' keys) are data keys and are ignored; matching is case-insensitive.',
+                [
+                    self::APPLICATION,
+                    self::DOMAIN . 'Fixture/',
+                    self::SERVICES . 'Fixture/',
+                    self::SERVICES . 'Result/',
+                    self::SERVICES . 'Validator/',
+                    self::INFRASTRUCTURE . 'Wordpress/Request/Fixture/',
+                ],
+                Rule_Kind::FORBIDDEN_STRING_LITERAL,
+                [ 'share' ],
+                Rule_Mode::STRICT,
+                [
+                    self::DOMAIN . 'Fixture/Fixture_Result_Status.php',
+                    self::INFRASTRUCTURE . 'Wordpress/Request/Fixture/Fixture_Status_Update_Request.php',
+                ]
+            ),
+            new Layer_Rule(
                 'all.no_literal_resolve_service',
                 'resolve_service() ids must be ::class constants, not string keys ($this->resolve_service(\'service\'))',
                 'Backlog P2-9: resolve services by Fully_Qualified::class (or an *_Interface::class port).',

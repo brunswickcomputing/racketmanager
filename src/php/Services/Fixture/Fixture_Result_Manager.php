@@ -4,7 +4,6 @@ declare( strict_types=1 );
 namespace Racketmanager\Services\Fixture;
 
 use Racketmanager\Domain\Ports\Clock_Interface;
-use Racketmanager\Infrastructure\Wordpress\Messages\Match_Status_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Messages\Fixture_Message_Lookup;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Domain\Competition\League;
@@ -18,7 +17,7 @@ use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
 use Racketmanager\Domain\DTO\Fixture\Team_Result_Response;
 use Racketmanager\Domain\DTO\Player\Player_Warnings_Response;
 use Racketmanager\Domain\DTO\Rubber\Rubber_Update_Request;
-use Racketmanager\Domain\Enums\Fixture_Status;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Services\Result\Rubber_Result_Manager;
 use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Events\Fixture_Result_Notification_Requested_Event;
@@ -171,8 +170,10 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             num_sets: (int) $league->num_sets
         );
 
+        $result_status = $request->match_result_status ?? Fixture_Result_Status::from_form_value( $request->match_status );
+
         // 1. Validate the match score using extracted logic
-        $this->score_validator->validate( $scoring_context, $request->sets, $request->match_status, 'set_' );
+        $this->score_validator->validate( $scoring_context, $request->sets, $result_status, 'set_' );
 
         if ( $this->score_validator->get_error() ) {
             throw new Fixture_Validation_Exception(
@@ -181,41 +182,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             );
         }
 
-        $status = Fixture_Status::COMPLETE->value;
-        $custom = $fixture->get_custom() ?: [];
-
-        switch ( $request->match_status ) {
-            case 'walkover_player1':
-                $custom['walkover'] = 'home';
-                $status             = Fixture_Status::WALKOVER->value;
-                break;
-            case 'walkover_player2':
-                $custom['walkover'] = 'away';
-                $status             = Fixture_Status::WALKOVER->value;
-                break;
-            case 'retired_player1':
-                $custom['retired'] = 'home';
-                $status            = Fixture_Status::RETIRED->value;
-                break;
-            case 'retired_player2':
-                $custom['retired'] = 'away';
-                $status            = Fixture_Status::RETIRED->value;
-                break;
-            case 'share':
-                $custom['share'] = 'true';
-                $status          = Fixture_Status::SHARED->value;
-                break;
-            case 'abandoned':
-                $custom['abandoned'] = 'true';
-                $status              = Fixture_Status::ABANDONED->value;
-                break;
-            case 'cancelled':
-                $custom['cancelled'] = 'true';
-                $status              = Fixture_Status::CANCELLED->value;
-                break;
-            default:
-                break;
-        }
+        [ $status, $custom ] = $this->resolve_status_and_custom( $result_status, $fixture->get_custom() ?: [] );
 
         $custom['sets'] = $request->sets;
 
@@ -328,7 +295,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     private function process_rubbers( Fixture $fixture, Team_Result_Update_Request $request ): array {
         $dummy_players       = $this->get_dummy_players_for_fixture( $fixture );
         $is_withdrawn        = $this->is_any_team_withdrawn( $fixture );
-        $is_cancelled        = 'cancelled' === $request->match_status;
+        $is_cancelled        = ( $request->match_result_status ?? Fixture_Result_Status::from_form_value( $request->match_status ) )->is_cancelled();
         $processed_rubbers   = [];
         $updated_rubbers     = [];
         $rubber_errors       = [];
@@ -377,6 +344,18 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
     }
 
     /**
+     * Resolve the stored status code and custom flags from the typed status.
+     *
+     * @param Fixture_Result_Status $result_status Typed result status.
+     * @param array                 $custom Existing custom data.
+     *
+     * @return array{0:int,1:array} Status key and updated custom data.
+     */
+    private function resolve_status_and_custom( Fixture_Result_Status $result_status, array $custom ): array {
+        return array( $result_status->code(), $result_status->apply_to_custom( $custom ) );
+    }
+
+    /**
      * Finalize fixture result calculation.
      *
      * @param Fixture                    $fixture parameter value.
@@ -393,14 +372,15 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             (string) $fixture->get_away_team()
         );
 
+        [ $status, $custom ] = $this->resolve_status_and_custom( $request->match_result_status ?? Fixture_Result_Status::from_form_value( $request->match_status ), $fixture->get_custom() ?: [] );
+
         $match_points = $this->result_calculator->calculate_points_from_stats(
             $stats_result,
             $league->get_point_rule(),
-            Match_Status_Lookup::code( $request->match_status ),
+            $status,
             (int) $league->num_rubbers
         );
 
-        $custom          = $fixture->get_custom() ?: [];
         $custom['stats'] = $stats_result['stats'];
 
         $home_team    = $fixture->get_home_team();
@@ -413,7 +393,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             $match_points['away_points'],
             $home_team_id,
             $away_team_id,
-            Match_Status_Lookup::code( $request->match_status ),
+            $status,
             $custom
         );
 
@@ -422,7 +402,7 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
             away_points: $match_points['away_points'],
             winner_id: isset( $determined['winner_id'] ) && is_numeric( $determined['winner_id'] ) && 0 !== (int) $determined['winner_id'] ? (int) $determined['winner_id'] : null,
             loser_id: isset( $determined['loser_id'] ) && is_numeric( $determined['loser_id'] ) && 0 !== (int) $determined['loser_id'] ? (int) $determined['loser_id'] : null,
-            status: Match_Status_Lookup::code( $request->match_status ),
+            status: $status,
             sets: [], // Team fixture sets are in rubbers.
             custom: $custom
         );
@@ -511,15 +491,17 @@ class Fixture_Result_Manager implements Fixture_Result_Manager_Interface {
         $players       = $request->players[ $ix ] ?? [];
         $sets          = $request->sets[ $ix ] ?? [];
 
+        $result_status  = Fixture_Result_Status::from_form_value( $rubber_status );
         $rubber_request = new Rubber_Update_Request(
             rubber_id: $rubber_id,
             rubber_type: $rubber_type,
             rubber_number: $ix,
             players: $players,
             sets: $sets,
-            rubber_status: $rubber_status,
+            rubber_status: $result_status->to_form_value(),
             is_withdrawn: $is_withdrawn,
-            is_cancelled: $is_cancelled
+            is_cancelled: $is_cancelled,
+            result_status: $result_status
         );
 
         return $this->rubber_manager->handle_rubber_update( $fixture, $rubber_request, $dummy_players );

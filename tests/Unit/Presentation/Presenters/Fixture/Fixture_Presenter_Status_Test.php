@@ -95,6 +95,16 @@ class Fixture_Presenter_Status_Test extends TestCase {
         );
     }
 
+    public function test_map_to_status_read_model_normalises_numeric_status(): void {
+        $fixture = $this->make_fixture( [ 'get_id' => 99, 'get_home_team' => (string) self::HOME, 'get_away_team' => (string) self::AWAY ] );
+        $request = new Fixture_Status_Update_Request( 99, '3', 'statusModal' );
+
+        $model = $this->presenter->map_to_status_read_model( $fixture, $request );
+
+        $this->assertSame( 'share', $model->match_status );
+        $this->assertSame( [ self::HOME => 'Not played', self::AWAY => 'Not played' ], $model->status_message );
+    }
+
     public function test_map_to_status_read_model_defaults_and_null_status(): void {
         $fixture = $this->make_fixture( [ 'get_id' => 7, 'get_home_team' => (string) self::HOME, 'get_away_team' => (string) self::AWAY ] );
         $request = new Fixture_Status_Update_Request( 7 );
@@ -130,13 +140,13 @@ class Fixture_Presenter_Status_Test extends TestCase {
 
     public static function resolved_status_provider(): array {
         return [
-            'walkover home'   => [ [ 'is_walkover' => true, 'get_walkover' => 'home' ], null, 'walkover_player1' ],
-            'walkover away'   => [ [ 'is_walkover' => true, 'get_walkover' => 'away' ], '', 'walkover_player2' ],
-            'retired home'    => [ [ 'is_retired' => true, 'get_retired' => 'home' ], null, 'retired_player1' ],
-            'retired away'    => [ [ 'is_retired' => true, 'get_retired' => 'away' ], null, 'retired_player2' ],
-            'shared'          => [ [ 'is_shared' => true ], null, 'share' ],
+            'walkover home'   => [ [ 'get_status' => 1, 'get_custom' => [ 'walkover' => 'home' ] ], null, 'walkover_player1' ],
+            'walkover away'   => [ [ 'get_status' => 1, 'get_custom' => [ 'walkover' => 'away' ] ], '', 'walkover_player2' ],
+            'retired home'    => [ [ 'get_status' => 2, 'get_custom' => [ 'retired' => 'home' ] ], null, 'retired_player1' ],
+            'retired away'    => [ [ 'get_status' => 2, 'get_custom' => [ 'retired' => 'away' ] ], null, 'retired_player2' ],
+            'shared'          => [ [ 'get_status' => 3 ], null, 'share' ],
             'nothing'         => [ [], null, null ],
-            'explicit status' => [ [ 'is_walkover' => true, 'get_walkover' => 'home' ], 'cancelled', 'cancelled' ],
+            'explicit status' => [ [ 'get_status' => 1, 'get_custom' => [ 'walkover' => 'home' ] ], 'cancelled', 'cancelled' ],
         ];
     }
 
@@ -332,5 +342,53 @@ class Fixture_Presenter_Status_Test extends TestCase {
      */
     private function flatten_options( array $select ): array {
         return array_map( static fn( object $o ): array => [ $o->value, $o->desc ], $select );
+    }
+
+    #[DataProvider( 'stored_status_provider' )]
+    public function test_detail_read_model_status_from_stored( int $code, ?array $custom, ?int $winner_id, ?string $expected ): void {
+        $rubber  = (object) [ 'id' => 1, 'type' => 'MD', 'rubber_number' => 1, 'winner_id' => $winner_id, 'status' => $code, 'custom' => $custom, 'players' => [], 'sets' => [] ];
+        $fixture = $this->make_fixture(
+            [
+                'get_id'        => 123,
+                'get_home_team' => '1',
+                'get_away_team' => '2',
+                'get_status'    => $code,
+                'get_custom'    => $custom,
+                'get_winner_id' => $winner_id,
+            ]
+        );
+        $dto     = $this->make_app_details_dto(
+            $fixture,
+            [
+                'event'       => \Racketmanager\Tests\Helpers\Event_Test_Factory::create( name: 'Event', num_sets: 3 ),
+                'competition' => Competition_Test_Factory::create( type: \Racketmanager\Domain\Competition\Competition_Type::LEAGUE ),
+                'rubbers'     => array( $rubber ),
+            ]
+        );
+
+        $model = $this->presenter->map_to_detail_read_model( $dto, false, true );
+
+        $this->assertSame( $expected, $model->rubbers[0]['status_key'] );
+        $this->assertSame( $expected, $model->match_status );
+        $round_trip = \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( $model->rubbers[0]['status_key'] );
+        $this->assertSame( $expected, $round_trip->to_form_value() );
+    }
+
+    public static function stored_status_provider(): array {
+        return [
+            'share no custom'             => [ 3, null, null, 'share' ],
+            'walkover home'               => [ 1, array( 'walkover' => 'home' ), 1, 'walkover_player1' ],
+            'walkover away'               => [ 1, array( 'walkover' => 'away' ), 2, 'walkover_player2' ],
+            'retired home'                => [ 2, array( 'retired' => 'home' ), 2, 'retired_player1' ],
+            'retired away'                => [ 2, array( 'retired' => 'away' ), 1, 'retired_player2' ],
+            'explicit side beats winner'  => [ 1, array( 'walkover' => 'home' ), 2, 'walkover_player1' ],
+            'legacy walkover home winner' => [ 1, array(), 1, 'walkover_player1' ],
+            'legacy walkover away winner' => [ 1, null, 2, 'walkover_player2' ],
+            'legacy retired home winner'  => [ 2, array(), 1, 'retired_player2' ],
+            'legacy retired away winner'  => [ 2, array(), 2, 'retired_player1' ],
+            'legacy walkover no winner'   => [ 1, array(), null, 'walkover' ],
+            'legacy retired no winner'    => [ 2, array(), null, 'retired' ],
+            'complete'                    => [ 0, array(), null, null ],
+        ];
     }
 }

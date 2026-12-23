@@ -22,9 +22,21 @@ if ( $vm->is_shortcode ) {
             if ( $vm->status_message ) {
                 ?>
                 <div class="text-center">
-                    <span class="match__message match-warning" data-bs-toggle="tooltip" data-bs-title="<?php echo esc_attr( $vm->status_description ); ?>">
-                        <?php echo esc_html( $vm->status_message ); ?>
-                    </span>
+                    <?php
+                    if ( $vm->status_description ) {
+                        ?>
+                        <span class="match__message match-warning" data-bs-toggle="tooltip" data-bs-title="<?php echo esc_attr( $vm->status_description ); ?>">
+                            <?php echo esc_html( $vm->status_message ); ?>
+                        </span>
+                        <?php
+                    } else {
+                        ?>
+                        <span class="match__message match-warning">
+                            <?php echo esc_html( $vm->status_message ); ?>
+                        </span>
+                        <?php
+                    }
+                    ?>
                 </div>
                 <?php
             }

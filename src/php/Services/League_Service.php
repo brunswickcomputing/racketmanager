@@ -15,6 +15,8 @@ use Racketmanager\Domain\Shared\Exceptions\Database_Operation_Exception;
 use Racketmanager\Domain\Shared\Exceptions\Plugin_Exception;
 use Racketmanager\Application\Fixture\DTO\Fixture_Result_Update_Request;
 use Racketmanager\Domain\Enums\Team_Profile;
+use Racketmanager\Domain\Enums\Fixture_Status;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Factory;
 use Racketmanager\Domain\Competition\League_Team;
@@ -35,7 +37,6 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\League\Ports\Standings_Service_Interface;
 use Racketmanager\Domain\League\Events\League_Team_Withdrawn_Event;
 use Racketmanager\Services\Competition\League_Query_Service;
-use Racketmanager\Infrastructure\Wordpress\Messages\Match_Status_Lookup;
 use stdClass;
 
 /**
@@ -1044,27 +1045,25 @@ class League_Service implements League_Service_Interface {
                     continue;
                 }
 
-                $status_code = $fixture->get_status();
-                $status      = empty( $status_code ) ? null : Match_Status_Lookup::label( $status_code );
-                if ( 'Withdrawn' !== $status ) {
+                if ( Fixture_Status::WITHDRAWN !== Fixture_Status::try_from_value( $fixture->get_status() ) ) {
                     try {
                         if ( ! empty( $league_obj->is_championship ) ) {
                             if ( intval( $fixture->get_home_team() ) === $team_id ) {
-                                $match_status = 'walkover_player2';
+                                $result_status = new Fixture_Result_Status( Fixture_Status::WALKOVER, 'away' );
                             } else {
-                                $match_status = 'walkover_player1';
+                                $result_status = new Fixture_Result_Status( Fixture_Status::WALKOVER, 'home' );
                             }
                             if ( empty( $fixture->get_leg() ) || 2 === (int) $fixture->get_leg() ) {
                                 $this->event_dispatcher->dispatch( new Team_Withdrawn_From_Fixture_Event( (int) $fixture->get_id(), $team_id, (string) wp_get_current_user()->display_name, $this->clock->now() ) );
                             }
 
-                            $request = new Fixture_Result_Update_Request( $fixture->get_id(), array(), $match_status, $fixture->get_confirmed() );
+                            $request = new Fixture_Result_Update_Request( $fixture->get_id(), array(), $result_status->to_form_value(), $fixture->get_confirmed(), $result_status );
                             $fixture_result_manager->handle_fixture_result_update( $fixture, $request );
                         } else {
                             $result_data = array(
                                 'home_points' => 0,
                                 'away_points' => 0,
-                                'status'      => Match_Status_Lookup::code( 'cancelled' ),
+                                'status'      => Fixture_Status::CANCELLED->value,
                                 'custom'      => $fixture->get_custom() ?? array(),
                                 'sets'        => array(),
                             );

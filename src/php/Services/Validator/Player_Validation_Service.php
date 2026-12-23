@@ -67,20 +67,21 @@ class Player_Validation_Service {
     /**
      * Map dummy players based on match type and status.
      *
-     * @param string $match_type e.g., 'MD', 'WD', 'XD'.
-     * @param string $status e.g. 'share', 'walkover_player1'.
-     * @param array  $players Current player assignments.
-     * @param array  $dummy_players Preloaded dummy players by team and gender.
+     * @param string                                              $match_type e.g., 'MD', 'WD', 'XD'.
+     * @param \Racketmanager\Domain\Fixture\Fixture_Result_Status $status Typed result status.
+     * @param array                                               $players Current player assignments.
+     * @param array                                               $dummy_players Preloaded dummy players by team and gender.
      *
      * @return array Updated player assignments
      */
-    public function apply_dummy_players( string $match_type, string $status, array $players, array $dummy_players ): array {
-        return match ( $status ) {
-            'share' => $this->apply_share_dummy_players( $match_type, $players, $dummy_players ),
-            'walkover_player1' => $this->apply_walkover_dummy_players( 'home', $match_type, $players, $dummy_players ),
-            'walkover_player2' => $this->apply_walkover_dummy_players( 'away', $match_type, $players, $dummy_players ),
-            default => $players,
-        };
+    public function apply_dummy_players( string $match_type, \Racketmanager\Domain\Fixture\Fixture_Result_Status $status, array $players, array $dummy_players ): array {
+        if ( $status->is_shared() ) {
+            return $this->apply_share_dummy_players( $match_type, $players, $dummy_players );
+        }
+        if ( $status->is_walkover() && null !== $status->side ) {
+            return $this->apply_walkover_dummy_players( $status->side, $match_type, $players, $dummy_players );
+        }
+        return $players;
     }
 
     /**
@@ -95,12 +96,26 @@ class Player_Validation_Service {
     private function apply_share_dummy_players( string $match_type, array $players, array $dummy_players ): array {
         $genders = $this->get_genders_for_match_type( $match_type );
 
-        $players['home']['1'] = $dummy_players['home']['share'][ $genders[0] ]->roster_id ?? 0;
-        $players['home']['2'] = $dummy_players['home']['share'][ $genders[1] ]->roster_id ?? $players['home']['1'];
-        $players['away']['1'] = $dummy_players['away']['share'][ $genders[0] ]->roster_id ?? 0;
-        $players['away']['2'] = $dummy_players['away']['share'][ $genders[1] ]->roster_id ?? $players['away']['1'];
+        foreach ( [ 'home', 'away' ] as $side ) {
+            $players[ $side ]['1'] = $this->dummy_id( $dummy_players[ $side ]['share'][ $genders[0] ] ?? null );
+            $players[ $side ]['2'] = $this->dummy_id( $dummy_players[ $side ]['share'][ $genders[1] ] ?? null ) ?: $players[ $side ]['1'];
+        }
 
         return $players;
+    }
+
+    /**
+     * Get the registration id of a dummy player entity.
+     *
+     * @param object|null $dummy Dummy player (Club_Player).
+     *
+     * @return int Registration id, or 0 when missing.
+     */
+    private function dummy_id( ?object $dummy ): int {
+        if ( null === $dummy ) {
+            return 0;
+        }
+        return method_exists( $dummy, 'get_id' ) ? (int) $dummy->get_id() : 0;
     }
 
     /**
@@ -133,17 +148,20 @@ class Player_Validation_Service {
         $loser   = 'home' === $winner ? 'away' : 'home';
         $genders = $this->get_genders_for_match_type( $match_type );
 
-        // Winner gets walkover dummies if empty.
+        // Winner gets walkover dummies if empty; never copy a real player into a missing dummy slot.
+        $filled = false;
         if ( empty( $players[ $winner ]['1'] ) ) {
-            $players[ $winner ]['1'] = $dummy_players[ $winner ]['walkover'][ $genders[0] ]->roster_id ?? 0;
+            $players[ $winner ]['1'] = $this->dummy_id( $dummy_players[ $winner ]['walkover'][ $genders[0] ] ?? null );
+            $filled                  = true;
         }
         if ( empty( $players[ $winner ]['2'] ) ) {
-            $players[ $winner ]['2'] = $dummy_players[ $winner ]['walkover'][ $genders[1] ]->roster_id ?? $players[ $winner ]['1'];
+            $dummy                   = $this->dummy_id( $dummy_players[ $winner ]['walkover'][ $genders[1] ] ?? null );
+            $players[ $winner ]['2'] = $dummy ?: ( $filled ? $players[ $winner ]['1'] : 0 );
         }
 
         // Loser gets noplayer dummies.
-        $players[ $loser ]['1'] = $dummy_players[ $loser ]['noplayer'][ $genders[0] ]->roster_id ?? 0;
-        $players[ $loser ]['2'] = $dummy_players[ $loser ]['noplayer'][ $genders[1] ]->roster_id ?? $players[ $loser ]['1'];
+        $players[ $loser ]['1'] = $this->dummy_id( $dummy_players[ $loser ]['noplayer'][ $genders[0] ] ?? null );
+        $players[ $loser ]['2'] = $this->dummy_id( $dummy_players[ $loser ]['noplayer'][ $genders[1] ] ?? null ) ?: $players[ $loser ]['1'];
 
         return $players;
     }
@@ -233,10 +251,14 @@ class Player_Validation_Service {
      */
     private function ensure_player_object( mixed $player ): mixed {
         if ( is_numeric( $player ) ) {
+            if ( (int) $player <= 0 ) {
+                return null;
+            }
+
             return $this->registration_service->get_registration( (int) $player );
         }
 
-        if ( is_object( $player ) && ! isset( $player->wtn ) && isset( $player->id ) ) {
+        if ( is_object( $player ) && ! isset( $player->wtn ) && isset( $player->id ) && (int) $player->id > 0 ) {
             return $this->registration_service->get_registration( (int) $player->id );
         }
 
@@ -828,9 +850,10 @@ class Player_Validation_Service {
      * @param string|null $type Value.
      * @param string|null $event_type Value.
      *
+     * @param bool        $skip_empty_slots Exempt empty slots from the not-selected error.
      * @return self
      */
-    public function validate_players_involved( array $players, array $player_numbers, int|string $rubber, bool $playoff, bool $reverse_rubber, ?string $type = null, ?string $event_type = null ): self {
+    public function validate_players_involved( array $players, array $player_numbers, int|string $rubber, bool $playoff, bool $reverse_rubber, ?string $type = null, ?string $event_type = null, bool $skip_empty_slots = false ): self {
         $is_singles_doubles_setup = ( ! empty( $event_type ) && 'T' === substr( $event_type, 1, 1 ) );
 
         $opponents = [ 'home', 'away' ];
@@ -841,7 +864,7 @@ class Player_Validation_Service {
             } elseif ( isset( $players[ $opponent ] ) && is_array( $players[ $opponent ] ) ) {
                 $team_players = $players[ $opponent ];
             }
-            $this->validate_team_players( $team_players, $player_numbers, $rubber, $opponent, $playoff, $reverse_rubber, $type, $is_singles_doubles_setup );
+            $this->validate_team_players( $team_players, $player_numbers, $rubber, $opponent, $playoff, $reverse_rubber, $type, $is_singles_doubles_setup, $skip_empty_slots );
         }
         return $this;
     }
@@ -857,11 +880,15 @@ class Player_Validation_Service {
      * @param bool        $reverse_rubber Reverse rubber.
      * @param string|null $type Type.
      * @param bool        $is_singles_doubles_setup Singles/doubles setup.
+     * @param bool        $skip_empty_slots Exempt empty slots from the not-selected error.
      * @return void
      */
-    private function validate_team_players( array $team_players, array $player_numbers, int|string $rubber, string $opponent, bool $playoff, bool $reverse_rubber, ?string $type = null, bool $is_singles_doubles_setup = false ): void {
+    private function validate_team_players( array $team_players, array $player_numbers, int|string $rubber, string $opponent, bool $playoff, bool $reverse_rubber, ?string $type = null, bool $is_singles_doubles_setup = false, bool $skip_empty_slots = false ): void {
         foreach ( $player_numbers as $player_number ) {
             $player_ref = $team_players[ $player_number ] ?? '';
+            if ( $skip_empty_slots && empty( $player_ref ) ) {
+                continue;
+            }
             if ( ! Player_Selection_Policy::is_valid_player_ref( $player_ref ) ) {
                 $this->add_player_error( Player_Selection_Result::REASON_NOT_SELECTED, (int) $rubber, $opponent, $player_number );
                 continue;

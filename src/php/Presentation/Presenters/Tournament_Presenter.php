@@ -11,6 +11,7 @@ use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\DTO\Fixture\Fixture_Details_DTO;
 use Racketmanager\Domain\Enums\Match_Outcome;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Tournament\Tournament;
 use Racketmanager\Domain\Tournament\Tournament_Entry;
@@ -710,26 +711,13 @@ readonly class Tournament_Presenter {
                 } elseif ( $loser === $player_team ) {
                     $player_team_status = 'loser';
                 }
-                $custom = is_array( $match_obj->custom ?? null ) ? $match_obj->custom : [];
-                if ( ! empty( $match_obj->is_walkover ) && ! empty( $custom['walkover'] ) ) {
-                    if ( 'home' === $custom['walkover'] ) {
-                        $match_status = 'walkover_player1';
-                    } elseif ( 'away' === $custom['walkover'] ) {
-                        $match_status = 'walkover_player2';
-                    }
-                } elseif ( ! empty( $match_obj->is_retired ) ) {
-                    if ( 'home' === ( $custom['retired'] ?? null ) ) {
-                        $match_status = 'retired_player1';
-                    } elseif ( 'away' === ( $custom['retired'] ?? null ) ) {
-                        $match_status = 'retired_player2';
-                    }
-                } elseif ( ! empty( $match_obj->is_shared ) ) {
-                    $match_status = 'share';
-                }
             } elseif ( $user_can_update ) {
                 $allow_schedule_match = true;
                 $show_menu            = true;
             }
+            $custom       = is_array( $match_obj->custom ?? null ) ? $match_obj->custom : [];
+            $stored_code  = is_numeric( $match_obj->status ?? null ) ? (int) $match_obj->status : null;
+            $match_status = Fixture_Result_Status::from_stored( $stored_code, $custom, $winner )->to_form_value();
         }
 
         return [

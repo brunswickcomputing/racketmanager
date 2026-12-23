@@ -3,19 +3,29 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services\Validator;
 
+use Racketmanager\Domain\Enums\Fixture_Status;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
+
 /**
  * Handles individual set score validation logic.
  */
 class Set_Score_Validator {
-    private bool $error = false;
-    private array $err_flds = [];
-    private array $err_msgs = [];
+    private bool $error         = false;
+    private array $err_flds     = [];
+    private array $err_msgs     = [];
     private bool $completed_set = false;
 
     /**
-     * Validate set and return updated set data.
+     * Validates an individual set score array against set rules and match status.
+     *
+     * @param array                      $set Set score data with player1, player2, and tiebreak keys.
+     * @param string                     $set_prefix Prefix string for identifying set score form fields in error reporting.
+     * @param object                     $set_info Set info object containing scoring rules and thresholds.
+     * @param Fixture_Result_Status|null $match_status Result status value object, if any.
+     *
+     * @return array Validated set data with completion flag and set type.
      */
-    public function validate_set( array $set, string $set_prefix, object $set_info, ?string $match_status ): array {
+    public function validate_set( array $set, string $set_prefix, object $set_info, ?Fixture_Result_Status $match_status ): array {
         $this->reset_state();
         $set = $this->adjust_scores_by_status( $set, $set_info->set_type, $match_status );
 
@@ -23,14 +33,14 @@ class Set_Score_Validator {
         if ( ! is_null( $set['player1'] ) || ! is_null( $set['player2'] ) ) {
             if ( 'null' === $set_info->set_type ) {
                 $this->validate_null_set_type( $set, $set_prefix );
-            } elseif ( 'share' === $match_status || 'withdrawn' === $match_status ) {
+            } elseif ( null !== $match_status && ( $match_status->is_shared() || Fixture_Status::WITHDRAWN === $match_status->status ) ) {
                 $set['player1']  = '';
                 $set['player2']  = '';
                 $set['tiebreak'] = '';
             } elseif ( 'S' === $set['player1'] || 'S' === $set['player2'] ) {
                 $this->validate_shared_scores( $set, $set_prefix );
             } elseif ( '' === $set['player1'] || '' === $set['player2'] ) {
-                if ( empty( $match_status ) || ! str_starts_with( $match_status, 'retired' ) ) {
+                if ( null === $match_status || ! $match_status->is_retired() ) {
                     $this->validate_partially_empty_scores( $set, $set_prefix, $match_status );
                 } elseif ( '' !== $set['player1'] || '' !== $set['player2'] ) {
                     $completed_set = true;
@@ -38,10 +48,28 @@ class Set_Score_Validator {
             } elseif ( $set['player1'] === $set['player2'] ) {
                 $this->validate_identical_scores( $set_prefix, $match_status );
             } elseif ( $set['player1'] > $set['player2'] ) {
-                $this->validate_set_score( $set, $set_prefix, (object) [ 'team_1' => 'player1', 'team_2' => 'player2' ], $set_info, $match_status );
+                $this->validate_set_score(
+                    $set,
+                    $set_prefix,
+                    (object) [
+                        'team_1' => 'player1',
+                        'team_2' => 'player2',
+                    ],
+                    $set_info,
+                    $match_status
+                );
                 $completed_set = $this->completed_set;
             } elseif ( $set['player1'] < $set['player2'] ) {
-                $this->validate_set_score( $set, $set_prefix, (object) [ 'team_1' => 'player2', 'team_2' => 'player1' ], $set_info, $match_status );
+                $this->validate_set_score(
+                    $set,
+                    $set_prefix,
+                    (object) [
+                        'team_1' => 'player2',
+                        'team_2' => 'player1',
+                    ],
+                    $set_info,
+                    $match_status
+                );
                 $completed_set = $this->completed_set;
             }
         }
@@ -52,6 +80,11 @@ class Set_Score_Validator {
         return $set;
     }
 
+    /**
+     * Resets internal error flags, field lists, error messages, and set completion status.
+     *
+     * @return void
+     */
     private function reset_state(): void {
         $this->error         = false;
         $this->err_flds      = [];
@@ -60,13 +93,19 @@ class Set_Score_Validator {
     }
 
     /**
-     * Adjust scores based on match status
+     * Adjusts set score fields according to result status and set type.
+     *
+     * @param array                      $set Raw set score data.
+     * @param string                     $set_type Type of set being played.
+     * @param Fixture_Result_Status|null $match_status Result status value object, if any.
+     *
+     * @return array Adjusted set score data.
      */
-    private function adjust_scores_by_status( array $set, string $set_type, ?string $match_status ): array {
-        $retired   = ! empty( $match_status ) && str_starts_with( $match_status, 'retired' );
-        $walkover  = ! empty( $match_status ) && str_starts_with( $match_status, 'walkover' );
-        $cancelled = ! empty( $match_status ) && str_starts_with( $match_status, 'cancelled' );
-        $abandoned = ! empty( $match_status ) && str_starts_with( $match_status, 'abandoned' );
+    private function adjust_scores_by_status( array $set, string $set_type, ?Fixture_Result_Status $match_status ): array {
+        $retired   = null !== $match_status && $match_status->is_retired();
+        $walkover  = null !== $match_status && $match_status->is_walkover();
+        $cancelled = null !== $match_status && $match_status->is_cancelled();
+        $abandoned = null !== $match_status && $match_status->is_abandoned();
 
         if ( $walkover ) {
             if ( 'null' === $set_type ) {
@@ -92,7 +131,12 @@ class Set_Score_Validator {
     }
 
     /**
-     * Validate scores for 'null' set type
+     * Validates that sets designated as null type contain no entered scores or tiebreaks.
+     *
+     * @param array  $set Set score data.
+     * @param string $set_prefix Prefix identifying the set form fields in error reporting.
+     *
+     * @return void
      */
     private function validate_null_set_type( array $set, string $set_prefix ): void {
         if ( '' !== $set['player1'] ) {
@@ -113,7 +157,12 @@ class Set_Score_Validator {
     }
 
     /**
-     * Validate shared scores ('S')
+     * Validates that both player scores are marked as shared when one player score is shared.
+     *
+     * @param array  $set Set score data.
+     * @param string $set_prefix Prefix identifying the set form fields in error reporting.
+     *
+     * @return void
      */
     private function validate_shared_scores( array $set, string $set_prefix ): void {
         if ( 'S' !== $set['player1'] ) {
@@ -128,14 +177,18 @@ class Set_Score_Validator {
         }
     }
 
-
     /**
-     * Validate when scores are identical
+     * Validates that set scores are not identical unless allowed by non-standard match status.
+     *
+     * @param string                     $set_prefix Prefix identifying the set form fields in error reporting.
+     * @param Fixture_Result_Status|null $match_status Result status value object, if any.
+     *
+     * @return void
      */
-    private function validate_identical_scores( string $set_prefix, ?string $match_status ): void {
-        $retired   = ! empty( $match_status ) && str_starts_with( $match_status, 'retired' );
-        $walkover  = ! empty( $match_status ) && str_starts_with( $match_status, 'walkover' );
-        $abandoned = ! empty( $match_status ) && str_starts_with( $match_status, 'abandoned' );
+    private function validate_identical_scores( string $set_prefix, ?Fixture_Result_Status $match_status ): void {
+        $retired   = null !== $match_status && $match_status->is_retired();
+        $walkover  = null !== $match_status && $match_status->is_walkover();
+        $abandoned = null !== $match_status && $match_status->is_abandoned();
 
         if ( ! $retired && ! $walkover && ! $abandoned ) {
             $this->error      = true;
@@ -145,16 +198,27 @@ class Set_Score_Validator {
         }
     }
 
-    private function validate_set_score( array $set, string $set_prefix, object $teams, object $set_info, ?string $match_status = null ): void {
-        $team_1            = $teams->team_1;
-        $team_2            = $teams->team_2;
-        $tiebreak_allowed  = $set_info->tiebreak_allowed;
-        $tiebreak_set      = $set_info->tiebreak_set;
-        $max_win           = $set_info->max_win;
-        $min_win           = $set_info->min_win;
-        $max_loss          = $set_info->max_loss;
-        $min_loss          = $set_info->min_loss;
-        $abandoned         = 'abandoned' === $match_status;
+    /**
+     * Validates score bounds, game differences, and tiebreak requirements for a set.
+     *
+     * @param array                      $set Set score data.
+     * @param string                     $set_prefix Prefix identifying the set form fields in error reporting.
+     * @param object                     $teams Object identifying winning player (team_1) and losing player (team_2).
+     * @param object                     $set_info Scoring rules and thresholds for the set.
+     * @param Fixture_Result_Status|null $match_status Result status value object, if any.
+     *
+     * @return void
+     */
+    private function validate_set_score( array $set, string $set_prefix, object $teams, object $set_info, ?Fixture_Result_Status $match_status = null ): void {
+        $team_1           = $teams->team_1;
+        $team_2           = $teams->team_2;
+        $tiebreak_allowed = $set_info->tiebreak_allowed;
+        $tiebreak_set     = $set_info->tiebreak_set;
+        $max_win          = $set_info->max_win;
+        $min_win          = $set_info->min_win;
+        $max_loss         = $set_info->max_loss;
+        $min_loss         = $set_info->min_loss;
+        $abandoned        = null !== $match_status && $match_status->is_abandoned();
 
         $this->completed_set = true;
 
@@ -177,6 +241,16 @@ class Set_Score_Validator {
         }
     }
 
+    /**
+     * Validates whether the winning score exceeds the maximum permitted win score.
+     *
+     * @param array  $set Set score data.
+     * @param string $set_prefix Prefix identifying the set form fields in error reporting.
+     * @param string $team_1 Key for the winning player score.
+     * @param int    $max_win Maximum allowable winning score.
+     *
+     * @return bool True if winning score exceeds maximum, false otherwise.
+     */
     private function check_score_too_high( array $set, string $set_prefix, string $team_1, int $max_win ): bool {
         if ( $set[ $team_1 ] > $max_win ) {
             $this->error      = true;
@@ -189,6 +263,16 @@ class Set_Score_Validator {
         return false;
     }
 
+    /**
+     * Validates that the difference between winning and losing scores satisfies the required margin.
+     *
+     * @param array  $set Set score data.
+     * @param string $set_prefix Prefix identifying the set form fields in error reporting.
+     * @param object $teams Object identifying winning player (team_1) and losing player (team_2).
+     * @param object $rules Rules object specifying min/max win/loss thresholds and match status.
+     *
+     * @return void
+     */
     private function check_game_difference( array $set, string $set_prefix, object $teams, object $rules ): void {
         $team_1       = $teams->team_1;
         $team_2       = $teams->team_2;
@@ -218,7 +302,7 @@ class Set_Score_Validator {
                 $this->err_msgs[] = $game_diff_msg;
                 $this->err_flds[] = $set_prefix . $team_1;
                 $this->err_flds[] = $set_prefix . $team_2;
-            } elseif ( ( intval( $set[ $team_1 ] ) - 2 ) !== intval( $set[ $team_2 ] ) && ! str_starts_with( $match_status ?? '', 'retired_player' ) ) {
+            } elseif ( ( intval( $set[ $team_1 ] ) - 2 ) !== intval( $set[ $team_2 ] ) && ! ( null !== $match_status && $match_status->is_retired() && null !== $match_status->side ) ) {
                 $this->error      = true;
                 $this->err_msgs[] = $game_diff_msg;
                 $this->err_flds[] = $set_prefix . $team_2;
@@ -226,6 +310,16 @@ class Set_Score_Validator {
         }
     }
 
+    /**
+     * Validates the tiebreak score when tiebreak rules are active or required.
+     *
+     * @param array    $set Set score data.
+     * @param string   $set_prefix Prefix identifying the set form fields in error reporting.
+     * @param bool     $tiebreak_allowed Whether tiebreaks are allowed for this set type.
+     * @param int|null $tiebreak_set Score at which a tiebreak is played, if applicable.
+     *
+     * @return void
+     */
     private function validate_tiebreak_score( array $set, string $set_prefix, bool $tiebreak_allowed, ?int $tiebreak_set ): void {
         if ( null === $tiebreak_set ) {
             return;
@@ -253,11 +347,17 @@ class Set_Score_Validator {
     }
 
     /**
-     * Validate when one of the scores is empty
+     * Validates that incomplete set scores are reported as errors unless allowed by match status.
+     *
+     * @param array                      $set Set score data.
+     * @param string                     $set_prefix Prefix identifying the set form fields in error reporting.
+     * @param Fixture_Result_Status|null $match_status Result status value object, if any.
+     *
+     * @return void
      */
-    private function validate_partially_empty_scores( array $set, string $set_prefix, ?string $match_status ): void {
-        $retired  = ! empty( $match_status ) && str_starts_with( $match_status, 'retired' );
-        $walkover = ! empty( $match_status ) && str_starts_with( $match_status, 'walkover' );
+    private function validate_partially_empty_scores( array $set, string $set_prefix, ?Fixture_Result_Status $match_status ): void {
+        $retired  = null !== $match_status && $match_status->is_retired();
+        $walkover = null !== $match_status && $match_status->is_walkover();
 
         if ( ! $retired && ! $walkover ) {
             $this->error = true;
@@ -272,14 +372,29 @@ class Set_Score_Validator {
         }
     }
 
+    /**
+     * Gets whether a validation error was encountered.
+     *
+     * @return bool True if validation failed with errors, false otherwise.
+     */
     public function get_error(): bool {
         return $this->error;
     }
 
+    /**
+     * Gets the list of form field names that failed validation.
+     *
+     * @return array List of error field identifiers.
+     */
     public function get_err_flds(): array {
         return $this->err_flds;
     }
 
+    /**
+     * Gets the list of error messages generated during validation.
+     *
+     * @return array List of human-readable error messages.
+     */
     public function get_err_msgs(): array {
         return $this->err_msgs;
     }

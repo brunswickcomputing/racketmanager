@@ -520,6 +520,14 @@ final class Fixture_Test extends TestCase {
         $this->assertSame( '2', $fixture->away_points );
     }
 
+    public function test_record_result_null_status_refreshes_derived_flags(): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 1 ] );
+        $fixture->record_result( new Result( home_points: 1.0, away_points: 0.0, winner_id: 11, loser_id: 22, status: 1, custom: [ 'walkover' => 'home' ] ), new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $this->assertTrue( $fixture->is_walkover() );
+        $fixture->record_result( new Result( home_points: 1.0, away_points: 0.0, winner_id: 11, loser_id: 22, status: null ), new \DateTimeImmutable( '2026-01-15 10:00:00' ) );
+        $this->assertFalse( $fixture->is_walkover() );
+    }
+
     public function test_record_result_synchronizes_state_atomically(): void {
         $fixture = Fixture_Factory::from_object( (object) [ 'id' => 1 ] );
 

@@ -43,6 +43,14 @@ final class Fixture_Result_Request_Factory_Test extends TestCase {
         self::assertSame( [], $dto->sets );
     }
 
+    public function test_team_result_update_builds_typed_shared_status(): void {
+        foreach ( array( '3', 'share' ) as $value ) {
+            $dto = Fixture_Result_Request_Factory::team_result_update( array( 'current_match_id' => '7', 'new_match_status' => $value ) );
+            self::assertTrue( $dto->match_result_status->is_shared() );
+            self::assertSame( 3, $dto->match_result_status->code() );
+        }
+    }
+
     public function test_team_result_confirmation_defaults(): void {
         $empty = Fixture_Result_Request_Factory::team_result_confirmation( [] );
         self::assertSame( 0, $empty->match_id );

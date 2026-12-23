@@ -4,6 +4,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Tests\Unit\Services\Validator;
 
 use PHPUnit\Framework\TestCase;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Scoring\Scoring_Context;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 
@@ -56,7 +57,7 @@ class Score_Validation_Branches_Test extends TestCase {
             3 => array( 'player1' => '', 'player2' => '', 'tiebreak' => '' ),
         );
 
-        $this->validator->validate( $context, $sets, 'retired_player1', 'set_' );
+        $this->validator->validate( $context, $sets, Fixture_Result_Status::from_form_value( 'retired_player1' ), 'set_' );
 
         $this->assertFalse( $this->validator->get_error() );
 
@@ -74,7 +75,7 @@ class Score_Validation_Branches_Test extends TestCase {
             3 => array( 'player1' => '', 'player2' => '', 'tiebreak' => '' ),
         );
 
-        $this->validator->validate( $context, $sets, 'abandoned', 'set_' );
+        $this->validator->validate( $context, $sets, Fixture_Result_Status::from_form_value( 'abandoned' ), 'set_' );
 
         $this->assertFalse( $this->validator->get_error() );
 
@@ -92,7 +93,7 @@ class Score_Validation_Branches_Test extends TestCase {
             3 => array( 'player1' => '', 'player2' => '', 'tiebreak' => '' ),
         );
 
-        $this->validator->validate( $context, $sets, 'retired_player1', 'set_' );
+        $this->validator->validate( $context, $sets, Fixture_Result_Status::from_form_value( 'retired_player1' ), 'set_' );
 
         $this->assertFalse( $this->validator->get_error() );
         $this->assertEmpty( $this->validator->get_err_msgs() );
@@ -111,7 +112,7 @@ class Score_Validation_Branches_Test extends TestCase {
             3 => array( 'player1' => '', 'player2' => '', 'tiebreak' => '' ),
         );
 
-        $this->validator->validate( $context, $sets, 'abandoned', 'set_' );
+        $this->validator->validate( $context, $sets, Fixture_Result_Status::from_form_value( 'abandoned' ), 'set_' );
 
         $this->assertFalse( $this->validator->get_error() );
         $this->assertEmpty( $this->validator->get_err_msgs() );

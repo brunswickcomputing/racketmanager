@@ -473,7 +473,6 @@ final class Dead_Code_Decisions {
                 'reason'   => 'Fixture_Status::is_complete/is_invalid/is_rescheduled are convenience predicates around the status enum. Named enum tests; production uses Fixture_Status_Policy and case comparisons.',
                 'members'  => [
                     'is_complete',
-                    'is_invalid',
                     'is_rescheduled',
                 ],
             ],
@@ -1726,6 +1725,18 @@ final class Dead_Code_Decisions {
                 'category'    => 'DEAD_CODE_PURGED',
                 'evidence'    => self::EVIDENCE_REMOVED,
                 'reason'      => 'Legacy duplicate captain accessor removed; callers use approver accessors.',
+            ],
+            'Racketmanager\\Domain\\Fixture\\Fixture::get_retired' => [
+                'disposition' => 'REMOVED',
+                'category'    => 'DEAD_CODE_PURGED',
+                'evidence'    => self::EVIDENCE_REMOVED,
+                'reason'      => 'Status flag accessor removed; presenters read Fixture_Result_Status::from_stored().',
+            ],
+            'Racketmanager\\Domain\\Fixture\\Fixture::get_shared' => [
+                'disposition' => 'REMOVED',
+                'category'    => 'DEAD_CODE_PURGED',
+                'evidence'    => self::EVIDENCE_REMOVED,
+                'reason'      => 'Status flag accessor removed; presenters read Fixture_Result_Status::from_stored().',
             ],
             'Racketmanager\\Domain\\Fixture\\Fixture::get_updated' => [
                 'disposition' => 'REMOVED',

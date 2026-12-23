@@ -50,6 +50,7 @@ use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 use Racketmanager\Domain\Competition\Competition_Type;
 use Racketmanager\Domain\Competition\Stage;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Scoring\Scoring_Context;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Fixture_Test_Factory;
@@ -345,7 +346,12 @@ class Fixture_Result_Manager_Integration_Test extends TestCase {
 
         $this->score_validator->expects( $this->once() )
                              ->method( 'validate' )
-                             ->with( $this->isInstanceOf( Scoring_Context::class ), [], 'share', 'set_' );
+                            ->with(
+                                $this->isInstanceOf( Scoring_Context::class ),
+                                [],
+                                $this->callback( static fn( $status ) => $status instanceof Fixture_Result_Status && $status->is_shared() ),
+                                'set_'
+                            );
 
         $this->progression_service->expects( $this->once() )
                                   ->method( 'progress_winner' )

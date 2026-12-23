@@ -25,7 +25,9 @@ use Racketmanager\Domain\DTO\Fixture\Fixture_Update_Response;
 use Racketmanager\Infrastructure\Wordpress\Request\Fixture\Fixture_Option_Request;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Enums\Fixture_Reset_Status;
+use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Scoring\Set_Score;
 use Racketmanager\Domain\Match\Set_Type_Rules;
 use Racketmanager\Application\Ports\Option_Gateway_Interface;
@@ -127,7 +129,8 @@ readonly class Fixture_Presenter {
         Fixture_Status_Update_Request $request,
         int $num_rubbers = 0
     ): Fixture_Status_Read_Model {
-        $status_dtls = $this->get_status_details( (string) $request->match_status, (int) $fixture->get_home_team(), (int) $fixture->get_away_team() );
+        $form_status = Fixture_Result_Status::from_form_value( $request->match_status )->to_form_value() ?? '';
+        $status_dtls = $this->get_status_details( $form_status, (int) $fixture->get_home_team(), (int) $fixture->get_away_team() );
 
         return new Fixture_Status_Read_Model( (int) $fixture->get_id(), $status_dtls->status, $status_dtls->message, $status_dtls->class, $request->modal, $num_rubbers, $request->rubber_number );
     }
@@ -257,12 +260,52 @@ readonly class Fixture_Presenter {
      * @return string|null Match status key, or null when no special status applies.
      */
     private function resolve_match_status( Fixture $match ): ?string {
+        return $this->stored_form_value(
+            $match->get_status(),
+            $match->get_custom(),
+            $this->winner_side( $match->get_winner_id(), $match->get_home_team(), $match->get_away_team() )
+        );
+    }
+
+    /**
+     * Side that won, derived from the winner team id.
+     *
+     * @param mixed $winner_id Winner team id.
+     * @param mixed $home_id Home team id.
+     * @param mixed $away_id Away team id.
+     *
+     * @return string|null 'home', 'away' or null when it cannot be determined.
+     */
+    private function winner_side( mixed $winner_id, mixed $home_id, mixed $away_id ): ?string {
+        if ( empty( $winner_id ) ) {
+            return null;
+        }
         return match ( true ) {
-            $match->is_walkover() => 'home' === $match->get_walkover() ? 'walkover_player1' : 'walkover_player2',
-            $match->is_retired() => 'home' === $match->get_retired() ? 'retired_player1' : 'retired_player2',
-            $match->is_shared() => 'share',
-            default => null,
+            null !== $home_id && (string) $winner_id === (string) $home_id => self::HOME,
+            null !== $away_id && (string) $winner_id === (string) $away_id => self::AWAY,
+            default                                                        => null,
         };
+    }
+
+    /**
+     * Form value for a stored status code and custom data.
+     *
+     * A legacy walkover/retired row without a stored side takes its side from the winner
+     * (domain rule). With no known winner the side stays null and the bare value is returned,
+     * so a re-save awards nothing.
+     *
+     * @param mixed       $code Stored status code.
+     * @param mixed       $custom Stored custom data.
+     * @param string|null $winner_side Winning side, when known.
+     *
+     * @return string|null
+     */
+    private function stored_form_value( mixed $code, mixed $custom, ?string $winner_side = null ): ?string {
+        return Fixture_Result_Status::from_stored(
+            is_numeric( $code ) ? (int) $code : null,
+            is_array( $custom ) ? $custom : null,
+            $winner_side
+        )->to_form_value();
     }
 
     /**
@@ -1447,13 +1490,15 @@ readonly class Fixture_Presenter {
      * @return string|null Match status, or null when none applies.
      */
     private function resolve_detail_match_status( object $fixture ): ?string {
-        return match ( true ) {
-            ! empty( $fixture->get_walkover() ) => self::HOME === $fixture->get_walkover() ? 'walkover_player1' : 'walkover_player2',
-            ! empty( $fixture->get_shared() )   => 'share',
-            ! empty( $fixture->get_retired() )  => self::HOME === $fixture->get_retired() ? 'retired_player1' : 'retired_player2',
-            method_exists( $fixture, 'is_abandoned' ) && $fixture->is_abandoned() => 'abandoned',
-            default                             => null,
-        };
+        $form_value = $this->stored_form_value(
+            $fixture->get_status(),
+            $fixture->get_custom(),
+            $this->winner_side( $fixture->get_winner_id(), $fixture->get_home_team(), $fixture->get_away_team() )
+        );
+        if ( null === $form_value && method_exists( $fixture, 'is_abandoned' ) && $fixture->is_abandoned() ) {
+            return Fixture_Status::ABANDONED->to_form_value();
+        }
+        return $form_value;
     }
 
     /**
@@ -1533,7 +1578,7 @@ readonly class Fixture_Presenter {
             'id'         => $rubber->id,
             'number'     => $rubber->rubber_number,
             'type'       => $rubber->type,
-            'status_key' => $rubber->status ?? null,
+            'status_key' => $this->stored_form_value( $rubber->status ?? null, $rubber->custom ?? null, $winner ),
             'title'      => $rubber->type . $rubber->rubber_number,
             'opponents'  => $mapped_opponents,
             'sets'       => $this->map_sets( $rubber, $dto ),
@@ -1556,11 +1601,7 @@ readonly class Fixture_Presenter {
 
         $fixture = $dto->fixture;
 
-        return match ( true ) {
-            $winner_id === $fixture->get_home_team() => self::HOME,
-            $winner_id === $fixture->get_away_team() => self::AWAY,
-            default                                  => null,
-        };
+        return $this->winner_side( $winner_id, $fixture->get_home_team(), $fixture->get_away_team() );
     }
 
     /**

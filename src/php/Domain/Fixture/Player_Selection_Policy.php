@@ -3,10 +3,23 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Domain\Fixture;
 
+use Racketmanager\Domain\Enums\Fixture_Status;
+
 /**
  * Pure domain policy governing player eligibility and selection invariants within a fixture's rubbers.
  */
 final class Player_Selection_Policy {
+    /**
+     * Whether player selection is required for the given result status.
+     *
+     * @param Fixture_Result_Status $status Typed result status.
+     *
+     * @return bool
+     */
+    public static function requires_players( Fixture_Result_Status $status ): bool {
+        return ! in_array( $status->status, [ Fixture_Status::SHARED, Fixture_Status::WITHDRAWN, Fixture_Status::CANCELLED ], true );
+    }
+
     /**
      * Check whether a player reference is non-empty and valid.
      *

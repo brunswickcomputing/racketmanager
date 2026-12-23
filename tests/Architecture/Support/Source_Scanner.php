@@ -148,6 +148,7 @@ final class Source_Scanner {
             fallback_news: $collector->fallback_news,
             public_properties: $collector->public_properties,
             literal_key_method_calls: $collector->literal_key_method_calls,
+            string_literals: $collector->string_literals,
             declared_methods: $collector->declared_methods,
             globals_writes: $collector->globals_writes,
             coalesce_fallbacks: $collector->coalesce_fallbacks,

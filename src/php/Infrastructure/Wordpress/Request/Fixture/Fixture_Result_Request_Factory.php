@@ -13,6 +13,7 @@ namespace Racketmanager\Infrastructure\Wordpress\Request\Fixture;
 use Racketmanager\Application\Fixture\DTO\Fixture_Result_Update_Request;
 use Racketmanager\Application\Fixture\DTO\Team_Result_Confirmation_Request;
 use Racketmanager\Application\Fixture\DTO\Team_Result_Update_Request;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 
 /**
  * Parses and sanitises raw fixture result request data into Application DTOs.
@@ -29,7 +30,8 @@ final class Fixture_Result_Request_Factory {
             fixture_id: isset( $post['current_match_id'] ) ? (int) $post['current_match_id'] : 0,
             sets: $post['sets'] ?? null,
             match_status: isset( $post['match_status'] ) ? sanitize_text_field( wp_unslash( $post['match_status'] ) ) : null,
-            confirmed: isset( $post['confirmed'] ) ? sanitize_text_field( wp_unslash( $post['confirmed'] ) ) : null
+            confirmed: isset( $post['confirmed'] ) ? sanitize_text_field( wp_unslash( $post['confirmed'] ) ) : null,
+            match_result_status: isset( $post['match_status'] ) ? Fixture_Result_Status::from_form_value( sanitize_text_field( wp_unslash( $post['match_status'] ) ) ) : null
         );
     }
 
@@ -42,6 +44,7 @@ final class Fixture_Result_Request_Factory {
         return new Team_Result_Update_Request(
             match_id: isset( $post['current_match_id'] ) ? (int) $post['current_match_id'] : 0,
             match_status: isset( $post['new_match_status'] ) ? sanitize_text_field( wp_unslash( $post['new_match_status'] ) ) : null,
+            match_result_status: isset( $post['new_match_status'] ) ? Fixture_Result_Status::from_form_value( sanitize_text_field( wp_unslash( $post['new_match_status'] ) ) ) : null,
             rubber_statuses: $post['match_status'] ?? null,
             match_comments: isset( $post['matchComments'] ) ? [ $post['matchComments'] ] : null,
             rubber_ids: $post['id'] ?? null,

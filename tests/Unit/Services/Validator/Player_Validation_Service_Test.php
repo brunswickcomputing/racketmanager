@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
+use Racketmanager\Domain\Fixture\Player_Selection_Result;
 use Racketmanager\Domain\Player\Player;
 use Racketmanager\Domain\Player\Player_Factory;
 use Racketmanager\Domain\Competition\League;
@@ -23,6 +24,7 @@ use Racketmanager\Services\Validator\Player_Details_Validator;
 use Racketmanager\Services\Validator\Player_Validation_Service;
 use Racketmanager\Domain\DTO\Club\Club_Player_DTO;
 use Racketmanager\Domain\Result\Results_Checker;
+use Racketmanager\Domain\Club\Club_Player;
 use stdClass;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -57,14 +59,14 @@ class Player_Validation_Service_Test extends TestCase {
         $dummy_players = [
             'home' => [
                 'share' => [
-                    'male' => (object)[ 'roster_id' => 101 ],
-                    'female' => (object)[ 'roster_id' => 102 ],
+                    'male' => $this->club_player( 101 ),
+                    'female' => $this->club_player( 102 ),
                 ],
             ],
             'away' => [
                 'share' => [
-                    'male' => (object)[ 'roster_id' => 201 ],
-                    'female' => (object)[ 'roster_id' => 202 ],
+                    'male' => $this->club_player( 201 ),
+                    'female' => $this->club_player( 202 ),
                 ],
             ],
         ];
@@ -75,19 +77,19 @@ class Player_Validation_Service_Test extends TestCase {
         ];
 
         // Test MD
-        $result = $this->service->apply_dummy_players( 'MD', 'share', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'MD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'share' ), $players, $dummy_players );
         $this->assertEquals( 101, $result['home']['1'] );
         $this->assertEquals( 101, $result['home']['2'] );
         $this->assertEquals( 201, $result['away']['1'] );
         $this->assertEquals( 201, $result['away']['2'] );
 
         // Test WD
-        $result = $this->service->apply_dummy_players( 'WD', 'share', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'WD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'share' ), $players, $dummy_players );
         $this->assertEquals( 102, $result['home']['1'] );
         $this->assertEquals( 202, $result['away']['1'] );
 
         // Test XD
-        $result = $this->service->apply_dummy_players( 'XD', 'share', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'XD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'share' ), $players, $dummy_players );
         $this->assertEquals( 101, $result['home']['1'] );
         $this->assertEquals( 102, $result['home']['2'] );
         $this->assertEquals( 201, $result['away']['1'] );
@@ -98,14 +100,14 @@ class Player_Validation_Service_Test extends TestCase {
         $dummy_players = [
             'home' => [
                 'walkover' => [
-                    'male' => (object)[ 'roster_id' => 101 ],
-                    'female' => (object)[ 'roster_id' => 102 ],
+                    'male' => $this->club_player( 101 ),
+                    'female' => $this->club_player( 102 ),
                 ],
             ],
             'away' => [
                 'noplayer' => [
-                    'male' => (object)[ 'roster_id' => 201 ],
-                    'female' => (object)[ 'roster_id' => 202 ],
+                    'male' => $this->club_player( 201 ),
+                    'female' => $this->club_player( 202 ),
                 ],
             ],
         ];
@@ -116,21 +118,21 @@ class Player_Validation_Service_Test extends TestCase {
         ];
 
         // MD
-        $result = $this->service->apply_dummy_players( 'MD', 'walkover_player1', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'MD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ), $players, $dummy_players );
         $this->assertEquals( 101, $result['home']['1'] );
         $this->assertEquals( 101, $result['home']['2'] );
         $this->assertEquals( 201, $result['away']['1'] );
         $this->assertEquals( 201, $result['away']['2'] );
 
         // WD
-        $result = $this->service->apply_dummy_players( 'WD', 'walkover_player1', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'WD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ), $players, $dummy_players );
         $this->assertEquals( 102, $result['home']['1'] );
         $this->assertEquals( 102, $result['home']['2'] );
         $this->assertEquals( 202, $result['away']['1'] );
         $this->assertEquals( 202, $result['away']['2'] );
 
         // XD
-        $result = $this->service->apply_dummy_players( 'XD', 'walkover_player1', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'XD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ), $players, $dummy_players );
         $this->assertEquals( 101, $result['home']['1'] );
         $this->assertEquals( 102, $result['home']['2'] );
         $this->assertEquals( 201, $result['away']['1'] );
@@ -141,7 +143,7 @@ class Player_Validation_Service_Test extends TestCase {
             'home' => [ '1' => 5, '2' => 0 ],
             'away' => [ '1' => 0, '2' => 0 ],
         ];
-        $result = $this->service->apply_dummy_players( 'MD', 'walkover_player1', $players_partial, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'MD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ), $players_partial, $dummy_players );
         $this->assertEquals( 5, $result['home']['1'] );
         $this->assertEquals( 101, $result['home']['2'] );
     }
@@ -150,14 +152,14 @@ class Player_Validation_Service_Test extends TestCase {
         $dummy_players = [
             'home' => [
                 'noplayer' => [
-                    'male' => (object)[ 'roster_id' => 101 ],
-                    'female' => (object)[ 'roster_id' => 102 ],
+                    'male' => $this->club_player( 101 ),
+                    'female' => $this->club_player( 102 ),
                 ],
             ],
             'away' => [
                 'walkover' => [
-                    'male' => (object)[ 'roster_id' => 201 ],
-                    'female' => (object)[ 'roster_id' => 202 ],
+                    'male' => $this->club_player( 201 ),
+                    'female' => $this->club_player( 202 ),
                 ],
             ],
         ];
@@ -168,21 +170,21 @@ class Player_Validation_Service_Test extends TestCase {
         ];
 
         // MD
-        $result = $this->service->apply_dummy_players( 'MD', 'walkover_player2', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'MD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player2' ), $players, $dummy_players );
         $this->assertEquals( 101, $result['home']['1'] );
         $this->assertEquals( 101, $result['home']['2'] );
         $this->assertEquals( 201, $result['away']['1'] );
         $this->assertEquals( 201, $result['away']['2'] );
 
         // WD
-        $result = $this->service->apply_dummy_players( 'WD', 'walkover_player2', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'WD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player2' ), $players, $dummy_players );
         $this->assertEquals( 102, $result['home']['1'] );
         $this->assertEquals( 102, $result['home']['2'] );
         $this->assertEquals( 202, $result['away']['1'] );
         $this->assertEquals( 202, $result['away']['2'] );
 
         // XD
-        $result = $this->service->apply_dummy_players( 'XD', 'walkover_player2', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'XD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player2' ), $players, $dummy_players );
         $this->assertEquals( 101, $result['home']['1'] );
         $this->assertEquals( 102, $result['home']['2'] );
         $this->assertEquals( 201, $result['away']['1'] );
@@ -193,7 +195,7 @@ class Player_Validation_Service_Test extends TestCase {
             'home' => [ '1' => 0, '2' => 0 ],
             'away' => [ '1' => 6, '2' => 0 ],
         ];
-        $result = $this->service->apply_dummy_players( 'MD', 'walkover_player2', $players_partial, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'MD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player2' ), $players_partial, $dummy_players );
         $this->assertEquals( 6, $result['away']['1'] );
         $this->assertEquals( 201, $result['away']['2'] );
     }
@@ -202,12 +204,12 @@ class Player_Validation_Service_Test extends TestCase {
         $dummy_players = [
             'home' => [
                 'share' => [
-                    'unknown' => (object)[ 'roster_id' => 999 ],
+                    'unknown' => $this->club_player( 999 ),
                 ],
             ],
             'away' => [
                 'share' => [
-                    'unknown' => (object)[ 'roster_id' => 888 ],
+                    'unknown' => $this->club_player( 888 ),
                 ],
             ],
         ];
@@ -217,7 +219,7 @@ class Player_Validation_Service_Test extends TestCase {
             'away' => [ '1' => 0, '2' => 0 ],
         ];
 
-        $result = $this->service->apply_dummy_players( 'UNKNOWN', 'share', $players, $dummy_players );
+        $result = $this->service->apply_dummy_players( 'UNKNOWN', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'share' ), $players, $dummy_players );
         $this->assertEquals( 999, $result['home']['1'] );
         $this->assertEquals( 999, $result['home']['2'] );
         $this->assertEquals( 888, $result['away']['1'] );
@@ -228,7 +230,7 @@ class Player_Validation_Service_Test extends TestCase {
         $fixture = $this->createMock( Fixture::class );
         $fixture->method( 'get_id' )->willReturn( 123 );
         $league = $this->createMock( League::class );
-        
+
         $this->results_checker_repository->expects( $this->once() )
             ->method( 'delete_by_fixture_id' )
             ->with( 123 );
@@ -268,37 +270,43 @@ class Player_Validation_Service_Test extends TestCase {
         $player2->registration_id = 600;
 
         $options = [ 'checks' => [ 'wtn_check' => true ] ];
-        
+
         $event->method( 'get_season_by_name' )->willReturn( [] );
         $event->method( 'get_type' )->willReturn( 'LS' ); // League Singles
 
         // Setup WTN for first rubber (25.0)
-        $this->registration_service->expects($this->exactly(2))
-            ->method('get_registration')
-            ->willReturnMap([
-                [5, $player1],
-                [6, $player2]
-            ]);
+        $this->registration_service->expects( $this->exactly( 2 ) )
+            ->method( 'get_registration' )
+            ->willReturnMap(
+                [
+                    [ 5, $player1 ],
+                    [ 6, $player2 ],
+                ]
+            );
 
         $rubber_update1 = [
             'id' => 10,
             'rubber_number' => 1,
-            'players' => [ 'home' => [ '1' => 5 ], 'away' => [] ]
+            'players' => [ 'home' => [ '1' => 5 ], 'away' => [] ],
         ];
 
         $rubber_update2 = [
             'id' => 11,
             'rubber_number' => 2,
-            'players' => [ 'home' => [ '1' => 6 ], 'away' => [] ]
+            'players' => [ 'home' => [ '1' => 6 ], 'away' => [] ],
         ];
 
         $this->results_checker_repository->expects( $this->once() )
             ->method( 'save' )
-            ->with( $this->callback( function ( $check ) {
-                return $check->match_id === 123 && 
-                       $check->player_id === 6 && 
-                       strpos( $check->description, 'Players out of order' ) !== false;
-            } ) );
+            ->with(
+                $this->callback(
+                    function ( $check ) {
+                        return 123 === $check->match_id &&
+                          6 === $check->player_id &&
+                          strpos( $check->description, 'Players out of order' ) !== false;
+                    }
+                )
+            );
 
         $this->service->run_fixture_checks( $fixture, $league, [ $rubber_update1, $rubber_update2 ], $options );
     }
@@ -321,16 +329,16 @@ class Player_Validation_Service_Test extends TestCase {
         $event->set_age_offset( '0' );
         $options = [ 'checks' => [ 'ageLimitCheck' => true ] ];
 
-        $player = (object)[
+        $player = (object) [
             'id' => 5,
             'age' => 40,
             'gender' => 'M',
             'year_of_birth' => 1986,
-            'wtn' => [ 'S' => 20.0 ]
+            'wtn' => [ 'S' => 20.0 ],
         ];
         $rubber = [
             'id' => 10,
-            'players' => [ 'home' => [ '1' => $player ], 'away' => [] ]
+            'players' => [ 'home' => [ '1' => $player ], 'away' => [] ],
         ];
 
         // We expect a save call because 40 < 45 with exact description
@@ -589,20 +597,20 @@ class Player_Validation_Service_Test extends TestCase {
         $fixture = Fixture_Factory::from_object( $fixture_data );
 
         $league = $this->createMock( League::class );
-        $league->method('get_id')->willReturn(456);
+        $league->method( 'get_id' )->willReturn( 456 );
         $event = new Event();
         $competition = $this->createMock( Competition::class );
         $event->set_competition( $competition );
         League_Test_Factory::set_property( $league, 'event', $event );
 
-        $player = (object)[
+        $player = (object) [
             'id' => 5,
             'registration_id' => 500,
-            'wtn' => [ 'S' => 20.0 ]
+            'wtn' => [ 'S' => 20.0 ],
         ];
         $rubber = [
             'id' => 10,
-            'players' => [ 'home' => [ '1' => $player ], 'away' => [] ]
+            'players' => [ 'home' => [ '1' => $player ], 'away' => [] ],
         ];
 
         $this->fixture_repository->expects( $this->once() )->method( 'count_player_matches_on_same_day' )
@@ -611,9 +619,13 @@ class Player_Validation_Service_Test extends TestCase {
 
         $this->results_checker_repository->expects( $this->once() )
             ->method( 'save' )
-            ->with( $this->callback( function ( $check ) {
-                return $check->player_id === 5 && strpos( $check->description, 'same match day' ) !== false;
-            } ) );
+            ->with(
+                $this->callback(
+                    function ( $check ) {
+                        return 5 === $check->player_id && strpos( $check->description, 'same match day' ) !== false;
+                    }
+                )
+            );
 
         $this->service->run_fixture_checks( $fixture, $league, [ $rubber ], [] );
     }
@@ -635,15 +647,19 @@ class Player_Validation_Service_Test extends TestCase {
         League_Test_Factory::set_property( $league, 'event', $event );
 
         $options = [
-            'league' => [ 'resultTimeout' => 24 ] // 24 hours timeout
+            'league' => [ 'resultTimeout' => 24 ], // 24 hours timeout
         ];
 
         $this->results_checker_repository->expects( $this->atLeastOnce() )
             ->method( 'save' )
-            ->with( $this->callback( function ( $check ) {
-                return $check->match_id === 123 && 
-                       strpos( $check->description, 'Result entered' ) !== false;
-            } ) );
+            ->with(
+                $this->callback(
+                    function ( $check ) {
+                        return 123 === $check->match_id &&
+                          strpos( $check->description, 'Result entered' ) !== false;
+                    }
+                )
+            );
 
         $this->service->run_fixture_checks( $fixture, $league, [], $options );
     }
@@ -701,13 +717,15 @@ class Player_Validation_Service_Test extends TestCase {
     }
 
     public function test_validate_player_returns_null_contactno_when_missing(): void {
-        $result = $this->service->validate_player( [
-            'firstname' => 'Jane',
-            'surname'   => 'Doe',
-            'gender'    => 'F',
-            'email'     => 'jane.doe@example.com',
-            'btm'       => '12345678',
-        ] );
+        $result = $this->service->validate_player(
+            [
+                'firstname' => 'Jane',
+                'surname'   => 'Doe',
+                'gender'    => 'F',
+                'email'     => 'jane.doe@example.com',
+                'btm'       => '12345678',
+            ]
+        );
 
         $this->assertInstanceOf( stdClass::class, $result );
         $this->assertNull( $result->contactno );
@@ -758,13 +776,15 @@ class Player_Validation_Service_Test extends TestCase {
 
     public function test_validate_player_details_existing_player_by_name(): void {
         $player_repo = $this->createMock( Player_Repository_Interface::class );
-        $existing    = Player_Factory::from_object( (object) [
-            'ID'           => 99,
-            'id'           => 99,
-            'display_name' => 'Existing Player',
-            'first_name'   => 'Existing',
-            'last_name'    => 'Player',
-        ] );
+        $existing    = Player_Factory::from_object(
+            (object) [
+                'ID'           => 99,
+                'id'           => 99,
+                'display_name' => 'Existing Player',
+                'first_name'   => 'Existing',
+                'last_name'    => 'Player',
+            ]
+        );
 
         // BTM is registered to ID 99 (the same existing player).
         // If lookup resolved player_id = 99, validation passes.
@@ -801,5 +821,108 @@ class Player_Validation_Service_Test extends TestCase {
 
         $this->assertTrue( $result[0], 'Validation should succeed when existing player ID matches BTM owner' );
         $this->assertSame( 'Existing Player', $result[1]->fullname );
+    }
+
+    private function club_player( int $id ): Club_Player {
+        $player = new Club_Player();
+        $player->set_id( $id );
+        return $player;
+    }
+
+    public function test_walkover_missing_dummies_do_not_copy_real_winner_player(): void {
+        $players = [ 'home' => [ '1' => 55 ], 'away' => [] ];
+        $result  = $this->service->apply_dummy_players( 'MD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ), $players, [] );
+        $this->assertSame( 55, $result['home']['1'] );
+        $this->assertSame( 0, $result['home']['2'] );
+        $this->assertSame( 0, $result['away']['1'] );
+    }
+    public static function validation_provider(): array {
+        return [
+            'normal empty'                => [ false, [ 'home' => [ 1 => 0 ], 'away' => [ 1 => 0 ] ], [ 'players_1_home_1', 'players_1_away_1' ] ],
+            'skip empty slots'            => [ true, [ 'home' => [ 1 => 0 ], 'away' => [ 1 => 0 ] ], [] ],
+            'nonempty unknown skip empty' => [ true, [ 'home' => [ 1 => 999 ], 'away' => [ 1 => 0 ] ], [ 'players_1_home_1' ] ],
+            'nonempty unknown normal'     => [ false, [ 'home' => [ 1 => 999 ], 'away' => [ 1 => 0 ] ], [ 'players_1_home_1', 'players_1_away_1' ] ],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'validation_provider' )]
+    public function test_validate_players_involved_cases( bool $skip_empty, array $players, array $expected_fields ): void {
+        $this->registration_service->method( 'get_registration' )->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Registration_Not_Found_Exception() );
+        $this->service->validate_players_involved( $players, [ 1 ], 1, false, false, 'S', null, $skip_empty );
+        $this->assertSame( [] !== $expected_fields, $this->service->get_error() );
+        $this->assertSame( $expected_fields, $this->service->get_err_flds() );
+        $this->assertSame(
+            array_fill( 0, count( $expected_fields ), Player_Selection_Result::REASON_NOT_SELECTED ),
+            $this->service->get_err_msgs()
+        );
+    }
+
+    public function test_walkover_singles_has_no_dummies_and_keeps_real_winner(): void {
+        $dummies = [
+            'home' => [ 'walkover' => [ 'male' => $this->club_player( 101 ), 'female' => $this->club_player( 102 ) ] ],
+            'away' => [ 'noplayer' => [ 'male' => $this->club_player( 201 ), 'female' => $this->club_player( 202 ) ] ],
+        ];
+        $players = [ 'home' => [ '1' => 55, '2' => 0 ], 'away' => [ '1' => 0, '2' => 0 ] ];
+        $result  = $this->service->apply_dummy_players( 'MS', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ), $players, $dummies );
+        $this->assertSame( [ 55, 0 ], [ $result['home']['1'], $result['home']['2'] ] );
+        $this->assertSame( [ 0, 0 ], [ $result['away']['1'], $result['away']['2'] ] );
+    }
+
+    public function test_walkover_player1_applies_exact_dummies_for_doubles(): void {
+        $dummies = [
+            'home' => [ 'walkover' => [ 'male' => $this->club_player( 101 ), 'female' => $this->club_player( 102 ) ] ],
+            'away' => [ 'noplayer' => [ 'male' => $this->club_player( 201 ), 'female' => $this->club_player( 202 ) ] ],
+        ];
+        $empty  = [ 'home' => [ '1' => 0, '2' => 0 ], 'away' => [ '1' => 0, '2' => 0 ] ];
+        $result = $this->service->apply_dummy_players( 'XD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ), $empty, $dummies );
+        $this->assertSame( [ 101, 102, 201, 202 ], [ $result['home']['1'], $result['home']['2'], $result['away']['1'], $result['away']['2'] ] );
+        $kept = $this->service->apply_dummy_players( 'XD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player1' ), [ 'home' => [ '1' => 55, '2' => 0 ], 'away' => [ '1' => 0, '2' => 0 ] ], $dummies );
+        $this->assertSame( [ 55, 102 ], [ $kept['home']['1'], $kept['home']['2'] ] );
+    }
+
+    public function test_walkover_player2_applies_exact_dummies(): void {
+        $dummies = [
+            'away' => [ 'walkover' => [ 'male' => $this->club_player( 101 ), 'female' => $this->club_player( 102 ) ] ],
+            'home' => [ 'noplayer' => [ 'male' => $this->club_player( 201 ), 'female' => $this->club_player( 202 ) ] ],
+        ];
+        $empty  = [ 'home' => [ '1' => 0, '2' => 0 ], 'away' => [ '1' => 0, '2' => 0 ] ];
+        $result = $this->service->apply_dummy_players( 'XD', \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( 'walkover_player2' ), $empty, $dummies );
+        $this->assertSame( [ 101, 102, 201, 202 ], [ $result['away']['1'], $result['away']['2'], $result['home']['1'], $result['home']['2'] ] );
+    }
+
+    public static function missing_dummy_walkover_provider(): array {
+        return [
+            'md p1' => [ 'MD', 'walkover_player1', 'home' ],
+            'md p2' => [ 'MD', 'walkover_player2', 'away' ],
+            'xd p1' => [ 'XD', 'walkover_player1', 'home' ],
+            'xd p2' => [ 'XD', 'walkover_player2', 'away' ],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'missing_dummy_walkover_provider' )]
+    public function test_walkover_missing_dummies_apply_then_validate_without_error( string $type, string $status, string $winner ): void {
+        $this->registration_service->method( 'get_registration' )->willReturn( $this->createStub( Club_Player_DTO::class ) );
+        $players = [ 'home' => [ '1' => 0, '2' => 0 ], 'away' => [ '1' => 0, '2' => 0 ] ];
+        $players[ $winner ]['1'] = 55;
+        $applied = $this->service->apply_dummy_players( $type, \Racketmanager\Domain\Fixture\Fixture_Result_Status::from_form_value( $status ), $players, [] );
+        $this->assertSame( 55, $applied[ $winner ]['1'] );
+        $this->assertSame( 0, $applied[ $winner ]['2'] );
+        $this->service->validate_players_involved( $applied, [ 1, 2 ], 1, false, false, 'D', null, true );
+        $this->assertFalse( $this->service->get_error() );
+        $this->assertSame( [], $this->service->get_err_msgs() );
+        $this->assertSame( [], $this->service->get_err_flds() );
+    }
+
+    public function test_reverse_rubber_requires_player_to_have_played_earlier(): void {
+        $this->registration_service->method( 'get_registration' )->willReturn( $this->createStub( Club_Player_DTO::class ) );
+        $players = [ 1 => [ 'home' => [ 1 => 55 ], 'away' => [ 1 => 66 ] ], 2 => [ 'home' => [ 1 => 55 ], 'away' => [ 1 => 66 ] ] ];
+        $this->service->validate_players_involved( $players, [ 1 ], 1, false, false, 'S' );
+        $this->service->validate_players_involved( $players, [ 1 ], 2, false, true, 'S' );
+        $this->assertFalse( $this->service->get_error() );
+        $players[3] = [ 'home' => [ 1 => 88 ], 'away' => [ 1 => 66 ] ];
+        $this->service->validate_players_involved( $players, [ 1 ], 3, false, true, 'S' );
+        $this->assertTrue( $this->service->get_error() );
+        $this->assertSame( [ 'players_3_home_1' ], $this->service->get_err_flds() );
+        $this->assertSame( [ Player_Selection_Result::REASON_REVERSE_RUBBER_MUST_HAVE_PLAYED ], $this->service->get_err_msgs() );
     }
 }

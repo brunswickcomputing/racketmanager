@@ -83,6 +83,7 @@ final class Rule_Evaluator {
             Rule_Kind::FORBIDDEN_FALLBACK_NEW           => $this->forbidden_fallback_new( $rule, $file ),
             Rule_Kind::FORBIDDEN_PUBLIC_MUTABLE_PROPERTY => $this->forbidden_public_mutable_properties( $rule, $file ),
             Rule_Kind::FORBIDDEN_LITERAL_CONTAINER_KEY  => $this->forbidden_literal_container_keys( $rule, $file ),
+            Rule_Kind::FORBIDDEN_STRING_LITERAL         => $this->forbidden_string_literals( $rule, $file ),
             Rule_Kind::REQUIRE_VARIABLE                 => $this->require_variables( $rule, $file ),
             Rule_Kind::FORBIDDEN_METHOD_DECLARATION     => $this->forbidden_method_declarations( $rule, $file ),
             Rule_Kind::UNRESOLVED_FUNCTION_CALL         => $this->unresolved_function_calls( $rule, $file ),
@@ -510,6 +511,23 @@ final class Rule_Evaluator {
             }
             $detail       = sprintf( "%s->%s('%s')", $call['receiver'], $call['method'], $call['key'] );
             $violations[] = $this->violation( $rule, $file, $call['line'], $detail );
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return array<int, Violation>
+     */
+    private function forbidden_string_literals( Layer_Rule $rule, Source_File $file ): array {
+        $violations = [];
+        foreach ( $file->string_literals as $literal ) {
+            if ( ! empty( $literal['is_key'] ) ) {
+                continue;
+            }
+            if ( in_array( strtolower( $literal['value'] ), $rule->arguments, true ) ) {
+                $violations[] = $this->violation( $rule, $file, $literal['line'], "'" . $literal['value'] . "'" );
+            }
         }
 
         return $violations;

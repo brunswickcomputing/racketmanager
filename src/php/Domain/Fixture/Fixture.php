@@ -1612,21 +1612,16 @@ class Fixture implements Records_Events_Interface {
     }
 
     /**
-     * Get retired status.
+     * Apply a typed result status: sets the stored code and rewrites the custom status flags.
      *
-     * @return string|null
-     */
-    public function get_retired(): ?string {
-        return $this->custom['retired'] ?? null;
-    }
-
-    /**
-     * Get shared status.
+     * @param Fixture_Result_Status $result_status Result status.
      *
-     * @return string|null
+     * @return void
      */
-    public function get_shared(): ?string {
-        return $this->custom['shared'] ?? null;
+    public function apply_result_status( Fixture_Result_Status $result_status ): void {
+        $this->status = $result_status->code();
+        $this->custom = $result_status->apply_to_custom( is_array( $this->custom ) ? $this->custom : array() );
+        $this->set_status_flags();
     }
 
     /**
@@ -1740,7 +1735,11 @@ class Fixture implements Records_Events_Interface {
             $this->custom['sets'] = $result->get_sets();
         }
 
-        $this->set_status_flags();
+        if ( null !== Fixture_Status::try_from_value( $this->status ) ) {
+            $this->apply_result_status( Fixture_Result_Status::from_stored( $this->status, $this->custom ) );
+        } else {
+            $this->set_status_flags();
+        }
 
         $has_transitioned = $this->has_result_transitioned(
             $prev_home_points,
@@ -2195,14 +2194,15 @@ class Fixture implements Records_Events_Interface {
      *
      * Validates rubber membership in this fixture and controls mutations on the Rubber entity.
      *
-     * @param Rubber         $rubber      The rubber entity.
-     * @param float|int|null $home_points Home points.
-     * @param float|int|null $away_points Away points.
-     * @param int|null       $winner_id   Winner ID.
-     * @param int|null       $loser_id    Loser ID.
-     * @param int|null       $status      Status enum integer or null.
-     * @param array          $custom      Custom metadata (sets, stats, etc.).
-     * @param array          $players     Assigned players.
+     * @param Rubber                     $rubber      The rubber entity.
+     * @param float|int|null             $home_points Home points.
+     * @param float|int|null             $away_points Away points.
+     * @param int|null                   $winner_id   Winner ID.
+     * @param int|null                   $loser_id    Loser ID.
+     * @param int|null                   $status      Status enum integer or null.
+     * @param array                      $custom      Custom metadata (sets, stats, etc.).
+     * @param array                      $players     Assigned players.
+     * @param Fixture_Result_Status|null $result_status Typed status applied after recording.
      *
      * @return void
      * @throws DomainException If the rubber does not belong to this fixture.
@@ -2215,7 +2215,8 @@ class Fixture implements Records_Events_Interface {
         ?int $loser_id = null,
         ?int $status = null,
         array $custom = array(),
-        array $players = array()
+        array $players = array(),
+        ?Fixture_Result_Status $result_status = null
     ): void {
         if ( $rubber->get_match_id() !== (int) $this->get_id() ) {
             throw new DomainException( 'Rubber does not belong to this fixture' );
@@ -2229,6 +2230,9 @@ class Fixture implements Records_Events_Interface {
             $status,
             $custom
         );
+        if ( null !== $result_status ) {
+            $rubber->apply_result_status( $result_status );
+        }
 
         $rubber->assign_players( $players );
 

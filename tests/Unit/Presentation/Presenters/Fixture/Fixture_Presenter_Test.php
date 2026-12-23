@@ -62,6 +62,7 @@ class Fixture_Presenter_Test extends TestCase {
 
     protected function tearDown(): void {
         if ( null !== $this->probe_path && file_exists( $this->probe_path ) ) {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Test fixture file handling.
             unlink( $this->probe_path );
         }
         foreach ( $this->temp_dirs as $dir ) {
@@ -78,14 +79,16 @@ class Fixture_Presenter_Test extends TestCase {
 
     public function test_present_header_uses_option_gateway_for_date_and_time_format(): void {
         $presenter = $this->make_presenter( options: [ 'date_format' => 'd/m/Y', 'time_format' => 'H:i' ] );
-        $fixture   = $this->make_fixture( [
-            'get_id'          => 42,
-            'get_date'        => '2026-10-14 14:30:00',
-            'get_season'      => '2026',
-            'is_pending'      => false,
-            'get_home_points' => '4',
-            'get_away_points' => '2',
-        ] );
+        $fixture   = $this->make_fixture(
+            [
+                'get_id'          => 42,
+                'get_date'        => '2026-10-14 14:30:00',
+                'get_season'      => '2026',
+                'is_pending'      => false,
+                'get_home_points' => '4',
+                'get_away_points' => '2',
+            ]
+        );
 
         $league = $this->createStub( League::class );
         League_Test_Factory::set_property( $league, 'title', 'Division 1' );
@@ -109,13 +112,12 @@ class Fixture_Presenter_Test extends TestCase {
 
     #[DataProvider( 'resolve_match_status_provider' )]
     public function test_resolve_match_status( bool $is_walkover, ?string $walkover, bool $is_retired, ?string $retired, bool $is_shared, ?string $expected ): void {
-        $fixture = $this->make_fixture( [
-            'is_walkover'  => $is_walkover,
-            'get_walkover' => $walkover,
-            'is_retired'   => $is_retired,
-            'get_retired'  => $retired,
-            'is_shared'    => $is_shared,
-        ] );
+        $fixture = $this->make_fixture(
+            [
+                'get_status'   => $is_walkover ? 1 : ( $is_retired ? 2 : ( $is_shared ? 3 : null ) ),
+                'get_custom'   => array_filter( array( 'walkover' => $walkover, 'retired' => $retired ) ),
+            ]
+        );
 
         $method = ( new ReflectionClass( Fixture_Presenter::class ) )->getMethod( 'resolve_match_status' );
         $method->setAccessible( true );
@@ -282,14 +284,16 @@ class Fixture_Presenter_Test extends TestCase {
     // -------------------------------------------------------------------------
 
     public function test_map_to_header_read_model(): void {
-        $fixture = $this->make_fixture( [
-            'get_id'          => 123,
-            'get_season'      => '2023-24',
-            'get_date'        => '2023-10-10 19:00:00',
-            'get_home_points' => '5',
-            'get_away_points' => '3',
-            'is_pending'      => false,
-        ] );
+        $fixture = $this->make_fixture(
+            [
+                'get_id'          => 123,
+                'get_season'      => '2023-24',
+                'get_date'        => '2023-10-10 19:00:00',
+                'get_home_points' => '5',
+                'get_away_points' => '3',
+                'is_pending'      => false,
+            ]
+        );
 
         $league = $this->createStub( League::class );
         League_Test_Factory::set_property( $league, 'title', 'Division 1' );
@@ -355,15 +359,17 @@ class Fixture_Presenter_Test extends TestCase {
             'sets'          => [ 1 => [ 'player1' => 6, 'player2' => 4 ] ],
         ];
         $comments = [ 'home' => 'Home comment', 'away' => 'Away comment', 'result' => 'General comment' ];
-        $fixture  = $this->make_fixture( [
-            'get_id'        => 123,
-            'get_home_team' => '1',
-            'get_away_team' => '2',
-            'get_host'      => 'home',
-            'get_rubbers'   => [ $rubber ],
-            'get_custom'    => [ 'stats' => [ 'rubbers' => [ 'home' => 0, 'away' => 0 ] ], 'comments' => $comments ],
-            'get_comments'  => $comments,
-        ] );
+        $fixture  = $this->make_fixture(
+            [
+                'get_id'        => 123,
+                'get_home_team' => '1',
+                'get_away_team' => '2',
+                'get_host'      => 'home',
+                'get_rubbers'   => [ $rubber ],
+                'get_custom'    => [ 'stats' => [ 'rubbers' => [ 'home' => 0, 'away' => 0 ] ], 'comments' => $comments ],
+                'get_comments'  => $comments,
+            ]
+        );
 
         $club = $this->createStub( Club::class );
         $club->method( 'get_name' )->willReturn( 'Home Club' );
@@ -379,19 +385,22 @@ class Fixture_Presenter_Test extends TestCase {
         $home_team_details->club            = $club;
         $home_team_details->match_secretary = $match_secretary;
 
-        $dto = $this->make_app_details_dto( $fixture, [
-            'league'                 => $this->createStub( League::class ),
-            'event'                  => Event_Test_Factory::create( name: 'Summer League', num_sets: 3, overrides: array( 'scoring' => 'TB' ) ),
-            'competition'            => Competition_Test_Factory::create( type: Competition_Type::LEAGUE ),
-            'home_team'              => $home_team_details,
-            'away_team'              => $this->make_team_details( 'Away Team' ),
-            'rubbers'                => [ $rubber ],
-            'home_captain_name'      => 'Home Capt',
-            'home_captain_contactno' => '0777',
-            'home_captain_email'     => 'capt@home.com',
-            'link'                   => 'https://example.com/match/123/',
-            'is_update_allowed'      => (object) [ 'user_can_update' => true, 'match_approval_mode' => false, 'user_type' => 'admin' ],
-        ] );
+        $dto = $this->make_app_details_dto(
+            $fixture,
+            [
+                'league'                 => $this->createStub( League::class ),
+                'event'                  => Event_Test_Factory::create( name: 'Summer League', num_sets: 3, overrides: array( 'scoring' => 'TB' ) ),
+                'competition'            => Competition_Test_Factory::create( type: Competition_Type::LEAGUE ),
+                'home_team'              => $home_team_details,
+                'away_team'              => $this->make_team_details( 'Away Team' ),
+                'rubbers'                => [ $rubber ],
+                'home_captain_name'      => 'Home Capt',
+                'home_captain_contactno' => '0777',
+                'home_captain_email'     => 'capt@home.com',
+                'link'                   => 'https://example.com/match/123/',
+                'is_update_allowed'      => (object) [ 'user_can_update' => true, 'match_approval_mode' => false, 'user_type' => 'admin' ],
+            ]
+        );
 
         $model = $this->presenter->map_to_detail_read_model( $dto );
 
@@ -434,10 +443,12 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_map_to_detail_read_model_approvals_logic(): void {
-        $fixture = $this->make_fixture( [
-            'get_comments' => [ 'home' => 'Home comment', 'away' => 'Away comment', 'result' => 'General comment' ],
-            'get_host'     => 'home',
-        ] );
+        $fixture = $this->make_fixture(
+            [
+                'get_comments' => [ 'home' => 'Home comment', 'away' => 'Away comment', 'result' => 'General comment' ],
+                'get_host'     => 'home',
+            ]
+        );
         $dto     = $this->make_app_details_dto( $fixture, [ 'rubbers' => [], 'home_approver_name' => 'Approver A', 'away_approver_name' => null ] );
 
         $model = $this->presenter->map_to_detail_read_model( $dto );
@@ -459,10 +470,13 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_missing_home_team_only_includes_away_team(): void {
-        $dto = $this->make_app_details_dto( $this->make_fixture( [ 'get_host' => 'home' ] ), [
-            'away_team'         => $this->make_team_details( 'Away Team', 'Away Club' ),
-            'away_captain_name' => 'Away Capt',
-        ] );
+        $dto = $this->make_app_details_dto(
+            $this->make_fixture( [ 'get_host' => 'home' ] ),
+            [
+                'away_team'         => $this->make_team_details( 'Away Team', 'Away Club' ),
+                'away_captain_name' => 'Away Capt',
+            ]
+        );
 
         $model = $this->presenter->map_to_detail_read_model( $dto );
 
@@ -474,10 +488,13 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_away_host_uses_away_club_for_location(): void {
-        $dto = $this->make_app_details_dto( $this->make_fixture( [ 'get_host' => 'away' ] ), [
-            'home_team' => $this->make_team_details( 'Home Team', 'Home Club' ),
-            'away_team' => $this->make_team_details( 'Away Team', 'Away Club' ),
-        ] );
+        $dto = $this->make_app_details_dto(
+            $this->make_fixture( [ 'get_host' => 'away' ] ),
+            [
+                'home_team' => $this->make_team_details( 'Home Team', 'Home Club' ),
+                'away_team' => $this->make_team_details( 'Away Team', 'Away Club' ),
+            ]
+        );
 
         $model = $this->presenter->map_to_detail_read_model( $dto );
 
@@ -486,32 +503,36 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_empty_host_defaults_to_home_club(): void {
-        $dto = $this->make_app_details_dto( $this->make_fixture( [ 'get_host' => null ] ), [
-            'home_team' => $this->make_team_details( 'Home Team', 'Home Club' ),
-            'away_team' => $this->make_team_details( 'Away Team', 'Away Club' ),
-        ] );
+        $dto = $this->make_app_details_dto(
+            $this->make_fixture( [ 'get_host' => null ] ),
+            [
+                'home_team' => $this->make_team_details( 'Home Team', 'Home Club' ),
+                'away_team' => $this->make_team_details( 'Away Team', 'Away Club' ),
+            ]
+        );
 
         $this->assertSame( 'Home Club', $this->presenter->map_to_detail_read_model( $dto )->location['club_name'] );
     }
 
     public function test_away_host_without_away_team_has_no_location(): void {
-        $dto = $this->make_app_details_dto( $this->make_fixture( [ 'get_host' => 'away' ] ), [
-            'home_team' => $this->make_team_details( 'Home Team', 'Home Club' ),
-        ] );
+        $dto = $this->make_app_details_dto(
+            $this->make_fixture( [ 'get_host' => 'away' ] ),
+            [
+                'home_team' => $this->make_team_details( 'Home Team', 'Home Club' ),
+            ]
+        );
 
         $this->assertNull( $this->presenter->map_to_detail_read_model( $dto )->location );
     }
 
     public static function match_status_provider(): array {
         return [
-            'walkover home'           => [ [ 'get_walkover' => 'home' ], 'walkover_player1' ],
-            'walkover away'           => [ [ 'get_walkover' => 'away' ], 'walkover_player2' ],
-            'walkover beats all'      => [ [ 'get_walkover' => 'away', 'get_shared' => '1', 'get_retired' => 'home', 'is_abandoned' => true ], 'walkover_player2' ],
-            'shared'                  => [ [ 'get_shared' => '1' ], 'share' ],
-            'shared beats retired'    => [ [ 'get_shared' => '1', 'get_retired' => 'home', 'is_abandoned' => true ], 'share' ],
-            'retired home'            => [ [ 'get_retired' => 'home' ], 'retired_player1' ],
-            'retired away'            => [ [ 'get_retired' => 'away' ], 'retired_player2' ],
-            'retired beats abandoned' => [ [ 'get_retired' => 'away', 'is_abandoned' => true ], 'retired_player2' ],
+            'walkover home'           => [ [ 'get_status' => 1, 'get_custom' => [ 'walkover' => 'home' ] ], 'walkover_player1' ],
+            'walkover away'           => [ [ 'get_status' => 1, 'get_custom' => [ 'walkover' => 'away' ] ], 'walkover_player2' ],
+            'shared'                  => [ [ 'get_status' => 3 ], 'share' ],
+            'retired home'            => [ [ 'get_status' => 2, 'get_custom' => [ 'retired' => 'home' ] ], 'retired_player1' ],
+            'retired away'            => [ [ 'get_status' => 2, 'get_custom' => [ 'retired' => 'away' ] ], 'retired_player2' ],
+            'retired beats abandoned' => [ [ 'get_status' => 2, 'get_custom' => [ 'retired' => 'away' ], 'is_abandoned' => true ], 'retired_player2' ],
             'abandoned'               => [ [ 'is_abandoned' => true ], 'abandoned' ],
             'none'                    => [ [], null ],
         ];
@@ -544,15 +565,17 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_permissions_are_cast_and_editing_hides_buttons(): void {
-        $dto = $this->make_app_details_dto( properties: [
-            'is_update_allowed' => (object) [
-                'user_can_update'     => 1,
-                'match_approval_mode' => 0,
-                'user_type'           => 'captain',
-                'user_team'           => 'home',
-                'match_update'        => true,
-            ],
-        ] );
+        $dto = $this->make_app_details_dto(
+            properties: [
+                'is_update_allowed' => (object) [
+                    'user_can_update'     => 1,
+                    'match_approval_mode' => 0,
+                    'user_type'           => 'captain',
+                    'user_team'           => 'home',
+                    'match_update'        => true,
+                ],
+            ]
+        );
 
         $model = $this->presenter->map_to_detail_read_model( $dto );
         $this->assertTrue( $model->permissions['user_can_update'] );
@@ -872,12 +895,15 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_render_result_form_non_mixed_and_singles_rubbers_gender_dropdowns(): void {
-        $html = $this->render_editing_form( 104, [
-            $this->build_test_rubber( 1, 'WD', 'WD1' ),
-            $this->build_test_rubber( 2, 'MD', 'MD1' ),
-            $this->build_test_rubber( 3, 'WS', 'WS1' ),
-            $this->build_test_rubber( 4, 'MS', 'MS1' ),
-        ] );
+        $html = $this->render_editing_form(
+            104,
+            [
+                $this->build_test_rubber( 1, 'WD', 'WD1' ),
+                $this->build_test_rubber( 2, 'MD', 'MD1' ),
+                $this->build_test_rubber( 3, 'WS', 'WS1' ),
+                $this->build_test_rubber( 4, 'MS', 'MS1' ),
+            ]
+        );
 
         // Rubber 1 (WD): Both slots must have female options.
         $this->assertSame( [ '0', '103', '104' ], array_column( $this->extract_select_options( $html, 'players_1_home_1' ), 'value' ) );
@@ -897,11 +923,14 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_render_result_form_uses_gender_options_per_rubber_in_league_fixture(): void {
-        $html = $this->render_editing_form( 105, [
-            $this->build_test_rubber( 1, 'WD', 'WD1' ),
-            $this->build_test_rubber( 2, 'MD', 'MD1' ),
-            $this->build_test_rubber( 3, 'XD', 'XD1' ),
-        ] );
+        $html = $this->render_editing_form(
+            105,
+            [
+                $this->build_test_rubber( 1, 'WD', 'WD1' ),
+                $this->build_test_rubber( 2, 'MD', 'MD1' ),
+                $this->build_test_rubber( 3, 'XD', 'XD1' ),
+            ]
+        );
 
         $expected_options    = [
             'home' => [ 'm' => [ '0', '101', '102' ], 'f' => [ '0', '103', '104' ] ],
@@ -928,16 +957,18 @@ class Fixture_Presenter_Test extends TestCase {
     }
 
     public function test_render_header_outputs_model_content(): void {
-        $header_model = $this->make_header_model( [
-            'id'             => 88,
-            'event_name'     => 'Summer League',
-            'league_name'    => 'Premier Division',
-            'home_team_name' => 'LTC Hawks',
-            'home_team_url'  => 'https://example.com/hawks',
-            'away_team_name' => 'WTC Eagles',
-            'away_team_url'  => 'https://example.com/eagles',
-            'match_link'     => 'https://example.com/match/88',
-        ] );
+        $header_model = $this->make_header_model(
+            [
+                'id'             => 88,
+                'event_name'     => 'Summer League',
+                'league_name'    => 'Premier Division',
+                'home_team_name' => 'LTC Hawks',
+                'home_team_url'  => 'https://example.com/hawks',
+                'away_team_name' => 'WTC Eagles',
+                'away_team_url'  => 'https://example.com/eagles',
+                'match_link'     => 'https://example.com/match/88',
+            ]
+        );
 
         $html = $this->make_render_presenter()->render_header( $header_model );
 
@@ -948,16 +979,18 @@ class Fixture_Presenter_Test extends TestCase {
 
     public function test_render_header_fragment_html_with_extra_arg_renders_model(): void {
         $presenter    = $this->make_render_presenter();
-        $header_model = $this->make_header_model( [
-            'id'             => 99,
-            'event_name'     => 'Scoped Event',
-            'league_name'    => 'Scoped League',
-            'home_team_name' => 'Team A',
-            'home_team_url'  => 'https://example.com/a',
-            'away_team_name' => 'Team B',
-            'away_team_url'  => 'https://example.com/b',
-            'match_link'     => 'https://example.com/match/99',
-        ] );
+        $header_model = $this->make_header_model(
+            [
+                'id'             => 99,
+                'event_name'     => 'Scoped Event',
+                'league_name'    => 'Scoped League',
+                'home_team_name' => 'Team A',
+                'home_team_url'  => 'https://example.com/a',
+                'away_team_name' => 'Team B',
+                'away_team_url'  => 'https://example.com/b',
+                'match_link'     => 'https://example.com/match/99',
+            ]
+        );
 
         $html = ( new ReflectionMethod( $presenter, 'render' ) )->invoke(
             $presenter,
@@ -1047,10 +1080,13 @@ class Fixture_Presenter_Test extends TestCase {
     private function make_rubber_dto( ?Event $event = null, int $fixture_id = 123, string $season = '2024' ): \Racketmanager\Application\Fixture\DTOs\Fixture_Details_DTO {
         $fixture = $this->make_fixture( [ 'get_id' => $fixture_id, 'get_home_team' => '1', 'get_away_team' => '2', 'get_season' => $season ] );
 
-        return $this->make_app_details_dto( $fixture, [
-            'event'       => $event ?? Event_Test_Factory::create( name: 'Event', num_sets: 3 ),
-            'competition' => Competition_Test_Factory::create( type: Competition_Type::LEAGUE ),
-        ] );
+        return $this->make_app_details_dto(
+            $fixture,
+            [
+                'event'       => $event ?? Event_Test_Factory::create( name: 'Event', num_sets: 3 ),
+                'competition' => Competition_Test_Factory::create( type: Competition_Type::LEAGUE ),
+            ]
+        );
     }
 
     private function invoke_map_rubber( object $rubber, \Racketmanager\Application\Fixture\DTOs\Fixture_Details_DTO $dto ): array {
@@ -1085,7 +1121,9 @@ class Fixture_Presenter_Test extends TestCase {
     private function make_theme_override( string $prefix, string $css_class, string $label ): string {
         $dir               = sys_get_temp_dir() . '/' . $prefix . uniqid();
         $this->temp_dirs[] = $dir;
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- Test fixture file handling.
         mkdir( $dir . '/racketmanager/match/fragments', 0777, true );
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture file handling.
         file_put_contents(
             $dir . '/racketmanager/match/fragments/header.php',
             '<div class="' . $css_class . '">' . $label . ': <?php echo esc_html( $vm->event_name ); ?></div>'
@@ -1116,16 +1154,19 @@ class Fixture_Presenter_Test extends TestCase {
             if ( is_dir( $path ) ) {
                 $this->delete_directory( $path );
             } else {
+                // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Test fixture file handling.
                 unlink( $path );
             }
         }
 
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Test fixture file handling.
         rmdir( $dir );
     }
 
     private function render_probe( object $model, array $extra ): array {
         $this->probe_name = 'match/fragments/zz-fixture-scope-probe-' . uniqid();
         $this->probe_path = RACKETMANAGER_PATH . 'templates/' . $this->probe_name . '.php';
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture file handling.
         file_put_contents(
             $this->probe_path,
             '<?php $GLOBALS["rm_fixture_scope_probe"] = array( "vm" => $vm ?? null, "arbitrary_arg_set" => isset( $arbitrary_arg ) );'

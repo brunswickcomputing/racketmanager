@@ -23,6 +23,7 @@ use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Domain\Enums\Fixture\Fixture_Update_Status;
 use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
+use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Fixture\Result_Entry_Permission;
 use Racketmanager\Domain\Fixture\Rubber;
 use Racketmanager\Domain\Fixture\Rubber_Factory;
@@ -34,6 +35,7 @@ use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
 use Racketmanager\Domain\Communication\Ports\Results_Report_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
+use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Result\Ports\Results_Checker_Repository_Interface;
 use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
 use Racketmanager\Services\Club_Service;
@@ -976,6 +978,394 @@ class Fixture_Result_Manager_Test extends TestCase {
 
         $response = $this->manager->handle_team_result_update( $fixture, $request );
         $this->assertInstanceOf( \Racketmanager\Domain\DTO\Fixture\Team_Result_Response::class, $response );
+    }
+
+    public static function team_form_status_cases(): array {
+        return [
+            'share'            => [ 'share', 3, 'share', 'true' ],
+            'walkover home'    => [ 'walkover_player1', 1, 'walkover', 'home' ],
+            'walkover away'    => [ 'walkover_player2', 1, 'walkover', 'away' ],
+            'retired home'     => [ 'retired_player1', 2, 'retired', 'home' ],
+            'retired away'     => [ 'retired_player2', 2, 'retired', 'away' ],
+            'abandoned'        => [ 'abandoned', 6, 'abandoned', 'true' ],
+            'cancelled'        => [ 'cancelled', 8, 'cancelled', 'true' ],
+            'unknown'          => [ 'bogus', 0, null, null ],
+            'empty'            => [ '', 0, null, null ],
+        ];
+    }
+
+    #[DataProvider( 'team_form_status_cases' )]
+    public function test_handle_team_result_update_stores_numeric_status_and_flags( string $form, int $expected_status, ?string $flag, ?string $flag_value ): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '1', 'away_team' => '2' ] );
+
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true, 'user_team' => 'home' ] );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $captured = null;
+        $this->result_service->expects( $this->once() )
+            ->method( 'apply_to_fixture' )
+            ->willReturnCallback(
+                static function ( Fixture $fix, Result $result ) use ( &$captured ): void {
+                    $captured = $result;
+                }
+            );
+
+        $request = new Team_Result_Update_Request(
+            match_id: 501,
+            match_status: $form,
+            rubber_statuses: [],
+            rubber_ids: [],
+            rubber_types: [],
+            players: [],
+            sets: []
+        );
+        $this->manager->handle_team_result_update( $fixture, $request );
+
+        $this->assertInstanceOf( Result::class, $captured );
+        $this->assertSame( $expected_status, (int) $captured->get_status() );
+        if ( null !== $flag ) {
+            $this->assertSame( $flag_value, $captured->get_custom()[ $flag ] ?? null );
+        } else {
+            foreach ( [ 'share', 'walkover', 'retired', 'abandoned', 'cancelled' ] as $key ) {
+                $this->assertArrayNotHasKey( $key, $captured->get_custom() );
+            }
+        }
+    }
+
+    public function test_team_finalize_uses_typed_share_over_contradictory_raw_status(): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '1', 'away_team' => '2' ] );
+        $league  = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true, 'user_team' => 'home' ] );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $captured = null;
+        $this->result_service->expects( $this->once() )->method( 'apply_to_fixture' )
+            ->willReturnCallback(
+                static function ( Fixture $fix, Result $result ) use ( &$captured ): void {
+                    $captured = $result;
+                }
+            );
+
+        $request = new Team_Result_Update_Request(
+            match_id: 501,
+            match_status: 'played',
+            rubber_statuses: [],
+            rubber_ids: [],
+            rubber_types: [],
+            players: [],
+            sets: [],
+            match_result_status: Fixture_Result_Status::from_form_value( 'share' )
+        );
+        $this->manager->handle_team_result_update( $fixture, $request );
+
+        $this->assertInstanceOf( Result::class, $captured );
+        $this->assertSame( Fixture_Status::SHARED->value, $captured->get_status() );
+        $this->assertSame( 'true', $captured->get_custom()['share'] ?? null );
+    }
+
+    public static function rubber_shared_status_cases(): array {
+        return [
+            'numeric' => [ '3' ],
+            'text'    => [ 'share' ],
+        ];
+    }
+
+    #[DataProvider( 'rubber_shared_status_cases' )]
+    public function test_team_update_passes_typed_shared_rubber_status_with_legacy_text( string $form ): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '1', 'away_team' => '2' ] );
+        $league  = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true, 'user_team' => 'home' ] );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $received = null;
+        $this->rubber_manager->expects( $this->once() )->method( 'handle_rubber_update' )
+            ->willReturnCallback(
+                static function ( Fixture $fix, \Racketmanager\Domain\DTO\Rubber\Rubber_Update_Request $request ) use ( &$received ): Rubber_Update_Result {
+                    $received = $request;
+                    return new Rubber_Update_Result(
+                        rubber_id: $request->rubber_id,
+                        home_points: 0.0,
+                        away_points: 0.0,
+                        winner_id: null,
+                        players: [],
+                        sets: [],
+                        status: 3,
+                        custom: [ 'share' => 'true' ],
+                        stats: []
+                    );
+                }
+            );
+
+        $request = new Team_Result_Update_Request(
+            match_id: 501,
+            match_status: 'played',
+            rubber_statuses: [ 1 => $form ],
+            rubber_ids: [ 1 => 10 ],
+            rubber_types: [ 1 => 'S' ],
+            players: [],
+            sets: []
+        );
+        $response = $this->manager->handle_team_result_update( $fixture, $request );
+
+        $this->assertFalse( $response->error );
+        $this->assertNotNull( $received );
+        $this->assertSame( 10, $received->rubber_id );
+        $this->assertSame( 3, $received->result_status->code() );
+        $this->assertTrue( $received->result_status->is_shared() );
+        $this->assertSame( 'share', $received->rubber_status );
+    }
+
+    public static function stale_flag_cases(): array {
+        return [
+            'share to complete'  => [ '', 0, [] ],
+            'share to walkover'  => [ 'walkover_player2', 1, [ 'walkover' ] ],
+        ];
+    }
+
+    #[DataProvider( 'stale_flag_cases' )]
+    public function test_handle_team_result_update_clears_stale_flags( string $form, int $expected_status, array $expected_flags ): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '1', 'away_team' => '2' ] );
+        $fixture->set_custom( [ 'share' => 'true', 'walkover' => 'home', 'keep' => 'x' ] );
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true, 'user_team' => 'home' ] );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+        $captured = null;
+        $this->result_service->method( 'apply_to_fixture' )->willReturnCallback(
+            static function ( Fixture $fix, Result $result ) use ( &$captured ): void {
+                $captured = $result;
+            }
+        );
+        $request = new Team_Result_Update_Request( match_id: 501, match_status: $form, rubber_statuses: [], rubber_ids: [], rubber_types: [], players: [], sets: [] );
+        $this->manager->handle_team_result_update( $fixture, $request );
+
+        $this->assertSame( $expected_status, (int) $captured->get_status() );
+        $custom = $captured->get_custom();
+        $this->assertSame( 'x', $custom['keep'] ?? null );
+        foreach ( [ 'share', 'walkover', 'retired' ] as $key ) {
+            if ( in_array( $key, $expected_flags, true ) ) {
+                $this->assertArrayHasKey( $key, $custom );
+            } else {
+                $this->assertArrayNotHasKey( $key, $custom );
+            }
+        }
+        if ( 'walkover_player2' === $form ) {
+            $this->assertSame( 'away', $custom['walkover'] );
+        }
+    }
+
+    public function test_handle_team_result_update_awards_shared_points_and_records_draw(): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '11', 'away_team' => '12' ] );
+        $league  = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5', 'num_rubbers' => 3 ] );
+        $league->set_point_rule(
+            wp_json_encode(
+                [
+                    'match_result'        => 'rubber_count',
+                    'rubber_win'          => 1,
+                    'rubber_draw'         => 0.5,
+                    'shared_match'        => 0.5,
+                    'forwalkover_match'   => 0,
+                    'forwalkover_rubber'  => 0,
+                ]
+            )
+        );
+        $league->set_num_rubbers( 3 );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true, 'user_team' => 'home' ] );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $captured = null;
+        $this->result_service->expects( $this->once() )
+            ->method( 'apply_to_fixture' )
+            ->willReturnCallback(
+                static function ( Fixture $fix, Result $result ) use ( &$captured ): void {
+                    $captured = $result;
+                }
+            );
+        $request = new Team_Result_Update_Request( match_id: 501, match_status: 'share', rubber_statuses: [], rubber_ids: [], rubber_types: [], players: [], sets: [] );
+
+        $this->manager->handle_team_result_update( $fixture, $request );
+
+        $this->assertInstanceOf( Result::class, $captured );
+        $this->assertSame( Fixture_Status::SHARED->value, $captured->get_status() );
+        $this->assertSame( 'true', $captured->get_custom()['share'] ?? null );
+        $this->assertSame( 1.5, $captured->get_home_points() );
+        $this->assertSame( 1.5, $captured->get_away_points() );
+        $this->assertSame( -1, $captured->get_winner_id() );
+    }
+
+    public function test_handle_team_result_update_clears_share_before_determining_winner(): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '11', 'away_team' => '12' ] );
+        $fixture->set_custom( [ 'share' => 'true', 'keep' => 'x' ] );
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true, 'user_team' => 'home' ] );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $rubber = Rubber_Factory::from_object( (object) [ 'id' => 10, 'match_id' => 501 ] );
+        $this->rubber_manager->method( 'handle_rubber_update' )
+            ->willReturnCallback(
+                static function ( Fixture $fix ) use ( $rubber ): Rubber_Update_Result {
+                    $fix->record_rubber_result( $rubber, 2.0, 0.0, 11, 12, 0, [], [] );
+                    return new Rubber_Update_Result(
+                        rubber_id: 10,
+                        home_points: 2.0,
+                        away_points: 0.0,
+                        winner_id: 11,
+                        players: [],
+                        sets: [],
+                        status: 0,
+                        custom: [],
+                        stats: []
+                    );
+                }
+            );
+
+        $captured = null;
+        $this->result_service->expects( $this->once() )
+            ->method( 'apply_to_fixture' )
+            ->willReturnCallback(
+                static function ( Fixture $fix, Result $result ) use ( &$captured ): void {
+                    $captured = $result;
+                }
+            );
+        $request = new Team_Result_Update_Request(
+            match_id: 501,
+            match_status: '',
+            rubber_statuses: [ '' ],
+            rubber_ids: [ 10 ],
+            rubber_types: [ 'S' ],
+            players: [],
+            sets: []
+        );
+
+        $this->manager->handle_team_result_update( $fixture, $request );
+
+        $this->assertInstanceOf( Result::class, $captured );
+        $this->assertSame( 0, $captured->get_status() );
+        $this->assertSame( 11, $captured->get_winner_id() );
+        $this->assertSame( 12, $captured->get_loser_id() );
+        $this->assertArrayNotHasKey( 'share', $captured->get_custom() );
+        $this->assertSame( 'x', $captured->get_custom()['keep'] ?? null );
+    }
+
+    public function test_handle_fixture_result_update_clears_prior_status_flags(): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '11', 'away_team' => '12' ] );
+        $fixture->set_custom( [ 'share' => 'true', 'walkover' => 'home', 'keep' => 'x' ] );
+        $league = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn(
+            (object) [
+                'user_can_update' => true,
+                'user_team'       => 'home',
+                'user_type'       => 'admin',
+            ]
+        );
+        $this->score_validator->method( 'get_err_msgs' )->willReturn( [] );
+
+        $captured = null;
+        $this->result_service->expects( $this->once() )
+            ->method( 'apply_to_fixture' )
+            ->willReturnCallback(
+                static function ( Fixture $fix, Result $result ) use ( &$captured ): void {
+                    $captured = $result;
+                }
+            );
+        $request = new Fixture_Result_Update_Request( fixture_id: 501, sets: [], match_status: 'retired_player2', confirmed: 'N' );
+
+        $this->manager->handle_fixture_result_update( $fixture, $request );
+
+        $this->assertInstanceOf( Result::class, $captured );
+        $this->assertSame( Fixture_Status::RETIRED->value, $captured->get_status() );
+        $custom = $captured->get_custom();
+        $this->assertSame( 'away', $custom['retired'] ?? null );
+        $this->assertArrayNotHasKey( 'share', $custom );
+        $this->assertArrayNotHasKey( 'walkover', $custom );
+        $this->assertSame( 'x', $custom['keep'] ?? null );
+        $this->assertArrayHasKey( 'sets', $custom );
+    }
+
+    public static function single_share_cases(): array {
+        return [
+            'numeric' => [ new Fixture_Result_Update_Request( fixture_id: 501, sets: [], match_status: '3', confirmed: 'N' ) ],
+            'text'    => [ new Fixture_Result_Update_Request( fixture_id: 501, sets: [], match_status: 'share', confirmed: 'N' ) ],
+            'typed'   => [ new Fixture_Result_Update_Request( fixture_id: 501, sets: [], match_status: 'ignored', confirmed: 'N', match_result_status: Fixture_Result_Status::from_form_value( 'share' ) ) ],
+        ];
+    }
+
+    #[DataProvider( 'single_share_cases' )]
+    public function test_handle_fixture_result_update_stores_share_code( Fixture_Result_Update_Request $request ): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '11', 'away_team' => '12' ] );
+        $league  = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true, 'user_team' => 'home', 'user_type' => 'admin' ] );
+        $this->score_validator->method( 'get_err_msgs' )->willReturn( [] );
+
+        $captured = null;
+        $this->result_service->expects( $this->once() )->method( 'apply_to_fixture' )
+            ->willReturnCallback(
+                static function ( Fixture $fix, Result $result ) use ( &$captured ): void {
+                    $captured = $result;
+                }
+            );
+
+        $this->manager->handle_fixture_result_update( $fixture, $request );
+
+        $this->assertInstanceOf( Result::class, $captured );
+        $this->assertSame( Fixture_Status::SHARED->value, $captured->get_status() );
+    }
+
+    public static function rubber_cancelled_cases(): array {
+        return [
+            'text'     => [ 'cancelled', null, true ],
+            'numeric'  => [ '8', null, true ],
+            'typed'    => [ 'played', Fixture_Result_Status::from_form_value( 'cancelled' ), true ],
+            'negative' => [ 'played', null, false ],
+        ];
+    }
+
+    #[DataProvider( 'rubber_cancelled_cases' )]
+    public function test_team_update_passes_is_cancelled_to_rubber( string $match_status, ?Fixture_Result_Status $typed, bool $expected ): void {
+        $fixture = Fixture_Factory::from_object( (object) [ 'id' => 501, 'league_id' => 50, 'home_team' => '1', 'away_team' => '2' ] );
+        $league  = League_Test_Factory::from_object( (object) [ 'id' => 50, 'title' => 'Division 5' ] );
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_repository->method( 'find_by_id' )->willReturn( $league );
+        $this->permission_service->method( 'is_update_allowed' )->willReturn( (object) [ 'user_can_update' => true, 'user_team' => 'home' ] );
+        $this->rubber_repository->method( 'find_by_fixture_id' )->willReturn( [] );
+
+        $received = null;
+        $this->rubber_manager->method( 'handle_rubber_update' )
+            ->willReturnCallback(
+                static function ( Fixture $fix, \Racketmanager\Domain\DTO\Rubber\Rubber_Update_Request $request ) use ( &$received ): Rubber_Update_Result {
+                    $received = $request;
+                    return new Rubber_Update_Result( rubber_id: $request->rubber_id, home_points: 0.0, away_points: 0.0, winner_id: null, players: [], sets: [], status: 0, custom: [], stats: [] );
+                }
+            );
+
+        $request = new Team_Result_Update_Request(
+            match_id: 501,
+            match_status: $match_status,
+            rubber_statuses: [ 1 => '' ],
+            rubber_ids: [ 1 => 10 ],
+            rubber_types: [ 1 => 'S' ],
+            players: [],
+            sets: [],
+            match_result_status: $typed
+        );
+        $this->manager->handle_team_result_update( $fixture, $request );
+
+        $this->assertNotNull( $received );
+        $this->assertSame( $expected, $received->is_cancelled );
     }
 
     public static function handler_persisted_status_cases(): array {

@@ -387,6 +387,19 @@ class Rubber {
     }
 
     /**
+     * Apply a typed result status: sets the stored code and rewrites the custom status flags.
+     *
+     * @param Fixture_Result_Status $result_status Result status.
+     *
+     * @return void
+     */
+    public function apply_result_status( Fixture_Result_Status $result_status ): void {
+        $this->status = $result_status->code();
+        $this->custom = $result_status->apply_to_custom( is_array( $this->custom ) ? $this->custom : array() );
+        $this->sync_derived_state();
+    }
+
+    /**
      * Get status.
      *
      * @return int|null

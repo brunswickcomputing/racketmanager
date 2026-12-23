@@ -83,6 +83,7 @@ final readonly class Source_File {
         public array $fallback_news = [],
         public array $public_properties = [],
         public array $literal_key_method_calls = [],
+        public array $string_literals = [],
         public array $declared_methods = [],
         public array $globals_writes = [],
         public array $coalesce_fallbacks = [],

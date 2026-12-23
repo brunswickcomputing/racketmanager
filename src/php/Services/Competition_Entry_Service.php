@@ -10,67 +10,70 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Services;
 
-use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
-use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
-use Racketmanager\Domain\Ports\Clock_Interface;
 use ArrayAccess;
 use Exception;
-use Racketmanager\Infrastructure\Wordpress\Messages\Club_Message_Lookup;
-use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Message_Lookup;
-use Racketmanager\Domain\Club\Club;
-use Racketmanager\Domain\DTO\Team\Team_Entry_DTO;
-use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
-use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Response_DTO;
-use Racketmanager\Domain\DTO\Tournament\Tournament_Invoice_Details_DTO;
-use Racketmanager\Application\Tournament\DTO\Tournament_Partner_Request_DTO;
-use Racketmanager\Domain\Enums\Team_Profile;
-use Racketmanager\Domain\Competition\League_Team_Factory;
-use Racketmanager\Domain\Finance\Invoice;
-use Racketmanager\Domain\Player\Player;
-use Racketmanager\Domain\Shared\Seo_Slug;
-use Racketmanager\Domain\Shared\Validation_Failed_Exception;
-use Racketmanager\Domain\Team\Team_Factory;
-use Racketmanager\Domain\Tournament\Tournament;
-use Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO;
-use Racketmanager\Domain\Event\Event_Eligibility_Policy;
-use Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event;
-use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
-use Racketmanager\Domain\Tournament\Currency;
-use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
-use Racketmanager\Domain\Tournament\Tournament_Entry;
-use Racketmanager\Domain\Value_Objects\Money;
-use Racketmanager\Domain\Finance\Exceptions\Charge_Not_Found_Exception;
-use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
-use Racketmanager\Domain\Club\Exceptions\Clubs_Not_Found_Exception;
-use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
-use Racketmanager\Domain\Event\Exceptions\Event_Not_Found_Exception;
-use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
-use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
-use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
-use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
-use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
+use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator;
 use Racketmanager\Application\Mail\Mailer_Interface;
-use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use Racketmanager\Application\Ports\Transaction_Manager_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
-use Racketmanager\Domain\Tournament\Exceptions\Tournament_Withdrawal_Failed_Exception;
+use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
+use Racketmanager\Application\Tournament\DTO\Tournament_Partner_Request_DTO;
+use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
+use Racketmanager\Domain\Club\Club;
+use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Clubs_Not_Found_Exception;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
+use Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event;
+use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
+use Racketmanager\Domain\Competition\League_Team_Factory;
 use Racketmanager\Domain\Competition\Ports\Event_Repository_Interface;
-use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Repository_Interface;
 use Racketmanager\Domain\Competition\Ports\League_Team_Repository_Interface;
-use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
-use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
-use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Domain\DTO\Team\Team_Entry_DTO;
+use Racketmanager\Domain\DTO\Tournament\Partner_Fee_Breakdown;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Date_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Entry_Response_DTO;
+use Racketmanager\Domain\DTO\Tournament\Tournament_Invoice_Details_DTO;
+use Racketmanager\Domain\Enums\Team_Profile;
+use Racketmanager\Domain\Event\Event_Eligibility_Policy;
+use Racketmanager\Domain\Event\Exceptions\Event_Not_Found_Exception;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
+use Racketmanager\Domain\Finance\Exceptions\Charge_Not_Found_Exception;
+use Racketmanager\Domain\Finance\Invoice;
+use Racketmanager\Domain\Fixture\Fixture;
+use Racketmanager\Domain\Fixture\Played_Fixtures_Policy;
 use Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface;
 use Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface;
-use Racketmanager\Domain\Fixture\Played_Fixtures_Policy;
-use Racketmanager\Services\Competition\Event_Query_Service;
+use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Player;
+use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
+use Racketmanager\Domain\Ports\Clock_Interface;
+use Racketmanager\Domain\Shared\Exceptions\Invalid_Argument_Exception;
+use Racketmanager\Domain\Shared\Seo_Slug;
+use Racketmanager\Domain\Shared\Validation_Failed_Exception;
+use Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception;
+use Racketmanager\Domain\Team\Ports\Team_Repository_Interface;
+use Racketmanager\Domain\Team\Team_Factory;
+use Racketmanager\Domain\Tournament\Currency;
+use Racketmanager\Domain\Tournament\Events\Tournament_Partner_Removed_Event;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception;
+use Racketmanager\Domain\Tournament\Exceptions\Tournament_Withdrawal_Failed_Exception;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Entry_Repository_Interface;
+use Racketmanager\Domain\Tournament\Ports\Tournament_Repository_Interface;
+use Racketmanager\Domain\Tournament\Tournament;
+use Racketmanager\Domain\Tournament\Tournament_Entry;
+use Racketmanager\Domain\Value_Objects\Money;
+use Racketmanager\Infrastructure\Wordpress\Messages\Club_Message_Lookup;
+use Racketmanager\Infrastructure\Wordpress\Messages\Competition_Message_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Messages\Event_Type_Lookup;
 use Racketmanager\Infrastructure\Wordpress\Messages\Match_Day_Lookup;
-use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator;
-use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Validator;
+use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
+use Racketmanager\Infrastructure\Wordpress\Wp_Current_User;
+use Racketmanager\Services\Competition\Event_Query_Service;
 use stdClass;
 use Throwable;
 use TypeError;
@@ -180,144 +183,6 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $this->event_dispatcher            = $event_dispatcher;
         $this->fixture_repository          = $fixture_repository;
         $this->team_fixture_lock           = $team_fixture_lock;
-    }
-
-    /**
-     * Creates a validation exception from a validator-like object.
-     *
-     * Reads validation errors from accessor methods when available, falls back to legacy public properties, keeps the first message per field, and adds a default validation error when no field errors exist. The exception status is that of the first error.
-     *
-     * @param object $validator Validator-like object exposing error accessors or compatible public error properties.
-     * @param string $default_message Default translatable message to use when a validator message is unavailable.
-     *
-     * @return Validation_Failed_Exception Exception populated with field messages and HTTP status.
-     *
-     * @throws Throwable If a validator accessor method throws while reading validation errors.
-     */
-    private function create_validation_exception_from_validator( object $validator, string $default_message ): Validation_Failed_Exception {
-        $errors   = array();
-        $messages = array();
-        $fields   = method_exists( $validator, 'get_error_fields' ) ? $validator->get_error_fields() : ( $validator->err_flds ?? [] );
-        $texts    = method_exists( $validator, 'get_error_messages' ) ? $validator->get_error_messages() : ( $validator->err_msgs ?? [] );
-        $statuses = method_exists( $validator, 'get_error_statuses' ) ? $validator->get_error_statuses() : ( $validator->err_statuses ?? [] );
-        $status   = method_exists( $validator, 'get_status' ) ? $validator->get_status() : ( $validator->status ?? 400 );
-        $codes_in = method_exists( $validator, 'get_error_codes' ) ? $validator->get_error_codes() : ( $validator->err_codes ?? [] );
-        $ctx_in   = method_exists( $validator, 'get_error_context' ) ? $validator->get_error_context() : ( $validator->err_context ?? [] );
-        $codes    = array();
-        $contexts = array();
-        $first    = null;
-
-        foreach ( $fields as $index => $field ) {
-            if ( array_key_exists( $field, $errors ) ) {
-                continue;
-            }
-            $errors[ $field ] = $texts[ $index ] ?? $default_message;
-            if ( ! empty( $codes_in[ $index ] ) ) {
-                $codes[ $field ]    = $codes_in[ $index ];
-                $contexts[ $field ] = $ctx_in[ $index ] ?? array();
-            }
-            $messages[] = $errors[ $field ];
-            $first    ??= $statuses[ $index ] ?? 400;
-        }
-
-        if ( empty( $fields ) ) {
-            $message                    = method_exists( $validator, 'get_message' ) ? $validator->get_message() : ( $validator->msg ?? null );
-            $errors['validation_error'] = $message ?: $default_message;
-            $messages[]                 = $errors['validation_error'];
-            $first                      = $status;
-        }
-
-        return new Validation_Failed_Exception( $errors, null, (int) $first, $messages, $codes, array(), $contexts );
-    }
-
-    /**
-     * Creates a competition entry input validator.
-     *
-     * @return Competition_Entry_Input_Validator Validator configured with the required club, team, player, and event repositories.
-     */
-    private function create_competition_entry_validator(): Competition_Entry_Input_Validator {
-        return new Competition_Entry_Input_Validator(
-            club_repository: $this->club_repository,
-            team_repository: $this->team_repository,
-            player_repository: $this->player_repository,
-            event_repository: $this->event_repository,
-        );
-    }
-
-    /**
-     * Creates a validator for tournament entry input.
-     *
-     * @return Tournament_Entry_Input_Validator Configured tournament entry input validator.
-     */
-    private function create_tournament_entry_validator(): Tournament_Entry_Input_Validator {
-        return new Tournament_Entry_Input_Validator(
-            player_repository: $this->player_repository,
-        );
-    }
-
-    /**
-     * Formats a MySQL date string using the configured date format.
-     *
-     * @param string|null $date Date string to format, or null/empty/zero date to return an empty string.
-     *
-     * @return string Formatted date string, or an empty string when the input is invalid or formatting fails.
-     *
-     * @throws Throwable If retrieving the configured date format or formatting the date fails.
-     */
-    private function format_date( ?string $date ): string {
-        if ( empty( $date ) || str_starts_with( $date, '0000-00-00' ) ) {
-            return '';
-        }
-
-        $format = $this->option_service->get_date_format();
-        if ( empty( $format ) ) {
-            $format = 'd/m/Y';
-        }
-
-        $formatted = mysql2date( $format, $date );
-
-        return is_string( $formatted ) ? $formatted : '';
-    }
-
-    /**
-     * Formats a tournament date using the configured date format.
-     *
-     * @param string|null $date Date value to format, or null to use the fallback.
-     * @param string      $fallback Value returned when the date is empty, invalid, or cannot be formatted.
-     *
-     * @return string Formatted tournament date or the fallback value.
-     */
-    private function format_tournament_date( ?string $date, string $fallback ): string {
-        if ( empty( $date ) || '0000-00-00' === $date ) {
-            return $fallback;
-        }
-
-        $format    = $this->option_service->get_date_format();
-        $formatted = mysql2date( $format, $date );
-        if ( false === $formatted || '' === $formatted ) {
-            return $fallback;
-        }
-
-        return (string) $formatted;
-    }
-
-    /**
-     * Formats and returns the season entry date display values.
-     *
-     * Mutates the provided season details object by setting date_closing_display, date_start_display, and date_end_display properties.
-     *
-     * @param object $season_dtls Season details object containing optional date_closing, date_start, and date_end properties.
-     *
-     * @return array{0: string|null, 1: string|null, 2: string|null} Formatted closing, start, and end date display values.
-     *
-     * @throws Throwable If formatting any date fails.
-     */
-    private function present_entry_open_dates( object $season_dtls ): array {
-        $season_dtls->date_closing_display = $this->format_date( isset( $season_dtls->date_closing ) ? (string) $season_dtls->date_closing : null );
-        $season_dtls->date_start_display   = $this->format_date( isset( $season_dtls->date_start ) ? (string) $season_dtls->date_start : null );
-        $season_dtls->date_end_display     = $this->format_date( isset( $season_dtls->date_end ) ? (string) $season_dtls->date_end : null );
-
-        return [ $season_dtls->date_closing_display, $season_dtls->date_start_display, $season_dtls->date_end_display ];
     }
 
     /**
@@ -452,6 +317,49 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         }
 
         return $venue_name;
+    }
+
+    /**
+     * Formats and returns the season entry date display values.
+     *
+     * Mutates the provided season details object by setting date_closing_display, date_start_display, and date_end_display properties.
+     *
+     * @param object $season_dtls Season details object containing optional date_closing, date_start, and date_end properties.
+     *
+     * @return array{0: string|null, 1: string|null, 2: string|null} Formatted closing, start, and end date display values.
+     *
+     * @throws Throwable If formatting any date fails.
+     */
+    private function present_entry_open_dates( object $season_dtls ): array {
+        $season_dtls->date_closing_display = $this->format_date( isset( $season_dtls->date_closing ) ? (string) $season_dtls->date_closing : null );
+        $season_dtls->date_start_display   = $this->format_date( isset( $season_dtls->date_start ) ? (string) $season_dtls->date_start : null );
+        $season_dtls->date_end_display     = $this->format_date( isset( $season_dtls->date_end ) ? (string) $season_dtls->date_end : null );
+
+        return [ $season_dtls->date_closing_display, $season_dtls->date_start_display, $season_dtls->date_end_display ];
+    }
+
+    /**
+     * Formats a MySQL date string using the configured date format.
+     *
+     * @param string|null $date Date string to format, or null/empty/zero date to return an empty string.
+     *
+     * @return string Formatted date string, or an empty string when the input is invalid or formatting fails.
+     *
+     * @throws Throwable If retrieving the configured date format or formatting the date fails.
+     */
+    private function format_date( ?string $date ): string {
+        if ( empty( $date ) || str_starts_with( $date, '0000-00-00' ) ) {
+            return '';
+        }
+
+        $format = $this->option_service->get_date_format();
+        if ( empty( $format ) ) {
+            $format = 'd/m/Y';
+        }
+
+        $formatted = mysql2date( $format, $date );
+
+        return is_string( $formatted ) ? $formatted : '';
     }
 
     /**
@@ -866,19 +774,17 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
-     * Extracts the team number from a team title.
+     * Creates a competition entry input validator.
      *
-     * @param string $team_title Team title whose trailing numeric value should be parsed.
-     *
-     * @return int Parsed positive team number, or 1 when no positive trailing number is found.
+     * @return Competition_Entry_Input_Validator Validator configured with the required club, team, player, and event repositories.
      */
-    private function parse_team_number( string $team_title ): int {
-        $name_array = explode( ' ', trim( $team_title ) );
-        $num        = intval( end( $name_array ) );
-        if ( ! $num && preg_match( '/(\d+)$/', trim( $team_title ), $matches ) ) {
-            $num = intval( $matches[1] );
-        }
-        return $num > 0 ? $num : 1;
+    private function create_competition_entry_validator(): Competition_Entry_Input_Validator {
+        return new Competition_Entry_Input_Validator(
+            club_repository: $this->club_repository,
+            team_repository: $this->team_repository,
+            player_repository: $this->player_repository,
+            event_repository: $this->event_repository,
+        );
     }
 
     /**
@@ -902,6 +808,22 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         }
 
         return $start_times;
+    }
+
+    /**
+     * Extracts the team number from a team title.
+     *
+     * @param string $team_title Team title whose trailing numeric value should be parsed.
+     *
+     * @return int Parsed positive team number, or 1 when no positive trailing number is found.
+     */
+    private function parse_team_number( string $team_title ): int {
+        $name_array = explode( ' ', trim( $team_title ) );
+        $num        = intval( end( $name_array ) );
+        if ( ! $num && preg_match( '/(\d+)$/', trim( $team_title ), $matches ) ) {
+            $num = intval( $matches[1] );
+        }
+        return $num > 0 ? $num : 1;
     }
 
     /**
@@ -1113,6 +1035,54 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private function queue_entry_form_email( string $template, array $template_args, string $email_to, string $email_subject, array $headers ): void {
         $email_message = $this->view_renderer->render_to_string( 'email/' . $template, $template_args );
         $this->event_dispatcher->dispatch( new Competition_Entry_Submitted_Event( $email_to, $email_subject, (string) $email_message, array_values( $headers ), $this->clock->now() ) );
+    }
+
+    /**
+     * Creates a validation exception from a validator-like object.
+     *
+     * Reads validation errors from accessor methods when available, falls back to legacy public properties, keeps the first message per field, and adds a default validation error when no field errors exist. The exception status is that of the first error.
+     *
+     * @param object $validator Validator-like object exposing error accessors or compatible public error properties.
+     * @param string $default_message Default translatable message to use when a validator message is unavailable.
+     *
+     * @return Validation_Failed_Exception Exception populated with field messages and HTTP status.
+     *
+     * @throws Throwable If a validator accessor method throws while reading validation errors.
+     */
+    private function create_validation_exception_from_validator( object $validator, string $default_message ): Validation_Failed_Exception {
+        $errors   = array();
+        $messages = array();
+        $fields   = method_exists( $validator, 'get_error_fields' ) ? $validator->get_error_fields() : ( $validator->err_flds ?? [] );
+        $texts    = method_exists( $validator, 'get_error_messages' ) ? $validator->get_error_messages() : ( $validator->err_msgs ?? [] );
+        $statuses = method_exists( $validator, 'get_error_statuses' ) ? $validator->get_error_statuses() : ( $validator->err_statuses ?? [] );
+        $status   = method_exists( $validator, 'get_status' ) ? $validator->get_status() : ( $validator->status ?? 400 );
+        $codes_in = method_exists( $validator, 'get_error_codes' ) ? $validator->get_error_codes() : ( $validator->err_codes ?? [] );
+        $ctx_in   = method_exists( $validator, 'get_error_context' ) ? $validator->get_error_context() : ( $validator->err_context ?? [] );
+        $codes    = array();
+        $contexts = array();
+        $first    = null;
+
+        foreach ( $fields as $index => $field ) {
+            if ( array_key_exists( $field, $errors ) ) {
+                continue;
+            }
+            $errors[ $field ] = $texts[ $index ] ?? $default_message;
+            if ( ! empty( $codes_in[ $index ] ) ) {
+                $codes[ $field ]    = $codes_in[ $index ];
+                $contexts[ $field ] = $ctx_in[ $index ] ?? array();
+            }
+            $messages[] = $errors[ $field ];
+            $first    ??= $statuses[ $index ] ?? 400;
+        }
+
+        if ( empty( $fields ) ) {
+            $message                    = method_exists( $validator, 'get_message' ) ? $validator->get_message() : ( $validator->msg ?? null );
+            $errors['validation_error'] = $message ?: $default_message;
+            $messages[]                 = $errors['validation_error'];
+            $first                      = $status;
+        }
+
+        return new Validation_Failed_Exception( $errors, null, (int) $first, $messages, $codes, array(), $contexts );
     }
 
     /**
@@ -1434,6 +1404,62 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
+     * Builds display-ready tournament date values.
+     *
+     * Prefers tournament, entry, and withdrawal window values when available; otherwise falls back to date getters or legacy date properties and applies placeholder defaults for missing values.
+     *
+     * @param Tournament $tournament Tournament to read date and window values from.
+     *
+     * @return Tournament_Date_DTO Display-ready tournament date values.
+     *
+     * @throws Throwable If retrieving, formatting, or mapping tournament date values fails.
+     */
+    private function present_tournament_dates( Tournament $tournament ): Tournament_Date_DTO {
+        $tournament_window = $tournament->get_tournament_window();
+        $entry_window      = $tournament->get_entry_window();
+        $withdrawal_window = $tournament->get_withdrawal_window();
+
+        $end_date        = method_exists( $tournament, 'get_end_date' ) ? $tournament->get_end_date() : ( $tournament->date_end ?? ( $tournament->date ?? null ) );
+        $closing_date    = method_exists( $tournament, 'get_closing_date' ) ? $tournament->get_closing_date() : ( $tournament->date_closing ?? null );
+        $withdrawal_date = method_exists( $tournament, 'get_withdrawal_date' ) ? $tournament->get_withdrawal_date() : ( $tournament->date_withdrawal ?? null );
+        $open_date       = method_exists( $tournament, 'get_open_date' ) ? $tournament->get_open_date() : ( $tournament->date_open ?? null );
+        $start_date      = method_exists( $tournament, 'get_start_date' ) ? $tournament->get_start_date() : ( $tournament->date_start ?? null );
+
+        $end_display = $tournament_window ? $this->format_tournament_date( $tournament_window->get_end_string(), 'TBC' ) : $this->format_tournament_date( $end_date, 'TBC' );
+
+        return new Tournament_Date_DTO(
+            date_display: $end_display,
+            date_closing_display: $entry_window ? $this->format_tournament_date( $entry_window->get_end_string(), 'N/A' ) : $this->format_tournament_date( $closing_date, 'N/A' ),
+            date_withdrawal_display: $withdrawal_window ? $this->format_tournament_date( $withdrawal_window->get_end_string(), 'N/A' ) : $this->format_tournament_date( $withdrawal_date, 'N/A' ),
+            date_open_display: $entry_window ? $this->format_tournament_date( $entry_window->get_start_string(), 'N/A' ) : $this->format_tournament_date( $open_date, 'N/A' ),
+            date_start_display: $tournament_window ? $this->format_tournament_date( $tournament_window->get_start_string(), 'N/A' ) : $this->format_tournament_date( $start_date, 'N/A' ),
+            date_end_display: $end_display
+        );
+    }
+
+    /**
+     * Formats a tournament date using the configured date format.
+     *
+     * @param string|null $date Date value to format, or null to use the fallback.
+     * @param string      $fallback Value returned when the date is empty, invalid, or cannot be formatted.
+     *
+     * @return string Formatted tournament date or the fallback value.
+     */
+    private function format_tournament_date( ?string $date, string $fallback ): string {
+        if ( empty( $date ) || '0000-00-00' === $date ) {
+            return $fallback;
+        }
+
+        $format    = $this->option_service->get_date_format();
+        $formatted = mysql2date( $format, $date );
+        if ( false === $formatted || '' === $formatted ) {
+            return $fallback;
+        }
+
+        return (string) $formatted;
+    }
+
+    /**
      * Sends reminder notifications for an open tournament entry period.
      *
      * @param int $tournament_id Tournament identifier for which to send entry reminder notifications.
@@ -1466,7 +1492,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         if ( ! $tournament ) {
             $validator->set_errors( 'event', Competition_Message_Lookup::tournament_not_found( $request->tournament_id ) );
         } else {
-            $validator = $validator->tournament_open( $tournament, new \Racketmanager\Infrastructure\Wordpress\Wp_Current_User() );
+            $validator = $validator->tournament_open( $tournament, new Wp_Current_User() );
             if ( (string) $season !== (string) $tournament->season ) {
                 $validator->set_errors( 'season', __( 'Season does not match this tournament', 'racketmanager' ) );
             }
@@ -1660,6 +1686,32 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
+     * Creates a validator for tournament entry input.
+     *
+     * @return Tournament_Entry_Input_Validator Configured tournament entry input validator.
+     */
+    private function create_tournament_entry_validator(): Tournament_Entry_Input_Validator {
+        return new Tournament_Entry_Input_Validator(
+            player_repository: $this->player_repository,
+        );
+    }
+
+    /**
+     * Determines whether a player is eligible for an event in the specified tournament end year.
+     *
+     * @param object $player Player to evaluate for eligibility.
+     * @param object $event Event to evaluate against.
+     * @param int    $tournament_end_year Tournament end year used by the eligibility policy.
+     *
+     * @return bool True when the player is eligible for the event; otherwise false.
+     *
+     * @throws Throwable If the eligibility policy check fails.
+     */
+    public function is_player_eligible_for_event( object $player, object $event, int $tournament_end_year ): bool {
+        return Event_Eligibility_Policy::check( $player, $event, $tournament_end_year )->is_eligible();
+    }
+
+    /**
      * Builds default tournament entry data from the player's existing league teams.
      *
      * Skips events that cannot be found, are not linked to a primary league, or have no existing team for the player in the given season; for doubles events, it also attempts to resolve the player's existing partner from the team.
@@ -1726,33 +1778,11 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
-     * Rechecks, inside the write transaction, that the team being swapped has not played any fixtures.
-     *
-     * @param int    $league_id League identifier.
-     * @param string $season Season.
-     * @param int    $team_id Team being replaced.
-     *
-     * @return \Racketmanager\Domain\Fixture\Fixture[] Locked unplayed fixtures.
-     * @throws Validation_Failed_Exception When match play has started, so the transaction rolls back.
-     */
-    private function assert_no_fixtures_played_for_swap( int $league_id, string $season, int $team_id ): array {
-        try {
-            $team_fixtures = $this->team_fixture_lock->lock_team_fixtures( $league_id, $season, $team_id );
-        } catch ( Throwable ) {
-            throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Unable to verify team fixtures for partner change', 'racketmanager' ) ), null, 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-        }
-        if ( $this->has_played_fixtures( $team_fixtures ) ) {
-            throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Partner cannot be changed because match play has already started', 'racketmanager' ) ), null, 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
-        }
-        return $team_fixtures;
-    }
-
-    /**
      * Determines whether any fixture has recorded play data.
      *
      * A fixture counts as played when it has a winner, non-zero status, result entry date, or recorded home or away points.
      *
-     * @param \Racketmanager\Domain\Fixture\Fixture[] $fixtures Fixtures to inspect.
+     * @param Fixture[] $fixtures Fixtures to inspect.
      *
      * @return bool True when at least one fixture appears to have been played; otherwise false.
      */
@@ -1760,22 +1790,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         return Played_Fixtures_Policy::any_played( $fixtures );
     }
 
-    /**
-     * Determines whether a player is eligible for an event in the specified tournament end year.
-     *
-     * @param object $player Player to evaluate for eligibility.
-     * @param object $event Event to evaluate against.
-     * @param int    $tournament_end_year Tournament end year used by the eligibility policy.
-     *
-     * @return bool True when the player is eligible for the event; otherwise false.
-     *
-     * @throws Throwable If the eligibility policy check fails.
-     */
-    public function is_player_eligible_for_event( object $player, object $event, int $tournament_end_year ): bool {
-        return Event_Eligibility_Policy::check( $player, $event, $tournament_end_year )->is_eligible();
-    }
-
     // phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
+
     /**
      * Validates and processes a player's tournament entry submission.
      *
@@ -1912,7 +1928,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
 
                         if ( $delete_league_team_id ) {
                             $deleted = $this->league_team_repository->delete( $delete_league_team_id );
-                            /** @var \Racketmanager\Domain\Fixture\Fixture[] $fixtures_to_move */
+                            /** @var Fixture[] $fixtures_to_move */
                             $fixtures_to_move = $deleted ? $item->locked_fixtures : array();
                             foreach ( $fixtures_to_move as $fixture ) {
                                 $old_team = (string) $entry->team_id;
@@ -2057,6 +2073,28 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 
     /**
+     * Rechecks, inside the write transaction, that the team being swapped has not played any fixtures.
+     *
+     * @param int    $league_id League identifier.
+     * @param string $season Season.
+     * @param int    $team_id Team being replaced.
+     *
+     * @return Fixture[] Locked unplayed fixtures.
+     * @throws Validation_Failed_Exception When match play has started, so the transaction rolls back.
+     */
+    private function assert_no_fixtures_played_for_swap( int $league_id, string $season, int $team_id ): array {
+        try {
+            $team_fixtures = $this->team_fixture_lock->lock_team_fixtures( $league_id, $season, $team_id );
+        } catch ( Throwable ) {
+            throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Unable to verify team fixtures for partner change', 'racketmanager' ) ), null, 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+        if ( $this->has_played_fixtures( $team_fixtures ) ) {
+            throw new Validation_Failed_Exception( array( 'entry_error' => __( 'Partner cannot be changed because match play has already started', 'racketmanager' ) ), null, 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+        }
+        return $team_fixtures;
+    }
+
+    /**
      * Creates a player-based team from the given players.
      *
      * Generates the team title from player full names and persists the team with its player associations atomically.
@@ -2089,98 +2127,174 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
-     * Creates or updates a player's tournament entry.
+     * Reconciles a removed doubles partner's tournament entry, invoices, and removal notification.
      *
-     * Persists the entry, normalises the optional payment amount to GBP money, confirms entries with an associated club, and dispatches entry domain events after a successful save.
+     * Updates or withdraws the partner's tournament entry based on remaining events, recalculates fees against amounts already paid, replaces or cancels existing invoices when needed, and dispatches or returns a partner-removed event with any refund amount.
      *
-     * @param int                         $tournament_id Tournament identifier for the entry.
-     * @param int                         $player_id Player identifier for the entry.
-     * @param int|null                    $club_id Optional club identifier; when provided, the entry is treated as confirmed.
-     * @param null|int|float|string|Money $payment_required Optional required payment amount, converted to GBP when not already a Money instance.
-     * @param bool                        $defer_events When true, entry events are returned instead of dispatched.
+     * @param int                $partner_id Partner player identifier to reconcile.
+     * @param int                $player_id Player identifier from whose team the partner was removed.
+     * @param array<int, string> $event_names Names of the events affected by the partner removal.
+     * @param Tournament         $tournament Tournament containing the affected events and entries.
+     * @param array<int, object> $events Event objects to inspect for the partner's remaining teams.
+     * @param bool               $throw_on_failure Whether to throw an exception on persistence failure and defer event dispatching.
      *
-     * @return array<int, object> Deferred domain events (empty unless deferred).
+     * @return array<int, object> Domain events to dispatch when deferred, or empty array when dispatched immediately.
      *
-     * @throws Throwable If payment parsing, entry lookup, persistence, state transitions, or event dispatching fails.
+     * @throws Tournament_Withdrawal_Failed_Exception | Throwable If partner entry or invoice persistence, team lookup, fee retrieval, payment totals, invoice operations, player lookup, money creation, or event dispatching fails.
      */
-    private function set_tournament_entry( int $tournament_id, int $player_id, ?int $club_id = null, null|int|float|string|Money $payment_required = null, bool $defer_events = false ): array {
-        $collected = array();
-        if ( ! empty( $club_id ) ) {
-            $status = Tournament_Entry::STATUS_CONFIRMED;
-        } else {
-            $status = Tournament_Entry::STATUS_PENDING;
+    private function reconcile_removed_partner( int $partner_id, int $player_id, array $event_names, Tournament $tournament, array $events, bool $throw_on_failure = false ): array {
+        $remaining_events = $this->filter_events_partner_still_entered( $events, $partner_id, $tournament->get_season() );
+        $fees             = $this->calculate_partner_fees( $partner_id, $tournament->get_id(), $remaining_events );
+        $prior_invoices   = $this->get_active_player_invoices( $partner_id, $tournament );
+        $partner_entry    = $this->get_tournament_entry_by_tournament_and_player( $tournament->get_id(), $partner_id );
+        $pending_events   = array();
+        if ( $partner_entry ) {
+            $entry_events = $this->update_partner_entry( $partner_entry, $remaining_events, $fees->new_fee, $throw_on_failure );
+            if ( null === $entry_events ) {
+                return array();
+            }
+            $pending_events = $entry_events;
         }
 
-        $fee_money = null;
-        if ( $payment_required instanceof Money ) {
-            $fee_money = $payment_required;
-        } elseif ( null !== $payment_required && '' !== $payment_required ) {
-            if ( is_string( $payment_required ) ) {
-                $fee_money = Money::from_string( $payment_required, Currency::GBP );
-            } elseif ( is_float( $payment_required ) ) {
-                $fee_money = Money::from_float( $payment_required, Currency::GBP );
-            } else {
-                $fee_money = Money::from_float( (float) $payment_required, Currency::GBP );
-            }
+        $refund_amount = 0.0;
+        if ( ! empty( $prior_invoices ) ) {
+            $refund_amount = $this->reissue_partner_invoices( $partner_id, $tournament, $remaining_events, $fees, $throw_on_failure );
         }
 
-        $effective_club_id = ! empty( $club_id ) ? $club_id : null;
-        $tournament_entry  = $this->get_tournament_entry_by_tournament_and_player( $tournament_id, $player_id );
-
-        if ( $tournament_entry ) {
-            $was_confirmed = $tournament_entry->is_confirmed();
-            $tournament_entry->set_club_id( $effective_club_id );
-
-            if ( ! empty( $effective_club_id ) && ! $was_confirmed ) {
-                $tournament_entry->submit( $this->clock->now(), $fee_money, $effective_club_id, Tournament_Entry::STATUS_PENDING );
-                $tournament_entry->accept( $this->clock->now(), $effective_club_id );
-            } else {
-                $tournament_entry->submit( $this->clock->now(), $fee_money, $effective_club_id, $status );
-            }
-
-            $saved_id = $this->tournament_entry_repository->save( $tournament_entry );
-            if ( false !== $saved_id ) {
-                if ( empty( $tournament_entry->get_id() ) && is_int( $saved_id ) && $saved_id > 0 ) {
-                    $tournament_entry->set_id( $saved_id );
-                }
-                $collected = $this->take_events_for_entry( $tournament_entry, $defer_events );
-            }
-        } else {
-            $tournament_entry = Tournament_Entry::create(
-                $tournament_id,
-                $player_id,
-                $status,
-                $fee_money,
-                $effective_club_id
-            );
-            $saved_id         = $this->tournament_entry_repository->save( $tournament_entry );
-            if ( false !== $saved_id ) {
-                if ( empty( $tournament_entry->get_id() ) && is_int( $saved_id ) && $saved_id > 0 ) {
-                    $tournament_entry->set_id( $saved_id );
-                }
-                $tournament_entry->submit( $this->clock->now() );
-                if ( ! empty( $effective_club_id ) ) {
-                    $tournament_entry->accept( $this->clock->now(), $effective_club_id );
-                }
-                $collected = $this->take_events_for_entry( $tournament_entry, $defer_events );
-            }
-        }
-        return $collected;
+        return $this->publish_partner_removed_event( $partner_id, $player_id, $event_names, $tournament, $remaining_events, $refund_amount, $partner_entry, $pending_events, $throw_on_failure );
     }
 
     /**
-     * Dispatch now, or return for deferred dispatch, events recorded on an entry.
+     * Filters events to those in which the partner still has a team.
      *
-     * @param Tournament_Entry $tournament_entry Tournament entry aggregate.
-     * @param bool             $defer            Return events instead of dispatching.
-     * @return array<int, object> Deferred events.
+     * @param array<int, object> $events Event objects to inspect.
+     * @param int                $partner_id Partner player identifier.
+     * @param int                $season Season to check teams for.
+     *
+     * @return array<int, object> Events the partner is still entered in.
+     *
+     * @throws Throwable If the team lookup fails.
      */
-    private function take_events_for_entry( Tournament_Entry $tournament_entry, bool $defer ): array {
-        if ( $defer ) {
-            return $tournament_entry->has_domain_events() ? $tournament_entry->pull_domain_events() : array();
+    private function filter_events_partner_still_entered( array $events, int $partner_id, int $season ): array {
+        $remaining_events = array();
+        foreach ( $events as $event ) {
+            if ( ! empty( $this->get_player_teams_for_event( $event->get_id(), $partner_id, $season ) ) ) {
+                $remaining_events[] = $event;
+            }
         }
-        $this->dispatch_events_for_entry( $tournament_entry );
-        return array();
+        return $remaining_events;
+    }
+
+    /**
+     * Retrieves the teams a player belongs to for a league event in a season.
+     *
+     * @param int $event_id Event identifier to filter teams by.
+     * @param int $player_id Player identifier to find teams for.
+     * @param int $season Season identifier to filter teams by.
+     *
+     * @return array Teams associated with the player for the specified event and season.
+     *
+     * @throws Throwable If the team repository lookup fails.
+     */
+    public function get_player_teams_for_event( int $event_id, int $player_id, int $season ): array {
+        return $this->league_team_repository->find_player_teams_by_player_for_events( $player_id, array( $event_id ), $season );
+    }
+
+    /**
+     * Calculates the partner's recalculated fee figures for the remaining events.
+     *
+     * @param int                $partner_id Partner player identifier.
+     * @param int                $tournament_id Tournament identifier.
+     * @param array<int, object> $remaining_events Events the partner is still entered in.
+     *
+     * @return Partner_Fee_Breakdown Fee figures.
+     *
+     * @throws Throwable If fee retrieval or payment totals fail.
+     */
+    private function calculate_partner_fees( int $partner_id, int $tournament_id, array $remaining_events ): Partner_Fee_Breakdown {
+        $fees            = $this->tournament_service->get_fees( $tournament_id );
+        $event_fee       = (float) ( $fees->event ?? 0 );
+        $competition_fee = empty( $remaining_events ) ? 0.0 : (float) ( $fees->competition ?? 0 );
+        $new_fee         = round( ( $event_fee * count( $remaining_events ) ) + $competition_fee, 2 );
+        $amount_paid     = $this->finance_service->get_tournament_paid_total_for_player( $partner_id, $tournament_id );
+        $fee_due         = round( $new_fee - $amount_paid, 2 );
+
+        return new Partner_Fee_Breakdown( $event_fee, $competition_fee, $new_fee, $amount_paid, $fee_due );
+    }
+
+    /**
+     * Retrieves the partner's non-cancelled player invoices for the tournament.
+     *
+     * @param int        $partner_id Partner player identifier.
+     * @param Tournament $tournament Tournament to find invoices for.
+     *
+     * @return array Active invoices.
+     *
+     * @throws Throwable If invoice lookup fails.
+     */
+    private function get_active_player_invoices( int $partner_id, Tournament $tournament ): array {
+        $prior_invoices = $this->finance_service->get_invoices_by_criteria(
+            array(
+                'billable'    => $partner_id,
+                'type'        => 'player',
+                'competition' => $tournament->get_competition_id(),
+                'season'      => $tournament->get_season(),
+            )
+        );
+        return array_filter(
+            $prior_invoices,
+            static fn( $prior ): bool => ! ( $prior instanceof Invoice && $prior->is_cancelled() )
+        );
+    }
+
+    /**
+     * Retrieves a player's entry for a tournament.
+     *
+     * @param int $tournament_id Tournament identifier to search by.
+     * @param int $player_id Player identifier to search by.
+     *
+     * @return Tournament_Entry|null The matching tournament entry, or null when no entry exists.
+     *
+     * @throws Throwable If the repository lookup fails.
+     */
+    public function get_tournament_entry_by_tournament_and_player( int $tournament_id, int $player_id ): Tournament_Entry|null {
+        return $this->tournament_entry_repository->find_by_tournament_and_player( $tournament_id, $player_id );
+    }
+
+    /**
+     * Withdraws or re-fees the partner's tournament entry and persists it.
+     *
+     * @param Tournament_Entry   $partner_entry Partner's tournament entry.
+     * @param array<int, object> $remaining_events Events the partner is still entered in.
+     * @param float              $new_fee Recalculated fee.
+     * @param bool               $throw_on_failure Whether to throw on failure and defer event dispatching.
+     *
+     * @return array<int, object>|null Pending domain events, or null when saving failed without throwing.
+     *
+     * @throws Tournament_Withdrawal_Failed_Exception | Throwable If saving fails or event dispatching fails.
+     */
+    private function update_partner_entry( Tournament_Entry $partner_entry, array $remaining_events, float $new_fee, bool $throw_on_failure ): ?array {
+        $pending_events = array();
+        if ( empty( $remaining_events ) ) {
+            $partner_entry->withdraw( $this->clock->now() );
+        } else {
+            $partner_entry->set_fee_money( Money::from_float( $new_fee, Currency::GBP ) );
+        }
+        $saved_entry_id = $this->tournament_entry_repository->save( $partner_entry );
+        if ( false === $saved_entry_id ) {
+            if ( $throw_on_failure ) {
+                throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Tournament partner withdrawal could not be saved', 'racketmanager' ) );
+            }
+            return null;
+        }
+        if ( $throw_on_failure ) {
+            if ( $partner_entry->has_domain_events() ) {
+                $pending_events = array_merge( $pending_events, $partner_entry->pull_domain_events() );
+            }
+        } else {
+            $this->dispatch_events_for_entry( $partner_entry );
+        }
+        return $pending_events;
     }
 
     /**
@@ -2200,17 +2314,214 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     }
 
     /**
-     * Retrieves a player's entry for a tournament.
+     * Replaces or cancels the partner's existing invoices after a fee recalculation.
      *
-     * @param int $tournament_id Tournament identifier to search by.
-     * @param int $player_id Player identifier to search by.
+     * @param int                   $partner_id Partner player identifier.
+     * @param Tournament            $tournament Tournament the invoices belong to.
+     * @param array<int, object>    $remaining_events Events the partner is still entered in.
+     * @param Partner_Fee_Breakdown $fees Recalculated fee figures.
+     * @param bool                  $throw_on_failure Whether to throw when the replacement invoice cannot be created.
      *
-     * @return Tournament_Entry|null The matching tournament entry, or null when no entry exists.
+     * @return float Refund amount owed to the partner.
      *
-     * @throws Throwable If the repository lookup fails.
+     * @throws Tournament_Withdrawal_Failed_Exception | Throwable If invoice operations or player lookup fail.
      */
-    public function get_tournament_entry_by_tournament_and_player( int $tournament_id, int $player_id ): Tournament_Entry|null {
-        return $this->tournament_entry_repository->find_by_tournament_and_player( $tournament_id, $player_id );
+    private function reissue_partner_invoices( int $partner_id, Tournament $tournament, array $remaining_events, Partner_Fee_Breakdown $fees, bool $throw_on_failure ): float {
+        $refund_amount = 0.0;
+        if ( 0.0 !== $fees->fee_due ) {
+            $invoice_details = new Tournament_Invoice_Details_DTO(
+                $partner_id,
+                $this->player_service->get_player( $partner_id )->get_fullname(),
+                $remaining_events,
+                $fees->event_fee,
+                $fees->competition_fee,
+                $fees->amount_paid
+            );
+            $replacement     = $this->finance_service->add_player_invoice_for_tournament( $tournament, $invoice_details );
+            if ( $replacement instanceof Invoice && null !== $replacement->get_id() ) {
+                $this->finance_service->cancel_player_invoices_after_cancelling_intents( $partner_id, $tournament, $replacement->get_id() );
+                if ( $fees->fee_due < 0.0 ) {
+                    $refund_amount = abs( $fees->fee_due );
+                }
+            } elseif ( $throw_on_failure ) {
+                throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Tournament partner invoice could not be created', 'racketmanager' ) );
+            }
+        } else {
+            $this->finance_service->cancel_player_invoices_after_cancelling_intents( $partner_id, $tournament );
+        }
+        return $refund_amount;
+    }
+
+    /**
+     * Builds the partner-removed event and either returns it with pending events or dispatches it.
+     *
+     * @param int                   $partner_id Partner player identifier.
+     * @param int                   $player_id Player identifier from whose team the partner was removed.
+     * @param array<int, string>    $event_names Names of the affected events.
+     * @param Tournament            $tournament Tournament containing the events.
+     * @param array<int, object>    $remaining_events Events the partner is still entered in.
+     * @param float                 $refund_amount Refund amount owed to the partner.
+     * @param Tournament_Entry|null $partner_entry Partner's tournament entry, if any.
+     * @param array<int, object>    $pending_events Already pending domain events.
+     * @param bool                  $throw_on_failure Whether to defer event dispatching.
+     *
+     * @return array<int, object> Pending events when deferred, or empty array when dispatched.
+     *
+     * @throws Throwable If event dispatching fails.
+     */
+    private function publish_partner_removed_event( int $partner_id, int $player_id, array $event_names, Tournament $tournament, array $remaining_events, float $refund_amount, ?Tournament_Entry $partner_entry, array $pending_events, bool $throw_on_failure ): array {
+        $remaining_event_names = array_map( static fn( $event ): string => $event->get_name(), $remaining_events );
+        $partner_removed_event = new Tournament_Partner_Removed_Event(
+            tournament_id: $tournament->get_id(),
+            player_id: $player_id,
+            partner_id: $partner_id,
+            event_names: $event_names,
+            refund_amount: $refund_amount,
+            remaining_events: $remaining_event_names,
+            entry_id: $partner_entry?->get_id(),
+            occurred_on: $this->clock->now(),
+        );
+
+        if ( $throw_on_failure ) {
+            $pending_events[] = $partner_removed_event;
+            return $pending_events;
+        }
+
+        $this->event_dispatcher->dispatch( $partner_removed_event );
+        return array();
+    }
+
+    /**
+     * Creates or updates a player's tournament entry.
+     *
+     * Persists the entry, normalises the optional payment amount to GBP money, confirms entries with an associated club, and dispatches entry domain events after a successful save.
+     *
+     * @param int                         $tournament_id Tournament identifier for the entry.
+     * @param int                         $player_id Player identifier for the entry.
+     * @param int|null                    $club_id Optional club identifier; when provided, the entry is treated as confirmed.
+     * @param null|int|float|string|Money $payment_required Optional required payment amount, converted to GBP when not already a Money instance.
+     * @param bool                        $defer_events When true, entry events are returned instead of dispatched.
+     *
+     * @return array<int, object> Deferred domain events (empty unless deferred).
+     *
+     * @throws Throwable If payment parsing, entry lookup, persistence, state transitions, or event dispatching fails.
+     */
+    private function set_tournament_entry( int $tournament_id, int $player_id, ?int $club_id = null, null|int|float|string|Money $payment_required = null, bool $defer_events = false ): array {
+        $club_id   = $club_id ?: null;
+        $fee_money = $this->to_fee_money( $payment_required );
+        $entry     = $this->get_tournament_entry_by_tournament_and_player( $tournament_id, $player_id );
+        $entry     = $entry
+            ? $this->update_existing_entry( $entry, $fee_money, $club_id )
+            : $this->create_new_entry( $tournament_id, $player_id, $fee_money, $club_id );
+        return $entry ? $this->take_events_for_entry( $entry, $defer_events ) : array();
+    }
+
+    /**
+     * Converts a payment value to a GBP Money instance.
+     *
+     * @param null|int|float|string|Money $payment Payment value to normalize, or null/empty string for no fee.
+     *
+     * @return Money|null Normalized Money instance, or null when no payment value is provided.
+     *
+     * @throws Throwable If creating a Money instance from the provided value fails.
+     */
+    private function to_fee_money( null|int|float|string|Money $payment ): ?Money {
+        return match ( true ) {
+            $payment instanceof Money          => $payment,
+            null === $payment, '' === $payment => null,
+            is_string( $payment )              => Money::from_string( $payment, Currency::GBP ),
+            default                            => Money::from_float( (float) $payment, Currency::GBP ),
+        };
+    }
+
+    /**
+     * Updates and persists an existing tournament entry.
+     *
+     * Mutates the entry club, status, submission details, and acceptance state when a club is supplied for an unconfirmed entry.
+     *
+     * @param Tournament_Entry $entry Entry to update.
+     * @param Money|null       $fee Optional entry fee to apply during submission.
+     * @param int|null         $club_id Optional club identifier to assign to the entry.
+     *
+     * @return Tournament_Entry|null Updated entry when persistence succeeds, or null when it fails.
+     *
+     * @throws Throwable If retrieving the current time, submitting, accepting, or persisting the entry fails.
+     */
+    private function update_existing_entry( Tournament_Entry $entry, ?Money $fee, ?int $club_id ): ?Tournament_Entry {
+        $now          = $this->clock->now();
+        $needs_accept = null !== $club_id && ! $entry->is_confirmed();
+        $entry->set_club_id( $club_id );
+        $status = ( null === $club_id || $needs_accept ) ? Tournament_Entry::STATUS_PENDING : Tournament_Entry::STATUS_CONFIRMED;
+        $entry->submit( $now, $fee, $club_id, $status );
+        if ( $needs_accept ) {
+            $entry->accept( $now, $club_id );
+        }
+        return $this->persist_entry( $entry ) ? $entry : null;
+    }
+
+    /**
+     * Persists a tournament entry.
+     *
+     * Sets the entry identifier after a successful insert when the repository returns a new positive integer ID.
+     *
+     * @param Tournament_Entry $entry Tournament entry to persist.
+     *
+     * @return bool True when the entry is persisted successfully, false when the repository save fails.
+     *
+     * @throws Throwable If saving the entry or updating its identifier fails.
+     */
+    private function persist_entry( Tournament_Entry $entry ): bool {
+        $saved_id = $this->tournament_entry_repository->save( $entry );
+        if ( false === $saved_id ) {
+            return false;
+        }
+        if ( empty( $entry->get_id() ) && is_int( $saved_id ) && $saved_id > 0 ) {
+            $entry->set_id( $saved_id );
+        }
+        return true;
+    }
+
+    /**
+     * Creates and submits a new tournament entry.
+     *
+     * Persists the entry before submission, and automatically accepts it when a club identifier is provided.
+     *
+     * @param int        $tournament_id Tournament identifier for the new entry.
+     * @param int        $player_id Player identifier for the new entry.
+     * @param Money|null $fee Optional entry fee to associate with the entry.
+     * @param int|null   $club_id Optional club identifier; when provided, the entry is created as confirmed and accepted.
+     *
+     * @return Tournament_Entry|null The created tournament entry, or null if persistence fails.
+     *
+     * @throws Throwable If creating, persisting, submitting, accepting, or retrieving the current time fails.
+     */
+    private function create_new_entry( int $tournament_id, int $player_id, ?Money $fee, ?int $club_id ): ?Tournament_Entry {
+        $status = null !== $club_id ? Tournament_Entry::STATUS_CONFIRMED : Tournament_Entry::STATUS_PENDING;
+        $entry  = Tournament_Entry::create( $tournament_id, $player_id, $status, $fee, $club_id );
+        if ( ! $this->persist_entry( $entry ) ) {
+            return null;
+        }
+        $now = $this->clock->now();
+        $entry->submit( $now );
+        if ( null !== $club_id ) {
+            $entry->accept( $now, $club_id );
+        }
+        return $entry;
+    }
+
+    /**
+     * Dispatch now, or return for deferred dispatch, events recorded on an entry.
+     *
+     * @param Tournament_Entry $tournament_entry Tournament entry aggregate.
+     * @param bool             $defer            Return events instead of dispatching.
+     * @return array<int, object> Deferred events.
+     */
+    private function take_events_for_entry( Tournament_Entry $tournament_entry, bool $defer ): array {
+        if ( $defer ) {
+            return $tournament_entry->has_domain_events() ? $tournament_entry->pull_domain_events() : array();
+        }
+        $this->dispatch_events_for_entry( $tournament_entry );
+        return array();
     }
 
     /**
@@ -2382,167 +2693,5 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         $this->mailer->send( $email_to, $email_subject, $email_message, $headers );
 
         return (float) $transaction_result['amount_refund'];
-    }
-
-    /**
-     * Retrieves the teams a player belongs to for a league event in a season.
-     *
-     * @param int $event_id Event identifier to filter teams by.
-     * @param int $player_id Player identifier to find teams for.
-     * @param int $season Season identifier to filter teams by.
-     *
-     * @return array Teams associated with the player for the specified event and season.
-     *
-     * @throws Throwable If the team repository lookup fails.
-     */
-    public function get_player_teams_for_event( int $event_id, int $player_id, int $season ): array {
-        return $this->league_team_repository->find_player_teams_by_player_for_events( $player_id, array( $event_id ), $season );
-    }
-
-    /**
-     * Reconciles a removed doubles partner's tournament entry, invoices, and removal notification.
-     *
-     * Updates or withdraws the partner's tournament entry based on remaining events, recalculates fees against amounts already paid, replaces or cancels existing invoices when needed, and dispatches or returns a partner-removed event with any refund amount.
-     *
-     * @param int                $partner_id Partner player identifier to reconcile.
-     * @param int                $player_id Player identifier from whose team the partner was removed.
-     * @param array<int, string> $event_names Names of the events affected by the partner removal.
-     * @param Tournament         $tournament Tournament containing the affected events and entries.
-     * @param array<int, object> $events Event objects to inspect for the partner's remaining teams.
-     * @param bool               $throw_on_failure Whether to throw an exception on persistence failure and defer event dispatching.
-     *
-     * @return array<int, object> Domain events to dispatch when deferred, or empty array when dispatched immediately.
-     *
-     * @throws Tournament_Withdrawal_Failed_Exception If partner entry or invoice persistence, team lookup, fee retrieval, payment totals, invoice operations, player lookup, money creation, or event dispatching fails.
-     */
-    private function reconcile_removed_partner( int $partner_id, int $player_id, array $event_names, Tournament $tournament, array $events, bool $throw_on_failure = false ): array {
-        $remaining_events = array();
-        foreach ( $events as $event ) {
-            if ( ! empty( $this->get_player_teams_for_event( $event->get_id(), $partner_id, $tournament->get_season() ) ) ) {
-                $remaining_events[] = $event;
-            }
-        }
-
-        $fees            = $this->tournament_service->get_fees( $tournament->get_id() );
-        $event_fee       = (float) ( $fees->event ?? 0 );
-        $competition_fee = empty( $remaining_events ) ? 0.0 : (float) ( $fees->competition ?? 0 );
-        $new_fee         = round( ( $event_fee * count( $remaining_events ) ) + $competition_fee, 2 );
-        $amount_paid     = $this->finance_service->get_tournament_paid_total_for_player( $partner_id, $tournament->get_id() );
-        $fee_due         = round( $new_fee - $amount_paid, 2 );
-
-        $prior_invoices = $this->finance_service->get_invoices_by_criteria(
-            array(
-                'billable'    => $partner_id,
-                'type'        => 'player',
-                'competition' => $tournament->get_competition_id(),
-                'season'      => $tournament->get_season(),
-            )
-        );
-        $prior_invoices = array_filter(
-            $prior_invoices,
-            static fn( $prior ): bool => ! ( $prior instanceof Invoice && $prior->is_cancelled() )
-        );
-        $partner_entry  = $this->get_tournament_entry_by_tournament_and_player( $tournament->get_id(), $partner_id );
-        $pending_events = array();
-        if ( $partner_entry ) {
-            if ( empty( $remaining_events ) ) {
-                $partner_entry->withdraw( $this->clock->now() );
-            } else {
-                $partner_entry->set_fee_money( Money::from_float( $new_fee, Currency::GBP ) );
-            }
-            $saved_entry_id = $this->tournament_entry_repository->save( $partner_entry );
-            if ( false === $saved_entry_id ) {
-                if ( $throw_on_failure ) {
-                    throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Tournament partner withdrawal could not be saved', 'racketmanager' ) );
-                }
-                return array();
-            }
-            if ( $throw_on_failure ) {
-                if ( $partner_entry->has_domain_events() ) {
-                    $pending_events = array_merge( $pending_events, $partner_entry->pull_domain_events() );
-                }
-            } else {
-                $this->dispatch_events_for_entry( $partner_entry );
-            }
-        }
-
-        $refund_amount = 0.0;
-        if ( ! empty( $prior_invoices ) ) {
-            if ( 0.0 !== $fee_due ) {
-                $invoice_details = new Tournament_Invoice_Details_DTO(
-                    $partner_id,
-                    $this->player_service->get_player( $partner_id )->get_fullname(),
-                    $remaining_events,
-                    $event_fee,
-                    $competition_fee,
-                    $amount_paid
-                );
-                $replacement     = $this->finance_service->add_player_invoice_for_tournament( $tournament, $invoice_details );
-                if ( $replacement instanceof Invoice && null !== $replacement->get_id() ) {
-                    $this->finance_service->cancel_player_invoices_after_cancelling_intents( $partner_id, $tournament, $replacement->get_id() );
-                    if ( $fee_due < 0.0 ) {
-                        $refund_amount = abs( $fee_due );
-                    }
-                } elseif ( $throw_on_failure ) {
-                    throw new Tournament_Withdrawal_Failed_Exception( esc_html__( 'Tournament partner invoice could not be created', 'racketmanager' ) );
-                }
-            } else {
-                $this->finance_service->cancel_player_invoices_after_cancelling_intents( $partner_id, $tournament );
-            }
-        }
-
-        $remaining_event_names = array_map( static fn( $event ): string => $event->get_name(), $remaining_events );
-        $partner_removed_event = new Tournament_Partner_Removed_Event(
-            tournament_id: $tournament->get_id(),
-            player_id: $player_id,
-            partner_id: $partner_id,
-            event_names: $event_names,
-            refund_amount: $refund_amount,
-            remaining_events: $remaining_event_names,
-            entry_id: $partner_entry?->get_id(),
-            occurred_on: $this->clock->now(),
-        );
-
-        if ( $throw_on_failure ) {
-            $pending_events[] = $partner_removed_event;
-            return $pending_events;
-        }
-
-        $this->event_dispatcher->dispatch( $partner_removed_event );
-        return array();
-    }
-
-    /**
-     * Builds display-ready tournament date values.
-     *
-     * Prefers tournament, entry, and withdrawal window values when available; otherwise falls back to date getters or legacy date properties and applies placeholder defaults for missing values.
-     *
-     * @param Tournament $tournament Tournament to read date and window values from.
-     *
-     * @return Tournament_Date_DTO Display-ready tournament date values.
-     *
-     * @throws Throwable If retrieving, formatting, or mapping tournament date values fails.
-     */
-    private function present_tournament_dates( Tournament $tournament ): Tournament_Date_DTO {
-        $tournament_window = $tournament->get_tournament_window();
-        $entry_window      = $tournament->get_entry_window();
-        $withdrawal_window = $tournament->get_withdrawal_window();
-
-        $end_date        = method_exists( $tournament, 'get_end_date' ) ? $tournament->get_end_date() : ( $tournament->date_end ?? ( $tournament->date ?? null ) );
-        $closing_date    = method_exists( $tournament, 'get_closing_date' ) ? $tournament->get_closing_date() : ( $tournament->date_closing ?? null );
-        $withdrawal_date = method_exists( $tournament, 'get_withdrawal_date' ) ? $tournament->get_withdrawal_date() : ( $tournament->date_withdrawal ?? null );
-        $open_date       = method_exists( $tournament, 'get_open_date' ) ? $tournament->get_open_date() : ( $tournament->date_open ?? null );
-        $start_date      = method_exists( $tournament, 'get_start_date' ) ? $tournament->get_start_date() : ( $tournament->date_start ?? null );
-
-        $end_display = $tournament_window ? $this->format_tournament_date( $tournament_window->get_end_string(), 'TBC' ) : $this->format_tournament_date( $end_date, 'TBC' );
-
-        return new Tournament_Date_DTO(
-            date_display: $end_display,
-            date_closing_display: $entry_window ? $this->format_tournament_date( $entry_window->get_end_string(), 'N/A' ) : $this->format_tournament_date( $closing_date, 'N/A' ),
-            date_withdrawal_display: $withdrawal_window ? $this->format_tournament_date( $withdrawal_window->get_end_string(), 'N/A' ) : $this->format_tournament_date( $withdrawal_date, 'N/A' ),
-            date_open_display: $entry_window ? $this->format_tournament_date( $entry_window->get_start_string(), 'N/A' ) : $this->format_tournament_date( $open_date, 'N/A' ),
-            date_start_display: $tournament_window ? $this->format_tournament_date( $tournament_window->get_start_string(), 'N/A' ) : $this->format_tournament_date( $start_date, 'N/A' ),
-            date_end_display: $end_display
-        );
     }
 }

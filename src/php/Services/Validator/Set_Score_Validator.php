@@ -5,6 +5,7 @@ namespace Racketmanager\Services\Validator;
 
 use Racketmanager\Domain\Enums\Fixture_Status;
 use Racketmanager\Domain\Fixture\Fixture_Result_Status;
+use Throwable;
 
 /**
  * Handles individual set score validation logic.
@@ -18,65 +19,137 @@ class Set_Score_Validator {
     /**
      * Validates an individual set score array against set rules and match status.
      *
-     * @param array                      $set Set score data with player1, player2, and tiebreak keys.
-     * @param string                     $set_prefix Prefix string for identifying set score form fields in error reporting.
-     * @param object                     $set_info Set info object containing scoring rules and thresholds.
+     * @param array $set Set score data with player1, player2, and tiebreak keys.
+     * @param string $set_prefix Prefix string for identifying set score form fields in error reporting.
+     * @param object $set_info Set info object containing scoring rules and thresholds.
      * @param Fixture_Result_Status|null $match_status Result status value object, if any.
      *
      * @return array Validated set data with completion flag and set type.
+     * @throws Throwable If validation fails.
      */
     public function validate_set( array $set, string $set_prefix, object $set_info, ?Fixture_Result_Status $match_status ): array {
         $this->reset_state();
         $set = $this->adjust_scores_by_status( $set, $set_info->set_type, $match_status );
 
-        $completed_set = false;
-        if ( ! is_null( $set['player1'] ) || ! is_null( $set['player2'] ) ) {
-            if ( 'null' === $set_info->set_type ) {
-                $this->validate_null_set_type( $set, $set_prefix );
-            } elseif ( null !== $match_status && ( $match_status->is_shared() || Fixture_Status::WITHDRAWN === $match_status->status ) ) {
-                $set['player1']  = '';
-                $set['player2']  = '';
-                $set['tiebreak'] = '';
-            } elseif ( 'S' === $set['player1'] || 'S' === $set['player2'] ) {
-                $this->validate_shared_scores( $set, $set_prefix );
-            } elseif ( '' === $set['player1'] || '' === $set['player2'] ) {
-                if ( null === $match_status || ! $match_status->is_retired() ) {
-                    $this->validate_partially_empty_scores( $set, $set_prefix, $match_status );
-                } elseif ( '' !== $set['player1'] || '' !== $set['player2'] ) {
-                    $completed_set = true;
-                }
-            } elseif ( $set['player1'] === $set['player2'] ) {
-                $this->validate_identical_scores( $set_prefix, $match_status );
-            } elseif ( $set['player1'] > $set['player2'] ) {
-                $this->validate_set_score(
-                    $set,
-                    $set_prefix,
-                    (object) [
-                        'team_1' => 'player1',
-                        'team_2' => 'player2',
-                    ],
-                    $set_info,
-                    $match_status
-                );
-                $completed_set = $this->completed_set;
-            } elseif ( $set['player1'] < $set['player2'] ) {
-                $this->validate_set_score(
-                    $set,
-                    $set_prefix,
-                    (object) [
-                        'team_1' => 'player2',
-                        'team_2' => 'player1',
-                    ],
-                    $set_info,
-                    $match_status
-                );
-                $completed_set = $this->completed_set;
-            }
+        if ( is_null( $set['player1'] ) && is_null( $set['player2'] ) ) {
+            return $this->finalise_set( $set, $set_info, false );
         }
 
+        $completed_set = false;
+        if ( 'null' === $set_info->set_type ) {
+            $this->validate_null_set_type( $set, $set_prefix );
+        } elseif ( $this->is_void_match_status( $match_status ) ) {
+            $set = $this->clear_scores( $set );
+        } elseif ( $this->has_shared_score( $set ) ) {
+            $this->validate_shared_scores( $set, $set_prefix );
+        } elseif ( '' === $set['player1'] || '' === $set['player2'] ) {
+            $completed_set = $this->validate_partially_empty_set( $set, $set_prefix, $match_status );
+        } elseif ( $set['player1'] === $set['player2'] ) {
+            $this->validate_identical_scores( $set_prefix, $match_status );
+        } else {
+            $completed_set = $this->validate_scored_set( $set, $set_prefix, $set_info, $match_status );
+        }
+
+        return $this->finalise_set( $set, $set_info, $completed_set );
+    }
+
+    /**
+     * Checks whether the match status represents a void fixture.
+     *
+     * A match status is void when it is shared or explicitly marked as withdrawn.
+     *
+     * @param Fixture_Result_Status|null $match_status Match status to evaluate.
+     *
+     * @return bool True when the match status is void, false otherwise.
+     */
+    private function is_void_match_status( ?Fixture_Result_Status $match_status ): bool {
+        return null !== $match_status
+               && ( $match_status->is_shared() || Fixture_Status::WITHDRAWN === $match_status->status );
+    }
+
+    /**
+     * Checks whether either player has the shared score marker.
+     *
+     * @param array{player1: string, player2: string} $set Set data containing both player scores.
+     *
+     * @return bool True when either player score is marked as shared, false otherwise.
+     */
+    private function has_shared_score( array $set ): bool {
+        return 'S' === $set['player1'] || 'S' === $set['player2'];
+    }
+
+    /**
+     * Clears player and tiebreak score values from a set array.
+     *
+     * @param array<string, mixed> $set Set data containing score fields.
+     *
+     * @return array<string, mixed> Set data with player and tiebreak score fields reset.
+     */
+    private function clear_scores( array $set ): array {
+        $set['player1']  = '';
+        $set['player2']  = '';
+        $set['tiebreak'] = '';
+        return $set;
+    }
+
+    /**
+     * Validates a partially empty set and reports whether a retired match still has player data.
+     *
+     * For non-retired or unknown match statuses, this delegates score validation and always returns false.
+     *
+     * @param array{player1: string, player2: string} $set Set data containing player entries.
+     * @param string $set_prefix Prefix used to identify fields during score validation.
+     * @param Fixture_Result_Status|null $match_status Current match status, or null when unknown.
+     *
+     * @return bool True when the retired set contains at least one player entry; otherwise false.
+     *
+     * @throws Throwable If delegated score validation fails.
+     */
+    private function validate_partially_empty_set( array $set, string $set_prefix, ?Fixture_Result_Status $match_status ): bool {
+        if ( null === $match_status || ! $match_status->is_retired() ) {
+            $this->validate_partially_empty_scores( $set, $set_prefix, $match_status );
+            return false;
+        }
+        return '' !== $set['player1'] || '' !== $set['player2'];
+    }
+
+    /**
+     * Validates a scored set and reports whether it is complete.
+     *
+     * Determines the winning and losing teams from the player scores before delegating
+     * score validation, which may update the internal completed-set validation state.
+     *
+     * @param array{player1: int|float, player2: int|float} $set The set score keyed by player identifier.
+     * @param string $set_prefix Prefix used to identify the set during validation.
+     * @param object $set_info Metadata or configuration for the set being validated.
+     * @param Fixture_Result_Status|null $match_status Current match status, if available.
+     *
+     * @return bool Whether the validated set is complete.
+     *
+     * @throws Throwable If score validation fails with an exception.
+     */
+    private function validate_scored_set( array $set, string $set_prefix, object $set_info, ?Fixture_Result_Status $match_status ): bool {
+        $player1_won = $set['player1'] > $set['player2'];
+        $teams       = (object) [
+            'team_1' => $player1_won ? 'player1' : 'player2',
+            'team_2' => $player1_won ? 'player2' : 'player1',
+        ];
+        $this->validate_set_score( $set, $set_prefix, $teams, $set_info, $match_status );
+        return $this->completed_set;
+    }
+
+    /**
+     * Finalises the set data with completion status and set type.
+     *
+     * @param array<string, mixed> $set Set data to update.
+     * @param object $set_info Set metadata containing the set_type property.
+     * @param bool $completed_set Whether the set has been completed.
+     *
+     * @return array<string, mixed> Finalised set data.
+     */
+    private function finalise_set( array $set, object $set_info, bool $completed_set ): array {
         $set['completed'] = $completed_set;
         $set['settype']   = $set_info->set_type;
-
         return $set;
     }
 

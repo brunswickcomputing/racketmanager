@@ -30,6 +30,14 @@ final class Migration_10_0_6 extends Abstract_Database_Migration {
      */
     public function up(): void {
         $this->show_upgrade_step( $this->version() );
-        $this->db->query( "RENAME TABLE {$this->wpdb->prefix}racketmanager_table TO {$this->wpdb->prefix}racketmanager_league_teams" );
+        $old_table = $this->wpdb->prefix . 'racketmanager_table';
+        $new_table = $this->wpdb->prefix . 'racketmanager_league_teams';
+        if ( ! $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $old_table ) ) ) {
+            return;
+        }
+        if ( $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $new_table ) ) ) {
+            return;
+        }
+        $this->db->query( "RENAME TABLE `$old_table` TO `$new_table`" );
     }
 }

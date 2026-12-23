@@ -7,7 +7,7 @@ use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Infrastructure\Migration\Abstract_Migration;
 use Racketmanager\Infrastructure\Migration\Checked_Database;
 use Racketmanager\Infrastructure\Migration\Migration_Runner;
-use Racketmanager\Infrastructure\Migration\Versions\Migration_9_7_0;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_25;
 use Racketmanager\Infrastructure\Wordpress\Admin\Database_Upgrade_Runner;
 use Racketmanager\Infrastructure\Wordpress\Options\Option_Service;
 use wpdb;
@@ -24,7 +24,7 @@ final class Migration_Runner_Factory {
         $found = array();
         foreach ( glob( dirname( __DIR__, 2 ) . '/src/php/Infrastructure/Migration/Versions/Migration_*.php' ) as $file ) {
             $class = 'Racketmanager\\Infrastructure\\Migration\\Versions\\' . basename( $file, '.php' );
-            $found[] = Migration_9_7_0::class === $class ? new $class( $db, static fn(): Club_Query_Service_Interface => $club_service ) : new $class( $db );
+            $found[] = Migration_10_0_25::class === $class ? new $class( $db, static fn(): Club_Query_Service_Interface => $club_service ) : new $class( $db );
         }
         usort( $found, static fn( Abstract_Migration $a, Abstract_Migration $b ): int => version_compare( $a->version(), $b->version() ) );
         return $found;

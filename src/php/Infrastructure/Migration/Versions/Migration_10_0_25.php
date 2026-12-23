@@ -8,7 +8,7 @@ use Racketmanager\Infrastructure\Migration\Checked_Database;
 use Closure;
 
 /**
- * Upgrade to 9.7.0.
+ * Upgrade to 10.0.25.
  *
  * Create club roles
  * Populate club roles for match secretary from the club table
@@ -17,7 +17,7 @@ use Closure;
  * @package RacketManager
  * @subpackage Infrastructure/Migration
  */
-final class Migration_9_7_0 extends Abstract_Database_Migration {
+final class Migration_10_0_25 extends Abstract_Database_Migration {
     /**
      * @param Checked_Database $db           Checked database access.
      * @param Closure          $club_service_factory Returns the club service when the step runs.
@@ -32,7 +32,7 @@ final class Migration_9_7_0 extends Abstract_Database_Migration {
      * @return string
      */
     public function version(): string {
-        return '9.7.0';
+        return '10.0.25';
     }
 
     /**
@@ -42,6 +42,10 @@ final class Migration_9_7_0 extends Abstract_Database_Migration {
      */
     public function up(): void {
         $this->show_upgrade_step( $this->version() );
+        $table = $this->wpdb->prefix . 'racketmanager_club_roles';
+        if ( $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+            return;
+        }
         $charset_collate = '';
         if ( $this->wpdb->has_cap( 'collation' ) ) {
             if ( ! empty( $this->wpdb->charset ) ) {

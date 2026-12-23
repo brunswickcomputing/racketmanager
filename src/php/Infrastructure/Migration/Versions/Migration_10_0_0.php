@@ -77,7 +77,15 @@ final class Migration_10_0_0 extends Abstract_Database_Migration {
                 Page_Installer::add_page( $child_page_slug, $child_args );
             }
         }
-        $this->db->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_clubs DROP `latitude`" );
-        $this->db->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_clubs DROP `longitude`" );
+        $table   = $this->wpdb->prefix . 'racketmanager_clubs';
+        $columns = array( 'latitude', 'longitude' );
+        if ( ! $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+            return;
+        }
+        foreach ( $columns as $column ) {
+            if ( $this->db->get_var( "SHOW COLUMNS FROM `$table` LIKE '$column'" ) ) {
+                $this->db->query( "ALTER TABLE `$table` DROP `$column`" );
+            }
+        }
     }
 }

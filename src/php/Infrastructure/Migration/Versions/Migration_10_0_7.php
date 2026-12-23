@@ -32,7 +32,6 @@ final class Migration_10_0_7 extends Abstract_Database_Migration {
     public function up(): void {
         $this->show_upgrade_step( $this->version() );
         $table_name = $this->wpdb->prefix . 'racketmanager_competitions';
-        $this->db->query( "ALTER TABLE `$table_name` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL" );
         $updated = 0;
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
         $rows = $this->db->get_results( "SELECT `id`, `seasons` FROM `$table_name`" );
@@ -77,5 +76,6 @@ final class Migration_10_0_7 extends Abstract_Database_Migration {
             }
             $this->log( sprintf( 'Updated %d competition row(s) to JSON seasons.', $updated ) );
         }
+        $this->db->query( "ALTER TABLE `$table_name` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL" );
     }
 }

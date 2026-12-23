@@ -30,6 +30,13 @@ final class Migration_10_0_13 extends Abstract_Database_Migration {
      */
     public function up(): void {
         $this->show_upgrade_step( $this->version() );
-        $this->db->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_tournaments CHANGE `date` `date_end` DATE NULL DEFAULT NULL;" );
+        $table = $this->wpdb->prefix . 'racketmanager_tournaments';
+        if ( ! $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+            return;
+        }
+        $exists = $this->db->get_var( "SHOW COLUMNS FROM `$table` LIKE 'date_end'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
+        if ( empty( $exists ) ) {
+            $this->db->query( "ALTER TABLE `$table` CHANGE `date` `date_end` DATE NULL DEFAULT NULL;" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
+        }
     }
 }

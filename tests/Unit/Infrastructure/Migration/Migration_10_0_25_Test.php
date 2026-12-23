@@ -9,10 +9,10 @@ use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Domain\Club\Club_Role;
 use Racketmanager\Domain\DTO\Club\Club_Role_Hydration_DTO;
 use Racketmanager\Infrastructure\Migration\Checked_Database;
-use Racketmanager\Infrastructure\Migration\Versions\Migration_9_7_0;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_25;
 use wpdb;
 
-final class Migration_9_7_0_Test extends TestCase {
+final class Migration_10_0_25_Test extends TestCase {
     private function db( array $rows, array &$queries ): wpdb {
         $db             = $this->createStub( wpdb::class );
         $db->prefix     = 'wp_';
@@ -35,7 +35,7 @@ final class Migration_9_7_0_Test extends TestCase {
         $service->expects( $this->once() )->method( 'set_club_role' )->with( 3, 1, 7 )->willReturn( $role );
         $queries = array();
         $calls   = 0;
-        $m       = new Migration_9_7_0(
+        $m       = new Migration_10_0_25(
             new Checked_Database( $this->db( array( $with, $without ), $queries ) ),
             static function () use ( $service, &$calls ) {
                 ++$calls;
@@ -44,7 +44,7 @@ final class Migration_9_7_0_Test extends TestCase {
         );
         $m->up();
         $log = $m->drain_log();
-        $this->assertSame( 'starting 9.7.0 upgrade', $log[0] );
+        $this->assertSame( 'starting 10.0.25 upgrade', $log[0] );
         $this->assertSame( 'Club 3 match secretary role set to 7', $log[1] );
         $this->assertSame( 'Club 4 match secretary role not set', $log[2] );
         $this->assertStringContainsString( 'CREATE TABLE wp_racketmanager_club_roles', $queries[0] );
@@ -55,7 +55,7 @@ final class Migration_9_7_0_Test extends TestCase {
     public function test_factory_not_invoked_without_clubs(): void {
         $queries = array();
         $calls   = 0;
-        $m       = new Migration_9_7_0(
+        $m       = new Migration_10_0_25(
             new Checked_Database( $this->db( array(), $queries ) ),
             static function () use ( &$calls ) {
                 ++$calls;

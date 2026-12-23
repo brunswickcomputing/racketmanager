@@ -30,6 +30,14 @@ final class Migration_10_0_24 extends Abstract_Database_Migration {
      */
     public function up(): void {
         $this->show_upgrade_step( $this->version() );
-        $this->db->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_invoices ADD COLUMN `status_reason` VARCHAR(255) NULL DEFAULT NULL AFTER `status`;" );
+        $table = $this->wpdb->prefix . 'racketmanager_invoices';
+        if ( ! $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+            return;
+        }
+        $exists = $this->db->get_var( "SHOW COLUMNS FROM `$table` LIKE 'status_reason'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
+        if ( $exists ) {
+            return;
+        }
+        $this->db->query( "ALTER TABLE `$table` ADD COLUMN `status_reason` VARCHAR(255) NULL DEFAULT NULL AFTER `status`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
     }
 }

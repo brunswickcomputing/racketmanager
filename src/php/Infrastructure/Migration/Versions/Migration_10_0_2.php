@@ -30,8 +30,15 @@ final class Migration_10_0_2 extends Abstract_Database_Migration {
      */
     public function up(): void {
         $this->show_upgrade_step( $this->version() );
-        $this->db->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_player_errors DROP `status`" );
-        $this->db->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_player_errors DROP `updated_user`" );
-        $this->db->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_player_errors DROP `updated_date`" );
+        $table   = $this->wpdb->prefix . 'racketmanager_player_errors';
+        $columns = array( 'status', 'updated_user', 'updated_date' );
+        if ( ! $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+            return;
+        }
+        foreach ( $columns as $column ) {
+            if ( $this->db->get_var( "SHOW COLUMNS FROM `$table` LIKE '$column'" ) ) {
+                $this->db->query( "ALTER TABLE `$table` DROP `$column`" );
+            }
+        }
     }
 }

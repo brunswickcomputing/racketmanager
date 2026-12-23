@@ -83,7 +83,6 @@ use Racketmanager\Infrastructure\Events\Json_Domain_Event_Serializer;
 use Racketmanager\Infrastructure\Events\Simple_Domain_Event_Dispatcher;
 use Racketmanager\Infrastructure\Events\Wordpress_Async_Domain_Event_Queue;
 use Racketmanager\Infrastructure\Migration\Migration_Runner;
-use Racketmanager\Infrastructure\Migration\Versions\Migration_9_7_0;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_0;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_1;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_2;
@@ -109,6 +108,7 @@ use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_20;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_21;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_22;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_23;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_25;
 use Racketmanager\Infrastructure\Migration\Checked_Database;
 use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
@@ -649,7 +649,6 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
     private static function build_migrations( Simple_Container $c ): array {
         $db = new Checked_Database( self::resolve_wpdb( $c ) );
         return array(
-            new Migration_9_7_0( $db, static fn(): Club_Role_Service_Interface => $c->get( Club_Role_Service_Interface::class ) ),
             new Migration_10_0_0( $db ),
             new Migration_10_0_1( $db ),
             new Migration_10_0_2( $db ),
@@ -675,6 +674,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             new Migration_10_0_22( $db ),
             new Migration_10_0_23( $db ),
             new Migration_10_0_24( $db ),
+            new Migration_10_0_25( $db, static fn(): Club_Role_Service_Interface => $c->get( Club_Role_Service_Interface::class ) ),
         );
     }
 

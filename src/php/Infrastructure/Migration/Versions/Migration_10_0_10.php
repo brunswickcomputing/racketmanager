@@ -30,6 +30,13 @@ final class Migration_10_0_10 extends Abstract_Database_Migration {
      */
     public function up(): void {
         $this->show_upgrade_step( $this->version() );
-        $this->db->query( "ALTER TABLE {$this->wpdb->prefix}racketmanager_invoices CHANGE `invoiceNumber` `invoice_number` INT NOT NULL;" );
+        $table = $this->wpdb->prefix . 'racketmanager_invoices';
+        if ( ! $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
+            return;
+        }
+        $exists = $this->db->get_var( "SHOW COLUMNS FROM `$table` LIKE 'invoice_number'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
+        if ( empty( $exists ) ) {
+            $this->db->query( "ALTER TABLE `$table` CHANGE `invoiceNumber` `invoice_number` INT NOT NULL;" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
+        }
     }
 }

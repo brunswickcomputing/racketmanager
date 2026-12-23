@@ -3,6 +3,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Tests\Unit\Services;
 
+use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Admin_Upgrade;
@@ -25,7 +26,7 @@ use wpdb;
 require_once __DIR__ . '/../../wp-stubs.php';
 
 if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-    define( 'RACKETMANAGER_DBVERSION', '10.0.24' );
+    define( 'RACKETMANAGER_DBVERSION', '10.0.25' );
 }
 
 final class Upgrade_Test extends TestCase {
@@ -62,7 +63,10 @@ final class Upgrade_Test extends TestCase {
     }
 
     /**
-     * @return Option_Service&MockObject double with update_plugin_options() intercepted.
+     * @param string $dbversion
+     *
+     * @return Option_Service|MockObject double with update_plugin_options() intercepted.
+     * @throws Exception
      */
     private function make_plugin( string $dbversion ): Option_Service|MockObject {
         return $this->configure_plugin( $this->createMock( Option_Service::class ), $dbversion );
@@ -97,7 +101,15 @@ final class Upgrade_Test extends TestCase {
 
     public function test_v10_0_22_flushes_entity_groups_once_for_sites_at_10_0_21(): void {
         $db = $this->createMock( wpdb::class );
-        $db->expects( self::once() )->method( 'query' )->with( self::stringContains( 'status_reason' ) );
+        $db->prefix = 'wp_';
+        $db->expects( self::exactly( 2 ) )->method( 'query' )->with(
+            self::logicalOr(
+                self::stringContains( 'status_reason' ),
+                self::stringContains( 'CREATE TABLE' ),
+                self::stringContains( 'DROP `matchsecretary`' )
+            )
+        );
+        $db->method( 'get_results' )->willReturn( array() );
 
         $plugin = $this->make_plugin( '10.0.21' );
         $plugin->expects( self::once() )->method( 'update_plugin_options' )
@@ -111,7 +123,7 @@ final class Upgrade_Test extends TestCase {
         );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade', 'starting 10.0.25 upgrade' ), $result->log );
 
         self::assertSame( [ 'unrelated' => [ 'cached' => 'old' ] ], $GLOBALS['wp_stubs_cache'] );
         self::assertSame( [ 'tournaments', 'clubs', 'players', 'competitions', 'leagues' ], $GLOBALS['wp_stubs_cache_flushed_groups'] ?? [] );
@@ -129,7 +141,7 @@ final class Upgrade_Test extends TestCase {
         $GLOBALS['wp_stubs_cache'] = [ 'tournaments' => [ 1 => 'old' ], 'unrelated' => [ 2 => 'other' ] ];
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade', 'starting 10.0.25 upgrade' ), $result->log );
 
         self::assertSame( [], $GLOBALS['wp_stubs_cache'] );
         self::assertSame( [], $GLOBALS['wp_stubs_cache_flushed_groups'] ?? [] );
@@ -142,10 +154,12 @@ final class Upgrade_Test extends TestCase {
         $db->expects( self::atLeastOnce() )
             ->method( 'get_var' )
             ->willReturn( null );
-        $db->expects( self::exactly( 2 ) )
+        $db->expects( self::exactly( 3 ) )
             ->method( 'query' )
             ->with(
                 self::logicalOr(
+                    self::stringContains( 'CREATE TABLE' ),
+                    self::stringContains( 'DROP `matchsecretary`' ),
                     self::stringContains( 'ALTER TABLE `wp_racketmanager_matches` ADD `date_result_confirmed` DATETIME NULL DEFAULT NULL AFTER `date_result_entered`' ),
                     self::stringContains( 'status_reason' )
                 )
@@ -157,7 +171,7 @@ final class Upgrade_Test extends TestCase {
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.19 upgrade', 'starting 10.0.20 upgrade', 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.19 upgrade', 'starting 10.0.20 upgrade', 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade', 'starting 10.0.25 upgrade' ), $result->log );
     }
 
     public function test_v10_0_19_skips_alter_when_column_already_exists(): void {
@@ -166,13 +180,20 @@ final class Upgrade_Test extends TestCase {
         $db->expects( self::atLeastOnce() )
             ->method( 'get_var' )
             ->willReturnCallback( static fn( $sql ) => str_contains( (string) $sql, 'date_result_confirmed' ) ? 'date_result_confirmed' : null );
-        $db->expects( self::once() )->method( 'query' )->with( self::stringContains( 'status_reason' ) );
+        $db->expects( self::exactly( 2 ) )->method( 'query' )->with(
+            self::logicalOr(
+                self::stringContains( 'status_reason' ),
+                self::stringContains( 'CREATE TABLE' ),
+                self::stringContains( 'DROP `matchsecretary`' )
+            )
+        );
+        $db->method( 'get_results' )->willReturn( array() );
 
         $plugin = $this->make_plugin( '10.0.18' );
         $plugin->expects( self::once() )->method( 'update_plugin_options' );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.19 upgrade', 'starting 10.0.20 upgrade', 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.19 upgrade', 'starting 10.0.20 upgrade', 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade', 'starting 10.0.25 upgrade' ), $result->log );
     }
 
     public function test_v10_0_21_migrates_orderofplay_column_to_json(): void {
@@ -194,16 +215,20 @@ final class Upgrade_Test extends TestCase {
             );
 
         $serialized = 'a:1:{i:0;a:2:{s:5:"court";s:7:"Court 1";s:7:"matches";a:1:{i:0;s:6:"160142";}}}';
-        $db->expects( self::once() )
+        $db->expects( self::exactly( 2 ) )
             ->method( 'get_results' )
-            ->with( 'SELECT `id`, `orderofplay` FROM `wp_racketmanager_tournaments`' )
-            ->willReturn(
-                [
-                    (object) [
-                        'id'          => 20,
-                        'orderofplay' => $serialized,
-                    ],
-                ]
+            ->willReturnCallback(
+                static function ( $sql ) use ( $serialized ) {
+                    if ( 'SELECT `id`, `orderofplay` FROM `wp_racketmanager_tournaments`' === $sql ) {
+                        return [
+                            (object) [
+                                'id'          => 20,
+                                'orderofplay' => $serialized,
+                            ],
+                        ];
+                    }
+                    return [];
+                }
             );
 
         $db->expects( self::once() )
@@ -220,7 +245,7 @@ final class Upgrade_Test extends TestCase {
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.21 upgrade', 'starting 10.0.22 upgrade', 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade', 'starting 10.0.25 upgrade' ), $result->log );
     }
 
     public function test_admin_upgrade_page_runs_the_upgrade_with_the_global_connection_and_flashes_its_output(): void {
@@ -336,7 +361,7 @@ final class Upgrade_Test extends TestCase {
             ->with( [ 'dbversion' => RACKETMANAGER_DBVERSION, 'keep' => 'me' ] );
 
         $result = \Racketmanager\Tests\Helpers\Migration_Runner_Factory::admin_runner( $plugin, $db, $this->club_service )->run();
-        self::assertSame( array( 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade' ), $result->log );
+        self::assertSame( array( 'starting 10.0.23 upgrade', 'starting 10.0.24 upgrade', 'starting 10.0.25 upgrade' ), $result->log );
     }
 
     public function test_v10_0_23_migration_error_prevents_dbversion_update(): void {

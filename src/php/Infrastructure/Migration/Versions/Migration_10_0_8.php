@@ -32,7 +32,6 @@ final class Migration_10_0_8 extends Abstract_Database_Migration {
     public function up(): void {
         $this->show_upgrade_step( $this->version() );
         $table = $this->wpdb->prefix . 'racketmanager_events';
-        $this->db->query( "ALTER TABLE `$table` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL" );
         // Fetch id and seasons for migration.
         $rows              = $this->db->get_results( "SELECT id, seasons FROM `$table`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching
         $migration_service = new Serialized_Data_Migration_Service( $this->wpdb );
@@ -76,5 +75,6 @@ final class Migration_10_0_8 extends Abstract_Database_Migration {
                 );
             }
         }
+        $this->db->query( "ALTER TABLE `$table` CHANGE `seasons` `seasons` JSON NULL DEFAULT NULL" );
     }
 }

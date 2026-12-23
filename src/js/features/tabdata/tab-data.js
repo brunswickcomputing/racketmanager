@@ -116,7 +116,6 @@ export function tabData(e, type, targetId, season, name, competitionType) {
 
     // Check if URL would change - if not, skip AJAX call
     if (window.location.href === newUrl) {
-        console.log('Tab already loaded (URL unchanged), skipping AJAX call');
         return;
     }
 

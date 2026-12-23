@@ -19,9 +19,9 @@ class Set_Score_Validator {
     /**
      * Validates an individual set score array against set rules and match status.
      *
-     * @param array $set Set score data with player1, player2, and tiebreak keys.
-     * @param string $set_prefix Prefix string for identifying set score form fields in error reporting.
-     * @param object $set_info Set info object containing scoring rules and thresholds.
+     * @param array                      $set Set score data with player1, player2, and tiebreak keys.
+     * @param string                     $set_prefix Prefix string for identifying set score form fields in error reporting.
+     * @param object                     $set_info Set info object containing scoring rules and thresholds.
      * @param Fixture_Result_Status|null $match_status Result status value object, if any.
      *
      * @return array Validated set data with completion flag and set type.
@@ -98,8 +98,8 @@ class Set_Score_Validator {
      * For non-retired or unknown match statuses, this delegates score validation and always returns false.
      *
      * @param array{player1: string, player2: string} $set Set data containing player entries.
-     * @param string $set_prefix Prefix used to identify fields during score validation.
-     * @param Fixture_Result_Status|null $match_status Current match status, or null when unknown.
+     * @param string                                  $set_prefix Prefix used to identify fields during score validation.
+     * @param Fixture_Result_Status|null              $match_status Current match status, or null when unknown.
      *
      * @return bool True when the retired set contains at least one player entry; otherwise false.
      *
@@ -120,9 +120,9 @@ class Set_Score_Validator {
      * score validation, which may update the internal completed-set validation state.
      *
      * @param array{player1: int|float, player2: int|float} $set The set score keyed by player identifier.
-     * @param string $set_prefix Prefix used to identify the set during validation.
-     * @param object $set_info Metadata or configuration for the set being validated.
-     * @param Fixture_Result_Status|null $match_status Current match status, if available.
+     * @param string                                        $set_prefix Prefix used to identify the set during validation.
+     * @param object                                        $set_info Metadata or configuration for the set being validated.
+     * @param Fixture_Result_Status|null                    $match_status Current match status, if available.
      *
      * @return bool Whether the validated set is complete.
      *
@@ -142,8 +142,8 @@ class Set_Score_Validator {
      * Finalises the set data with completion status and set type.
      *
      * @param array<string, mixed> $set Set data to update.
-     * @param object $set_info Set metadata containing the set_type property.
-     * @param bool $completed_set Whether the set has been completed.
+     * @param object               $set_info Set metadata containing the set_type property.
+     * @param bool                 $completed_set Whether the set has been completed.
      *
      * @return array<string, mixed> Finalised set data.
      */

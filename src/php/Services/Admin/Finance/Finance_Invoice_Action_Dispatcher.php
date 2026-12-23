@@ -244,7 +244,7 @@ final readonly class Finance_Invoice_Action_Dispatcher implements Finance_Invoic
             try {
                 $saved = $this->finance_service->set_purchase_order_for_invoice( $invoice_id, $purchase_order );
             } catch ( Invalid_Argument_Exception $e ) {
-                throw new Invoice_Not_Updated_Exception( esc_html( $e->getMessage() ), previous: esc_html( $e ) );
+                throw new Invoice_Not_Updated_Exception( esc_html( $e->getMessage() ), previous: $e ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
             }
             if ( ! $saved ) {
                 throw new Invoice_Not_Updated_Exception( esc_html__( 'Purchase order not saved', 'racketmanager' ) );

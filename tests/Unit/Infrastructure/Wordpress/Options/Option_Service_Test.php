@@ -196,14 +196,15 @@ final class Option_Service_Test extends TestCase {
 
         $container = Container_Bootstrap::boot();
         $container->set( Option_Service::class, fn(): Option_Service => $option_service );
+        $container->set( Option_Gateway_Interface::class, fn(): Option_Gateway_Interface => $gateway );
 
         self::assertSame( $option_service, $container->get( Option_Service::class ) );
         self::assertSame( $options_data, $container->get( Settings_Service_Interface::class )->get_all_options() );
 
         $payment_gateway = $container->get( Payment_Gateway_Interface::class );
         self::assertInstanceOf( Stripe_Payment_Gateway::class, $payment_gateway );
-        $billing_options = new \ReflectionProperty( Stripe_Payment_Gateway::class, 'billing_options' );
-        self::assertSame( $options_data['billing'], $billing_options->getValue( $payment_gateway ) );
+        $secret_key = new \ReflectionProperty( Stripe_Payment_Gateway::class, 'api_secret_key' );
+        self::assertSame( 'live-key', $secret_key->getValue( $payment_gateway ) );
     }
 
     public function test_get_confirmation_email_returns_configured_email(): void {

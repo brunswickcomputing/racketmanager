@@ -199,6 +199,19 @@ use Racketmanager\Services\View\Php_View_Renderer;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Application\Ports\Locale_Currency_Interface;
 use Racketmanager\Infrastructure\Wordpress\Locale\Locale_Adapter;
+use Racketmanager\Application\Ports\Billing_Settings_Interface;
+use Racketmanager\Application\Ports\Competition_Rules_Settings_Interface;
+use Racketmanager\Application\Ports\Display_Settings_Interface;
+use Racketmanager\Application\Ports\Integration_Keys_Interface;
+use Racketmanager\Application\Ports\Plugin_Version_Interface;
+use Racketmanager\Application\Ports\Roster_Policy_Interface;
+use Racketmanager\Infrastructure\Wordpress\Options\Billing_Settings_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Options\Competition_Rules_Settings_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Options\Display_Settings_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Options\Integration_Keys_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Options\Plugin_Version_Adapter;
+use Racketmanager\Infrastructure\Wordpress\Options\Racketmanager_Option_Reader;
+use Racketmanager\Infrastructure\Wordpress\Options\Roster_Policy_Adapter;
 use wpdb;
 
 /**
@@ -270,7 +283,15 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
 
         $container->set( Rewrite_Rules::class, fn(): Rewrite_Rules => new Rewrite_Rules() );
 
-        $container->set( Payment_Gateway_Interface::class, fn( Simple_Container $c ): Payment_Gateway_Interface => new Stripe_Payment_Gateway( $c->get( Option_Service::class )->get_options( 'billing' ) ?? [] ) );
+        $container->set( Racketmanager_Option_Reader::class, fn( Simple_Container $c ): Racketmanager_Option_Reader => new Racketmanager_Option_Reader( $c->get( Option_Gateway_Interface::class ) ) );
+        $container->set( Billing_Settings_Interface::class, fn( Simple_Container $c ): Billing_Settings_Interface => new Billing_Settings_Adapter( $c->get( Racketmanager_Option_Reader::class ) ) );
+        $container->set( Integration_Keys_Interface::class, fn( Simple_Container $c ): Integration_Keys_Interface => new Integration_Keys_Adapter( $c->get( Racketmanager_Option_Reader::class ) ) );
+        $container->set( Roster_Policy_Interface::class, fn( Simple_Container $c ): Roster_Policy_Interface => new Roster_Policy_Adapter( $c->get( Racketmanager_Option_Reader::class ) ) );
+        $container->set( Display_Settings_Interface::class, fn( Simple_Container $c ): Display_Settings_Interface => new Display_Settings_Adapter( $c->get( Racketmanager_Option_Reader::class ) ) );
+        $container->set( Competition_Rules_Settings_Interface::class, fn( Simple_Container $c ): Competition_Rules_Settings_Interface => new Competition_Rules_Settings_Adapter( $c->get( Racketmanager_Option_Reader::class ) ) );
+        $container->set( Plugin_Version_Interface::class, fn( Simple_Container $c ): Plugin_Version_Interface => new Plugin_Version_Adapter( $c->get( Racketmanager_Option_Reader::class ) ) );
+
+        $container->set( Payment_Gateway_Interface::class, fn( Simple_Container $c ): Payment_Gateway_Interface => new Stripe_Payment_Gateway( null, $c->get( Billing_Settings_Interface::class )->billing()->secret_key() ) );
         $container->alias( Stripe_Payment_Gateway::class, Payment_Gateway_Interface::class );
 
         $container->set( User_Favourites_Gateway_Interface::class, fn( Simple_Container $c ): User_Favourites_Gateway_Interface => new Wp_User_Favourites_Gateway( $c->get( Security_Service_Interface::class ) ) );

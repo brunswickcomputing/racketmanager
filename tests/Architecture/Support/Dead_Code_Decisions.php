@@ -22,17 +22,17 @@ namespace Racketmanager\Tests\Architecture\Support;
  */
 final class Dead_Code_Decisions {
 
-    public const EVIDENCE_VERIFIED_RUNTIME_CONTRACT = 'VERIFIED_RUNTIME_CONTRACT';
-    public const EVIDENCE_UNVERIFIED_DOMAIN_API     = 'UNVERIFIED_DOMAIN_API';
-    public const EVIDENCE_VERIFIED_PORT_CONTRACT    = 'VERIFIED_PORT_CONTRACT';
-    public const EVIDENCE_VERIFIED_VIEW_MODEL       = 'VERIFIED_VIEW_MODEL';
-    public const EVIDENCE_NAMED_TEST_CONSUMER       = 'NAMED_TEST_CONSUMER';
-    public const EVIDENCE_ASSUMED_PUBLIC_API        = 'ASSUMED_PUBLIC_API';
-    public const EVIDENCE_BOUNDARY_TEST_SEAM        = 'BOUNDARY_TEST_SEAM';
-    public const EVIDENCE_REMOVED                   = 'REMOVED';
+    public const string EVIDENCE_VERIFIED_RUNTIME_CONTRACT = 'VERIFIED_RUNTIME_CONTRACT';
+    public const string EVIDENCE_UNVERIFIED_DOMAIN_API     = 'UNVERIFIED_DOMAIN_API';
+    public const string EVIDENCE_VERIFIED_PORT_CONTRACT    = 'VERIFIED_PORT_CONTRACT';
+    public const string EVIDENCE_VERIFIED_VIEW_MODEL       = 'VERIFIED_VIEW_MODEL';
+    public const string EVIDENCE_NAMED_TEST_CONSUMER       = 'NAMED_TEST_CONSUMER';
+    public const string EVIDENCE_ASSUMED_PUBLIC_API        = 'ASSUMED_PUBLIC_API';
+    public const string EVIDENCE_BOUNDARY_TEST_SEAM        = 'BOUNDARY_TEST_SEAM';
+    public const string EVIDENCE_REMOVED                   = 'REMOVED';
 
     /** @var list<string> */
-    private const FORBIDDEN_GENERIC_REASONS = [
+    private const array FORBIDDEN_GENERIC_REASONS = [
         'Public domain entity accessor, mutator, invariant check, or value object operation.',
         'Data transfer object, view model representation, or HTTP request/response contract property.',
         'Application service operation, validator check, or infrastructure routing helper.',
@@ -40,7 +40,7 @@ final class Dead_Code_Decisions {
     ];
 
     /** @var list<string> */
-    private const EVIDENCE_VALUES = [
+    private const array EVIDENCE_VALUES = [
         self::EVIDENCE_VERIFIED_RUNTIME_CONTRACT,
         self::EVIDENCE_UNVERIFIED_DOMAIN_API,
         self::EVIDENCE_VERIFIED_PORT_CONTRACT,
@@ -148,6 +148,111 @@ final class Dead_Code_Decisions {
                     'handle_league_teams_action',
                     'manage_fixtures_in_league',
                     'start_finals',
+                ],
+            ],
+            'Racketmanager\\Application\\Ports\\Competition_Rules_Settings_Interface' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    'for_section',
+                ],
+            ],
+            'Racketmanager\\Application\\Ports\\Integration_Keys_Interface' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    'keys',
+                ],
+            ],
+            'Racketmanager\\Application\\Ports\\Plugin_Version_Interface' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    'db_version',
+                ],
+            ],
+            'Racketmanager\\Application\\Ports\\Roster_Policy_Interface' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    'rosters',
+                ],
+            ],
+            'Racketmanager\\Application\\Settings\\Billing_Settings' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    '$endpoint_key_live',
+                    '$endpoint_key_test',
+                    '$payment_terms',
+                    '$publishable_key_live',
+                    '$publishable_key_test',
+                ],
+            ],
+            'Racketmanager\\Application\\Settings\\Display_Settings' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    '$colors',
+                    '$display',
+                ],
+            ],
+            'Racketmanager\\Application\\Settings\\Integration_Keys' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    '$recaptcha_secret_key',
+                ],
+            ],
+            'Racketmanager\\Application\\Settings\\Roster_Policy' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    '$age_limit_check',
+                    '$lta_number_required',
+                    '$roster_confirmation',
+                    '$roster_confirmation_email',
+                    '$roster_entry',
+                ],
+            ],
+            'Racketmanager\\Infrastructure\\Wordpress\\Options\\Competition_Rules_Settings_Adapter' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    'for_section',
+                ],
+            ],
+            'Racketmanager\\Infrastructure\\Wordpress\\Options\\Integration_Keys_Adapter' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    'keys',
+                ],
+            ],
+            'Racketmanager\\Infrastructure\\Wordpress\\Options\\Plugin_Version_Adapter' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    'db_version',
+                ],
+            ],
+            'Racketmanager\\Infrastructure\\Wordpress\\Options\\Roster_Policy_Adapter' => [
+                'category' => 'PORT_INTERFACE_CONTRACT',
+                'evidence' => 'NAMED_TEST_CONSUMER',
+                'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
+                'members'  => [
+                    'rosters',
                 ],
             ],
             'Racketmanager\\Application\\Ports\\Translator_Interface' => [

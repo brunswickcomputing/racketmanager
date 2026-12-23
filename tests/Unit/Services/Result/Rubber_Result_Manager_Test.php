@@ -8,11 +8,12 @@ if ( ! function_exists( 'Racketmanager\Domain\maybe_unserialize' ) ) {
     eval( 'namespace Racketmanager\Domain { function maybe_unserialize($data) { return $data; } }' );
 }
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\MockObject;
+use Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO;
 use Racketmanager\Domain\Fixture\Ports\Rubber_Repository_Interface;
-use Racketmanager\Services\Validator\Player_Validation_Service;
 use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
-use Racketmanager\Domain\Fixture\Fixture;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Fixture\Fixture_Result_Status;
 use Racketmanager\Domain\Enums\Fixture_Status;
@@ -24,15 +25,16 @@ use Racketmanager\Domain\Fixture\Exceptions\Fixture_Validation_Exception;
 use Racketmanager\Services\Result\Rubber_Result_Manager;
 use Racketmanager\Services\Validator\Score_Validation_Service;
 use Racketmanager\Services\League_Service;
+use Racketmanager\Services\Validator\Player_Validation_Service;
 use stdClass;
 
 #[AllowMockObjectsWithoutExpectations]
 class Rubber_Result_Manager_Test extends TestCase {
-    private $score_validator;
-    private $league_service;
-    private $player_validator;
-    private $rubber_repository;
-    private $manager;
+    private MockObject|Score_Validation_Service $score_validator;
+    private MockObject|League_Service $league_service;
+    private MockObject|Player_Validation_Service $player_validator;
+    private MockObject|Rubber_Repository_Interface $rubber_repository;
+    private Rubber_Result_Manager $manager;
 
     protected function setUp(): void {
         parent::setUp();
@@ -66,7 +68,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock = $this->createMock( Rubber::class );
         $rubber_mock->method( 'get_id' )->willReturn( 10 );
         $rubber_mock->method( 'get_match_id' )->willReturn( 123 );
-        $state = new \stdClass();
+        $state = new stdClass();
         $rubber_mock->method( 'apply_result_status' )->willReturnCallback(
             function ( $rs ) use ( $state ) {
                 $state->status = $rs->code();
@@ -78,7 +80,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock->expects( $this->once() )->method( 'calculate_result' )
             ->with( [ 'home' => [ 'team' => 1 ], 'away' => [ 'team' => 2 ] ], [ 'match_result' => 'sets' ], 3 )
             ->willReturn(
-                new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                new Rubber_Calculated_Result_DTO(
                     home: 2.0,
                     away: 0.0,
                     winner: 1,
@@ -151,7 +153,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock = $this->createMock( Rubber::class );
         $rubber_mock->method( 'get_id' )->willReturn( 10 );
         $rubber_mock->method( 'get_match_id' )->willReturn( 123 );
-        $state = new \stdClass();
+        $state = new stdClass();
         $rubber_mock->method( 'apply_result_status' )->willReturnCallback(
             function ( $rs ) use ( $state ) {
                 $state->status = $rs->code();
@@ -167,7 +169,7 @@ class Rubber_Result_Manager_Test extends TestCase {
                 3
             )
             ->willReturn(
-                new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                new Rubber_Calculated_Result_DTO(
                     home: 0.0,
                     away: 2.0,
                     winner: 2,
@@ -247,7 +249,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock = $this->createMock( Rubber::class );
         $rubber_mock->method( 'get_id' )->willReturn( 10 );
         $rubber_mock->method( 'get_match_id' )->willReturn( 123 );
-        $state = new \stdClass();
+        $state = new stdClass();
         $rubber_mock->method( 'apply_result_status' )->willReturnCallback(
             function ( $rs ) use ( $state ) {
                 $state->status = $rs->code();
@@ -258,7 +260,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock->method( 'get_custom' )->willReturnCallback( fn() => $state->custom ?? array() );
         $rubber_mock->expects( $this->once() )->method( 'calculate_result' )
             ->willReturn(
-                new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                new Rubber_Calculated_Result_DTO(
                     home: 0.0,
                     away: 2.0,
                     winner: 2,
@@ -338,7 +340,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock = $this->createMock( Rubber::class );
         $rubber_mock->method( 'get_id' )->willReturn( 10 );
         $rubber_mock->method( 'get_match_id' )->willReturn( 123 );
-        $state = new \stdClass();
+        $state = new stdClass();
         $rubber_mock->method( 'apply_result_status' )->willReturnCallback(
             function ( $rs ) use ( $state ) {
                 $state->status = $rs->code();
@@ -349,7 +351,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock->method( 'get_custom' )->willReturnCallback( fn() => $state->custom ?? array() );
         $rubber_mock->expects( $this->once() )->method( 'calculate_result' )
             ->willReturn(
-                new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                new Rubber_Calculated_Result_DTO(
                     home: 0.0,
                     away: 2.0,
                     winner: 2,
@@ -418,7 +420,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider( 'retired_away_status_cases' )]
+    #[DataProvider( 'retired_away_status_cases' )]
     public function test_rubber_retired_away_stores_code_2( string $raw_status, ?Fixture_Result_Status $typed_status ): void {
         $fixture_data            = new stdClass();
         $fixture_data->id        = 123;
@@ -437,7 +439,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock = $this->createMock( Rubber::class );
         $rubber_mock->method( 'get_id' )->willReturn( 10 );
         $rubber_mock->method( 'get_match_id' )->willReturn( 123 );
-        $state = new \stdClass();
+        $state = new stdClass();
         $rubber_mock->method( 'apply_result_status' )->willReturnCallback(
             function ( $rs ) use ( $state ) {
                 $state->status = $rs->code();
@@ -448,7 +450,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock->method( 'get_custom' )->willReturnCallback( fn() => $state->custom ?? array() );
         $rubber_mock->expects( $this->once() )->method( 'calculate_result' )
             ->willReturn(
-                new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                new Rubber_Calculated_Result_DTO(
                     home: 0.0,
                     away: 2.0,
                     winner: 2,
@@ -546,7 +548,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock = $this->createMock( Rubber::class );
         $rubber_mock->method( 'get_id' )->willReturn( 10 );
         $rubber_mock->method( 'get_match_id' )->willReturn( 123 );
-        $state = new \stdClass();
+        $state = new stdClass();
         $rubber_mock->method( 'apply_result_status' )->willReturnCallback(
             function ( $rs ) use ( $state ) {
                 $state->status = $rs->code();
@@ -558,7 +560,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber_mock->expects( $this->once() )->method( 'calculate_result' )
             ->with( [ 'home' => [ 'team' => 1 ], 'away' => [ 'team' => 2 ] ], [ 'match_result' => 'sets' ], 3 )
             ->willReturn(
-                new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO(
+                new Rubber_Calculated_Result_DTO(
                     home: 2.0,
                     away: 0.0,
                     winner: 1,
@@ -626,7 +628,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         );
 
         $this->expectException( Fixture_Validation_Exception::class );
-        $this->expectExceptionMessage( 'Rubber does not belong to this fixture' );
+        $this->expectExceptionMessageIsOrContains( 'Rubber does not belong to this fixture' );
 
         $this->manager->handle_rubber_update( $fixture, $request );
     }
@@ -642,7 +644,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider( 'player_validation_provider' )]
+    #[DataProvider( 'player_validation_provider' )]
     public function test_player_validation_depends_on_status( string $status, bool $withdrawn, bool $cancelled, int $calls, ?bool $skip_empty ): void {
         $fixture_data            = new stdClass();
         $fixture_data->id        = 123;
@@ -661,7 +663,7 @@ class Rubber_Result_Manager_Test extends TestCase {
         $rubber->method( 'get_id' )->willReturn( 10 );
         $rubber->method( 'get_match_id' )->willReturn( 123 );
         $rubber->method( 'calculate_result' )->willReturn(
-            new \Racketmanager\Domain\DTO\Fixture\Rubber_Calculated_Result_DTO( home: 2.0, away: 0.0, winner: 1, loser: 2 )
+            new Rubber_Calculated_Result_DTO( home: 2.0, away: 0.0, winner: 1, loser: 2 )
         );
         $this->rubber_repository->method( 'find_by_id' )->willReturn( $rubber );
         $this->score_validator->method( 'get_error' )->willReturn( false );

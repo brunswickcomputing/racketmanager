@@ -53,7 +53,7 @@ if ( empty( $event_club ) ) {
                                 <div class="col-6" name="<?php esc_html_e( 'Club', 'racketmanager' ); ?>">
                                     <?php if ( '' !== $club_link ) : ?>
                                         <a href="<?php echo esc_attr( $club_link ); ?>" class="tabDataLink" data-type="event" data-type-id="<?php echo esc_attr( (string) $event->id ); ?>" data-season="<?php echo esc_attr( (string) ( $event->current_season['name'] ?? '' ) ); ?>" data-link="<?php echo esc_attr( $club_link ); ?>" data-link-id="<?php echo esc_attr( (string) $club_id ); ?>" data-link-type="clubs">
-                                            <?php echo esc_html( $club->name ); ?>
+                                            <?php echo esc_html( $club->shortcode ); ?>
                                         </a>
                                     <?php else : ?>
                                         <?php echo esc_html( $club->name ); ?>

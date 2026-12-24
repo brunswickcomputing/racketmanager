@@ -47,14 +47,40 @@ Based on the leaguemanager plugin by Kolja Schleich and LaMonte Forthun
 
 == Changelog ==
 
+= 10.0.3 =
+* UPDATE: add club and time filters to competition queries
+* UPDATE: use club shortcodes in event club lists and club links
+* BUGFIX: fix cup event team lists and details
+* BUGFIX: cast event teams and league team detail season values to string
+* BUGFIX: fix mobile alphabet positioning
+* UPDATE: add 10.0.25 database migration with guarded schema changes
+
+= 10.0.2 =
+* UPDATE: read plugin version from the plugin header
+* BUGFIX: fix plugin header metadata and add WordPress requirement
+* UPDATE: align default menu permissions
+* UPDATE: add typed settings ports and adapters
+* BUGFIX: cast presenter season names to string
+
+= 10.0.1 =
+* UPDATE: functional changes from the 9.7.x branch ported to main
+* UPDATE: show timeout period on result notification
+* UPDATE: only chase match confirmation when needed
+* UPDATE: add per-season event allowlist for competitions and tournaments, applied to frontend listings, tabs and direct links
+* UPDATE: validate team withdrawal hierarchies on league entry forms with inline errors
+* UPDATE: enforce event-specific match day court capacity
+* UPDATE: add tournament pending and unpaid entry notifications; count only active tournament entries
+* UPDATE: allow teams with walkovers in first round to enter plate; default to Singles WTN display
+* UPDATE: add match tie break scoring type, open gender support and mixed gender team events
+* UPDATE: allow tournament entry changes by admin and messages to players pending entry
+* BUGFIX: do not send match notifications when a side is a bye
+* BUGFIX: fix scoring for abandoned matches
+* BUGFIX: handle null values in seo_url/un_seo_url and empty currency code in locale
+* BUGFIX: scope competition scheduler resources and bye handling by league
+
 = 10.0.0 =
-* UPDATE: removed Public\Shortcodes_* facades and Racketmanager_Match; get_match() now returns ?Fixture
-* UPDATE: shortcode tags now resolve through Infrastructure\Wordpress\Shortcodes\*_Shortcode_Adapter classes registered in the service container (Shortcodes_Club, Shortcodes_Competition, Shortcodes_Email, Shortcodes_Event, Shortcodes_League, Shortcodes_Login, Shortcodes_Match, Shortcodes_Message, Shortcodes_Tournament)
-* UPDATE: migrate get_match() callers to an instance of Fixture_Repository (resolved from the container) and find_by_id(); the helper remains as an E_USER_DEPRECATED shim
-* UPDATE: get_competition(), get_club_role(), get_rubber(), and match_add_players() remain as E_USER_DEPRECATED shims; prefer container-resolved repositories and services
-* UPDATE: get_season() procedural helper is removed; season lookups resolve via Season_Service or Season_Repository::find_by_id()
-* DEPRECATION: Legacy class aliases in src/php/aliases.php are deprecated as of 10.0.0 and will be sunset in 11.0.0. Reference PSR-4 classes directly.
-* DEPRECATION: Orphan match templates (templates/match.php, templates/match-list.php, templates/match-teams.php, templates/match-teams-result.php, templates/forms/match-input.php) are deprecated as of 10.0.0 and will be removed in 11.0.0. Use modern shortcode adapters and view presenters.
+* UPDATE: architectural release: code reorganised into Domain, Application, Infrastructure, Presentation and Admin layers with a central service container and constructor injection
+* UPDATE: shortcode tags now resolve through Infrastructure\WordPress\Shortcodes\*_Shortcode_Adapter classes registered in the service container (Shortcodes_Club, Shortcodes_Competition, Shortcodes_Email, Shortcodes_Event, Shortcodes_League, Shortcodes_Login, Shortcodes_Match, Shortcodes_Message, Shortcodes_Tournament)
 
 = 9.7.0 =
 * UPDATE: show timeout period on result notification

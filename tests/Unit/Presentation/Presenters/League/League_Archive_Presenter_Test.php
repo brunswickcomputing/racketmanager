@@ -14,10 +14,44 @@ use Racketmanager\Presentation\Presenters\League_Archive_Presenter;
 use Racketmanager\Presentation\View_Models\League_Archive_View_Model;
 
 class League_Archive_Presenter_Test extends TestCase {
+    public function test_present_archive_selects_integer_season_option(): void {
+        $competition = new Competition(
+            name: 'Summer League',
+            type: Competition_Type::LEAGUE,
+            age_group: 'Open',
+            id: 10
+        );
+        $event = new class( $competition ) extends Event {
+            public function __construct( Competition $competition ) {
+                $this->set_competition( $competition );
+            }
+        };
+
+        $league = new League();
+        $league->set_title( 'Division 1' );
+        $league->set_current_season( [ 'name' => '2025' ] );
+
+        $vm = ( new League_Archive_Presenter() )->present_archive(
+            league: $league,
+            event: $event,
+            seasons: [ [ 'name' => 2025 ] ],
+            leagues: [],
+            tab: 'standings'
+        );
+
+        $this->assertTrue( $vm->season_options[0]['selected'] );
+    }
+
     public function test_present_archive_standard_league(): void {
         $option_gateway = $this->createStub( Option_Gateway_Interface::class );
         $option_gateway->method( 'get_option' )->willReturnCallback(
-            fn( string $option, mixed $default = false ) => 'date_format' === $option ? 'j M Y' : $default
+            static function ( string $option, mixed $fallback = false ): mixed {
+                if ( 'date_format' === $option ) {
+                    return 'j M Y';
+                }
+
+                return $fallback;
+            }
         );
 
         $presenter = new League_Archive_Presenter( $option_gateway );
@@ -30,13 +64,15 @@ class League_Archive_Presenter_Test extends TestCase {
         );
         $competition->set_is_team_entry( true );
         $competition->set_is_championship( false );
-        $competition->set_seasons( [
-            '2026' => [
-                'name'       => '2026',
-                'date_start' => '2026-09-21',
-                'date_end'   => '2027-03-21',
-            ],
-        ] );
+        $competition->set_seasons(
+            [
+                '2026' => [
+                    'name'       => '2026',
+                    'date_start' => '2026-09-21',
+                    'date_end'   => '2027-03-21',
+                ],
+            ]
+        );
 
         $event = new class( $competition ) extends Event {
             public function __construct( Competition $competition ) {
@@ -230,11 +266,13 @@ class League_Archive_Presenter_Test extends TestCase {
             age_group: 'Open',
             id: 13
         );
-        $competition->set_seasons( [
-            '2026' => [
-                'name' => '2026',
-            ],
-        ] );
+        $competition->set_seasons(
+            [
+                '2026' => [
+                    'name' => '2026',
+                ],
+            ]
+        );
 
         $event = new class( $competition ) extends Event {
             public function __construct( Competition $competition ) {
@@ -301,10 +339,13 @@ class League_Archive_Presenter_Test extends TestCase {
             )
         );
 
-        $this->assertSame( [
-            'standings' => 'standings-custom.php',
-            'matches'   => 'matches-grid.php',
-        ], $vm->templates );
+        $this->assertSame(
+            [
+                'standings' => 'standings-custom.php',
+                'matches'   => 'matches-grid.php',
+            ],
+            $vm->templates
+        );
         $this->assertSame( 'standings-custom.php', $vm->get_template_filename( 'standings' ) );
         $this->assertSame( 'matches-grid.php', $vm->get_template_filename( 'matches' ) );
         $this->assertSame( '', $vm->get_template_filename( 'unknown' ) );

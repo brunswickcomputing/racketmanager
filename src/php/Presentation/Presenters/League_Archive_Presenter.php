@@ -115,7 +115,7 @@ readonly class League_Archive_Presenter {
 
         $season_options = [];
         foreach ( array_reverse( $seasons ) as $season ) {
-            $s_name = is_array( $season ) ? ( $season['name'] ?? '' ) : ( (string) $season );
+            $s_name = is_array( $season ) ? (string) ( $season['name'] ?? '' ) : ( (string) $season );
             if ( '' === $s_name ) {
                 continue;
             }

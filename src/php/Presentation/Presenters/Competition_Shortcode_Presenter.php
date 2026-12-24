@@ -304,7 +304,7 @@ readonly class Competition_Shortcode_Presenter {
             pagename: $pagename,
             form_action: $form_action,
             seasons: $seasons,
-            current_season_name: $competition_season['name'] ?? ''
+            current_season_name: (string) ( $competition_season['name'] ?? '' )
         );
     }
 

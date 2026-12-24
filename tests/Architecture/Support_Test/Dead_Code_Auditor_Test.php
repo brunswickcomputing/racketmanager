@@ -1,5 +1,6 @@
 <?php
 declare( strict_types=1 );
+// phpcs:disable WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec, WordPress.WP.AlternativeFunctions -- Test runs the CLI under test as a subprocess and builds temp fixtures.
 
 namespace Racketmanager\Tests\Architecture\Support_Test;
 
@@ -469,12 +470,17 @@ PHP
             . ' --project-root=' . escapeshellarg( $empty_root ) . ' 2>&1';
         $output = [];
         exec( $command, $output, $status );
-        $this->assertNotSame( 0, $status, 'Expected non-zero exit code when src/php is missing.' );
+        $this->assertSame( 1, $status, 'Expected exit code 1 when src/php is missing.' );
+        $this->assertStringContainsString( 'Source directory does not exist', implode( "\n", $output ) );
 
         // 2. Empty src/php directory (0 symbols declared)
         mkdir( $empty_root . '/src/php', 0777, true );
         $output = [];
         exec( $command, $output, $status );
-        $this->assertNotSame( 0, $status, 'Expected non-zero exit code when src/php is empty.' );
+        $this->assertSame( 1, $status, 'Expected exit code 1 when src/php is empty.' );
+        $text = implode( "\n", $output );
+        $this->assertStringContainsString( 'No PHP source files found in', $text );
+        $this->assertStringNotContainsString( 'Stack trace', $text );
+        $this->assertStringNotContainsString( 'Fatal error', $text );
     }
 }

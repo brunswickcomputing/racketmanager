@@ -544,6 +544,15 @@ final class Competition_Shortcode_Presenter_Test extends TestCase {
         $this->assertTrue( $header_empty_season->show_season_selector );
     }
 
+    public function test_present_header_accepts_integer_season_name(): void {
+        $presenter = $this->create_presenter();
+        $header    = $presenter->present_header(
+            competition: (object) [ 'name' => 'League 1', 'type' => 'league' ],
+            competition_season: [ 'name' => 2025 ]
+        );
+        $this->assertSame( '2025', $header->current_season_name );
+    }
+
     public function test_present_event_header_routes_templates_and_header_levels(): void {
         $presenter = $this->create_presenter();
 

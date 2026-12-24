@@ -1,5 +1,6 @@
 <?php
 declare( strict_types=1 );
+// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped, WordPress.WP.AlternativeFunctions -- CLI tool: plain-text/Markdown output to terminal or file, not an HTML context.
 
 namespace Racketmanager\Tests\Architecture\Tools;
 
@@ -41,7 +42,12 @@ if ( ! $is_stdout && ! $check_only ) {
 }
 
 $auditor = new Dead_Code_Auditor( $plugin_root, $project_root );
-$auditor->scan();
+try {
+    $auditor->scan();
+} catch ( \RuntimeException $e ) {
+    fwrite( STDERR, 'Error: ' . $e->getMessage() . "\n" );
+    exit( 1 );
+}
 
 $declared = array_merge( $auditor->declared_methods, $auditor->declared_properties, $auditor->declared_constants );
 if ( empty( $declared ) ) {

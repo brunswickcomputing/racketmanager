@@ -142,7 +142,7 @@ readonly class Get_Event_Teams_Handler {
             event: $event,
             team: $team,
             teams: $event->teams,
-            curr_season: $current_season,
+            curr_season: (string) $current_season,
             template: $filename
         );
     }

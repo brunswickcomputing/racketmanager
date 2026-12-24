@@ -215,7 +215,7 @@ final class Upgrade_Test extends TestCase {
             );
 
         $serialized = 'a:1:{i:0;a:2:{s:5:"court";s:7:"Court 1";s:7:"matches";a:1:{i:0;s:6:"160142";}}}';
-        $db->expects( self::exactly( 2 ) )
+        $db->expects( self::exactly( 1 ) )
             ->method( 'get_results' )
             ->willReturnCallback(
                 static function ( $sql ) use ( $serialized ) {

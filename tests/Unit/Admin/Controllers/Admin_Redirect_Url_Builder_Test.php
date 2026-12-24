@@ -254,4 +254,79 @@ final class Admin_Redirect_Url_Builder_Test extends TestCase {
 
         $this->assertSame( home_url( '/manage/import' ), $url );
     }
+
+    private function portal_resolver( string $section ): Manage_Url_Resolver {
+        $vars = new class( $section ) implements \Racketmanager\Application\Ports\Query_Vars_Interface {
+            public function __construct( private string $section ) {}
+            public function get( string $key, mixed $fallback = null ): mixed {
+                return match ( $key ) {
+                    'rm_manage'  => '1',
+                    'rm_section' => $this->section,
+                    default      => $fallback,
+                };
+            }
+            public function has( string $key ): bool {
+                return null !== $this->get( $key );
+            }
+            public function set( string $key, mixed $value ): void {}
+            public function all(): array {
+                return array();
+            }
+        };
+        return new Manage_Url_Resolver( new Manage_Route_Mapper(), $vars );
+    }
+
+    public function test_competition_screen_portal_cups_section_stays_in_cups(): void {
+        Admin_Redirect_Url_Builder::set_resolver( $this->portal_resolver( 'cups' ) );
+        $url = Admin_Redirect_Url_Builder::competition_screen( array( 'view' => 'modify', 'competition_id' => '7' ) );
+        $this->assertSame( home_url( '/manage/cups/modify?competition_id=7' ), $url );
+    }
+
+    public function test_competition_screen_portal_leagues_section_stays_in_leagues(): void {
+        Admin_Redirect_Url_Builder::set_resolver( $this->portal_resolver( 'leagues' ) );
+        $url = Admin_Redirect_Url_Builder::competition_screen( array( 'view' => 'modify', 'competition_id' => '7' ) );
+        $this->assertSame( home_url( '/manage/leagues/modify?competition_id=7' ), $url );
+    }
+
+    public function test_competition_screen_query_page_beats_portal_section(): void {
+        Admin_Redirect_Url_Builder::set_resolver( $this->portal_resolver( 'cups' ) );
+        $url = Admin_Redirect_Url_Builder::competition_screen( array( 'page' => 'racketmanager-leagues', 'view' => 'modify' ) );
+        $this->assertSame( home_url( '/manage/leagues/modify' ), $url );
+    }
+
+    public function test_competition_screen_extra_page_beats_portal_section(): void {
+        Admin_Redirect_Url_Builder::set_resolver( $this->portal_resolver( 'cups' ) );
+        $url = Admin_Redirect_Url_Builder::competition_screen( array( 'view' => 'modify' ), array( 'page' => 'racketmanager-leagues' ) );
+        $this->assertSame( home_url( '/manage/leagues/modify' ), $url );
+    }
+
+    public function test_competition_screen_type_hint_used_when_section_unknown_and_not_leaked(): void {
+        Admin_Redirect_Url_Builder::set_resolver( $this->portal_resolver( '' ) );
+        $url = Admin_Redirect_Url_Builder::competition_screen( array( 'view' => 'modify' ), array(), fn(): string => 'cup' );
+        $this->assertSame( home_url( '/manage/cups/modify' ), $url );
+    }
+
+    public function test_competition_screen_lazy_hint_not_called_when_section_known_or_page_given(): void {
+        $calls = 0;
+        $hint  = function () use ( &$calls ): string {
+            ++$calls;
+            return 'cup';
+        };
+        Admin_Redirect_Url_Builder::set_resolver( $this->portal_resolver( 'leagues' ) );
+        Admin_Redirect_Url_Builder::competition_screen( array( 'view' => 'modify' ), array(), $hint );
+        Admin_Redirect_Url_Builder::competition_screen( array( 'page' => 'racketmanager-cups' ), array(), $hint );
+        $this->assertSame( 0, $calls );
+    }
+
+    public function test_competition_screen_unknown_section_and_no_hint_defaults_to_leagues(): void {
+        Admin_Redirect_Url_Builder::set_resolver( $this->portal_resolver( '' ) );
+        $url = Admin_Redirect_Url_Builder::competition_screen( array( 'view' => 'modify' ), array(), fn(): string => '' );
+        $this->assertSame( home_url( '/manage/leagues/modify' ), $url );
+    }
+
+    public function test_competition_screen_admin_context_without_page_defaults_to_leagues(): void {
+        Admin_Redirect_Url_Builder::set_resolver( new Manage_Url_Resolver( new Manage_Route_Mapper(), force_portal_context: false ) );
+        $url = Admin_Redirect_Url_Builder::competition_screen( array( 'view' => 'modify' ) );
+        $this->assertStringContainsString( 'page=racketmanager-leagues', $url );
+    }
 }

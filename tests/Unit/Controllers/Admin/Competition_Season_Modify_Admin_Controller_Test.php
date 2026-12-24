@@ -327,6 +327,79 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         self::assertCount( 2, $result['view_model']->available_events );
     }
 
+    protected function tearDown(): void {
+        \Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder::set_resolver( null );
+        parent::tearDown();
+    }
+
+    private function post_update_in_portal( string $section, ?\Racketmanager\Domain\Competition\Competition $competition ): array {
+        $vars = new class( $section ) implements \Racketmanager\Application\Ports\Query_Vars_Interface {
+            public function __construct( private string $section ) {}
+            public function get( string $key, mixed $fallback = null ): mixed {
+                return match ( $key ) {
+                    'rm_manage'  => '1',
+                    'rm_section' => $this->section,
+                    default      => $fallback,
+                };
+            }
+            public function has( string $key ): bool {
+                return null !== $this->get( $key );
+            }
+            public function set( string $key, mixed $value ): void {}
+            public function all(): array {
+                return array();
+            }
+        };
+        \Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder::set_resolver(
+            new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver( new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(), $vars )
+        );
+
+        $stub = $this->createStub( Competition::class );
+        $stub->method( 'get_season_by_name' )->willReturn( array() );
+        $this->competition_service->method( 'get_competition' )->willReturn( $stub );
+        if ( null === $competition ) {
+            $this->competition_service->method( 'get_by_id' )->willThrowException( new Competition_Not_Found_Exception( '1' ) );
+        } else {
+            $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        }
+
+        return $this->controller->season_modify_page(
+            array( 'competition_id' => '1', 'view' => 'modify' ),
+            array( 'editSeason' => '1', 'competition_id' => '1', 'season' => '2025' )
+        );
+    }
+
+    public function test_portal_cups_season_error_redirects_to_cups_modify(): void {
+        $result = $this->post_update_in_portal( 'cups', null );
+        self::assertSame( home_url( '/manage/cups/modify?competition_id=1' ), $result['redirect'] );
+    }
+
+    public function test_portal_leagues_season_error_redirects_to_leagues_modify(): void {
+        $result = $this->post_update_in_portal( 'leagues', null );
+        self::assertSame( home_url( '/manage/leagues/modify?competition_id=1' ), $result['redirect'] );
+    }
+
+    public function test_portal_unknown_section_uses_cup_type_hint(): void {
+        $cup    = \Racketmanager\Tests\Helpers\Competition_Test_Factory::create( 1, 'Cup', \Racketmanager\Domain\Competition\Competition_Type::CUP );
+        $result = $this->post_update_in_portal( '', $cup );
+        self::assertSame( home_url( '/manage/cups/modify?competition_id=1' ), $result['redirect'] );
+    }
+
+    public function test_portal_unknown_section_missing_competition_still_redirects_with_message(): void {
+        $result = $this->post_update_in_portal( '', null );
+        self::assertSame( home_url( '/manage/leagues/modify?competition_id=1' ), $result['redirect'] );
+        self::assertSame( 'competition_not_found', $result['message'] );
+        self::assertTrue( $result['message_type'] );
+        self::assertSame(
+            array(
+                'errors'        => array( 'competition' => 'competition_not_found' ),
+                'form_data'     => array( 'competition_id' => '1', 'season' => '2025' ),
+                'error_context' => array( 'competition' => array() ),
+            ),
+            $result['flash_data']
+        );
+    }
+
     public function test_post_season_modify_dispatches_and_redirects(): void {
         $this->guard->expects( self::once() )
             ->method( 'assert_allowed' )
@@ -347,7 +420,8 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
 
         self::assertArrayHasKey( 'redirect', $result );
         self::assertStringContainsString( 'page=racketmanager-leagues', $result['redirect'] );
-        self::assertNotNull( $result['message'] );
+        self::assertNotSame( '', strval( $result['message'] ) );
+        self::assertArrayHasKey( 'message_type', $result );
     }
 
     public function test_post_season_modify_persists_entry_events(): void {

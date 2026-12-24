@@ -715,6 +715,9 @@ final readonly class Competition_Season_Handler {
      * @throws Exception If match date generation fails.
      */
     private function handle_new_season_addition( object $current_season, Competition $competition ): void {
+        if ( empty( $current_season->num_match_days ) && ! empty( $competition->num_match_days ) ) {
+            $current_season->num_match_days = $competition->num_match_days;
+        }
         $current_season->match_dates = $this->set_match_dates( $current_season );
         $season                      = $current_season;
         if ( $this->competition_service->add_season( $competition, $season ) ) {

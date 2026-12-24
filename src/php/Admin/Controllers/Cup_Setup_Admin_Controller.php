@@ -61,7 +61,9 @@ final readonly class Cup_Setup_Admin_Controller {
                 $result = new Action_Result_DTO( $e->getMessage(), Admin_Message_Type::ERROR );
             }
 
-            $extra_args = array();
+            $extra_args = array(
+                'view' => 'setup',
+            );
             if ( null !== $result->tab_override && '' !== $result->tab_override ) {
                 $extra_args['tab'] = $result->tab_override;
             }

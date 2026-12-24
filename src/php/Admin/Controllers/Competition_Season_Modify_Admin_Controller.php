@@ -68,7 +68,7 @@ final readonly class Competition_Season_Modify_Admin_Controller {
             }
             $extra_args = array_merge( $extra_args, $result->query_params );
 
-            $redirect = Admin_Redirect_Url_Builder::competition_screen( $query, $extra_args );
+            $redirect = Admin_Redirect_Url_Builder::competition_screen( $query, $extra_args, fn (): string => $this->competition_type_hint( $query ) );
 
             return array(
                 'redirect'     => $redirect,
@@ -118,5 +118,30 @@ final readonly class Competition_Season_Modify_Admin_Controller {
         }
 
         return $result;
+    }
+
+    /**
+     * Competition type used to choose the redirect page when the request names none.
+     *
+     * @param array<string, mixed> $query Request query parameters.
+     *
+     * @return string Competition type value, or an empty string when not needed or unknown.
+     */
+    private function competition_type_hint( array $query ): string {
+        if ( isset( $query['page'] ) && '' !== strval( $query['page'] ) ) {
+            return '';
+        }
+        $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : 0;
+        if ( ! $competition_id ) {
+            return '';
+        }
+
+        try {
+            $competition = $this->competition_lookup->get_by_id( $competition_id );
+        } catch ( Competition_Not_Found_Exception ) {
+            return '';
+        }
+
+        return $competition->type->value;
     }
 }

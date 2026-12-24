@@ -11,6 +11,7 @@ declare( strict_types=1 );
 
 namespace Racketmanager\Admin\Controllers;
 
+use Closure;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
 use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
@@ -101,6 +102,33 @@ final class Admin_Redirect_Url_Builder {
             'racketmanager-import'      => 'import',
             'racketmanager-doc'         => 'documentation',
             default                     => $default_section,
+        };
+    }
+
+    /**
+     * Page precedence: explicit query page, extra page, supported portal section, competition type hint, then leagues.
+     *
+     * @param array<string, mixed> $extra_args       Additional parameters.
+     * @param Closure|null         $competition_type_hint Optional lazy competition type hint returning a competition type (league, cup, tournament).
+     *
+     * @return string
+     */
+    private static function fallback_competition_page( array $extra_args, ?Closure $competition_type_hint = null ): string {
+        if ( isset( $extra_args['page'] ) && '' !== strval( $extra_args['page'] ) ) {
+            return strval( $extra_args['page'] );
+        }
+
+        $section = self::get_resolver()->current_section();
+        if ( in_array( $section, array( 'leagues', 'cups', 'tournaments' ), true ) ) {
+            return ( new Manage_Route_Mapper() )->section_to_admin_page( $section );
+        }
+
+        $competition_type = null !== $competition_type_hint ? $competition_type_hint() : '';
+
+        return match ( $competition_type ) {
+            'cup'        => 'racketmanager-cups',
+            'tournament' => 'racketmanager-tournaments',
+            default      => 'racketmanager-leagues',
         };
     }
 
@@ -398,13 +426,14 @@ final class Admin_Redirect_Url_Builder {
      *
      * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
+     * @param Closure|null         $competition_type_hint Optional lazy competition type hint used only when no page or portal section is known.
      *
      * @return string
      */
-    public static function competition_screen( array $query = array(), array $extra_args = array() ): string {
+    public static function competition_screen( array $query = array(), array $extra_args = array(), ?Closure $competition_type_hint = null ): string {
         $page = isset( $query['page'] ) && '' !== strval( $query['page'] )
             ? sanitize_text_field( wp_unslash( strval( $query['page'] ) ) )
-            : strval( $extra_args['page'] ?? 'racketmanager-leagues' );
+            : self::fallback_competition_page( $extra_args, $competition_type_hint );
 
         $args = array(
             'page' => $page,
@@ -427,13 +456,14 @@ final class Admin_Redirect_Url_Builder {
      *
      * @param array<string, mixed> $query Query parameters.
      * @param array<string, mixed> $extra_args Additional parameters to append or override.
+     * @param Closure|null         $competition_type_hint Optional lazy competition type hint used only when no page or portal section is known.
      *
      * @return string
      */
-    public static function event_screen( array $query = array(), array $extra_args = array() ): string {
+    public static function event_screen( array $query = array(), array $extra_args = array(), ?Closure $competition_type_hint = null ): string {
         $page = isset( $query['page'] ) && '' !== strval( $query['page'] )
             ? sanitize_text_field( wp_unslash( strval( $query['page'] ) ) )
-            : strval( $extra_args['page'] ?? 'racketmanager-leagues' );
+            : self::fallback_competition_page( $extra_args, $competition_type_hint );
 
         $args = array(
             'page' => $page,

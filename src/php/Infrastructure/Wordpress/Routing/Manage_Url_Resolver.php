@@ -121,4 +121,25 @@ final readonly class Manage_Url_Resolver implements Manage_Url_Resolver_Interfac
 
         return $portal_context;
     }
+
+    /**
+     * Current portal section slug, or an empty string outside the portal or when unknown.
+     *
+     * @return string
+     */
+    public function current_section(): string {
+        if ( ! $this->is_portal_context() ) {
+            return '';
+        }
+
+        $section = '';
+        if ( null !== $this->query_vars ) {
+            $section = strval( $this->query_vars->get( 'rm_section' ) ?? '' );
+        }
+        if ( '' === $section && function_exists( 'get_query_var' ) ) {
+            $section = strval( get_query_var( 'rm_section' ) );
+        }
+
+        return '' === $section ? '' : $this->route_mapper->normalize_section( $section );
+    }
 }

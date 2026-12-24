@@ -32,6 +32,10 @@ use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Tests\Helpers\Competition_Test_Factory;
 use Racketmanager\Tests\Helpers\Creates_Admin_Delivery_Container;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder;
+use Racketmanager\Application\Ports\Query_Vars_Interface;
+use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper;
+use Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver;
 
 #[AllowMockObjectsWithoutExpectations]
 final class Admin_Competition_Delivery_Test extends TestCase {
@@ -95,6 +99,7 @@ final class Admin_Competition_Delivery_Test extends TestCase {
     }
 
     protected function tearDown(): void {
+        Admin_Redirect_Url_Builder::set_resolver( null );
         $this->restore_globals();
         parent::tearDown();
     }
@@ -444,6 +449,89 @@ final class Admin_Competition_Delivery_Test extends TestCase {
         );
 
         $this->screen->display_season_modify_page();
+    }
+
+    private function assert_portal_season_update_redirects( string $section, Competition_Type $type, string $expected_path ): void {
+        $vars = new class( $section ) implements Query_Vars_Interface {
+            public function __construct( private string $section ) {}
+            public function get( string $key, mixed $fallback = null ): mixed {
+                return match ( $key ) {
+                    'rm_manage'  => '1',
+                    'rm_section' => $this->section,
+                    default      => $fallback,
+                };
+            }
+            public function has( string $key ): bool {
+                return null !== $this->get( $key );
+            }
+            public function set( string $key, mixed $value ): void {}
+            public function all(): array {
+                return array();
+            }
+        };
+        Admin_Redirect_Url_Builder::set_resolver( new Manage_Url_Resolver( new Manage_Route_Mapper(), $vars ) );
+
+        $competition = Competition_Test_Factory::create( 1, 'Competition', $type );
+        $competition->set_seasons(
+            array(
+                '2025' => array(
+                    'name'             => '2025',
+                    'grade'            => 'B',
+                    'date_open'        => '2025-01-01',
+                    'date_end'         => '2025-06-30',
+                    'date_closing'     => '2025-01-15',
+                    'date_start'       => '2025-02-01',
+                    'max_teams'        => 10,
+                    'teams_per_club'   => 2,
+                    'teams_prom_relg'  => 2,
+                    'lowest_promotion' => 1,
+                    'num_match_days'   => 10,
+                    'round_length'     => 7,
+                    'home_away_diff'   => 0,
+                    'filler_weeks'     => 0,
+                    'match_dates'      => array(),
+                ),
+            )
+        );
+
+        $this->guard->expects( self::once() )->method( 'assert_allowed' );
+        $this->competition_service->expects( self::once() )->method( 'update_season' )->with( $competition, self::isArray() )->willReturn( true );
+        $this->competition_service->method( 'get_competition' )->willReturn( $competition );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->flash_store->expects( self::once() )->method( 'set' )->with( 'Season updated', false, self::isArray() );
+
+        $this->redirector->expects( self::once() )->method( 'redirect' )
+            ->with( home_url( $expected_path . '?competition_id=1&season=2025' ) );
+
+        $_GET                      = array( 'competition_id' => '1', 'season' => '2025' );
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST                     = array(
+            'editSeason'       => '1',
+            'competition_id'   => '1',
+            'season'           => '2025',
+            'grade'            => 'A',
+            'dateOpen'         => '2025-01-01',
+            'dateEnd'          => '2025-06-30',
+            'dateClose'        => '2025-01-15',
+            'dateStart'        => '2025-02-01',
+            'max_teams'        => '10',
+            'teams_per_club'   => '2',
+            'teams_prom_relg'  => '2',
+            'lowest_promotion' => '1',
+            'num_match_days'   => '10',
+            'round_length'     => '7',
+            'venue'            => '1',
+        );
+
+        $this->screen->display_season_modify_page();
+    }
+
+    public function test_portal_cups_season_update_redirects_to_cups_modify(): void {
+        $this->assert_portal_season_update_redirects( 'cups', Competition_Type::CUP, '/manage/cups/modify' );
+    }
+
+    public function test_portal_leagues_season_update_redirects_to_leagues_modify(): void {
+        $this->assert_portal_season_update_redirects( 'leagues', Competition_Type::LEAGUE, '/manage/leagues/modify' );
     }
 
     public function test_get_season_modify_page_renders_view_model(): void {

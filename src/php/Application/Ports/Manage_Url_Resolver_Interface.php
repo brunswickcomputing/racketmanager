@@ -33,4 +33,11 @@ interface Manage_Url_Resolver_Interface {
      * @return bool
      */
     public function is_portal_context(): bool;
+
+    /**
+     * Current portal section slug (e.g. 'cups'), or an empty string outside the portal or when unknown.
+     *
+     * @return string
+     */
+    public function current_section(): string;
 }

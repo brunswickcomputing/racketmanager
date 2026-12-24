@@ -3,7 +3,8 @@
  * Plugin Name: Racketmanager
  * Plugin URI: http://wordpress.org/extend/plugins/racketmanager/
  * Description: Manage and present racket sports league and tournament results.
- * Version: 10.0.1
+ * Version: 10.0.2
+ * Requires WordPress: 7.2
  * Requires PHP: 8.4
  * Author: Paul Moffat
  * Text Domain: racketmanager

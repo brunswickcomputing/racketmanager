@@ -5612,7 +5612,7 @@ h4.modal-title {
 }
 @media (max-width: 767px) {
 	.alphabet {
-		top: 10.5rem;
+		top: 0;
 	}
 }
 .collapsed svg.icon-stats {

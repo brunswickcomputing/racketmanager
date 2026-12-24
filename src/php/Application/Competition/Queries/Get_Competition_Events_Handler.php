@@ -66,7 +66,7 @@ readonly class Get_Competition_Events_Handler {
 
         try {
             $events = $this->competition_event->get_events_with_details_for_competition( (int) $competition->get_id(), $season_int );
-            $events = $this->filter_by_allowlist( $competition, $season_name, $events );
+            $events = $this->filter_by_allowlist( $competition, (string) $season_name, $events );
 
             $template = '' !== $query->template ? 'events-' . $query->template : 'events';
 

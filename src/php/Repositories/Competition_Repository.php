@@ -561,6 +561,11 @@ class Competition_Repository implements Competition_Repository_Interface {
 
         if ( $club ) {
             $search_terms[] = $this->wpdb->prepare( 't.`club_id` = %d', intval( $club ) );
+            $search_terms[] = $this->wpdb->prepare(
+                'NOT EXISTS (SELECT 1 FROM %i cp WHERE cp.`player_id` = rp.`player_id` AND cp.`club_id` = %d AND cp.`system_record` IS NOT NULL)',
+                $this->wpdb->prefix . 'racketmanager_club_players',
+                intval( $club )
+            );
         }
 
         $search = Query_Builder::search_string( $search_terms );
@@ -578,7 +583,7 @@ class Competition_Repository implements Competition_Repository_Interface {
                   INNER JOIN $this->fixtures_table m ON l.id = m.league_id AND m.season = lt.season
                   INNER JOIN $this->rubbers_table r ON m.id = r.match_id
                   INNER JOIN $this->rubber_players_table rp ON r.id = rp.rubber_id
-                  WHERE ( (rp.player_team = 'home' AND m.home_team = t.id) OR (rp.player_team = 'away' AND m.away_team = t.id) ) " . str_replace( 'WHERE', 'AND', $search );
+                  WHERE ( (rp.player_team = 'home' AND m.home_team = t.id) OR (rp.player_team = 'away' AND m.away_team = t.id) ) " . $search;
 
         if ( $count ) {
             $result = $this->wpdb->get_var( $sql );
@@ -692,6 +697,24 @@ class Competition_Repository implements Competition_Repository_Interface {
 
         if ( $final ) {
             $search_terms[] = $this->wpdb->prepare( 'm.`final` = %s', $final );
+        }
+
+        if ( ! empty( $args['club'] ) ) {
+            $club_id        = (int) $args['club'];
+            $search_terms[] = $this->wpdb->prepare(
+                '(m.`home_team` IN (SELECT CAST(`id` AS CHAR) FROM %i WHERE `club_id` = %d) OR m.`away_team` IN (SELECT CAST(`id` AS CHAR) FROM %i WHERE `club_id` = %d))',
+                $this->teams_table,
+                $club_id,
+                $this->teams_table,
+                $club_id
+            );
+        }
+
+        $time = $args['time'] ?? false;
+        if ( 'next' === $time ) {
+            $search_terms[] = "(m.`home_points` IS NULL OR m.`home_points` = '') AND (m.`away_points` IS NULL OR m.`away_points` = '') AND m.`date` >= CURDATE()";
+        } elseif ( 'latest' === $time ) {
+            $search_terms[] = "(m.`home_points` != '' OR m.`away_points` != '')";
         }
 
         $search = Query_Builder::search_string( $search_terms, true );

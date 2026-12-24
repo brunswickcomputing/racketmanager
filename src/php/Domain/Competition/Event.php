@@ -1341,7 +1341,7 @@ class Event {
         if ( empty( $this->current_season['name'] ) ) {
             return null;
         } else {
-            return stripslashes( $this->current_season['name'] );
+            return stripslashes( (string) $this->current_season['name'] );
         }
     }
 

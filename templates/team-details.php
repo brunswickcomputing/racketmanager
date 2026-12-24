@@ -81,7 +81,7 @@ $match_time_val   = $vm->match_time_formatted ?? '';
     <div class="page_content row">
         <div class="page-content__main col-12 col-lg-7">
             <?php
-            if ( ! $object->is_championship ) {
+            if ( $vm->show_standings && ! ( $object->is_championship ?? false ) && isset( $object->team->standings ) ) {
                 ?>
                 <div class="module module--card">
                     <div class="module__banner">
@@ -135,11 +135,13 @@ $match_time_val   = $vm->match_time_formatted ?? '';
                     <div class="module__banner">
                         <h3 class="module__title"><?php esc_html_e( 'Matches', 'racketmanager' ); ?></h3>
                         <div class="module__aside">
+                            <?php if ( '' !== $calendar_url ) { ?>
                             <a href="<?php echo esc_url( $calendar_url ); ?>" class="btn btn--link calendar-add" data-bs-toggle="tooltip" data-bs-placement="top" title="<?php esc_html_e( 'Add Matches to Calendar', 'racketmanager' ); ?>" >
                                 <svg width="32" height="32" class="icon " aria-label="<?php esc_attr_e( 'Calendar', 'racketmanager' ); ?>">
                                     <use xlink:href="<?php echo esc_url( RACKETMANAGER_URL . 'assets/icons/bootstrap-icons.svg#calendar-fill' ); ?>"></use>
                                 </svg>
                             </a>
+                            <?php } ?>
                         </div>
                     </div>
                     <div class="module__content">

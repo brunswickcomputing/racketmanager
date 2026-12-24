@@ -119,7 +119,8 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
             player_presenter: $args['player_presenter'] ?? new Player_Presenter(),
             team_details_presenter: $args['team_details_presenter'] ?? new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
             current_user: $this->create_current_user(),
-            fixture_row_handler: $args['fixture_row_handler'] ?? $this->create_fixture_row_handler()
+            fixture_row_handler: $args['fixture_row_handler'] ?? $this->create_fixture_row_handler(),
+            template_renderer: $this->renderer()
         );
     }
 
@@ -636,7 +637,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $stats->method( 'populate_players_stats' )->willReturn( [] );
 
         $presenter = new Tournament_Presenter( 'd/m/Y', $this->detail_service_expecting( $fixture, $detail, true ), team_match_row_presenter: $this->create_team_match_row_presenter() );
-        $handler   = new Get_Event_Teams_Handler( $comp_service, $stats, $team_service, $this->event_query_service_with_fixtures( [ $fixture ] ) );
+        $handler   = new Get_Event_Teams_Handler( $comp_service, $stats, $team_service, $this->event_query_service_with_fixtures( [ $fixture ] ), $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class ) );
         $adapter   = $this->create_event_adapter(
             competition_shortcode_presenter: $this->competition_presenter(),
             tournament_presenter: $presenter,
@@ -645,7 +646,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
 
         $vm = $adapter->present_teams( $handler->handle( new Get_Event_Teams_Query( event_id: 12, team: '10' ) ) );
 
-        $this->assertSame( 'teams', $vm->template );
+        $this->assertSame( 'team-details', $vm->template );
         $this->assertContainsOnlyInstancesOf( Tournament_Match_Card_View_Model::class, $event_stub->team->matches );
 
         $card = $event_stub->team->matches[0];
@@ -697,7 +698,7 @@ class League_Match_Card_Entry_Points_Test extends TestCase {
         $team_service->method( 'get_team_by_id' )->willReturn( $team );
         $stats     = $this->createStub( Player_Stats_Service::class );
         $presenter = new Tournament_Presenter( 'd/m/Y', team_match_row_presenter: $this->create_team_match_row_presenter() );
-        $handler   = new Get_Event_Teams_Handler( $competition_service, $stats, $team_service, $this->event_query_service_with_fixtures( [ $fixture ] ) );
+        $handler   = new Get_Event_Teams_Handler( $competition_service, $stats, $team_service, $this->event_query_service_with_fixtures( [ $fixture ] ), $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class ) );
         $adapter   = $this->create_event_adapter(
             competition_shortcode_presenter: $this->competition_presenter(),
             tournament_presenter: $presenter,

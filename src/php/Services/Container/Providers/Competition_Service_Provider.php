@@ -1037,7 +1037,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Competition_Event_Lookup_Interface::class ),
                 $c->get( Player_Stats_Service_Interface::class ),
                 $c->get( Team_Service_Interface::class ),
-                $c->get( Event_Season_Team_Roster_Query_Interface::class )
+                $c->get( Event_Season_Team_Roster_Query_Interface::class ),
+                $c->get( Current_User_Interface::class )
             )
         );
 

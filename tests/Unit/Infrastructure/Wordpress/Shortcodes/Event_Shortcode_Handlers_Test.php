@@ -122,6 +122,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
             'tournament_presenter' => new Tournament_Presenter(),
             'player_presenter' => new Player_Presenter(),
             'team_details_presenter' => new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
+            'template_renderer' => $this->create_renderer(),
         ];
 
         return new Event_Shortcode_Adapter(
@@ -171,7 +172,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
             'draw' => [ new Get_Event_Draw_Handler( $competition_service, null, $this->createStub( Fixture_Detail_Service::class ), $service, $this->league_query_service() ), new Get_Event_Draw_Query( event_id: 93, season: '2026' ) ],
             'matches' => [ new Get_Event_Matches_Handler( $competition_service, null, $service, $this->league_query_service() ), new Get_Event_Matches_Query( event_id: 93, season: '2026' ) ],
             'clubs' => [ new Get_Event_Clubs_Handler( $competition_service, $club_service, $stats, $service ), new Get_Event_Clubs_Query( event_id: 93, season: '2026' ) ],
-            'teams' => [ new Get_Event_Teams_Handler( $competition_service, $stats, null, $service ), new Get_Event_Teams_Query( event_id: 93, season: '2026' ) ],
+            'teams' => [ new Get_Event_Teams_Handler( $competition_service, $stats, null, $service, $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class ) ), new Get_Event_Teams_Query( event_id: 93, season: '2026' ) ],
             'players' => [ new Get_Event_Players_Handler( $competition_service, $this->createStub( Player_Service::class ), $this->createStub( Player_Query_Service::class ), $stats, $service ), new Get_Event_Players_Query( event_id: 93, season: '2026' ) ],
             'team_matches' => [ new Get_Event_Team_Matches_Handler( $competition_service, $service ), new Get_Event_Team_Matches_Query( event_id: 93, team_id: 1, season: '2026' ) ],
             'team_order_players' => [ new Get_Team_Order_Players_Handler( $competition_service, $club_service, $club_service, $this->createStub( Registration_Service::class ), $this->createStub( Settings_Service::class ), $service ), new Get_Team_Order_Players_Query( event_id: 93, club_id: 1, season: '2026' ) ],
@@ -224,7 +225,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
             'matches' => [ new Get_Event_Matches_Handler( $competition_service, null, $service, $this->league_query_service() ), new Get_Event_Matches_Query( event_id: 93 ) ],
             'dropdown' => [ new Get_Event_Dropdown_Handler( $competition_service, $service ), new Get_Event_Dropdown_Query( event_id: 93 ) ],
             'clubs' => [ new Get_Event_Clubs_Handler( $competition_service, $club_service, $stats, $service ), new Get_Event_Clubs_Query( event_id: 93 ) ],
-            'teams' => [ new Get_Event_Teams_Handler( $competition_service, $stats, null, $service ), new Get_Event_Teams_Query( event_id: 93 ) ],
+            'teams' => [ new Get_Event_Teams_Handler( $competition_service, $stats, null, $service, $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class ) ), new Get_Event_Teams_Query( event_id: 93 ) ],
             'players' => [ new Get_Event_Players_Handler( $competition_service, $this->createStub( Player_Service::class ), $this->createStub( Player_Query_Service::class ), $stats, $service ), new Get_Event_Players_Query( event_id: 93 ) ],
             'team_matches' => [ new Get_Event_Team_Matches_Handler( $competition_service, $service ), new Get_Event_Team_Matches_Query( event_id: 93, team_id: 5 ) ],
             'order' => [ new Get_Team_Order_Players_Handler( $competition_service, $club_service, $club_service, $this->createStub( Registration_Service::class ), $this->createStub( Settings_Service::class ), $service ), new Get_Team_Order_Players_Query( event_id: 93, club_id: 50 ) ],
@@ -525,7 +526,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
     public function test_event_teams_handler_success_and_error(): void {
         $comp_service = $this->createStub( Competition_Service::class );
         $team_service = $this->createStub( Team_Service::class );
-        $handler      = new Get_Event_Teams_Handler( $comp_service, $this->createStub( Player_Stats_Service::class ), $team_service, $this->event_query_service() );
+        $handler      = new Get_Event_Teams_Handler( $comp_service, $this->createStub( Player_Stats_Service::class ), $team_service, $this->event_query_service(), $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class ) );
 
         $vm_err = $handler->handle( new Get_Event_Teams_Query() );
         $this->assertTrue( $vm_err->is_error() );
@@ -560,6 +561,57 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 'teams-list', $vm_champ->template );
     }
 
+    public function test_event_teams_handler_carries_team_edit_permission(): void {
+        $cases = [
+            [ 'user_id' => 1, 'can_manage' => true, 'expected' => true ],
+            [ 'user_id' => 2, 'can_manage' => false, 'expected' => true ],
+            [ 'user_id' => 3, 'can_manage' => false, 'expected' => false ],
+            [ 'user_id' => 0, 'can_manage' => false, 'expected' => false ],
+        ];
+
+        foreach ( $cases as $case ) {
+            $event = new Event();
+            $event->set_id( 15 );
+            $event->set_name( 'Summer Open' );
+            $event->set_current_season( [ 'name' => '2025' ] );
+            $this->attach_test_competition( $event );
+
+            $competition_service = $this->createStub( Competition_Service::class );
+            $competition_service->method( 'get_event_by_id' )->willReturn( $event );
+
+            $bare_team = new Team();
+            $bare_team->set_id( 20 );
+            $bare_team->set_title( 'Team 1' );
+            $details_team = new Team();
+            $details_team->set_id( 20 );
+            $secretary = new Player();
+            $secretary->set_id( 2 );
+            $team_details = new \Racketmanager\Domain\DTO\Team\Team_Details_DTO( $details_team, null, $secretary );
+
+            $team_service = $this->createStub( Team_Service::class );
+            $team_service->method( 'get_team_by_id' )->willReturn( $bare_team );
+            $team_service->method( 'get_team_details' )->willReturn( $team_details );
+
+            $current_user = $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class );
+            $current_user->method( 'id' )->willReturn( $case['user_id'] );
+            $current_user->method( 'can' )->willReturn( $case['can_manage'] );
+
+            $handler = new Get_Event_Teams_Handler(
+                $competition_service,
+                $this->createStub( Player_Stats_Service::class ),
+                $team_service,
+                $this->event_query_service(),
+                $current_user
+            );
+
+            $result = $handler->handle( new Get_Event_Teams_Query( event_id: 15, team: '20' ) );
+
+            $this->assertSame( $case['expected'], $result->user_can_edit_team );
+            $view_model = $this->create_event_adapter()->present_teams( $result );
+            $this->assertSame( $case['expected'], $view_model->vars['vm']->user_can_edit_team );
+        }
+    }
+
     public function test_event_teams_handler_decorates_nonempty_players(): void {
         $comp_service = $this->createStub( Competition_Service::class );
         $team_service = $this->createStub( Team_Service::class );
@@ -582,7 +634,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $player_repository = $this->createStub( Player_Repository_Interface::class );
         $player_repository->method( 'find' )->willReturnMap( [ [ 31, $low ], [ 32, $high ] ] );
 
-        $handler = new Get_Event_Teams_Handler( $comp_service, $stats, $team_service, $this->event_query_service( $event_repository, player_repository: $player_repository ) );
+        $handler = new Get_Event_Teams_Handler( $comp_service, $stats, $team_service, $this->event_query_service( $event_repository, player_repository: $player_repository ), $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class ) );
         $vm      = $handler->handle( new Get_Event_Teams_Query( event_id: 15, team: '20' ) );
 
         $this->assertFalse( $vm->is_error() );
@@ -1303,7 +1355,7 @@ class Event_Shortcode_Handlers_Test extends TestCase {
         $this->assertSame( 'event_not_found_for_competition', $err->error_message );
 
         // 6. Get_Event_Teams_Handler
-        $teams_handler = new Get_Event_Teams_Handler( $comp_service, $this->createStub( Player_Stats_Service::class ), null, $this->event_query_service() );
+        $teams_handler = new Get_Event_Teams_Handler( $comp_service, $this->createStub( Player_Stats_Service::class ), null, $this->event_query_service(), $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class ) );
         $this->assertFalse( $teams_handler->handle( new Get_Event_Teams_Query( event_id: 101 ) )->is_error() );
         $err = $teams_handler->handle( new Get_Event_Teams_Query( event_id: 103 ) );
         $this->assertTrue( $err->is_error() );

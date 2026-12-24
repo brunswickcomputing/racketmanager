@@ -162,6 +162,7 @@ final class Event_Request_Parser_Test extends TestCase {
 
         $this->assertSame( 'team-name', Event_Request_Parser::event_teams( [ 'team' => 'team-name', 'team_id' => 'ignored' ] )->team );
         $this->assertSame( 'team-id', Event_Request_Parser::event_teams( [ 'team_id' => 'team-id' ] )->team );
+        $this->assertSame( '301', Event_Request_Parser::event_teams( [ 'teams' => '301' ] )->team, 'AJAX tab_data passes the selected team as `teams`.' );
         $this->assertSame( 'women team', Event_Request_Parser::event_teams( [], [ 'team' => 'women-team' ] )->team );
 
         $this->assertSame( 'player-list', Event_Request_Parser::event_players( [ 'players' => 'player-list', 'player_id' => 'ignored' ] )->player_id );

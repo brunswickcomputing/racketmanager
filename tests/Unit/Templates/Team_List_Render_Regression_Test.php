@@ -278,14 +278,16 @@ class Team_List_Render_Regression_Test extends TestCase {
             player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(),
             team_details_presenter: $this->team_details_presenter,
             current_user: $this->create_current_user(),
-            fixture_row_handler: $this->create_fixture_row_handler()
+            fixture_row_handler: $this->create_fixture_row_handler(),
+            template_renderer: $this->template_renderer
         );
 
         $handler = new Get_Event_Teams_Handler(
             $comp_service,
             $stats_service,
             $team_service,
-            $this->event_query_service( $event_repository )
+            $this->event_query_service( $event_repository ),
+            $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class )
         );
 
         $event = new class() extends Event {
@@ -339,6 +341,93 @@ class Team_List_Render_Regression_Test extends TestCase {
         unset( $GLOBALS['wp_stubs_userdata'][700] );
     }
 
+    public function test_selected_event_team_renders_club_details_and_match_time_without_warnings(): void {
+        $comp_service  = $this->createStub( Competition_Service::class );
+        $stats_service = $this->createStub( Player_Stats_Service::class );
+        $team_service  = $this->createStub( Team_Service::class );
+
+        $bare_team = new \Racketmanager\Domain\Team\Team();
+        $bare_team->set_id( 201 );
+        $bare_team->set_title( 'Thorpe Bay 1' );
+        $team_service->method( 'get_team_by_id' )->willReturn( $bare_team );
+
+        // Separate, unhydrated team: the handler must hydrate this instance with the event info.
+        $details_team = new \Racketmanager\Domain\Team\Team();
+        $details_team->set_id( 201 );
+        $details_team->set_title( 'Thorpe Bay 1' );
+        $club = new Club();
+        $club->set_shortcode( 'Thorpe Bay' );
+        $team_service->method( 'get_team_details' )->willReturn( new \Racketmanager\Domain\DTO\Team\Team_Details_DTO( $details_team, $club ) );
+
+        $adapter = new \Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter(
+            competition_shortcode_presenter: new Competition_Shortcode_Presenter(
+                new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
+                new Club_Presenter(),
+                new Player_Presenter()
+            ),
+            tournament_presenter: new Tournament_Presenter( team_match_row_presenter: $this->create_team_match_row_presenter() ),
+            player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(),
+            team_details_presenter: $this->team_details_presenter,
+            current_user: $this->create_current_user(),
+            fixture_row_handler: $this->create_fixture_row_handler(),
+            template_renderer: $this->template_renderer
+        );
+
+        $handler = new Get_Event_Teams_Handler(
+            $comp_service,
+            $stats_service,
+            $team_service,
+            $this->event_query_service(
+                $this->event_repository_with_results(
+                    [
+                        'query_teams'   => [],
+                        'get_team_info' => (object) [ 'captain' => 0, 'match_day' => 'Sunday', 'match_time' => '10:00:00' ],
+                    ]
+                )
+            ),
+            $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class )
+        );
+
+        $event = new class() extends Event {
+            public function __construct() {
+                $this->set_id( 40 );
+                $this->set_name( 'Championship Cup Event' );
+                $this->set_current_season( [ 'name' => '2026' ] );
+                $comp = new class() extends Competition {
+                    public function __construct() {
+                        parent::__construct( name: 'Championship Cup', type: Competition_Type::CUP, age_group: 'adults', id: 5 );
+                        $this->set_is_championship( true );
+                        $this->set_is_team_entry( true );
+                        $this->set_is_player_entry( false );
+                        $this->apply_current_season( [ 'name' => '2026' ], new \DateTimeImmutable( '2026-06-01' ) );
+                    }
+                    public function is_event_allowed( object|string|int $event, string|int|null $season = null, bool $for_entry = false, iterable $events = [] ): bool {
+                        return true;
+                    }
+                };
+                $this->set_is_championship( true );
+                $this->set_competition( $comp );
+            }
+            public function set_season( ?string $season = null, bool $force_overwrite = false, bool $strict = false ): void {}
+        };
+        $comp_service->method( 'get_event_by_id' )->willReturn( $event );
+
+        $result = $handler->handle( new Get_Event_Teams_Query( event_id: 40, season: '2026', team: '201' ) );
+        $vm     = $adapter->present_teams( $result );
+        $this->assertFalse( $vm->is_error() );
+        $this->assertSame( 'team-details', $vm->template );
+
+        $warnings = [];
+        $output   = $this->render_and_capture_warnings(
+            fn() => $this->template_renderer->render( $vm->template, $vm->vars, $vm->template_type ),
+            $warnings
+        );
+
+        $this->assertSame( [], $warnings );
+        $this->assertStringContainsString( '/clubs/thorpe-bay/', $output );
+        $this->assertStringContainsString( '10:00', $output );
+    }
+
     public function test_default_event_teams_renders_real_handler_output_with_table_links_and_zero_warnings(): void {
         $comp_service  = $this->createStub( Competition_Service::class );
         $stats_service = $this->createStub( Player_Stats_Service::class );
@@ -358,7 +447,8 @@ class Team_List_Render_Regression_Test extends TestCase {
             player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(),
             team_details_presenter: $this->team_details_presenter,
             current_user: $this->create_current_user(),
-            fixture_row_handler: $this->create_fixture_row_handler()
+            fixture_row_handler: $this->create_fixture_row_handler(),
+            template_renderer: $this->template_renderer
         );
 
         $handler = new Get_Event_Teams_Handler(
@@ -388,7 +478,8 @@ class Team_List_Render_Regression_Test extends TestCase {
                 null,
                 $hadleigh_club_repository,
                 $this->createStub( \Racketmanager\Domain\Player\Ports\Player_Repository_Interface::class )
-            )
+            ),
+            $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class )
         );
 
         $event = new class() extends Event {

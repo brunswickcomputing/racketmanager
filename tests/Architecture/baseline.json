@@ -498,7 +498,6 @@
         "templates/event/constitution.php|Racketmanager\\Infrastructure\\Wordpress\\Templates\\Template_Tag_Dispatcher::render()": 1,
         "templates/event/players.php|Racketmanager\\Infrastructure\\Wordpress\\Templates\\Template_Tag_Dispatcher::render()": 1,
         "templates/event/standings.php|Racketmanager\\Infrastructure\\Wordpress\\Templates\\Template_Tag_Dispatcher::render()": 1,
-        "templates/event/teams.php|Racketmanager\\Presentation\\Presenters\\Competition_Shortcode_Presenter::extract_team_id()": 1,
         "templates/forms/form-login.php|Racketmanager\\Presentation\\Presenters\\Auth_Error_Presenter::message()": 7,
         "templates/league/players-tennis.php|Racketmanager\\Infrastructure\\Wordpress\\Templates\\Template_Tag_Dispatcher::render()": 1,
         "templates/match-tournament.php|Racketmanager\\Domain\\Match\\Set_Type_Rules::info()": 1,

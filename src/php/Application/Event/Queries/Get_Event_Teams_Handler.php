@@ -8,6 +8,7 @@ use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Event_Season_Team_Roster_Query_Interface;
 use Racketmanager\Application\Event\DTOs\Event_Teams_Result;
+use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
@@ -35,6 +36,7 @@ readonly class Get_Event_Teams_Handler {
      * @param Player_Stats_Service_Interface           $player_stats_service Player statistics service dependency.
      * @param Team_Service_Interface|null              $team_service Optional team service dependency.
      * @param Event_Season_Team_Roster_Query_Interface $event_query_service Event query service dependency.
+     * @param Current_User_Interface                   $current_user Current user provider.
      *
      * @return void
      */
@@ -42,7 +44,8 @@ readonly class Get_Event_Teams_Handler {
         private Competition_Event_Lookup_Interface $competition_service,
         private Player_Stats_Service_Interface $player_stats_service,
         private ?Team_Service_Interface $team_service,
-        private Event_Season_Team_Roster_Query_Interface $event_query_service
+        private Event_Season_Team_Roster_Query_Interface $event_query_service,
+        private Current_User_Interface $current_user
     ) {}
 
     /**
@@ -81,8 +84,10 @@ readonly class Get_Event_Teams_Handler {
             )
         );
 
-        $team_identifier = $query->team;
-        $team            = null;
+        $team_identifier    = $query->team;
+        $team               = null;
+        $team_details       = null;
+        $user_can_edit_team = false;
 
         if ( ! empty( $team_identifier ) && $this->team_service ) {
             try {
@@ -91,6 +96,16 @@ readonly class Get_Event_Teams_Handler {
                 $team = null;
             }
             if ( $team ) {
+                try {
+                    $team_details = $this->team_service->get_team_details( $team->id );
+                } catch ( Throwable ) {
+                    $team_details = null;
+                }
+                $user_can_edit_team = $this->can_edit_team( $team_details );
+                // Hydrate the details team so the view model reads event info, matches and players from it.
+                if ( isset( $team_details->team ) ) {
+                    $team = $team_details->team;
+                }
                 $info    = $this->event_query_service->get_team_info( $event, $team->id );
                 $matches = $this->event_query_service->get_matches(
                     $event,
@@ -143,7 +158,24 @@ readonly class Get_Event_Teams_Handler {
             team: $team,
             teams: $event->teams,
             curr_season: (string) $current_season,
-            template: $filename
+            template: $filename,
+            team_details: $team_details,
+            user_can_edit_team: $user_can_edit_team
+        );
+    }
+
+    /**
+     * Determines whether the current user may edit the selected event team.
+     *
+     * @param object|null $team_details Team details with match-secretary identity.
+     *
+     * @return bool
+     */
+    private function can_edit_team( ?object $team_details ): bool {
+        $user_id = $this->current_user->id();
+        return $user_id > 0 && (
+            $this->current_user->can( 'manage_racketmanager' ) ||
+            ( ! empty( $team_details->match_secretary->id ) && $user_id === (int) $team_details->match_secretary->id )
         );
     }
 }

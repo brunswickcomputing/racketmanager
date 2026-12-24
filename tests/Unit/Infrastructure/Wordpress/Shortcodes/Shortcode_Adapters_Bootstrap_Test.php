@@ -896,6 +896,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             team_details_presenter: $overrides['team_details_presenter'] ?? new \Racketmanager\Presentation\Presenters\Team_Details_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(), new \Racketmanager\Services\Settings_Service() ),
             current_user: $this->create_current_user(),
             fixture_row_handler: $this->create_fixture_row_handler(),
+            template_renderer: $overrides['template_renderer'] ?? new Shortcode_Template_Renderer( new Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ), new \Racketmanager\Presentation\Presenters\Club_Presenter(), new Player_Presenter() ),
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             event_handler: $overrides['event_handler'] ?? $this->createStub( Get_Event_Handler::class ),
             standings_handler: $overrides['standings_handler'] ?? $this->createStub( Get_Event_Standings_Handler::class ),

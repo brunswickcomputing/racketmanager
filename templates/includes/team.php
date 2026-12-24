@@ -15,7 +15,7 @@ $team = $team ?? $vm->team ?? null;
 if ( $team instanceof Team_Row_View_Model ) {
     $row = $team;
 } else {
-    throw new UnexpectedValueException( 'Expected Team_Row_View_Model, got ' . get_debug_type( $team ) );
+    throw new UnexpectedValueException( 'Expected Team_Row_View_Model' );
 }
 ?>
 <div class="">
@@ -30,7 +30,8 @@ if ( $team instanceof Team_Row_View_Model ) {
             </div>
             <div class="media__content">
                 <h4 class="media__title">
-                    <a href="<?php echo esc_attr( $row->link ); ?>" <?php echo $row->data_attrs; ?> class="nav--link">
+                    <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- data_attrs is escaped by Team_Details_Presenter. ?>
+                    <a href="<?php echo esc_attr( $row->link ); ?>" <?php echo $row->data_attrs; ?><?php echo str_contains( $row->data_attrs, 'class="' ) ? '' : ' class="nav--link"'; ?>>
                         <span><?php echo esc_html( $row->title ); ?></span>
                     </a>
                 </h4>
@@ -61,6 +62,33 @@ if ( $team instanceof Team_Row_View_Model ) {
 
     <ul class="list list--flex list--indent">
         <?php
+        if ( ! empty( $row->club_shortcode ) ) {
+            ?>
+            <li class="list__item">
+                <?php if ( '' !== $row->club_link ) { ?>
+                    <a href="<?php echo esc_url( $row->club_link ); ?>" data-type="event" data-type-id="<?php echo esc_attr( (string) $row->event_id ); ?>" data-season="<?php echo esc_attr( $row->club_season ); ?>" data-link="<?php echo esc_attr( $row->club_link ); ?>" data-link-id="<?php echo esc_attr( (string) $row->club_id ); ?>" data-link-type="clubs" class="nav--link tabDataLink"><span class="nav-link__value"><?php echo esc_html( $row->club_shortcode ); ?></span></a>
+                <?php } else { ?>
+                    <span class="nav--link"><span class="nav-link__value"><?php echo esc_html( $row->club_shortcode ); ?></span></span>
+                <?php } ?>
+            </li>
+            <?php
+        }
+        if ( ! empty( $row->league_name ) ) {
+            ?>
+            <li class="list__item">
+                <?php if ( '' !== $row->league_link ) { ?>
+                    <a href="<?php echo esc_attr( $row->league_link ); ?>" class="nav--link"><span class="nav-link__value"><?php echo esc_html( $row->league_name ); ?></span></a>
+                <?php } else { ?>
+                    <span class="nav--link"><span class="nav-link__value"><?php echo esc_html( $row->league_name ); ?></span></span>
+                <?php } ?>
+            </li>
+            <?php
+        }
+        if ( null !== $row->player_count ) {
+            ?>
+            <li class="list__item"><span class="nav--link"><span class="nav-link__value"><?php echo esc_html( (string) $row->player_count ); ?> <?php esc_html_e( 'Players', 'racketmanager' ); ?></span></span></li>
+            <?php
+        }
         if ( $row->is_team_entry ) {
             ?>
             <li class="list__item">

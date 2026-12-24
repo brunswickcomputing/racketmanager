@@ -67,6 +67,8 @@ use ReflectionMethod;
 
 #[AllowMockObjectsWithoutExpectations]
 class Frontend_Ajax_Adapter_Test extends TestCase {
+    use \Racketmanager\Tests\Helpers\Creates_Event_Row_Collaborators;
+
     private Stub|Security_Service_Interface $security_service;
     private Competition_Service|MockObject|Stub $competition_service;
     private Competition_Entry_Service|MockObject|Stub $competition_entry_service;
@@ -359,6 +361,126 @@ class Frontend_Ajax_Adapter_Test extends TestCase {
             ]
         );
         $this->assertSame( 200, $response->get_status_code() );
+    }
+
+    public function test_tab_data_event_teams_link_id_reaches_event_teams_query_as_selected_team(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $competition = new Competition( 'Summer Cup', \Racketmanager\Domain\Competition\Competition_Type::CUP, 'Open', [ '2026' => [ 'name' => '2026' ] ] );
+        $event = new Event();
+        $event->set_id( 7 );
+        $event->set_competition( $competition );
+        $event->set_seasons( [ '2026' => [ 'name' => '2026' ] ] );
+        $event->set_is_championship( false );
+        $this->competition_service = $this->createMock( Competition_Service::class );
+        $this->competition_service->expects( $this->atLeastOnce() )->method( 'get_event_by_id' )->with( 7 )->willReturn( $event );
+        $this->adapter = $this->make_adapter();
+
+        $team = new class() {
+            public int $id = 301;
+            public string $name = 'Alpha 1st';
+            public ?object $info = null;
+            public array $matches = [];
+            public array $players = [];
+            public function get_id(): int {
+                return 301;
+            }
+            public function get_name(): string {
+                return 'Alpha 1st';
+            }
+        };
+        $team->info = (object) [
+            'match_time' => '19:00:00',
+            'match_day'  => 'Monday',
+            'captain'    => 'Captain',
+            'players'    => [],
+        ];
+        $team_details = (object) [
+            'team'            => $team,
+            'club'            => (object) [
+                'id'        => 10,
+                'name'      => 'Alpha Club',
+                'shortcode' => 'ALPH',
+                'address'   => '1 Tennis Road',
+                'website'   => '',
+            ],
+            'match_secretary' => null,
+        ];
+        $event->set_team( $team );
+
+        $teams_handler = $this->createMock( \Racketmanager\Application\Event\Queries\Get_Event_Teams_Handler::class );
+        $teams_handler->expects( $this->once() )
+            ->method( 'handle' )
+            ->willReturnCallback(
+                function ( \Racketmanager\Application\Event\Queries\Get_Event_Teams_Query $query ) use ( $event, $team, $team_details ): \Racketmanager\Application\Event\DTOs\Event_Teams_Result {
+                    $this->assertSame( 7, $query->event_id );
+                    $this->assertSame( '301', (string) $query->team );
+                    $this->assertSame( '2026', $query->season );
+
+                    return new \Racketmanager\Application\Event\DTOs\Event_Teams_Result(
+                        event: $event,
+                        teams: [ $team ],
+                        curr_season: '2026',
+                        team: $team,
+                        team_details: $team_details
+                    );
+                }
+            );
+
+        $template_renderer = new \Racketmanager\Presentation\View\Shortcode_Template_Renderer(
+            new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
+            new \Racketmanager\Presentation\Presenters\Club_Presenter(),
+            new \Racketmanager\Presentation\Presenters\Player_Presenter()
+        );
+        $view_presenter = new \Racketmanager\Presentation\Presenters\Shortcode_View_Presenter( $template_renderer );
+        $team_details_presenter = new \Racketmanager\Presentation\Presenters\Team_Details_Presenter(
+            new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(),
+            new \Racketmanager\Services\Settings_Service()
+        );
+        $competition_presenter = new \Racketmanager\Presentation\Presenters\Competition_Shortcode_Presenter(
+            new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
+            new \Racketmanager\Presentation\Presenters\Club_Presenter(),
+            new \Racketmanager\Presentation\Presenters\Player_Presenter()
+        );
+
+        $event_adapter = new \Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter(
+            competition_shortcode_presenter: $competition_presenter,
+            tournament_presenter: new \Racketmanager\Presentation\Presenters\Tournament_Presenter(),
+            player_presenter: new \Racketmanager\Presentation\Presenters\Player_Presenter(),
+            team_details_presenter: $team_details_presenter,
+            fixture_row_handler: $this->create_fixture_row_handler(),
+            current_user: $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class ),
+            template_renderer: $template_renderer,
+            view_presenter: $view_presenter,
+            teams_handler: $teams_handler
+        );
+
+        $container = new Simple_Container();
+        $container->set( \Racketmanager\Infrastructure\Wordpress\Shortcodes\Event_Shortcode_Adapter::class, $event_adapter );
+        \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::set_container( $container );
+        add_shortcode( 'event-teams', [ $event_adapter, 'show_event_teams' ] );
+
+        try {
+            $response = $this->adapter->tab_data(
+                [
+                    'security' => 'valid',
+                    'target'   => 'event',
+                    'targetId' => 7,
+                    'tab'      => 'teams',
+                    'link_id'  => '301',
+                    'season'   => '2026',
+                ]
+            );
+        } finally {
+            \Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher::set_container( null );
+            unset( $GLOBALS['shortcode_tags']['event-teams'], $GLOBALS['wp_stubs_added_shortcodes']['event-teams'] );
+        }
+
+        $this->assertSame( 200, $response->get_status_code() );
+        $content = (string) $response->get_content();
+        $this->assertStringContainsString( 'Alpha 1st', $content );
+        $this->assertStringContainsString( 'Alpha Club', $content );
+        $this->assertStringContainsString( '19:00', $content );
+        $this->assertStringNotContainsString( 'data-link-type="standings"', $content );
     }
 
     public function test_tab_data_nonce_failure_returns_200_plain_text(): void {

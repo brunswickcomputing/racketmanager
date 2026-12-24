@@ -433,7 +433,8 @@ class Draw_And_Winners_Templates_Test extends TestCase {
             player_presenter: new Player_Presenter(),
             team_details_presenter: new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
             current_user: $this->create_current_user(),
-            fixture_row_handler: $this->create_fixture_row_handler()
+            fixture_row_handler: $this->create_fixture_row_handler(),
+            template_renderer: $this->template_renderer
         );
         $handler = new Get_Event_Draw_Handler( $comp_service, $league_service, $detail_service, $this->event_query_service( $this->event_repository_with_results( [ 'query_leagues' => [ $league ] ] ) ), $this->stub_league_query );
         $result  = $handler->handle( new Get_Event_Draw_Query( event_id: 8, season: '2025' ) );

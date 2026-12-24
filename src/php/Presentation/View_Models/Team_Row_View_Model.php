@@ -26,6 +26,13 @@ final readonly class Team_Row_View_Model {
      * @param string|null                                                                 $match_time_formatted Pre-formatted match time string.
      * @param array<int, array{display_name: string, contactno: ?string, email: ?string}> $players List of player contacts for player entry.
      * @param object|null                                                                 $raw_team Underlying team object for backward compatibility.
+     * @param string|null                                                                 $club_shortcode Club shortcode shown on cup rows.
+     * @param string                                                                      $club_link Club link URL.
+     * @param int|string                                                                  $club_id Club ID for in-page navigation.
+     * @param string                                                                      $club_season Season for in-page navigation.
+     * @param string|null                                                                 $league_name League name shown on cup rows.
+     * @param string                                                                      $league_link League link URL.
+     * @param int|null                                                                    $player_count Number of players shown on cup rows.
      */
     public function __construct(
         public int|string $id,
@@ -46,6 +53,38 @@ final readonly class Team_Row_View_Model {
         public ?string $match_time_formatted = null,
         public array $players = [],
         public ?object $raw_team = null,
+        public ?string $club_shortcode = null,
+        public string $club_link = '',
+        public int|string $club_id = '',
+        public string $club_season = '',
+        public ?string $league_name = null,
+        public string $league_link = '',
+        public ?int $player_count = null,
     ) {
+    }
+
+    /**
+     * Copy of this row carrying the cup-specific club, league and player count details.
+     *
+     * @param string|null $club_shortcode Club shortcode.
+     * @param string      $club_link Club link URL.
+     * @param int|string  $club_id Club ID.
+     * @param string      $club_season Club link season.
+     * @param string|null $league_name League name.
+     * @param string      $league_link League link URL.
+     * @param int|null    $player_count Player count.
+     *
+     * @return self
+     */
+    public function with_cup_details( ?string $club_shortcode, string $club_link, int|string $club_id, string $club_season, ?string $league_name, string $league_link, ?int $player_count ): self {
+        $args                   = get_object_vars( $this );
+        $args['club_shortcode'] = $club_shortcode;
+        $args['club_link']      = $club_link;
+        $args['club_id']        = $club_id;
+        $args['club_season']    = $club_season;
+        $args['league_name']    = $league_name;
+        $args['league_link']    = $league_link;
+        $args['player_count']   = $player_count;
+        return new self( ...$args );
     }
 }

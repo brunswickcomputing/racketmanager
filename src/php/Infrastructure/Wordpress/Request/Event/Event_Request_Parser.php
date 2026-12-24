@@ -34,8 +34,8 @@ final class Event_Request_Parser {
     /**
      * Resolves event ID and event name from shortcode attributes and query variables.
      *
-     * @param array<string, mixed> $atts
-     * @param array<string, mixed> $query_vars
+     * @param array<string, mixed> $atts Shortcode attributes.
+     * @param array<string, mixed> $query_vars Query variables.
      * @return array{0: int|null, 1: string|null}
      */
     private static function resolve_event_identifier( array $atts, array $query_vars ): array {
@@ -63,7 +63,7 @@ final class Event_Request_Parser {
     /**
      * Resolves the season from shortcode attributes.
      *
-     * @param array<string, mixed> $atts
+     * @param array<string, mixed> $atts Shortcode attributes.
      * @return string|null
      */
     private static function resolve_season( array $atts ): ?string {
@@ -73,7 +73,7 @@ final class Event_Request_Parser {
     /**
      * Resolves the template from shortcode attributes.
      *
-     * @param array<string, mixed> $atts
+     * @param array<string, mixed> $atts Shortcode attributes.
      * @return string
      */
     private static function resolve_template( array $atts ): string {
@@ -83,7 +83,7 @@ final class Event_Request_Parser {
     /**
      * Helper to convert numeric or string values.
      *
-     * @param mixed $value
+     * @param mixed $value Value to convert.
      * @return int|string|null
      */
     private static function to_int_or_string( mixed $value ): int|string|null {
@@ -99,13 +99,13 @@ final class Event_Request_Parser {
     /**
      * Parse get event query from shortcode attributes, query variables, and GET data.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
-     * @param array<string, mixed>        $get
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
+     * @param array<string, mixed>        $get HTTP GET data.
      * @return Get_Event_Query
      */
     public static function event( array|string $atts = [], array $query_vars = [], array $get = [] ): Get_Event_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         $season      = self::resolve_season( $atts_array );
@@ -149,12 +149,12 @@ final class Event_Request_Parser {
     /**
      * Parse get event standings query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Standings_Query
      */
     public static function event_standings( array|string $atts = [], array $query_vars = [] ): Get_Event_Standings_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         return new Get_Event_Standings_Query(
@@ -168,12 +168,12 @@ final class Event_Request_Parser {
     /**
      * Parse get event draw query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Draw_Query
      */
     public static function event_draw( array|string $atts = [], array $query_vars = [] ): Get_Event_Draw_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         return new Get_Event_Draw_Query(
@@ -187,12 +187,12 @@ final class Event_Request_Parser {
     /**
      * Parse get event matches query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Matches_Query
      */
     public static function event_matches( array|string $atts = [], array $query_vars = [] ): Get_Event_Matches_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         return new Get_Event_Matches_Query(
@@ -206,12 +206,12 @@ final class Event_Request_Parser {
     /**
      * Parse get event clubs query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Clubs_Query
      */
     public static function event_clubs( array|string $atts = [], array $query_vars = [] ): Get_Event_Clubs_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         $club_id = $atts_array['clubs'] ?? ( $atts_array['club_id'] ?? null );
@@ -231,15 +231,15 @@ final class Event_Request_Parser {
     /**
      * Parse get event teams query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Teams_Query
      */
     public static function event_teams( array|string $atts = [], array $query_vars = [] ): Get_Event_Teams_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
-        $team = $atts_array['team'] ?? ( $atts_array['team_id'] ?? null );
+        $team = $atts_array['team'] ?? ( $atts_array['team_id'] ?? ( $atts_array['teams'] ?? null ) );
         if ( empty( $team ) && ! empty( $query_vars['team'] ) ) {
             $team = str_replace( '-', ' ', (string) $query_vars['team'] );
         }
@@ -256,12 +256,12 @@ final class Event_Request_Parser {
     /**
      * Parse get event players query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Players_Query
      */
     public static function event_players( array|string $atts = [], array $query_vars = [] ): Get_Event_Players_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         $player_id = $atts_array['players'] ?? ( $atts_array['player_id'] ?? null );
@@ -280,12 +280,12 @@ final class Event_Request_Parser {
     /**
      * Parse get event partner query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Partner_Query
      */
     public static function event_partner( array|string $atts = [], array $query_vars = [] ): Get_Event_Partner_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         return new Get_Event_Partner_Query(
@@ -305,12 +305,12 @@ final class Event_Request_Parser {
     /**
      * Parse get event team matches query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Team_Matches_Query
      */
     public static function event_team_matches( array|string $atts = [], array $query_vars = [] ): Get_Event_Team_Matches_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         $team_id = $atts_array['team_id'] ?? ( $atts_array['team'] ?? null );
@@ -327,12 +327,12 @@ final class Event_Request_Parser {
     /**
      * Parse get team order players query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Team_Order_Players_Query
      */
     public static function team_order_players( array|string $atts = [], array $query_vars = [] ): Get_Team_Order_Players_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         $club_id = $atts_array['club_id'] ?? ( $atts_array['club'] ?? ( $atts_array['clubs'] ?? null ) );
@@ -348,12 +348,12 @@ final class Event_Request_Parser {
     /**
      * Parse get event dropdown query.
      *
-     * @param array<string, mixed>|string $atts
-     * @param array<string, mixed>        $query_vars
+     * @param array<string, mixed>|string $atts Shortcode attributes.
+     * @param array<string, mixed>        $query_vars Query variables.
      * @return Get_Event_Dropdown_Query
      */
     public static function event_dropdown( array|string $atts = [], array $query_vars = [] ): Get_Event_Dropdown_Query {
-        $atts_array = is_array( $atts ) ? $atts : [];
+        $atts_array                = is_array( $atts ) ? $atts : [];
         [ $event_id, $event_name ] = self::resolve_event_identifier( $atts_array, $query_vars );
 
         return new Get_Event_Dropdown_Query(

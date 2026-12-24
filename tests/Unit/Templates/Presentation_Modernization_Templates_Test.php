@@ -1047,7 +1047,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             player_presenter: $player_presenter ?? new Player_Presenter(),
             team_details_presenter: $team_details_presenter ?? new Team_Details_Presenter( new Wp_Option_Gateway(), new Settings_Service() ),
             current_user: $this->create_current_user(),
-            fixture_row_handler: $this->create_fixture_row_handler()
+            fixture_row_handler: $this->create_fixture_row_handler(),
+            template_renderer: $this->template_renderer
         );
     }
 
@@ -1442,7 +1443,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             $service,
             $this->createStub( Player_Stats_Service::class ),
             null,
-            $query_service
+            $query_service,
+            $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class )
         );
         $event_adapter = $this->event_adapter(
             competition_presenter: new Competition_Shortcode_Presenter(
@@ -1703,7 +1705,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
             $service,
             $this->createStub( Player_Stats_Service::class ),
             null,
-            $query_service
+            $query_service,
+            $this->createStub( \Racketmanager\Application\Ports\Current_User_Interface::class )
         );
         $teams_vm = $this->event_adapter(
             competition_presenter: $presenter,

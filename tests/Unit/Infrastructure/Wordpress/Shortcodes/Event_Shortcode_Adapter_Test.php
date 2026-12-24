@@ -65,6 +65,7 @@ class Event_Shortcode_Adapter_Test extends TestCase {
             team_details_presenter: $overrides['team_details_presenter'] ?? new \Racketmanager\Presentation\Presenters\Team_Details_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway(), new \Racketmanager\Services\Settings_Service() ),
             current_user: $overrides['current_user'] ?? $this->create_current_user(),
             fixture_row_handler: $overrides['fixture_row_handler'] ?? $this->create_fixture_row_handler(),
+            template_renderer: $overrides['template_renderer'] ?? new \Racketmanager\Presentation\View\Shortcode_Template_Renderer( new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ), new \Racketmanager\Presentation\Presenters\Club_Presenter(), new \Racketmanager\Presentation\Presenters\Player_Presenter() ),
             view_presenter: $overrides['view_presenter'] ?? $this->createStub( Shortcode_View_Presenter::class ),
             event_handler: $overrides['event_handler'] ?? $this->createStub( Get_Event_Handler::class ),
             standings_handler: $overrides['standings_handler'] ?? $this->createStub( Get_Event_Standings_Handler::class ),
@@ -197,6 +198,30 @@ class Event_Shortcode_Adapter_Test extends TestCase {
         $this->assertSame( 'teams-list', $vm->template );
         $this->assertSame( [], $vm->vars['team_rows'] );
         $this->assertSame( 'event', $vm->template_type );
+    }
+
+    public function test_cup_event_teams_render_shared_rows_with_distinct_team_ids(): void {
+        $teams = [
+            (object) [ 'id' => 9, 'team_id' => 301, 'name' => 'Alpha 1st', 'league_title' => 'Premier', 'club' => (object) [ 'id' => 10, 'shortcode' => 'ALPH' ], 'player_count' => 4 ],
+            (object) [ 'id' => 9, 'team_id' => 302, 'name' => 'Alpha 2nd', 'league_title' => 'Premier', 'club' => (object) [ 'id' => 10, 'shortcode' => 'ALPH' ], 'player_count' => 6 ],
+        ];
+        $event = (object) [
+            'id' => 7,
+            'name' => 'Summer Cup',
+            'teams' => $teams,
+            'current_season' => [ 'name' => '2026' ],
+            'competition' => (object) [ 'type' => 'cup' ],
+        ];
+
+        $vm = $this->create_adapter()->present_teams( new Event_Teams_Result( event: $event, teams: $teams, curr_season: '2026', template: 'teams' ) );
+
+        $this->assertSame( 'teams', $vm->template );
+        $this->assertSame( [ 301, 302 ], array_map( static fn( $row ): int => $row->id, $vm->vars['team_rows'] ) );
+        $this->assertCount( 2, $vm->vars['team_rows_html'] );
+        $this->assertStringContainsString( 'data-link-id="301" data-link-type="teams"', $vm->vars['team_rows_html'][0] );
+        $this->assertStringContainsString( 'data-link-id="302" data-link-type="teams"', $vm->vars['team_rows_html'][1] );
+        $this->assertStringContainsString( '4 Players', $vm->vars['team_rows_html'][0] );
+        $this->assertStringContainsString( '6 Players', $vm->vars['team_rows_html'][1] );
     }
 
     public function test_finals_assemble_fixture_rows_without_membership_lookup_until_presenter_maps_flag(): void {

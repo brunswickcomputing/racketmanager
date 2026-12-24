@@ -40,6 +40,22 @@ final readonly class Team_Details_Presenter {
     }
 
     /**
+     * Build the team-details view model including the template context (details, object, league, team, club).
+     *
+     * Shared by league and event pages so both render the same club details and match time.
+     *
+     * @param object      $target_object League or Event object.
+     * @param object|null $team_details Team details DTO or object.
+     * @param bool        $user_can_edit_team Whether the current user may edit this team.
+     * @param object|null $league League context, null for events.
+     *
+     * @return Team_Details_View_Model
+     */
+    public function present_with_context( object $target_object, ?object $team_details, bool $user_can_edit_team = false, ?object $league = null ): Team_Details_View_Model {
+        return $this->present( $target_object, $team_details, $user_can_edit_team )->with_context( $team_details, $target_object, $league );
+    }
+
+    /**
      * Build immutable Team_Details_View_Model from domain objects.
      *
      * @param object      $target_object League or Event object.
@@ -83,9 +99,10 @@ final readonly class Team_Details_Presenter {
             $match_time_formatted = mysql2date( $time_format, $match_time );
         }
 
-        $comp_type = $object_competition?->type instanceof BackedEnum
-            ? $object_competition->type->value
-            : (string) ( $object_competition?->type ?? '' );
+        $competition_type = $object_competition->type ?? null;
+        $comp_type        = $competition_type instanceof BackedEnum
+            ? $competition_type->value
+            : (string) ( $competition_type ?? '' );
 
         $season_name    = $target_object->current_season['name'] ?? '';
         $object_name    = $target_object->title ?? $target_object->name ?? '';
@@ -107,7 +124,8 @@ final readonly class Team_Details_Presenter {
             }
         }
 
-        $calendar_url = $team && ! empty( $target_object->id ) ? add_query_arg(
+        $is_league_context = ! isset( $target_object->competition );
+        $calendar_url      = $is_league_context && $team && ! empty( $target_object->id ) ? add_query_arg(
             [
                 'league_id' => $target_object->id,
                 'team_id'   => $team->get_id(),
@@ -126,6 +144,7 @@ final readonly class Team_Details_Presenter {
             match_time_formatted: $match_time_formatted,
             user_can_edit_team: $user_can_edit_team,
             calendar_url: $calendar_url,
+            show_standings: $is_league_context,
         );
     }
 
@@ -136,6 +155,7 @@ final readonly class Team_Details_Presenter {
      * @param object|null $target_object Optional related league or event object used to determine context and entry settings.
      * @param string|null $item_link Optional base item link used to build the team link.
      * @param array|null  $team_links Optional map of team IDs to team-specific links.
+     * @param int|null    $resolved_team_id Team ID when a query row's id holds its league ID.
      *
      * @return Team_Row_View_Model Presented team row view model.
      */
@@ -143,7 +163,8 @@ final readonly class Team_Details_Presenter {
         object $team,
         ?object $target_object = null,
         ?string $item_link = null,
-        ?array $team_links = null
+        ?array $team_links = null,
+        ?int $resolved_team_id = null
     ): Team_Row_View_Model {
         if ( $team instanceof Team_Row_View_Model ) {
             return $team;
@@ -175,7 +196,7 @@ final readonly class Team_Details_Presenter {
             $season_name     = '';
         }
 
-        $team_id    = method_exists( $team, 'get_id' ) ? $team->get_id() : ( $team->id ?? 0 );
+        $team_id    = $resolved_team_id ?? ( method_exists( $team, 'get_id' ) ? $team->get_id() : ( $team->id ?? 0 ) );
         $team_title = method_exists( $team, 'get_name' ) ? $team->get_name() : ( $team->title ?? $team->name ?? '' );
 
         if ( empty( $item_link ) ) {
@@ -219,17 +240,17 @@ final readonly class Team_Details_Presenter {
             $captain_name = $team->captain;
         }
 
-        $raw_contactno = $info->captain_contactno ?? $info->contactno ?? $team->captain_contactno ?? $team->contactno ?? null;
+        $raw_contactno     = $info->captain_contactno ?? $info->contactno ?? $team->captain_contactno ?? $team->contactno ?? null;
         $captain_contactno = is_scalar( $raw_contactno ) ? (string) $raw_contactno : null;
 
-        $raw_contactemail = $info->captain_contactemail ?? $info->contactemail ?? $team->captain_contactemail ?? $team->contactemail ?? null;
+        $raw_contactemail     = $info->captain_contactemail ?? $info->contactemail ?? $team->captain_contactemail ?? $team->contactemail ?? null;
         $captain_contactemail = is_scalar( $raw_contactemail ) ? (string) $raw_contactemail : null;
 
         $raw_match_day = $info->match_day ?? $team->match_day ?? null;
-        $match_day = is_scalar( $raw_match_day ) ? (string) $raw_match_day : null;
+        $match_day     = is_scalar( $raw_match_day ) ? (string) $raw_match_day : null;
 
         $raw_match_time = $info->match_time ?? $team->match_time ?? null;
-        $match_time = is_scalar( $raw_match_time ) ? (string) $raw_match_time : null;
+        $match_time     = is_scalar( $raw_match_time ) ? (string) $raw_match_time : null;
 
         $match_time_formatted = null;
         if ( ! empty( $match_time ) && '00:00:00' !== $match_time ) {
@@ -290,6 +311,52 @@ final readonly class Team_Details_Presenter {
             if ( is_object( $team ) ) {
                 $rows[] = $this->present_team_row( $team, $target_object, $item_link, $team_links );
             }
+        }
+        return $rows;
+    }
+
+    /**
+     * Builds cup event team rows: the shared row plus club, league and player count details.
+     *
+     * @param array                                                                                  $teams Teams of the event.
+     * @param object                                                                                 $event Event object.
+     * @param string                                                                                 $item_link Base item link.
+     * @param array<int|string, array{team_link?: string, club_link?: string, league_link?: string}> $team_links Links keyed by team id.
+     *
+     * @return array<int, Team_Row_View_Model>
+     */
+    public function present_cup_team_rows( array $teams, object $event, string $item_link, array $team_links ): array {
+        $season_name = (string) ( $event->current_season['name'] ?? '' );
+        $rows        = [];
+        foreach ( $teams as $source_team ) {
+            if ( ! is_object( $source_team ) ) {
+                continue;
+            }
+            $source_id   = Competition_Shortcode_Presenter::extract_team_id( $source_team );
+            $links       = $team_links[ $source_id ] ?? [];
+            $row         = $this->present_team_row(
+                $source_team,
+                $event,
+                $item_link,
+                ! empty( $links['team_link'] ) ? [ $source_id => $links['team_link'] ] : null,
+                $source_id
+            );
+            $team        = $row->raw_team;
+            $club_link   = (string) ( $links['club_link'] ?? '' );
+            $show_club   = empty( $event->is_box ) && ! empty( $team->club->shortcode );
+            $league_name = (string) ( $team->league_name ?? '' );
+            if ( '' === $league_name && isset( $team->league_title ) ) {
+                $league_name = (string) $team->league_title;
+            }
+            $rows[] = $row->with_cup_details(
+                $show_club ? (string) $team->club->shortcode : null,
+                $club_link,
+                $team->club->id ?? '',
+                $season_name,
+                '' !== $league_name ? $league_name : null,
+                (string) ( $links['league_link'] ?? '' ),
+                empty( $event->is_box ) && isset( $team->player_count ) ? (int) $team->player_count : null
+            );
         }
         return $rows;
     }

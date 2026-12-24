@@ -1575,7 +1575,21 @@ final class Competition_Shortcode_Presenter_Test extends TestCase {
             'competition'    => (object) [ 'type' => 'league' ],
         ];
 
-        $team_links = $presenter->present_event_teams_links( $event, $event->teams );
+        $team_links   = $presenter->present_event_teams_links( $event, $event->teams );
+        $row_presenter = new \Racketmanager\Presentation\Presenters\Team_Details_Presenter(
+            $this->createStub( \Racketmanager\Application\Ports\Option_Gateway_Interface::class ),
+            $this->createStub( \Racketmanager\Application\Ports\Settings_Service_Interface::class )
+        );
+        $vm           = (object) [
+            'team_rows_html' => array_map(
+                static fn( \Racketmanager\Presentation\View_Models\Team_Row_View_Model $row ): string => ( new \Racketmanager\Presentation\View\Shortcode_Template_Renderer(
+                    new \Racketmanager\Services\View\Php_View_Renderer( RACKETMANAGER_PATH . 'templates/' ),
+                    new \Racketmanager\Presentation\Presenters\Club_Presenter(),
+                    new \Racketmanager\Presentation\Presenters\Player_Presenter()
+                ) )->render( 'team', [ 'vm' => [ 'team' => $row ] ], 'includes' ),
+                $row_presenter->present_cup_team_rows( $event->teams, $event, '/league/summer-event/2026', $team_links )
+            ),
+        ];
 
         ob_start();
         include dirname( __DIR__, 5 ) . '/templates/event/teams.php';
@@ -1591,6 +1605,11 @@ final class Competition_Shortcode_Presenter_Test extends TestCase {
         $this->assertStringContainsString( 'Alpha 1st', $output );
         $this->assertStringContainsString( 'Alpha 2nd', $output );
         $this->assertStringContainsString( 'ALPH', $output );
+        $this->assertStringContainsString( 'data-link-id="301" data-link-type="teams"', $output );
+        $this->assertStringContainsString( 'data-link-id="302" data-link-type="teams"', $output );
+        $this->assertStringContainsString( 'data-link-id="10" data-link-type="clubs"', $output );
+        $this->assertStringContainsString( '4 Players', $output );
+        $this->assertStringContainsString( '6 Players', $output );
     }
 
     public function test_competition_teams_template_lookup_consistency_with_shared_league_id(): void {

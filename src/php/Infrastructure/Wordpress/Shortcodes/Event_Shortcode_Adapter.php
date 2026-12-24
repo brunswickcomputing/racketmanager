@@ -33,6 +33,7 @@ use Racketmanager\Application\Event\Queries\Get_Event_Teams_Handler;
 use Racketmanager\Application\Event\Queries\Get_Team_Order_Players_Handler;
 use Racketmanager\Application\Ports\Current_User_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
+use Racketmanager\Application\Ports\Template_Renderer_Interface;
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Team\Team;
 use Racketmanager\Domain\Shared\Seo_Slug;
@@ -70,6 +71,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Team_Details_Presenter               $team_details_presenter Presenter for team details.
      * @param Get_Fixture_Presentation_Row_Handler $fixture_row_handler Handler assembling fixture rows.
      * @param Current_User_Interface               $current_user Current user provider.
+     * @param Template_Renderer_Interface          $template_renderer Renderer for shared team rows.
      * @param Shortcode_View_Presenter|null        $view_presenter Optional presenter for shortcode views.
      * @param Get_Event_Handler|null               $event_handler Optional handler for retrieving event data.
      * @param Get_Event_Standings_Handler|null     $standings_handler Optional handler for retrieving event standings.
@@ -93,6 +95,7 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private Team_Details_Presenter $team_details_presenter,
         private Get_Fixture_Presentation_Row_Handler $fixture_row_handler,
         private Current_User_Interface $current_user,
+        private Template_Renderer_Interface $template_renderer,
         private ?Shortcode_View_Presenter $view_presenter = null,
         private ?Get_Event_Handler $event_handler = null,
         private ?Get_Event_Standings_Handler $standings_handler = null,
@@ -613,7 +616,8 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             }
         }
 
-        $team_rows = [];
+        $team_rows      = [];
+        $team_rows_html = [];
         if ( $event && null === $team && 'teams-list' === $result->template ) {
             $comp_type = isset( $event->competition->type )
                 ? ( $event->competition->type instanceof BackedEnum ? $event->competition->type->value : (string) $event->competition->type )
@@ -628,15 +632,48 @@ readonly class Event_Shortcode_Adapter implements Shortcode_Adapter_Interface {
 
         $team_links = $event ? $comp_presenter->present_event_teams_links( $event, $result->teams ) : [];
 
+        if ( $event && null === $team && 'teams-list' !== $result->template ) {
+            $comp_type = isset( $event->competition->type )
+                ? ( $event->competition->type instanceof BackedEnum ? $event->competition->type->value : (string) $event->competition->type )
+                : 'event';
+            $team_rows = $details_presenter->present_cup_team_rows(
+                is_array( $event->teams ?? null ) ? $event->teams : [],
+                $event,
+                '/' . $comp_type . '/' . Seo_Slug::encode( (string) $event->name ) . '/' . $result->curr_season,
+                $team_links
+            );
+            foreach ( $team_rows as $row ) {
+                $team_rows_html[] = $this->template_renderer->render( 'team', [ 'vm' => [ 'team' => $row ] ], 'includes' );
+            }
+        }
+
+        if ( $event && $team ) {
+            $details = $result->team_details;
+
+            // The typed vm replaces the template scope, so route straight to team-details.
+            return Shortcode_View_Model::for_template(
+                'team-details',
+                [
+                    'object'       => $event,
+                    'team_details' => $details,
+                    'vm'           => $details_presenter->present_with_context( $event, $details, $result->user_can_edit_team ),
+                ],
+                false
+            );
+        }
+
+        $vars = [
+            'event'          => $event,
+            'tab'            => 'teams',
+            'curr_season'    => $result->curr_season,
+            'team_rows'      => $team_rows,
+            'team_rows_html' => $team_rows_html,
+            'team_links'     => $team_links,
+        ];
+
         return Shortcode_View_Model::for_template(
             $result->template,
-            [
-                'event'       => $event,
-                'tab'         => 'teams',
-                'curr_season' => $result->curr_season,
-                'team_rows'   => $team_rows,
-                'team_links'  => $team_links,
-            ],
+            $vars,
             'event'
         );
     }

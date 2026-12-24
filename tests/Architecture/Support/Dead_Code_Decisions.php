@@ -1095,14 +1095,6 @@ final class Dead_Code_Decisions {
                     '$is_paid',
                 ],
             ],
-            'Racketmanager\\Presentation\\View_Models\\Team_Row_View_Model' => [
-                'category' => 'VIEW_MODEL_OR_DTO',
-                'evidence' => 'VERIFIED_VIEW_MODEL',
-                'reason'   => 'Team_Row_View_Model::$raw_team keeps the underlying team object for presenters that still need it. Named view-model tests. Limitation: templates should prefer typed fields; this is a compatibility escape hatch.',
-                'members'  => [
-                    '$raw_team',
-                ],
-            ],
             'Racketmanager\\Presentation\\View_Models\\Tournament_Match_Card_Opponent_View_Model' => [
                 'category' => 'VIEW_MODEL_OR_DTO',
                 'evidence' => 'VERIFIED_VIEW_MODEL',
@@ -2054,12 +2046,6 @@ final class Dead_Code_Decisions {
                 'reason'      => 'Unread injected constructor dependency removed.',
             ],
             'Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter::$racketmanager' => [
-                'disposition' => 'REMOVED',
-                'category'    => 'DEAD_CODE_PURGED',
-                'evidence'    => self::EVIDENCE_REMOVED,
-                'reason'      => 'Never-read legacy constructor dependency removed from adapter.',
-            ],
-            'Racketmanager\\Infrastructure\\Wordpress\\Shortcodes\\Event_Shortcode_Adapter::$template_renderer' => [
                 'disposition' => 'REMOVED',
                 'category'    => 'DEAD_CODE_PURGED',
                 'evidence'    => self::EVIDENCE_REMOVED,

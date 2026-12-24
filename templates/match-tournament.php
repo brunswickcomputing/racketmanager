@@ -149,7 +149,7 @@ $match                    = $fixture;
                                         <li>
                                             <a class="dropdown-item matchOptionLink" href=""
                                                data-match-id="<?php echo esc_attr( $match->id ); ?>"
-                                               data-match-option="reset_match_result">
+                                               data-match-option="reset_fixture_result">
                                                 <?php esc_html_e( 'Reset match result', 'racketmanager' ); ?>
                                             </a>
                                         </li>

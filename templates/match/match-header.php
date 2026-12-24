@@ -116,7 +116,7 @@ $header = $model;
                             if ( $header->allow_reset_match_result ) {
                                 ?>
                                 <li>
-                                    <a class="dropdown-item matchOptionLink" href="" data-match-id="<?php echo esc_attr( (string) $header->id ); ?>" data-match-option="reset_match_result">
+                                    <a class="dropdown-item matchOptionLink" href="" data-match-id="<?php echo esc_attr( (string) $header->id ); ?>" data-match-option="reset_fixture_result">
                                         <?php esc_html_e( 'Reset match result', 'racketmanager' ); ?>
                                     </a>
                                 </li>

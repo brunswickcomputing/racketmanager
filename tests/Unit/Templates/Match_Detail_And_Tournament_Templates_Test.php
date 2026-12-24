@@ -764,7 +764,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 
 		$this->assertSame( [], $warnings );
 		$this->assertStringContainsString( 'Reset match result', $html );
-		$this->assertStringContainsString( 'data-match-option="reset_match_result"', $html );
+		$this->assertStringContainsString( 'data-match-option="reset_fixture_result"', $html );
 		$this->assertStringNotContainsString( '(Re)schedule match', $html );
 		$this->assertStringContainsString( 'is-editable', $html );
 		$this->assertStringContainsString( 'at 9:05', $html );

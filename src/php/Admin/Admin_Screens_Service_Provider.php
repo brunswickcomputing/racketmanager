@@ -165,6 +165,7 @@ use Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Competition_Page_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Date_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Entry_Link_Presenter;
+use Racketmanager\Admin\Presenters\Season_Modify_Form_Builder;
 use Racketmanager\Admin\Presenters\Admin_League_Matches_Presenter;
 use Racketmanager\Admin\Presenters\Admin_League_Schedule_Presenter;
 use Racketmanager\Admin\Presenters\Admin_Plan_Presenter;
@@ -258,7 +259,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Season_Service_Interface::class ),
                 $c->get( Charge_Service_Interface::class ),
                 $c->get( Sport_Lookup::class ),
-                $c->get( Point_Format_Lookup::class )
+                $c->get( Point_Format_Lookup::class ),
+                $c->get( Season_Modify_Form_Builder::class )
             )
         );
 

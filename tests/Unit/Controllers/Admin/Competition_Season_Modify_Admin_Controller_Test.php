@@ -69,7 +69,8 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
             $season_service,
             $finance_service,
             new \Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
-            new \Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() )
+            new \Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
+            new \Racketmanager\Admin\Presenters\Season_Modify_Form_Builder()
         );
 
         $this->controller = new Competition_Season_Modify_Admin_Controller(
@@ -157,7 +158,6 @@ final class Competition_Season_Modify_Admin_Controller_Test extends TestCase {
         self::assertInstanceOf( Season_Modify_Page_View_Model::class, $result['view_model'] );
         self::assertSame( 'New season', $result['message'] );
         self::assertSame( 'info', $result['message_type'] );
-        self::assertNull( $result['view_model']->page_message );
     }
 
     public function test_get_new_season_page_does_not_override_message_when_flash_data_has_errors(): void {

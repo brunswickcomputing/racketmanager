@@ -422,8 +422,6 @@
         "templates/admin/includes/overview.php|Racketmanager\\Public_Api::manage_url()": 1,
         "templates/admin/includes/player.php|Racketmanager\\Infrastructure\\Wordpress\\Messages\\Match_Type_Lookup::all()": 1,
         "templates/admin/includes/player.php|Racketmanager\\Public_Api::manage_url()": 4,
-        "templates/admin/includes/season-edit.php|Racketmanager\\Infrastructure\\Wordpress\\Messages\\Event_Grade_Lookup::all()": 1,
-        "templates/admin/includes/season-edit.php|Racketmanager\\Public_Api::manage_url()": 5,
         "templates/admin/includes/settings/championship.php|Racketmanager\\Infrastructure\\Wordpress\\Messages\\Event_Grade_Lookup::all()": 1,
         "templates/admin/includes/settings/entries.php|Racketmanager\\Infrastructure\\Wordpress\\Messages\\Competition_Type_Lookup::all()": 1,
         "templates/admin/includes/settings/results.php|Racketmanager\\Infrastructure\\Wordpress\\Messages\\Competition_Type_Lookup::all()": 1,

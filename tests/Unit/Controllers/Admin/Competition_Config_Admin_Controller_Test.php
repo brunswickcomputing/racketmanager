@@ -56,7 +56,8 @@ final class Competition_Config_Admin_Controller_Test extends TestCase {
             $season_service,
             $finance_service,
             new \Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
-            new \Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() )
+            new \Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
+            new \Racketmanager\Admin\Presenters\Season_Modify_Form_Builder()
         );
 
         $this->controller = new Competition_Config_Admin_Controller(

@@ -15,7 +15,10 @@ use Racketmanager\Admin\View_Models\Player_Errors_Page_View_Model;
 use Racketmanager\Admin\View_Models\Player_Page_View_Model;
 use Racketmanager\Admin\View_Models\Player_Requests_Page_View_Model;
 use Racketmanager\Admin\View_Models\Players_Page_View_Model;
+use Racketmanager\Admin\View_Models\Season_Event_Option_View;
+use Racketmanager\Admin\View_Models\Season_Form_Field_View;
 use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
+use Racketmanager\Admin\View_Models\Season_Option_View;
 use Racketmanager\Admin\View_Models\Setup_Page_View_Model;
 use Racketmanager\Admin\View_Models\Teams_List_Page_View_Model;
 use Racketmanager\Application\Tournament\Validators\Tournament_Input_Validator;
@@ -169,6 +172,44 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertStringContainsString( 'name="updateEventConfig"', $html );
     }
 
+    private function season_header_args( string $name, bool $edit, array $general_errors = array(), array $errors = array(), array $values = array() ): array {
+        $names  = array( 'season', 'grade', 'venue', 'competition_code', 'max_teams', 'teams_per_club', 'teams_prom_relg', 'lowest_promotion', 'fixedMatchDates', 'fixed_match_dates', 'homeAway', 'home_away', 'num_match_days', 'round_length', 'home_away_diff', 'filler_weeks', 'feeClub', 'feeTeam', 'feeLeadTime', 'date_open', 'date_closing', 'date_start', 'date_end', 'entry_events' );
+        $fields = array();
+        foreach ( $names as $field ) {
+            $fields[ $field ] = new Season_Form_Field_View( value: $values[ $field ] ?? null, is_invalid: isset( $errors[ $field ] ), message: $errors[ $field ] ?? null );
+        }
+        $fixed_dates = ! empty( $values['fixed_match_dates'] );
+        $home_away   = ! empty( $values['home_away'] );
+        return array(
+            'fields'           => $fields,
+            'form_title'       => $edit ? 'Modify season for ' . $name : 'Add season to ' . $name,
+            'form_action_url'  => 'https://example.test/manage/leagues/modify',
+            'submit_label'     => $edit ? 'Update' : 'Add',
+            'nonce_action'     => $edit ? 'racketmanager_manage-season' : 'racketmanager_add-season',
+            'breadcrumb_items' => array(
+                array(
+                    'label' => 'Leagues',
+                    'url'   => 'https://example.test/manage/leagues',
+                ),
+                array(
+                    'label' => $edit ? 'Modify season' : 'Add season',
+                    'url'   => null,
+                ),
+            ),
+            'general_errors'   => $general_errors,
+            'fixed_match_dates_field' => $fields['fixedMatchDates']->is_invalid ? $fields['fixedMatchDates'] : $fields['fixed_match_dates'],
+            'home_away_field'  => $fields['homeAway']->is_invalid ? $fields['homeAway'] : $fields['home_away'],
+            'fixed_match_date_options' => array(
+                new Season_Option_View( 'true', 'True', $fixed_dates ),
+                new Season_Option_View( 'false', 'False', ! $fixed_dates ),
+            ),
+            'home_away_options' => array(
+                new Season_Option_View( 'true', 'Home and away', $home_away ),
+                new Season_Option_View( 'false', 'Home only', ! $home_away ),
+            ),
+        );
+    }
+
     public function test_render_season_edit_template_with_errors_and_values(): void {
         $competition = Competition_Test_Factory::create(
             id: 1,
@@ -207,6 +248,19 @@ final class Admin_Templates_Render_Test extends TestCase {
         );
 
         $vm = new Season_Modify_Page_View_Model(
+            ...$this->season_header_args(
+                'Premier League',
+                true,
+                array(),
+                $errors->all(),
+                array(
+                    'date_start' => '2025-05-01',
+                    'date_end'   => '2025-09-30',
+                    'season'     => '2025',
+                    'fixed_match_dates' => true,
+                    'home_away' => true,
+                )
+            ),
             competition: $competition,
             season: '2025',
             current_season: $current_season,
@@ -215,6 +269,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             edit_mode: true,
             errors: $errors,
             available_events: [ (object) [ 'id' => 10, 'name' => 'Open Singles' ], (object) [ 'id' => 20, 'name' => 'Open Doubles' ] ],
+            event_options: array( new Season_Event_Option_View( '10', 'Open Singles', true ), new Season_Event_Option_View( '20', 'Open Doubles', true ) ),
         );
 
         $html = $this->renderer->render_to_string( 'admin/includes/season-edit', $vm );
@@ -226,9 +281,13 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertStringContainsString( 'End date is required', $html );
         self::assertStringContainsString( 'is-invalid', $html );
         self::assertMatchesRegularExpression( '/id="entry-event-10"[^>]*checked="checked"/', $html );
+        self::assertMatchesRegularExpression( '/id="fixedMatchDatesTrue"[^>]*checked="checked"/', $html );
+        self::assertMatchesRegularExpression( '/id="homeAwayTrue"[^>]*checked="checked"/', $html );
+        self::assertMatchesRegularExpression( '/name="num_match_days"[^>]*readonly value=""/', $html );
 
         $current_season->entry_events = [];
         $empty_allowlist_vm           = new Season_Modify_Page_View_Model(
+            ...$this->season_header_args( 'Premier League', true ),
             competition: $competition,
             season: '2025',
             current_season: $current_season,
@@ -236,6 +295,7 @@ final class Admin_Templates_Render_Test extends TestCase {
             clubs: array(),
             edit_mode: true,
             available_events: [ (object) [ 'id' => 10, 'name' => 'Open Singles' ], (object) [ 'id' => 20, 'name' => 'Open Doubles' ] ],
+            event_options: array( new Season_Event_Option_View( '10', 'Open Singles', false ), new Season_Event_Option_View( '20', 'Open Doubles', false ) ),
         );
         $empty_allowlist_html = $this->renderer->render_to_string( 'admin/includes/season-edit', $empty_allowlist_vm );
 
@@ -256,25 +316,26 @@ final class Admin_Templates_Render_Test extends TestCase {
         );
 
         $vm = new Season_Modify_Page_View_Model(
+            ...$this->season_header_args( 'Premier League', false, array( 'A general processing error occurred' ), array( 'season' => 'Season is required', 'feeTeam' => 'Team fee is invalid', 'entry_events' => 'At least one event must be selected' ) ),
             competition: $competition,
             season: '2025',
             current_season: $current_season,
             seasons: array(),
             clubs: array(),
             edit_mode: false,
-            errors: new Error_Bag(),
+            errors: new Error_Bag(
+                array(
+                    'season'       => 'Season is required',
+                    'feeTeam'      => 'Team fee is invalid',
+                    'entry_events' => 'At least one event must be selected',
+                    'general'      => 'A general processing error occurred',
+                )
+            ),
             available_events: [ (object) [ 'id' => 10, 'name' => 'Open Singles' ] ],
+            event_options: array( new Season_Event_Option_View( '10', 'Open Singles', true ) ),
         );
 
-        // Pass plain array errors and non-scalar values via additional_vars or array errors
-        $plain_errors = array(
-            'season'       => 'Season is required',
-            'feeTeam'      => 'Team fee is invalid',
-            'entry_events' => 'At least one event must be selected',
-            'general'      => 'A general processing error occurred',
-        );
-
-        $html = $this->renderer->render_to_string( 'admin/includes/season-edit', $vm, array( 'errors' => $plain_errors ) );
+        $html = $this->renderer->render_to_string( 'admin/includes/season-edit', $vm );
 
         self::assertStringContainsString( 'alert alert-danger', $html );
         self::assertStringContainsString( 'A general processing error occurred', $html );
@@ -308,7 +369,8 @@ final class Admin_Templates_Render_Test extends TestCase {
             $season_service,
             $finance_service,
             new \Racketmanager\Infrastructure\Wordpress\Messages\Sport_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
-            new \Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() )
+            new \Racketmanager\Infrastructure\Wordpress\Messages\Point_Format_Lookup( new \Racketmanager\Infrastructure\Wordpress\Wp_Filter_Gateway() ),
+            new \Racketmanager\Admin\Presenters\Season_Modify_Form_Builder()
         );
 
         $flash_data = array(
@@ -377,6 +439,7 @@ final class Admin_Templates_Render_Test extends TestCase {
         );
 
         $vm = new Season_Modify_Page_View_Model(
+            ...$this->season_header_args( 'Premier League', true, array( 'Unique unmapped error' ), $errors ),
             competition: $competition,
             season: '2026',
             current_season: $current_season,
@@ -385,7 +448,6 @@ final class Admin_Templates_Render_Test extends TestCase {
             edit_mode: true,
             errors: new Error_Bag( $errors ),
             available_events: array(),
-            page_message: 'Same error as page message',
         );
 
         $html = $this->renderer->render_to_string( 'admin/includes/season-edit', $vm );

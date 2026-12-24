@@ -40,6 +40,7 @@ final readonly class Admin_Competition_Page_Presenter {
      * @param Charge_Service_Interface             $finance_service Finance service dependency.
      * @param Sport_Lookup                         $sport_lookup Sport lookup.
      * @param Point_Format_Lookup                  $point_format_lookup Point format lookup.
+     * @param Season_Modify_Form_Builder           $form_builder Season form builder.
      *
      * @return void
      */
@@ -51,6 +52,7 @@ final readonly class Admin_Competition_Page_Presenter {
         private Charge_Service_Interface $finance_service,
         private Sport_Lookup $sport_lookup,
         private Point_Format_Lookup $point_format_lookup,
+        private Season_Modify_Form_Builder $form_builder,
     ) {
     }
 
@@ -272,16 +274,19 @@ final readonly class Admin_Competition_Page_Presenter {
             ? (string) $flash_data['message']
             : null;
 
-        return new Season_Modify_Page_View_Model(
-            competition: $competition,
-            season: $season,
-            current_season: $current_season,
-            seasons: $this->season_service->get_all_seasons(),
-            clubs: is_array( $clubs ) ? $clubs : array(),
-            edit_mode: $edit_mode,
-            errors: $this->errors( $flash_data ),
-            available_events: $available_events,
-            page_message: $page_message,
+        $errors = $this->errors( $flash_data );
+        $clubs  = is_array( $clubs ) ? $clubs : array();
+
+        return $this->form_builder->build(
+            $competition,
+            $season,
+            $edit_mode,
+            $current_season,
+            $this->season_service->get_all_seasons(),
+            $clubs,
+            $available_events,
+            $errors,
+            $page_message
         );
     }
 

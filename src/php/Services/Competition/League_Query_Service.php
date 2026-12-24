@@ -408,7 +408,7 @@ class League_Query_Service implements League_Match_Query_Interface, League_Team_
         }
 
         $league_id = isset( $league->id ) ? (int) $league->id : 0;
-        $team      = $league_id > 0 ? $this->league_repository->get_team_details( $league_id, $team_id, $season ) : null;
+        $team      = $league_id > 0 ? $this->league_repository->get_team_details( $league_id, $team_id, (string) $season ) : null;
 
         if ( ! isset( $team ) || ! $team ) {
             return false;

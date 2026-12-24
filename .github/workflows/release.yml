@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@44454db4f0199b8b9685a5d763dc37cbf79108e1  # shivammathur/setup-php@2.36.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a  # shivammathur/setup-php@2.41.0
         with:
           php-version: '8.4'
           extensions: intl
@@ -217,7 +217,7 @@ jobs:
           path: build
 
       - name: Create Release
-        uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b  # softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # softprops/action-gh-release@v3.1.0
         with:
           tag_name: ${{ needs.build-zip.outputs.tag_name }}
           target_commitish: ${{ github.sha }}

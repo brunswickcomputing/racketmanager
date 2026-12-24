@@ -89,7 +89,7 @@ graph TD
     7. **Checksum Generation:** Generates SHA256 checksum (`${zip_name}.sha256`).
   - `create-release`:
     - Downloads build artifacts.
-    - Creates GitHub Release via `softprops/action-gh-release@v2`.
+    - Creates GitHub Release via `softprops/action-gh-release@v3.1.0`.
     - Explicitly sets `target_commitish: ${{ github.sha }}` to point new tags to the exact checked-out commit.
     - Marks hyphenated versions (`-build.N`, `-rc1`, `-beta.1`) as `prerelease: true` and `make_latest: false`.
 

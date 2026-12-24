@@ -1387,8 +1387,8 @@ final class Presentation_Modernization_Templates_Test extends TestCase {
         $this->assertSame( [], $warnings, 'Rendering event clubs list must produce zero warnings' );
         $this->assertStringContainsString( 'href="/leagues/mens-doubles/2026/club/westcliff-tc/"', $output );
         $this->assertStringContainsString( 'href="/leagues/mens-doubles/2026/club/leigh-ltc/"', $output );
-        $this->assertStringContainsString( 'Westcliff Tennis Club', $output );
-        $this->assertStringContainsString( 'Leigh Lawn', $output );
+        $this->assertStringContainsString( 'Westcliff TC', $output );
+        $this->assertStringContainsString( 'Leigh LTC', $output );
 
         // Detail.
         $detail_vm = $event_adapter->present_clubs( $handler->handle( new Get_Event_Clubs_Query( event_id: 77, club_id: 'westcliff-tc' ) ) );

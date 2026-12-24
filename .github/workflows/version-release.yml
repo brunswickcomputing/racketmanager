@@ -1,0 +1,54 @@
+# ==============================================================================
+# Workflow: Version Release Trigger
+# Purpose:
+#   When the Version header in racketmanager.php changes on main/master, trigger
+#   release.yml for that version (release.yml creates the tag and GitHub Release).
+#   Skips if the tag v<version> already exists.
+#   Note: tags pushed with GITHUB_TOKEN do not trigger workflows, so release.yml
+#   is started explicitly via workflow_dispatch.
+# ==============================================================================
+name: Version Release Trigger
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - racketmanager.php
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  trigger-release:
+    name: Dispatch release for new version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect version change and dispatch release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          get_version() { sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*\([^[:space:]]*\).*/\1/p' | head -n1; }
+          NEW=$(get_version < racketmanager.php)
+          if [ -z "$NEW" ]; then echo "No version found"; exit 1; fi
+          OLD=""
+          if [ -n "${BEFORE:-}" ] && ! echo "$BEFORE" | grep -qE '^0+$'; then
+            OLD=$(git show "$BEFORE:racketmanager.php" 2>/dev/null | get_version || true)
+          fi
+          if [ "$NEW" = "$OLD" ]; then
+            echo "Version unchanged ($NEW); nothing to release."
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$NEW" >/dev/null 2>&1; then
+            echo "Tag v$NEW already exists; skipping."
+            exit 0
+          fi
+          gh workflow run release.yml --ref "${GITHUB_REF_NAME}" -f version="$NEW"
+          echo "Dispatched release.yml for $NEW"

@@ -228,7 +228,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$this->assertTrue( $view_model->vars['user_can_update'] );
 		$this->assertSame( 'is-editable', $view_model->vars['match_editable'] );
 		$this->assertTrue( $view_model->vars['allow_schedule_match'] );
-		$this->assertFalse( $view_model->vars['allow_reset_match_result'] );
+		$this->assertFalse( $view_model->vars['allow_reset_fixture_result'] );
 		$this->assertTrue( $view_model->vars['show_menu'] );
 		$this->assertSame( 'assets/icons/lta-icons.svg#icon-bracket', $view_model->vars['image'] );
 
@@ -422,7 +422,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$this->assertFalse( $view_model->vars['user_can_update'] );
 		$this->assertFalse( $view_model->vars['match_editable'] );
 		$this->assertFalse( $view_model->vars['allow_schedule_match'] );
-		$this->assertFalse( $view_model->vars['allow_reset_match_result'] );
+		$this->assertFalse( $view_model->vars['allow_reset_fixture_result'] );
 		$this->assertFalse( $view_model->vars['show_menu'] );
 		$this->assertSame( 'Sat 12 Sep', $view_model->vars['match_date_formatted'] );
 		$this->assertSame( '', $view_model->vars['match_time_formatted'] );
@@ -754,7 +754,7 @@ class Match_Detail_And_Tournament_Templates_Test extends TestCase {
 		$this->assertTrue( $view_model->vars['user_can_update'] );
 		$this->assertSame( 'is-editable', $view_model->vars['match_editable'] );
 		$this->assertFalse( $view_model->vars['allow_schedule_match'] );
-		$this->assertTrue( $view_model->vars['allow_reset_match_result'] );
+		$this->assertTrue( $view_model->vars['allow_reset_fixture_result'] );
 		$this->assertTrue( $view_model->vars['show_menu'] );
 		$this->assertSame( 'home', $view_model->vars['winner'] );
 		$this->assertSame( '9:05', $view_model->vars['match_time_formatted'] );

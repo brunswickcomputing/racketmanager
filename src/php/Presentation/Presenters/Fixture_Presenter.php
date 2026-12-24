@@ -74,7 +74,7 @@ readonly class Fixture_Presenter {
         'allow_schedule_match'     => false,
         'allow_switch_match'       => false,
         'allow_amend_score'        => false,
-        'allow_reset_match_result' => false,
+        'allow_reset_fixture_result' => false,
         'show_menu'                => false,
     ];
     /**
@@ -1075,7 +1075,7 @@ readonly class Fixture_Presenter {
             allow_amend_score: $permissions['allow_amend_score'],
             allow_schedule_match: $permissions['allow_schedule_match'],
             allow_switch_match: $permissions['allow_switch_match'],
-            allow_reset_match_result: $permissions['allow_reset_match_result'],
+            allow_reset_fixture_result: $permissions['allow_reset_fixture_result'],
             amend_score_label: $fixture->is_pending() ? __( 'Enter result', 'racketmanager' ) : __( 'Adjust team score', 'racketmanager' ),
             match_link: $link,
             rubbers_score: $this->format_header_stat_score( $fixture, 'rubbers' ),
@@ -1100,7 +1100,7 @@ readonly class Fixture_Presenter {
      * @param object $event Event (season lookup only performed when authorised).
      * @param bool   $edit_mode Whether the fixture is being viewed in edit mode.
      *
-     * @return array{allow_schedule_match: bool, allow_switch_match: bool, allow_amend_score: bool, allow_reset_match_result: bool, show_menu: bool} Menu permissions.
+     * @return array{allow_schedule_match: bool, allow_switch_match: bool, allow_amend_score: bool, allow_reset_fixture_result: bool, show_menu: bool} Menu permissions.
      */
     private function resolve_header_menu_permissions( object $fixture, object $user_access, object $event, bool $edit_mode ): array {
         if ( $fixture->is_pending() ) {
@@ -1110,7 +1110,7 @@ readonly class Fixture_Presenter {
         } else {
             $permissions = $this->resolve_result_permissions( $fixture, $user_access );
         }
-        $permissions['show_menu'] = $permissions['allow_amend_score'] || $permissions['allow_reset_match_result'];
+        $permissions['show_menu'] = $permissions['allow_amend_score'] || $permissions['allow_reset_fixture_result'];
         return $permissions;
     }
 
@@ -1157,8 +1157,8 @@ readonly class Fixture_Presenter {
      * @return array Edit mode menu permissions.
      */
     private function resolve_edit_mode_permissions( object $user_access ): array {
-        $permissions                             = self::DEFAULT_MENU_PERMISSIONS;
-        $permissions['allow_reset_match_result'] = $this->is_admin( $user_access );
+        $permissions                               = self::DEFAULT_MENU_PERMISSIONS;
+        $permissions['allow_reset_fixture_result'] = $this->is_admin( $user_access );
         return $permissions;
     }
 

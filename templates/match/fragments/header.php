@@ -139,7 +139,7 @@ if ( $vm->is_shortcode ) {
                                 ?>
 
                                 <?php
-                                if ( $vm->allow_reset_match_result ) {
+                                if ( $vm->allow_reset_fixture_result ) {
                                     ?>
                                     <li>
                                         <a class="dropdown-item matchOptionLink" href="" data-match-id="<?php echo esc_attr( $vm->id ); ?>" data-match-option="reset_fixture_result">

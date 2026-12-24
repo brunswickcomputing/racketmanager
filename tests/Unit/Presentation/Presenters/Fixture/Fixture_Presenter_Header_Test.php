@@ -90,7 +90,7 @@ class Fixture_Presenter_Header_Test extends TestCase {
 
         $this->assertSame(
             $expected,
-            [ $model->allow_amend_score, $model->allow_schedule_match, $model->allow_switch_match, $model->allow_reset_match_result, $model->show_menu ]
+            [ $model->allow_amend_score, $model->allow_schedule_match, $model->allow_switch_match, $model->allow_reset_fixture_result, $model->show_menu ]
         );
         $this->assertSame( $edit_mode, $model->edit_mode );
         $this->assertSame( (bool) ( $access->user_can_update ?? false ), $model->user_can_update );

@@ -147,7 +147,7 @@ final class League_Name_Standardization_Test extends TestCase {
 			allow_amend_score: false,
 			allow_schedule_match: false,
 			allow_switch_match: false,
-			allow_reset_match_result: false,
+			allow_reset_fixture_result: false,
 			amend_score_label: 'Amend',
 			match_link: 'https://example.test/match/20',
 			rubbers_score: '2 - 1',

@@ -113,7 +113,7 @@ $header = $model;
                             }
                             ?>
                             <?php
-                            if ( $header->allow_reset_match_result ) {
+                            if ( $header->allow_reset_fixture_result ) {
                                 ?>
                                 <li>
                                     <a class="dropdown-item matchOptionLink" href="" data-match-id="<?php echo esc_attr( (string) $header->id ); ?>" data-match-option="reset_fixture_result">

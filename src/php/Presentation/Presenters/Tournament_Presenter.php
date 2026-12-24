@@ -662,20 +662,20 @@ readonly class Tournament_Presenter {
             }
         }
 
-        $user_can_update          = is_object( $is_update_allowed ) && ! empty( $is_update_allowed->user_can_update );
-        $user_type                = is_object( $is_update_allowed ) ? (string) ( $is_update_allowed->user_type ?? '' ) : '';
-        $match_editable           = $user_can_update ? 'is-editable' : false;
-        $allow_schedule_match     = false;
-        $allow_reset_match_result = false;
-        $show_menu                = false;
-        $winner                   = null;
-        $loser                    = null;
-        $is_tie                   = false;
-        $match_status             = null;
-        $player_team              = null;
-        $player_team_status       = null;
-        $tournament_head          = ( $tournament && ! empty( $tournament->name ) ) ? $tournament->name . ' ' : '';
-        $tournament_head         .= __( 'Tournament', 'racketmanager' );
+        $user_can_update            = is_object( $is_update_allowed ) && ! empty( $is_update_allowed->user_can_update );
+        $user_type                  = is_object( $is_update_allowed ) ? (string) ( $is_update_allowed->user_type ?? '' ) : '';
+        $match_editable             = $user_can_update ? 'is-editable' : false;
+        $allow_schedule_match       = false;
+        $allow_reset_fixture_result = false;
+        $show_menu                  = false;
+        $winner                     = null;
+        $loser                      = null;
+        $is_tie                     = false;
+        $match_status               = null;
+        $player_team                = null;
+        $player_team_status         = null;
+        $tournament_head            = ( $tournament && ! empty( $tournament->name ) ) ? $tournament->name . ' ' : '';
+        $tournament_head           .= __( 'Tournament', 'racketmanager' );
 
         $competition      = $fixture_details?->competition;
         $competition_type = ( $competition && method_exists( $competition, 'get_type' ) ) ? $competition->get_type() : '';
@@ -692,8 +692,8 @@ readonly class Tournament_Presenter {
             $winner_id = $match_obj->winner_id ?? null;
             if ( ! empty( $winner_id ) ) {
                 if ( 'admin' === $user_type ) {
-                    $allow_reset_match_result = true;
-                    $show_menu                = true;
+                    $allow_reset_fixture_result = true;
+                    $show_menu                  = true;
                 }
                 $home_id = ( $home_team && method_exists( $home_team->team, 'get_id' ) ) ? $home_team->team->get_id() : null;
                 $away_id = ( $away_team && method_exists( $away_team->team, 'get_id' ) ) ? $away_team->team->get_id() : null;
@@ -739,7 +739,7 @@ readonly class Tournament_Presenter {
             'user_can_update'               => $user_can_update,
             'match_editable'                => $match_editable,
             'allow_schedule_match'          => $allow_schedule_match,
-            'allow_reset_match_result'      => $allow_reset_match_result,
+            'allow_reset_fixture_result'    => $allow_reset_fixture_result,
             'show_menu'                     => $show_menu,
             'winner'                        => $winner,
             'loser'                         => $loser,

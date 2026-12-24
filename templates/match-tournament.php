@@ -42,23 +42,23 @@ $home_team                     = $fixture_details->home_team;
 $away_team                     = $fixture_details->away_team;
 $tournament_link               = $vm->tournament_link ?? null;
 // Return link is supplied by the producer (referrer, otherwise the tournament matches page).
-$back_url                 = $vm->back_url ?? ( empty( $tournament ) ? '' : $tournament_link . 'matches/' );
-$winner_set               = null;
-$winner                   = $vm->winner ?? null;
-$loser                    = $vm->loser ?? null;
-$is_tie                   = $vm->is_tie ?? false;
-$user_can_update          = $vm->user_can_update ?? false;
-$tournament_head          = $vm->tournament_head ?? '';
-$player_team              = $vm->player_team ?? null;
-$player_team_status       = $vm->player_team_status ?? null;
-$match_editable           = $vm->match_editable ?? false;
-$is_edit_mode             = $vm->is_edit_mode ?? false;
-$allow_schedule_match     = $vm->allow_schedule_match ?? false;
-$allow_reset_match_result = $vm->allow_reset_match_result ?? false;
-$show_menu                = $vm->show_menu ?? false;
-$image                    = $vm->image ?? null;
-$match_status             = $vm->match_status ?? null;
-$match                    = $fixture;
+$back_url                   = $vm->back_url ?? ( empty( $tournament ) ? '' : $tournament_link . 'matches/' );
+$winner_set                 = null;
+$winner                     = $vm->winner ?? null;
+$loser                      = $vm->loser ?? null;
+$is_tie                     = $vm->is_tie ?? false;
+$user_can_update            = $vm->user_can_update ?? false;
+$tournament_head            = $vm->tournament_head ?? '';
+$player_team                = $vm->player_team ?? null;
+$player_team_status         = $vm->player_team_status ?? null;
+$match_editable             = $vm->match_editable ?? false;
+$is_edit_mode               = $vm->is_edit_mode ?? false;
+$allow_schedule_match       = $vm->allow_schedule_match ?? false;
+$allow_reset_fixture_result = $vm->allow_reset_fixture_result ?? false;
+$show_menu                  = $vm->show_menu ?? false;
+$image                      = $vm->image ?? null;
+$match_status               = $vm->match_status ?? null;
+$match                      = $fixture;
 ?>
 <div class="tournament__match">
     <div class="page-subhead competition">
@@ -144,7 +144,7 @@ $match                    = $fixture;
                                     }
                                     ?>
                                     <?php
-                                    if ( $allow_reset_match_result ) {
+                                    if ( $allow_reset_fixture_result ) {
                                         ?>
                                         <li>
                                             <a class="dropdown-item matchOptionLink" href=""

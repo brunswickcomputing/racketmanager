@@ -44,7 +44,7 @@ class Fixture_Header_Read_Model {
         public bool $allow_amend_score,
         public bool $allow_schedule_match,
         public bool $allow_switch_match,
-        public bool $allow_reset_match_result,
+        public bool $allow_reset_fixture_result,
         public string $amend_score_label,
         public string $match_link,
         public string $rubbers_score,

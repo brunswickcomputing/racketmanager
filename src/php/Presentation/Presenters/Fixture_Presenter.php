@@ -71,11 +71,11 @@ readonly class Fixture_Presenter {
     private const string SEPARATOR                 = ' - ';
     private const string TOOLTIP_TITLE_FIELD       = 'tooltip_title';
     private const array DEFAULT_MENU_PERMISSIONS   = [
-        'allow_schedule_match'     => false,
-        'allow_switch_match'       => false,
-        'allow_amend_score'        => false,
+        'allow_schedule_match'       => false,
+        'allow_switch_match'         => false,
+        'allow_amend_score'          => false,
         'allow_reset_fixture_result' => false,
-        'show_menu'                => false,
+        'show_menu'                  => false,
     ];
     /**
      * Initialise the fixture block with required services.

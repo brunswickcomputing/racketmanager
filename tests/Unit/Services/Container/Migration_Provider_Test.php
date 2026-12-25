@@ -32,7 +32,7 @@ final class Migration_Provider_Test extends TestCase {
         }
         uksort( $expected, 'version_compare' );
 
-        $this->assertCount( 26, $actual );
+        $this->assertCount( 27, $actual );
         $this->assertSame( array_values( $expected ), $actual );
         $versions = array_map( static fn( Abstract_Migration $m ): string => $m->version(), $registered );
         $this->assertSame( array_keys( $expected ), $versions );

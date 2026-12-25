@@ -115,6 +115,7 @@ use Racketmanager\Application\League\Queries\Get_League_Season_Dropdown_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Standings_Handler;
 use Racketmanager\Application\League\Queries\Get_League_Teams_Handler;
 use Racketmanager\Application\Mail\Mailer_Interface;
+use Racketmanager\Application\Ports\Logger_Interface;
 use Racketmanager\Application\Player\Ports\Player_Query_Service_Interface;
 use Racketmanager\Services\Player_Service;
 use Racketmanager\Application\Player\Ports\Player_Stats_Service_Interface;
@@ -604,7 +605,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
                 $c->get( Player_Repository_Interface::class ),
                 $c->get( Event_Repository_Interface::class ),
                 $c->get( Fixture_Repository_Interface::class ),
-                $c->get( Team_Fixture_Lock_Interface::class )
+                $c->get( Team_Fixture_Lock_Interface::class ),
+                $c->get( Logger_Interface::class )
             )
         );
         $container->alias( Competition_Entry_Service::class, Competition_Entry_Service_Interface::class );
@@ -646,6 +648,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             Competition_Entry_Notification_Listener::class,
             fn( Simple_Container $c ): Competition_Entry_Notification_Listener => new Competition_Entry_Notification_Listener(
                 $c->get( Mailer_Interface::class ),
+                $c->get( Logger_Interface::class ),
                 $c->has( Async_Domain_Event_Queue_Interface::class ) ? $c->get( Async_Domain_Event_Queue_Interface::class ) : null
             )
         );

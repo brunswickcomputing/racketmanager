@@ -388,6 +388,21 @@ namespace {
         }
     }
 
+    if ( ! function_exists( 'remove_action' ) ) {
+        function remove_action( $tag, $function_to_remove, $priority = 10 ) {
+            if ( empty( $GLOBALS['wp_stubs_added_actions'][ $tag ] ) ) {
+                return false;
+            }
+            foreach ( $GLOBALS['wp_stubs_added_actions'][ $tag ] as $key => $entry ) {
+                if ( $entry['callback'] === $function_to_remove ) {
+                    unset( $GLOBALS['wp_stubs_added_actions'][ $tag ][ $key ] );
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     if ( ! function_exists( 'has_action' ) ) {
         function has_action( $tag, $function_to_check = false ) {
             if ( empty( $GLOBALS['wp_stubs_added_actions'][ $tag ] ) ) {
@@ -1527,7 +1542,12 @@ namespace {
                 'headers'     => $headers,
                 'attachments' => $attachments,
             );
-            return true;
+            if ( isset( $GLOBALS['wp_mail_failure'] ) ) {
+                foreach ( $GLOBALS['wp_stubs_added_actions']['wp_mail_failed'] ?? array() as $entry ) {
+                    ( $entry['callback'] )( $GLOBALS['wp_mail_failure'] );
+                }
+            }
+            return $GLOBALS['wp_mail_return'] ?? true;
         }
     }
 
@@ -2232,7 +2252,7 @@ namespace {
         define( 'RACKETMANAGER_VERSION', '1.0.0' );
     }
     if ( ! defined( 'RACKETMANAGER_DBVERSION' ) ) {
-        define( 'RACKETMANAGER_DBVERSION', '10.0.25' );
+        define( 'RACKETMANAGER_DBVERSION', '10.0.26' );
     }
     if ( ! defined( 'WP_CONTENT_DIR' ) ) {
         define( 'WP_CONTENT_DIR', sys_get_temp_dir() . '/wp-content' );

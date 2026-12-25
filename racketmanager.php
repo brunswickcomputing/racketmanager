@@ -34,7 +34,7 @@ $site_url .= '/';
 $plugin_data = get_file_data( __FILE__, array( 'version' => 'Version' ), 'plugin' );
 define( 'RACKETMANAGER', 'racketmanager' );
 define( 'RACKETMANAGER_VERSION', $plugin_data['version'] ?? '' );
-define( 'RACKETMANAGER_DBVERSION', '10.0.25' );
+define( 'RACKETMANAGER_DBVERSION', '10.0.26' );
 define( 'RACKETMANAGER_SITE', $site_url );
 define( 'RACKETMANAGER_URL', esc_url( plugin_dir_url( __FILE__ ) ) );
 define( 'RACKETMANAGER_PATH', plugin_dir_path( __FILE__ ) );

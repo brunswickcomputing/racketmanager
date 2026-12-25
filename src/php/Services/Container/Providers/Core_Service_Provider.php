@@ -109,6 +109,7 @@ use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_21;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_22;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_23;
 use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_25;
+use Racketmanager\Infrastructure\Migration\Versions\Migration_10_0_26;
 use Racketmanager\Infrastructure\Migration\Checked_Database;
 use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
 use Racketmanager\Infrastructure\Migration\Serialized_Data_Migration_Service;
@@ -254,7 +255,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
         $container->set( Rating_Gateway_Interface::class, fn(): Rating_Gateway_Interface => new Lta_Wtn_Gateway_Adapter() );
         $container->alias( Lta_Wtn_Gateway_Adapter::class, Rating_Gateway_Interface::class );
 
-        $container->set( Mailer_Interface::class, fn(): Mailer_Interface => new Wp_Mailer() );
+        $container->set( Mailer_Interface::class, fn( Simple_Container $c ): Mailer_Interface => new Wp_Mailer( $c->get( Logger_Interface::class ) ) );
         $container->alias( Wp_Mailer::class, Mailer_Interface::class );
 
         $container->set( Clock_Interface::class, fn(): Clock_Interface => new Wordpress_Clock() );
@@ -675,6 +676,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
             new Migration_10_0_23( $db ),
             new Migration_10_0_24( $db ),
             new Migration_10_0_25( $db, static fn(): Club_Role_Service_Interface => $c->get( Club_Role_Service_Interface::class ) ),
+            new Migration_10_0_26( $db ),
         );
     }
 

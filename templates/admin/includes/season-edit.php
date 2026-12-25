@@ -28,13 +28,21 @@ use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
         </div>
     </div>
     <h1><?php echo esc_html( $vm->form_title ); ?></h1>
-    <?php if ( ! empty( $vm->general_errors ) ) { ?>
+    <?php
+    if ( ! empty( $vm->general_errors ) ) {
+        ?>
         <div class="alert alert-danger" role="alert">
-            <?php foreach ( $vm->general_errors as $general_error ) { ?>
+            <?php
+            foreach ( $vm->general_errors as $general_error ) {
+                ?>
                 <p class="mb-0"><?php echo esc_html( $general_error ); ?></p>
-            <?php } ?>
+                <?php
+            }
+            ?>
         </div>
-    <?php } ?>
+        <?php
+    }
+    ?>
     <form action="<?php echo esc_url( $vm->form_action_url ); ?>" method='post' enctype='multipart/form-data' name='season_edit'>
         <?php
         wp_nonce_field( $vm->nonce_action, 'racketmanager_nonce' );
@@ -59,7 +67,9 @@ use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
                                 foreach ( $vm->season_options as $season_option ) {
                                     ?>
                                     <option value="<?php echo esc_html( $season_option->value ); ?>" <?php selected( $season_option->selected ); ?> <?php disabled( $season_option->disabled ); ?>><?php echo esc_html( $season_option->label ); ?></option>
-                                <?php } ?>
+                                    <?php
+                                }
+                                ?>
                             </select>
                             <?php
                         }
@@ -249,12 +259,16 @@ use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
                     $msg        = $field_view->message;
                     ?>
                     <legend class="form-check-label <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>"><?php esc_html_e( 'Fixed match dates', 'racketmanager' ); ?></legend>
-                    <?php foreach ( $vm->fixed_match_date_options as $radio_option ) { ?>
-                    <div class="form-check form-check-inline">
-                        <input type="radio" class="form-check-input <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>" name="fixedMatchDates" id="fixedMatchDates<?php echo esc_attr( ucfirst( $radio_option->value ) ); ?>" value="<?php echo esc_attr( $radio_option->value ); ?>" <?php checked( $radio_option->selected ); ?> />
-                        <label class="form-check-label" for="fixedMatchDates<?php echo esc_attr( ucfirst( $radio_option->value ) ); ?>"><?php echo esc_html( $radio_option->label ); ?></label>
-                    </div>
-                    <?php } ?>
+                    <?php
+                    foreach ( $vm->fixed_match_date_options as $radio_option ) {
+                        ?>
+                        <div class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>" name="fixedMatchDates" id="fixedMatchDates<?php echo esc_attr( ucfirst( $radio_option->value ) ); ?>" value="<?php echo esc_attr( $radio_option->value ); ?>" <?php checked( $radio_option->selected ); ?> />
+                            <label class="form-check-label" for="fixedMatchDates<?php echo esc_attr( ucfirst( $radio_option->value ) ); ?>"><?php echo esc_html( $radio_option->label ); ?></label>
+                        </div>
+                        <?php
+                    }
+                    ?>
                     <?php
                     if ( $is_invalid ) {
                         ?>
@@ -270,13 +284,15 @@ use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
                     $msg        = $field_view->message;
                     ?>
                     <legend class="form-check-label <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>"><?php esc_html_e( 'Fixtures', 'racketmanager' ); ?></legend>
-                    <?php foreach ( $vm->home_away_options as $radio_option ) { ?>
-                    <div class="form-check form-check-inline">
-                        <input type="radio" class="form-check-input <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>" name="homeAway" id="homeAway<?php echo esc_attr( ucfirst( $radio_option->value ) ); ?>" data-action="set-num-match-days" value="<?php echo esc_attr( $radio_option->value ); ?>" <?php checked( $radio_option->selected ); ?> />
-                        <label class="form-check-label" for="homeAway<?php echo esc_attr( ucfirst( $radio_option->value ) ); ?>"><?php echo esc_html( $radio_option->label ); ?></label>
-                    </div>
-                    <?php } ?>
                     <?php
+                    foreach ( $vm->home_away_options as $radio_option ) {
+                        ?>
+                        <div class="form-check form-check-inline">
+                            <input type="radio" class="form-check-input <?php echo $is_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : null; ?>" name="homeAway" id="homeAway<?php echo esc_attr( ucfirst( $radio_option->value ) ); ?>" data-action="set-num-match-days" value="<?php echo esc_attr( $radio_option->value ); ?>" <?php checked( $radio_option->selected ); ?> />
+                            <label class="form-check-label" for="homeAway<?php echo esc_attr( ucfirst( $radio_option->value ) ); ?>"><?php echo esc_html( $radio_option->label ); ?></label>
+                        </div>
+                        <?php
+                    }
                     if ( $is_invalid ) {
                         ?>
                         <div class="invalid-feedback"><?php echo esc_html( $msg ); ?></div>
@@ -505,9 +521,13 @@ use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
         <fieldset class="form-control mb-3 <?php echo $entry_events_invalid ? esc_html( RACKETMANAGER_IS_INVALID ) : ''; ?>">
             <legend><?php esc_html_e( 'Events available for entry', 'racketmanager' ); ?></legend>
             <input type="hidden" name="entry_events_submitted" value="1" />
-            <?php if ( empty( $vm->event_options ) ) { ?>
+            <?php
+            if ( empty( $vm->event_options ) ) {
+                ?>
                 <p><?php esc_html_e( 'No events are associated with this season.', 'racketmanager' ); ?></p>
-            <?php } else { ?>
+                <?php
+            } else {
+                ?>
                 <div class="row g-3">
                     <?php
                     foreach ( $vm->event_options as $event ) {
@@ -518,12 +538,18 @@ use Racketmanager\Admin\View_Models\Season_Modify_Page_View_Model;
                                 <label class="form-check-label" for="entry-event-<?php echo esc_attr( (string) $event->id ); ?>"><?php echo esc_html( $event->name ); ?></label>
                             </div>
                         </div>
-                    <?php } ?>
+                        <?php
+                    }
+                    ?>
                 </div>
-            <?php } ?>
-            <?php if ( $entry_events_invalid && $entry_events_msg ) { ?>
+                <?php
+            }
+            if ( $entry_events_invalid && $entry_events_msg ) {
+                ?>
                 <div class="invalid-feedback d-block"><?php echo esc_html( $entry_events_msg ); ?></div>
-            <?php } ?>
+                <?php
+            }
+            ?>
         </fieldset>
 
         <input type="hidden" name="competition_id" id="competition_id" value="<?php echo esc_html( $vm->competition_id ); ?>" />

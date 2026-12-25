@@ -104,6 +104,7 @@ class Competition_Entry_Service_Test extends TestCase {
     private Domain_Event_Dispatcher_Interface $event_dispatcher;
     private Fixture_Repository_Interface|MockObject $fixture_repository;
     private \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface|MockObject $team_fixture_lock;
+    private ?\Racketmanager\Application\Ports\Logger_Interface $logger_override = null;
 
     protected function setUp(): void {
         parent::setUp();
@@ -206,7 +207,8 @@ class Competition_Entry_Service_Test extends TestCase {
             event_repository: $this->event_repository,
             event_dispatcher: $this->event_dispatcher,
             fixture_repository: $this->fixture_repository,
-            team_fixture_lock: $this->team_fixture_lock
+            team_fixture_lock: $this->team_fixture_lock,
+            logger: $this->logger_override ?? $this->createStub( \Racketmanager\Application\Ports\Logger_Interface::class )
         );
     }
 
@@ -4731,7 +4733,8 @@ class Competition_Entry_Service_Test extends TestCase {
             player_repository: $this->createStub( Player_Repository_Interface::class ),
             event_repository: $this->createStub( Event_Repository_Interface::class ),
             fixture_repository: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class )
+            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class ),
+            logger: $this->createStub( \Racketmanager\Application\Ports\Logger_Interface::class )
         );
 
         $competition = Competition_Test_Factory::create(
@@ -4869,7 +4872,8 @@ class Competition_Entry_Service_Test extends TestCase {
             player_repository: $this->createStub( Player_Repository_Interface::class ),
             event_repository: $this->createStub( Event_Repository_Interface::class ),
             fixture_repository: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class )
+            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class ),
+            logger: $this->createStub( \Racketmanager\Application\Ports\Logger_Interface::class )
         );
 
         $competition = Competition_Test_Factory::create(
@@ -5017,7 +5021,8 @@ class Competition_Entry_Service_Test extends TestCase {
             player_repository: $this->createStub( Player_Repository_Interface::class ),
             event_repository: $this->createStub( Event_Repository_Interface::class ),
             fixture_repository: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Fixture_Repository_Interface::class ),
-            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class )
+            team_fixture_lock: $this->createMock( \Racketmanager\Domain\Fixture\Ports\Team_Fixture_Lock_Interface::class ),
+            logger: $this->createStub( \Racketmanager\Application\Ports\Logger_Interface::class )
         );
 
         $club = new Club();
@@ -7676,6 +7681,225 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertSame( 'Summer', $rendered[0][1]['competition_name'] );
     }
 
+    public static function secretary_routing_cases(): array {
+        return array(
+            'valid secretary'          => array( 'sam@test.local', 'cup@test.local', 'Player 5 <sam@test.local> ', 0, true ),
+            'missing secretary email'  => array( '', 'cup@test.local', 'cup@test.local', 1, true ),
+            'invalid secretary email'  => array( 'not-an-email', 'cup@test.local', 'cup@test.local', 1, true ),
+            'both absent'              => array( '', '', '', 1, false ),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'secretary_routing_cases' )]
+    public function test_send_entry_form_routing_guards( string $sec_email, string $from, string $expected_to, int $log_calls, bool $dispatched ): void {
+        [ $captured ] = $this->capture_entry_emails_with_logger( $log_calls );
+        $this->player_service->method( 'get_match_secretary_details' )->willReturn( $this->create_tournament_player( 5, 'M', 1980, $sec_email ) );
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $entry = (object) array( 'season' => 2026, 'competition' => (object) array( 'name' => 'Cup' ), 'club_name' => 'Test Club', 'comments' => '' );
+
+        $this->service->send_entry_form( 1, array(), $entry, $from, 'cup-entry', 'Subj', array() );
+
+        $this->assertCount( $dispatched ? 1 : 0, $captured );
+        if ( $dispatched ) {
+            $this->assertSame( $expected_to, $captured[0]->email_to );
+            $this->assertStringNotContainsString( '<>', $captured[0]->email_to );
+        }
+    }
+
+    private function capture_entry_emails_with_logger( int $log_calls ): array {
+        $logger = $this->createMock( \Racketmanager\Application\Ports\Logger_Interface::class );
+        $logger->expects( $this->exactly( $log_calls ) )->method( 'error' );
+        $this->logger_override = $logger;
+        return $this->capture_entry_emails();
+    }
+
+    public static function secretary_lookup_exception_cases(): array {
+        return array(
+            'no role assignment' => array( new \Racketmanager\Domain\Club\Exceptions\Role_Assignment_Not_Found_Exception( 'none' ), 'cup@test.local', 'cup@test.local', 1, true ),
+            'no player'          => array( new \Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception( 'none' ), 'cup@test.local', 'cup@test.local', 1, true ),
+            'no role, no from'   => array( new \Racketmanager\Domain\Club\Exceptions\Role_Assignment_Not_Found_Exception( 'none' ), '', '', 1, false ),
+            'malformed from'     => array( new \Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception( 'none' ), 'bad@@', '', 1, false ),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'secretary_lookup_exception_cases' )]
+    public function test_send_entry_form_handles_secretary_lookup_exceptions( \Throwable $ex, string $from, string $expected_to, int $log_calls, bool $dispatched ): void {
+        [ $captured ] = $this->capture_entry_emails_with_logger( $log_calls );
+        $this->player_service->method( 'get_match_secretary_details' )->willThrowException( $ex );
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $entry = (object) array( 'season' => 2026, 'competition' => (object) array( 'name' => 'Cup' ), 'club_name' => 'Test Club', 'comments' => '' );
+
+        $this->service->send_entry_form( 1, array(), $entry, $from, 'cup-entry', 'Subj', array() );
+
+        $this->assertCount( $dispatched ? 1 : 0, $captured );
+        if ( $dispatched ) {
+            $this->assertSame( $expected_to, $captured[0]->email_to );
+        }
+    }
+
+    public static function confirmation_email_header_cases(): array {
+        return array(
+            'empty'     => array( '' ),
+            'malformed' => array( 'not-an-email' ),
+            'spaces'    => array( '   ' ),
+        );
+    }
+
+    public static function padded_confirmation_email_header_cases(): array {
+        return array(
+            'padded valid' => array( ' cup@test.local ' ),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'padded_confirmation_email_header_cases' )]
+    public function test_request_cup_entry_trims_padded_confirmation_email_in_headers( string $confirmation ): void {
+        $capture = $this->arrange_entry_email_capture();
+        $this->option_service = $this->createMock( Option_Service::class );
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $this->option_service->method( 'get_confirmation_email' )->willReturnMap(
+            [
+                [ 'cup', $confirmation ],
+                [ 'league', 'league@test.local' ],
+            ]
+        );
+        $this->event_dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher->subscribe(
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
+            function ( object $event ) use ( $capture ): void {
+                $capture->emails[] = $event;
+            }
+        );
+        $this->service = $this->create_competition_entry_service();
+        $competition   = $this->create_competition();
+        $competition->set_is_open( true );
+        $event = $this->create_event( 10 );
+        $event->set_type( 'LD' );
+        $event->set_primary_league( 100 );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_entry_events' )->willReturn( [ $event ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1', 1, 'XD' ) );
+        $this->setup_match_secretary_and_notifications();
+
+        $request = Competition_Entry_Request_Factory::cup(
+            [
+                'competitionId' => '1',
+                'season' => '2026',
+                'clubId' => '1',
+                'acceptance' => '1',
+                'event' => [ 10 ],
+                'team' => [ 10 => 101 ],
+                'captain' => [ 10 => 'Alice' ],
+                'captainId' => [ 10 => '1' ],
+                'contactno' => [ 10 => '0123456789' ],
+                'contactemail' => [ 10 => 'alice@test.local' ],
+                'matchday' => [ 10 => 1 ],
+                'matchtime' => [ 10 => '19:00:00' ],
+            ]
+        );
+
+        $this->assertTrue( $this->call_service( $this->service, 'request_cup_entry', $request ) );
+        $this->assertCount( 1, $capture->emails );
+        $this->assertSame( 'Match Secretary <secretary@test.local> ', $capture->emails[0]->email_to );
+        $this->assertCount( 2, $capture->emails[0]->headers );
+        $this->assertStringContainsString( 'Cup Secretary <cup@test.local>', $capture->emails[0]->headers[0] );
+        $this->assertStringContainsString( 'Cup Secretary <cup@test.local>', $capture->emails[0]->headers[1] );
+        $this->assertStringNotContainsString( '<>', $capture->emails[0]->headers[0] );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'confirmation_email_header_cases' )]
+    public function test_request_league_entry_omits_headers_for_invalid_confirmation_email( string $confirmation ): void {
+        $capture = $this->arrange_entry_email_capture();
+        $logger  = $this->createMock( \Racketmanager\Application\Ports\Logger_Interface::class );
+        $logger->expects( $this->once() )->method( 'error' )->with(
+            'League entry email: confirmation email missing or invalid, From/CC headers omitted',
+            [ 'club_id' => 1 ]
+        );
+        $this->logger_override = $logger;
+        $this->option_service  = $this->createMock( Option_Service::class );
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $this->option_service->method( 'get_confirmation_email' )->willReturnMap(
+            [
+                [ 'league', $confirmation ],
+                [ 'cup', 'cup@test.local' ],
+            ]
+        );
+        $this->event_dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher->subscribe(
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
+            function ( object $event ) use ( $capture ): void {
+                $capture->emails[] = $event;
+            }
+        );
+        $this->setup_match_secretary_and_notifications();
+        $this->service = $this->create_competition_entry_service();
+        $this->create_competition( [], [ 'entry_events' => [ 10 ] ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $this->create_event( 10 ) );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1' ), $this->create_mock_team( 102, 'Club Team 2' ) );
+
+        $result = $this->call_service( $this->service, 'request_league_entry', Competition_Entry_Request_Factory::league( $this->create_league_entry_data() ) );
+
+        $this->assertTrue( $result );
+        $this->assertCount( 1, $capture->emails );
+        $this->assertSame( 'Match Secretary <secretary@test.local> ', $capture->emails[0]->email_to );
+        $this->assertSame( [], $capture->emails[0]->headers );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'confirmation_email_header_cases' )]
+    public function test_request_cup_entry_omits_headers_for_invalid_confirmation_email( string $confirmation ): void {
+        $this->league_team_repository->method( 'save' )->willReturn( 1 );
+        $capture = $this->arrange_entry_email_capture();
+        $logger  = $this->createMock( \Racketmanager\Application\Ports\Logger_Interface::class );
+        $logger->expects( $this->once() )->method( 'error' )->with(
+            'Cup entry email: confirmation email missing or invalid, From/CC headers omitted',
+            [ 'club_id' => 1 ]
+        );
+        $this->logger_override = $logger;
+        $this->option_service  = $this->createMock( Option_Service::class );
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $this->option_service->method( 'get_confirmation_email' )->willReturn( $confirmation );
+        $this->event_dispatcher = new Simple_Domain_Event_Dispatcher();
+        $this->event_dispatcher->subscribe(
+            \Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event::class,
+            function ( object $event ) use ( $capture ): void {
+                $capture->emails[] = $event;
+            }
+        );
+        $this->service = $this->create_competition_entry_service();
+        $competition   = $this->create_competition();
+        $competition->set_is_open( true );
+        $event = $this->create_event( 10 );
+        $event->set_type( 'LD' );
+        $event->set_primary_league( 100 );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_entry_events' )->willReturn( [ $event ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1', 1, 'XD' ) );
+        $this->setup_match_secretary_and_notifications();
+
+        $request = Competition_Entry_Request_Factory::cup(
+            [
+                'competitionId' => '1',
+                'season' => '2026',
+                'clubId' => '1',
+                'acceptance' => '1',
+                'event' => [ 10 ],
+                'team' => [ 10 => 101 ],
+                'captain' => [ 10 => 'Alice' ],
+                'captainId' => [ 10 => '1' ],
+                'contactno' => [ 10 => '0123456789' ],
+                'contactemail' => [ 10 => 'alice@test.local' ],
+                'matchday' => [ 10 => 1 ],
+                'matchtime' => [ 10 => '19:00:00' ],
+            ]
+        );
+
+        $this->assertTrue( $this->call_service( $this->service, 'request_cup_entry', $request ) );
+        $this->assertCount( 1, $capture->emails );
+        $this->assertSame( 'Match Secretary <secretary@test.local> ', $capture->emails[0]->email_to );
+        $this->assertSame( [], $capture->emails[0]->headers );
+    }
+
     public static function entry_form_templates(): array {
         return array( 'league' => array( 'league-entry' ), 'cup' => array( 'cup-entry' ) );
     }
@@ -7798,6 +8022,69 @@ class Competition_Entry_Service_Test extends TestCase {
         $this->assertSame( 'email/league-entry', $capture->rendered[0][0] );
         $this->assertSame( '<p>email/league-entry</p>', $email->email_message );
         $this->assertArrayHasKey( 'event_entries', $capture->rendered[0][1] );
+    }
+
+    private function run_cup_entry_for_new_league_team(): bool {
+        $this->arrange_entry_email_capture();
+        $this->option_service = $this->createMock( Option_Service::class );
+        $this->option_service->method( 'get_site_name' )->willReturn( 'Test Tennis' );
+        $this->option_service->method( 'get_confirmation_email' )->willReturn( 'cup@test.local' );
+        $this->service = $this->create_competition_entry_service();
+        $competition   = $this->create_competition();
+        $competition->set_is_open( true );
+        $event = $this->create_event( 10 );
+        $event->set_type( 'LD' );
+        $event->set_primary_league( 100 );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $this->competition_service->method( 'get_entry_events' )->willReturn( [ $event ] );
+        $this->competition_service->method( 'get_event_by_id' )->willReturn( $event );
+        $this->setup_mock_teams( $this->create_mock_team( 101, 'Club Team 1', 1, 'XD' ) );
+        $this->setup_match_secretary_and_notifications();
+
+        $request = Competition_Entry_Request_Factory::cup(
+            [
+                'competitionId' => '1',
+                'season'        => '2026',
+                'clubId'        => '1',
+                'acceptance'    => '1',
+                'event'         => [ 10 ],
+                'team'          => [ 10 => 101 ],
+                'captain'       => [ 10 => 'Alice' ],
+                'captainId'     => [ 10 => '1' ],
+                'contactno'     => [ 10 => '0123456789' ],
+                'contactemail'  => [ 10 => 'alice@test.local' ],
+                'matchday'      => [ 10 => 1 ],
+                'matchtime'     => [ 10 => '19:00:00' ],
+            ]
+        );
+        return $this->call_service( $this->service, 'request_cup_entry', $request );
+    }
+
+    public function test_request_cup_entry_saves_new_league_team_with_active_profile(): void {
+        $saved = array();
+        $this->league_team_repository->method( 'save' )->willReturnCallback(
+            function ( $league_team ) use ( &$saved ) {
+                $saved[] = $league_team;
+                return 1;
+            }
+        );
+
+        $this->assertTrue( $this->run_cup_entry_for_new_league_team() );
+        $this->assertCount( 1, $saved );
+        $this->assertInstanceOf( League_Team::class, $saved[0] );
+        $this->assertSame( 1, $saved[0]->get_profile() );
+    }
+
+    public function test_request_cup_entry_logs_error_when_new_league_team_save_fails(): void {
+        $logger = $this->createMock( \Racketmanager\Application\Ports\Logger_Interface::class );
+        $logger->expects( $this->once() )->method( 'error' )->with(
+            'Cup entry: failed to save new league team.',
+            $this->callback( static fn( array $ctx ): bool => 101 === $ctx['team_id'] )
+        );
+        $this->logger_override = $logger;
+        $this->league_team_repository->method( 'save' )->willReturn( false );
+
+        $this->run_cup_entry_for_new_league_team();
     }
 
     public function test_request_cup_entry_dispatches_cup_email_through_public_flow(): void {

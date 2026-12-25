@@ -17,6 +17,7 @@ use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Entry_Service_Interface;
 use Racketmanager\Application\Competition\Validators\Competition_Entry_Input_Validator;
 use Racketmanager\Application\Mail\Mailer_Interface;
+use Racketmanager\Application\Ports\Logger_Interface;
 use Racketmanager\Application\Ports\Transaction_Manager_Interface;
 use Racketmanager\Application\Ports\View_Renderer_Interface;
 use Racketmanager\Application\Tournament\DTO\Tournament_Entry_Request_DTO;
@@ -25,6 +26,7 @@ use Racketmanager\Application\Tournament\Validators\Tournament_Entry_Input_Valid
 use Racketmanager\Domain\Club\Club;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Club\Exceptions\Clubs_Not_Found_Exception;
+use Racketmanager\Domain\Club\Exceptions\Role_Assignment_Not_Found_Exception;
 use Racketmanager\Domain\Club\Ports\Club_Repository_Interface;
 use Racketmanager\Domain\Competition\Events\Competition_Entry_Submitted_Event;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
@@ -105,6 +107,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
     private Event_Repository_Interface $event_repository;
     private Fixture_Repository_Interface $fixture_repository;
     private Team_Fixture_Lock_Interface $team_fixture_lock;
+    private Logger_Interface $logger;
 
     /**
      * Initialises the service with repositories, services, and optional collaborators.
@@ -132,6 +135,7 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
      * @param Event_Repository_Interface            $event_repository Event repository dependency.
      * @param Fixture_Repository_Interface          $fixture_repository Fixture repository dependency.
      * @param Team_Fixture_Lock_Interface           $team_fixture_lock Fixture locking dependency.
+     * @param Logger_Interface                      $logger Logger port.
      *
      * @return void
      */
@@ -158,8 +162,10 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         Player_Repository_Interface $player_repository,
         Event_Repository_Interface $event_repository,
         Fixture_Repository_Interface $fixture_repository,
-        Team_Fixture_Lock_Interface $team_fixture_lock
+        Team_Fixture_Lock_Interface $team_fixture_lock,
+        Logger_Interface $logger
     ) {
+        $this->logger                      = $logger;
         $this->view_renderer               = $view_renderer;
         $this->club_repository             = $club_repository;
         $this->club_service                = $club_service;
@@ -948,12 +954,16 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         }
         $this->competition_service->set_court_availability( $club_entry->competition->id, $club_id, $club_entry->num_courts_available );
 
-        $email_from      = $this->option_service->get_confirmation_email( 'league' );
-        $email_subject   = $this->option_service->get_site_name() . ' - ' . ucfirst( $club_entry->competition->name ) . ' ' . $club_entry->season . ' League Entry - ' . $club->get_shortcode();
-        $headers         = array();
-        $secretary_email = __( 'League Secretary', 'racketmanager' ) . ' <' . $email_from . '>';
-        $headers[]       = RACKETMANAGER_FROM_EMAIL . $secretary_email;
-        $headers[]       = RACKETMANAGER_CC_EMAIL . $secretary_email;
+        $email_from    = $this->option_service->get_confirmation_email( 'league' );
+        $email_subject = $this->option_service->get_site_name() . ' - ' . ucfirst( $club_entry->competition->name ) . ' ' . $club_entry->season . ' League Entry - ' . $club->get_shortcode();
+        $headers       = array();
+        if ( false !== filter_var( trim( (string) $email_from ), FILTER_VALIDATE_EMAIL ) ) {
+            $secretary_email = __( 'League Secretary', 'racketmanager' ) . ' <' . trim( $email_from ) . '>';
+            $headers[]       = RACKETMANAGER_FROM_EMAIL . $secretary_email;
+            $headers[]       = RACKETMANAGER_CC_EMAIL . $secretary_email;
+        } else {
+            $this->logger->error( 'League entry email: confirmation email missing or invalid, From/CC headers omitted', array( 'club_id' => $club_id ) );
+        }
 
         $template                       = 'league-entry';
         $template_args['event_entries'] = $event_entries;
@@ -1009,8 +1019,34 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
         if ( ! $club ) {
             throw new Club_Not_Found_Exception( esc_html( Club_Message_Lookup::club_not_found( $club_id ) ) );
         }
-        $match_secretary = $this->player_service->get_match_secretary_details( $club_id );
-        $email_to        = $match_secretary->display_name . ' <' . $match_secretary->email . '> ';
+        try {
+            $match_secretary = $this->player_service->get_match_secretary_details( $club_id );
+        } catch ( Role_Assignment_Not_Found_Exception | Player_Not_Found_Exception ) {
+            $match_secretary = null;
+        }
+        $secretary_email = trim( (string) ( $match_secretary->email ?? '' ) );
+        $email_from      = trim( $email_from );
+        if ( '' !== $secretary_email && false !== filter_var( $secretary_email, FILTER_VALIDATE_EMAIL ) ) {
+            $email_to = $match_secretary->display_name . ' <' . $secretary_email . '> ';
+        } elseif ( false !== filter_var( $email_from, FILTER_VALIDATE_EMAIL ) ) {
+            $this->logger->error(
+                'Entry email: match secretary has no valid email, using confirmation address as recipient',
+                array(
+                    'club_id'  => $club_id,
+                    'template' => $template,
+                )
+            );
+            $email_to = $email_from;
+        } else {
+            $this->logger->error(
+                'Entry email not sent: no match secretary email and no confirmation email configured',
+                array(
+                    'club_id'  => $club_id,
+                    'template' => $template,
+                )
+            );
+            return;
+        }
 
         $template_args['organisation']     = $this->option_service->get_site_name();
         $template_args['season']           = $club_entry->season;
@@ -1107,7 +1143,8 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $validator->mark_error( $e->getMessage() );
         }
         if ( empty( $validator->error ) ) {
-            $validator         = $validator->season_set( $request->season, $competition->get_seasons() );
+            $validator = $validator->season_set( $request->season, $competition->get_seasons() );
+            $competition->set_current_season( $this->clock->now(), $request->season );
             $validator         = $validator->competition_open( $competition );
             $start_times       = $this->get_start_times( $competition->settings );
             $validator         = $validator->club( null === $request->club_id ? null : (string) $request->club_id );
@@ -1249,8 +1286,20 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
                 $league_team->captain    = $team->captain_id;
                 $league_team->match_day  = $match_day;
                 $league_team->match_time = $team->match_time;
+                $league_team->profile    = Team_Profile::ACTIVE->value;
                 $league_team             = League_Team_Factory::from_object( $league_team );
-                $this->league_team_repository->save( $league_team );
+                $save_result             = $this->league_team_repository->save( $league_team );
+                if ( false === $save_result ) {
+                    $this->logger->error(
+                        'Cup entry: failed to save new league team.',
+                        array(
+                            'team_id'   => $team_id,
+                            'league_id' => (int) $team->league_id,
+                            'event_id'  => $event_id,
+                            'season'    => $club_entry->season,
+                        )
+                    );
+                }
             }
             try {
                 $this->player_service->update_contact_details( $team->captain_id, $team->telephone, $team->email );
@@ -1266,12 +1315,16 @@ class Competition_Entry_Service implements Competition_Entry_Service_Interface {
             $cup_entry['matchtime']    = $team->match_time;
             $cup_entries[]             = $cup_entry;
         }
-        $email_from      = $this->option_service->get_confirmation_email( 'cup' );
-        $email_subject   = $this->option_service->get_site_name() . ' - ' . ucfirst( $club_entry->competition->name ) . ' ' . $club_entry->season . ' ' . __( 'Entry', 'racketmanager' ) . ' - ' . $club->get_shortcode();
-        $headers         = array();
-        $secretary_email = __( 'Cup Secretary', 'racketmanager' ) . ' <' . $email_from . '>';
-        $headers[]       = RACKETMANAGER_FROM_EMAIL . $secretary_email;
-        $headers[]       = RACKETMANAGER_CC_EMAIL . $secretary_email;
+        $email_from    = $this->option_service->get_confirmation_email( 'cup' );
+        $email_subject = $this->option_service->get_site_name() . ' - ' . ucfirst( $club_entry->competition->name ) . ' ' . $club_entry->season . ' ' . __( 'Entry', 'racketmanager' ) . ' - ' . $club->get_shortcode();
+        $headers       = array();
+        if ( false !== filter_var( trim( (string) $email_from ), FILTER_VALIDATE_EMAIL ) ) {
+            $secretary_email = __( 'Cup Secretary', 'racketmanager' ) . ' <' . trim( $email_from ) . '>';
+            $headers[]       = RACKETMANAGER_FROM_EMAIL . $secretary_email;
+            $headers[]       = RACKETMANAGER_CC_EMAIL . $secretary_email;
+        } else {
+            $this->logger->error( 'Cup entry email: confirmation email missing or invalid, From/CC headers omitted', array( 'club_id' => $club_id ) );
+        }
 
         $template                     = 'cup-entry';
         $template_args['cup_entries'] = $cup_entries;

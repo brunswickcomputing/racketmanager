@@ -75,9 +75,9 @@ readonly class Tournament_Fixtures_Admin_Controller {
             $response = $this->draw_action_dispatcher->handle( $dto );
 
             if ( 'fixture' === $view ) {
-                $redirect_url = Admin_Redirect_Url_Builder::tournament_fixture( $query, $post, $tournament_id, $league_id, $final_key, $fixture_id );
+                $redirect_url = Tournament_Redirect_Url_Builder::tournament_fixture( $query, $post, $tournament_id, $league_id, $final_key, $fixture_id );
             } else {
-                $redirect_url = Admin_Redirect_Url_Builder::tournament_fixtures( $query, $post, $tournament_id, $league_id, $final_key );
+                $redirect_url = Tournament_Redirect_Url_Builder::tournament_fixtures( $query, $post, $tournament_id, $league_id, $final_key );
             }
 
             $result = array(

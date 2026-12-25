@@ -6,11 +6,12 @@ namespace Racketmanager\Tests\Unit\Infrastructure\Admin;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Controllers\Admin_Page_Context;
 use Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder;
+use Racketmanager\Admin\Controllers\Tournament_Redirect_Url_Builder;
 
 final class Admin_Redirect_Url_Builder_Test extends TestCase {
 
     public function test_draw_view_forces_view_and_preserves_tab(): void {
-        $url = Admin_Redirect_Url_Builder::tournament_draw_view(
+        $url = Tournament_Redirect_Url_Builder::tournament_draw_view(
             array(
                 'page' => 'racketmanager-tournaments',
                 'view' => 'something-else',
@@ -30,7 +31,7 @@ final class Admin_Redirect_Url_Builder_Test extends TestCase {
     }
 
     public function test_preserves_optional_context_params_from_query_or_post(): void {
-        $url = Admin_Redirect_Url_Builder::tournament_fixture(
+        $url = Tournament_Redirect_Url_Builder::tournament_fixture(
             array(
                 'page' => 'racketmanager-tournaments',
                 'leg'  => '2',
@@ -51,7 +52,7 @@ final class Admin_Redirect_Url_Builder_Test extends TestCase {
     }
 
     public function test_matches_redirect_includes_final_when_present(): void {
-        $url = Admin_Redirect_Url_Builder::tournament_fixtures(
+        $url = Tournament_Redirect_Url_Builder::tournament_fixtures(
             array( 'page' => 'racketmanager-tournaments' ),
             array(),
             7,
@@ -66,7 +67,7 @@ final class Admin_Redirect_Url_Builder_Test extends TestCase {
     }
 
     public function test_information_view_forces_view_and_preserves_tournament(): void {
-        $url = Admin_Redirect_Url_Builder::tournament_information_view(
+        $url = Tournament_Redirect_Url_Builder::tournament_information_view(
             array(
                 'page' => 'racketmanager-tournaments',
                 'view' => 'something-else',
@@ -420,7 +421,7 @@ final class Admin_Redirect_Url_Builder_Test extends TestCase {
             self::assertStringContainsString( '/manage/cups/draw?', $cup );
             self::assertStringContainsString( 'league=12', $cup );
 
-            $tournament = Admin_Redirect_Url_Builder::tournament_draw_view(
+            $tournament = Tournament_Redirect_Url_Builder::tournament_draw_view(
                 [],
                 [],
                 'draw',

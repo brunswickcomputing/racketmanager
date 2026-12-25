@@ -64,7 +64,7 @@ final readonly class Tournament_Competitions_Admin_Controller {
             }
             $result = $this->index_action_dispatcher->handle( $query, $post );
 
-            $redirect = Admin_Redirect_Url_Builder::tournament_competitions_screen( $query );
+            $redirect = Tournament_Redirect_Url_Builder::tournament_competitions_screen( $query );
 
             return array(
                 'redirect'     => $redirect,
@@ -84,7 +84,7 @@ final readonly class Tournament_Competitions_Admin_Controller {
         $errors             = is_array( $flash_data['errors'] ?? null ) ? new Error_Bag( $flash_data['errors'] ) : new Error_Bag();
         $competition_name   = isset( $flash_data['competition_name'] ) ? strval( $flash_data['competition_name'] ) : null;
         $selected_age_group = isset( $flash_data['age_group'] ) ? strval( $flash_data['age_group'] ) : null;
-        $action_url         = Admin_Redirect_Url_Builder::tournament_competitions_screen();
+        $action_url         = Tournament_Redirect_Url_Builder::tournament_competitions_screen();
 
         $vm = new Competitions_Page_View_Model(
             page_title: $page_title,

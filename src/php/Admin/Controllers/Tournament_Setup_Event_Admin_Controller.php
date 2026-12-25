@@ -103,7 +103,7 @@ final readonly class Tournament_Setup_Event_Admin_Controller {
 
         $response = $this->draw_action_dispatcher->handle( $dto );
 
-        $redirect_url = Admin_Redirect_Url_Builder::tournament_draw_view(
+        $redirect_url = Tournament_Redirect_Url_Builder::tournament_draw_view(
             $query,
             $post,
             'setup-event',

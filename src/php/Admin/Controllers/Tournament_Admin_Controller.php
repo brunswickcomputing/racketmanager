@@ -18,7 +18,6 @@ use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interfac
 use Racketmanager\Application\Competition\Ports\Competition_Finder_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use Racketmanager\Application\Tournament\Ports\Tournament_Overview_Query_Interface;
-use RuntimeException;
 use stdClass;
 use Throwable;
 
@@ -35,6 +34,9 @@ use Throwable;
  * tournament modification view model or redirect after a successful action.
  */
 final readonly class Tournament_Admin_Controller {
+
+    private const string EVENTS_FIELD    = 'tournament_entry_events';
+    private const string EVENTS_SET_FLAG = 'tournament_entry_events_set';
 
     /**
      * Initialises the controller with required services, dispatcher, and action guard dependencies.
@@ -168,7 +170,7 @@ final readonly class Tournament_Admin_Controller {
         $fields = array_keys( $error->errors );
         $texts  = array();
         foreach ( $error->messages as $index => $message ) {
-            $texts[] = Tournament_Error_Presenter::message( (string) $message, $error->contexts[ $fields[ $index ] ?? '' ] ?? array() );
+            $texts[] = Tournament_Error_Presenter::message( $message, $error->contexts[ $fields[ $index ] ?? '' ] ?? array() );
         }
 
         return $texts;
@@ -195,7 +197,7 @@ final readonly class Tournament_Admin_Controller {
         }
 
         $result = array(
-            'redirect' => Admin_Redirect_Url_Builder::tournament_modify(
+            'redirect' => Tournament_Redirect_Url_Builder::tournament_modify(
                 $query,
                 $action_result->tournament_id ?? $tournament_id,
                 $flags
@@ -219,6 +221,7 @@ final readonly class Tournament_Admin_Controller {
      * @param ?int  $tournament_id Tournament identifier, or null when creating a new tournament.
      *
      * @return array Response data containing the view model and optional message information.
+     * @throws Throwable If an error occurs while handling the GET request.
      */
     private function handle_get( array $query, ?int $tournament_id ): array {
         $existing = $this->load_tournament_and_fees_if_any( $tournament_id );
@@ -253,46 +256,18 @@ final readonly class Tournament_Admin_Controller {
      * @param object $fees Fee data associated with the tournament.
      *
      * @return Tournament_Modify_Page_View_Model View model containing tournament form state, labels, and selectable data.
-     * @throws RuntimeException If required clubs, competitions, seasons, or view model data cannot be retrieved or prepared.
+     * @throws Throwable If required clubs, competitions, seasons, or view model data cannot be retrieved or prepared.
      */
-    private function build_view_model(
-        bool $edit,
-        object $tournament,
-        object $fees
-    ): Tournament_Modify_Page_View_Model {
-        $clubs        = $this->club_service->get_clubs( array( 'type' => 'affiliated' ) );
-        $competitions = $this->competition_finder->get_tournament_competitions();
-        $seasons      = $this->season_service->get_all_seasons();
-
-        $form_title  = empty( $edit ) ? __( 'Add Tournament', 'racketmanager' ) : __( 'Edit Tournament', 'racketmanager' );
-        $form_action = empty( $edit ) ? __( 'Add', 'racketmanager' ) : __( 'Update', 'racketmanager' );
-
-        $available_events         = array();
-        $selected_entry_event_ids = array();
-        $competition_id           = $tournament->competition_id ?? ( method_exists( $tournament, 'get_competition_id' ) ? $tournament->get_competition_id() : null );
-        $season                   = $tournament->season ?? ( method_exists( $tournament, 'get_season' ) ? $tournament->get_season() : null );
-
-        if ( ! empty( $competition_id ) && ! empty( $season ) ) {
-            try {
-                $available_events = $this->competition_event->get_events_for_competition( $competition_id, $season );
-            } catch ( Throwable ) {
-                $available_events = array();
-            }
-
-            $allowlist_event_ids = null;
-            if ( method_exists( $tournament, 'get_allowlist_event_ids' ) ) {
-                $allowlist_event_ids = $tournament->get_allowlist_event_ids( true );
-            } else {
-                $information = $tournament->information ?? ( method_exists( $tournament, 'get_information' ) ? $tournament->get_information() : null );
-                if ( is_object( $information ) && property_exists( $information, 'entry_events' ) ) {
-                    $allowlist_event_ids = is_array( $information->entry_events ) ? $information->entry_events : array();
-                }
-            }
-
-            $selected_entry_event_ids = null === $allowlist_event_ids
-                ? array_map( 'intval', array_column( $available_events, 'id' ) )
-                : array_values( array_unique( array_map( 'intval', $allowlist_event_ids ) ) );
+    private function build_view_model( bool $edit, object $tournament, object $fees ): Tournament_Modify_Page_View_Model {
+        if ( $edit ) {
+            $form_title  = __( 'Edit Tournament', 'racketmanager' );
+            $form_action = __( 'Update', 'racketmanager' );
+        } else {
+            $form_title  = __( 'Add Tournament', 'racketmanager' );
+            $form_action = __( 'Add', 'racketmanager' );
         }
+
+        [ $available_events, $selected_entry_event_ids ] = $this->resolve_entry_events( $tournament );
 
         return new Tournament_Modify_Page_View_Model(
             edit: $edit,
@@ -300,12 +275,111 @@ final readonly class Tournament_Admin_Controller {
             form_action: $form_action,
             tournament: $tournament,
             fees: $fees,
-            clubs: $clubs,
-            competitions: $competitions,
-            seasons: $seasons,
+            clubs: $this->club_service->get_clubs( array( 'type' => 'affiliated' ) ),
+            competitions: $this->competition_finder->get_tournament_competitions(),
+            seasons: $this->season_service->get_all_seasons(),
             available_events: $available_events,
             selected_entry_event_ids: $selected_entry_event_ids,
         );
+    }
+
+    /**
+     * Resolves the available entry events and selected entry event IDs for a tournament.
+     *
+     * Returns two empty arrays when the tournament does not provide both a competition ID and season.
+     *
+     * @param object $tournament Tournament-like object that exposes competition, season, and entry-event configuration.
+     *
+     * @return array{0: array, 1: array} Tuple containing available events and selected entry event IDs.
+     * @throws Throwable If an error occurs while resolving the entry events.
+     */
+    private function resolve_entry_events( object $tournament ): array {
+        $competition_id = $this->get_tournament_value( $tournament, 'competition_id', 'get_competition_id' );
+        $season         = $this->get_tournament_value( $tournament, 'season', 'get_season' );
+        if ( empty( $competition_id ) || empty( $season ) ) {
+            return array( array(), array() );
+        }
+
+        $available_events = $this->get_available_events( $competition_id, $season );
+
+        return array(
+            $available_events,
+            $this->get_selected_entry_event_ids( $available_events, $this->get_allowlist_event_ids( $tournament ) ),
+        );
+    }
+
+    /**
+     * Gets a tournament value from a public property or fallback getter.
+     *
+     * @param object $tournament Tournament object to inspect.
+     * @param string $property Public property name to read first.
+     * @param string $getter Getter method name to call when the property is not set.
+     *
+     * @return mixed The resolved value, or null when neither the property nor getter is available.
+     *
+     * @throws Throwable If the resolved getter method throws.
+     */
+    private function get_tournament_value( object $tournament, string $property, string $getter ): mixed {
+        return $tournament->$property ?? ( method_exists( $tournament, $getter ) ? $tournament->$getter() : null );
+    }
+
+    /**
+     * Retrieves the events available for a competition and season.
+     *
+     * Returns an empty array when event retrieval fails.
+     *
+     * @param mixed $competition_id Competition identifier used to look up events.
+     * @param mixed $season Season value used to filter events.
+     *
+     * @return array Available competition events, or an empty array on failure.
+     */
+    private function get_available_events( mixed $competition_id, mixed $season ): array {
+        try {
+            return $this->competition_event->get_events_for_competition( $competition_id, $season );
+        } catch ( Throwable ) {
+            return array();
+        }
+    }
+
+    /**
+     * Gets the allowlisted event IDs for a tournament.
+     *
+     * Falls back to the tournament information object's entry_events property when no dedicated accessor exists, returning an empty array when that property is present but not an array.
+     *
+     * @param object $tournament Tournament-like object to inspect.
+     *
+     * @return array<int|string, mixed>|null Allowlisted event IDs, an empty array for an invalid entry_events value, or null when unavailable.
+     * @throws Throwable If the tournament accessor or tournament value lookup throws.
+     */
+    private function get_allowlist_event_ids( object $tournament ): ?array {
+        if ( method_exists( $tournament, 'get_allowlist_event_ids' ) ) {
+            return $tournament->get_allowlist_event_ids( true );
+        }
+
+        $information = $this->get_tournament_value( $tournament, 'information', 'get_information' );
+        if ( is_object( $information ) && property_exists( $information, 'entry_events' ) ) {
+            return is_array( $information->entry_events ) ? $information->entry_events : array();
+        }
+
+        return null;
+    }
+
+    /**
+     * Gets the selected entry event IDs.
+     *
+     * When no allowlist is provided, all available event IDs are selected; otherwise, the allowlist is normalised to unique integer IDs.
+     *
+     * @param array<int, array{id: mixed}|object> $available_events Available event records containing an ID field.
+     * @param array<int, mixed>|null              $allowlist_event_ids Optional allowlisted event IDs to normalize.
+     *
+     * @return list<int> Selected event IDs.
+     */
+    private function get_selected_entry_event_ids( array $available_events, ?array $allowlist_event_ids ): array {
+        if ( null === $allowlist_event_ids ) {
+            return array_map( 'intval', array_column( $available_events, 'id' ) );
+        }
+
+        return array_values( array_unique( array_map( 'intval', $allowlist_event_ids ) ) );
     }
 
     /**
@@ -420,51 +494,48 @@ final readonly class Tournament_Admin_Controller {
      * @return array Sanitized values for allowed scalar fields.
      */
     private function sanitize_form_values( array $post ): array {
-        $sanitized = array();
-
-        foreach ( self::ALLOWED_FORM_FIELDS as $field ) {
-            if ( ! array_key_exists( $field, $post ) ) {
-                continue;
-            }
-
-            $raw = $post[ $field ];
-            if ( ! is_scalar( $raw ) ) {
-                continue;
-            }
-
-            $unslashed           = wp_unslash( (string) $raw );
-            $sanitized[ $field ] = $this->sanitize_field_value( $field, $unslashed );
+        $sanitized = $this->sanitize_scalar_fields( $post );
+        if ( isset( $post[ self::EVENTS_SET_FLAG ] ) ) {
+            $sanitized[ self::EVENTS_FIELD ] = $this->sanitize_event_ids( $post );
         }
-
-        if ( isset( $post['tournament_entry_events_set'] ) ) {
-            if ( isset( $post['tournament_entry_events'] ) && is_array( $post['tournament_entry_events'] ) ) {
-                $raw_events                           = wp_unslash( $post['tournament_entry_events'] );
-                $sanitized['tournament_entry_events'] = array_values(
-                    array_unique(
-                        array_map(
-                            static function ( mixed $event_id ): int {
-                                if ( is_int( $event_id ) && $event_id >= 0 ) {
-                                    return $event_id;
-                                }
-
-                                if ( is_string( $event_id ) && ctype_digit( $event_id ) ) {
-                                    return (int) $event_id;
-                                }
-
-                                return 0;
-                            },
-                            $raw_events
-                        )
-                    )
-                );
-            } elseif ( array_key_exists( 'tournament_entry_events', $post ) ) {
-                $sanitized['tournament_entry_events'] = array( 0 );
-            } else {
-                $sanitized['tournament_entry_events'] = array();
-            }
-        }
-
         return $sanitized;
+    }
+
+    private function sanitize_scalar_fields( array $post ): array {
+        $sanitized = array();
+        foreach ( self::ALLOWED_FORM_FIELDS as $field ) {
+            if ( ! array_key_exists( $field, $post ) || ! is_scalar( $post[ $field ] ) ) {
+                continue;
+            }
+            $sanitized[ $field ] = $this->sanitize_field_value( $field, wp_unslash( (string) $post[ $field ] ) );
+        }
+        return $sanitized;
+    }
+
+    /**
+     * @return int[]
+     */
+    private function sanitize_event_ids( array $post ): array {
+        if ( ! array_key_exists( self::EVENTS_FIELD, $post ) ) {
+            return array();
+        }
+        $raw_events = $post[ self::EVENTS_FIELD ];
+        if ( ! is_array( $raw_events ) ) {
+            return array( 0 );
+        }
+        return array_values(
+            array_unique( array_map( fn( mixed $event_id ): int => self::normalize_event_id( $event_id ), wp_unslash( $raw_events ) ) )
+        );
+    }
+
+    private static function normalize_event_id( mixed $event_id ): int {
+        if ( is_int( $event_id ) && $event_id >= 0 ) {
+            return $event_id;
+        }
+        if ( is_string( $event_id ) && ctype_digit( $event_id ) ) {
+            return (int) $event_id;
+        }
+        return 0;
     }
 
     /**

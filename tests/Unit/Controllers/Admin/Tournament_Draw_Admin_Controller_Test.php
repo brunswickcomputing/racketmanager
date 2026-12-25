@@ -295,7 +295,7 @@ final class Tournament_Draw_Admin_Controller_Test extends TestCase {
         $result = $controller->draw_page( $query, $post );
 
         self::assertArrayHasKey( 'redirect', $result );
-        // The Admin_Redirect_Url_Builder::tournament_draw_view will be called.
+        // The Tournament_Redirect_Url_Builder::tournament_draw_view will be called.
         // Based on its implementation, it uses add_query_arg and admin_url.
         // Our wp-stubs.php should handle these.
         self::assertStringContainsString( 'page=racketmanager-tournaments', $result['redirect'] );

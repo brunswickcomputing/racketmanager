@@ -182,7 +182,7 @@ final readonly class Tournament_Setup_Admin_Controller {
                 );
             }
 
-            $redirect_url = Admin_Redirect_Url_Builder::tournament_setup_view(
+            $redirect_url = Tournament_Redirect_Url_Builder::tournament_setup_view(
                 $query,
                 $post,
                 $tournament_id
@@ -212,7 +212,7 @@ final readonly class Tournament_Setup_Admin_Controller {
         try {
             $updates = $this->tournament_service->calculate_player_team_rating_for_tournament( $tournament_id );
 
-            $redirect_url = Admin_Redirect_Url_Builder::tournament_setup_view(
+            $redirect_url = Tournament_Redirect_Url_Builder::tournament_setup_view(
                 $query,
                 $post,
                 $tournament_id

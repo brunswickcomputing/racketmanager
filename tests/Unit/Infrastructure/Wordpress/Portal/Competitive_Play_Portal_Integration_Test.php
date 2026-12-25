@@ -8,6 +8,7 @@ use Racketmanager\Admin\Admin_Cup;
 use Racketmanager\Admin\Admin_League;
 use Racketmanager\Admin\Admin_Tournament;
 use Racketmanager\Admin\Controllers\Admin_Redirect_Url_Builder;
+use Racketmanager\Admin\Controllers\Tournament_Redirect_Url_Builder;
 use Racketmanager\Application\Admin\Ports\Flash_Message_Store_Interface;
 use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
@@ -254,7 +255,7 @@ final class Competitive_Play_Portal_Integration_Test extends TestCase {
             $cup_redirect
         );
 
-        $tourn_redirect = Admin_Redirect_Url_Builder::tournament_draw_view(
+        $tourn_redirect = Tournament_Redirect_Url_Builder::tournament_draw_view(
             [],
             [],
             'draw',

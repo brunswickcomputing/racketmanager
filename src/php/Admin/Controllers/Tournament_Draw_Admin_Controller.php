@@ -114,7 +114,7 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
         }
 
         if ( $this->is_post_request() ) {
-            $result['redirect'] = Admin_Redirect_Url_Builder::tournament_draw_view(
+            $result['redirect'] = Tournament_Redirect_Url_Builder::tournament_draw_view(
                 $query,
                 $post,
                 'draw',

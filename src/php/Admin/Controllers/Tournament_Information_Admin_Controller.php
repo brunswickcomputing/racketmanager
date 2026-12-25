@@ -102,7 +102,7 @@ final readonly class Tournament_Information_Admin_Controller {
         $action_result = $this->dispatcher->handle( $tournament_id, $post );
 
         $result = array(
-            'redirect' => Admin_Redirect_Url_Builder::tournament_information_view( $query, $post, $tournament_id ),
+            'redirect' => Tournament_Redirect_Url_Builder::tournament_information_view( $query, $post, $tournament_id ),
         );
 
         if ( ! empty( $action_result->message ) ) {

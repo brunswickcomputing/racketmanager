@@ -47,6 +47,14 @@ if ( ! class_exists( 'Racketmanager\\Admin\\Controllers\\Admin_Redirect_Url_Buil
     require_once __DIR__ . '/../src/php/Admin/Controllers/Admin_Redirect_Url_Builder.php';
 }
 
+if ( ! class_exists( 'Racketmanager\\Admin\\Controllers\\Admin_Redirect_Support' ) ) {
+    require_once __DIR__ . '/../src/php/Admin/Controllers/Admin_Redirect_Support.php';
+}
+
+if ( ! class_exists( 'Racketmanager\\Admin\\Controllers\\Tournament_Redirect_Url_Builder' ) ) {
+    require_once __DIR__ . '/../src/php/Admin/Controllers/Tournament_Redirect_Url_Builder.php';
+}
+
 if ( ! class_exists( 'Racketmanager\\Application\\Admin\\DTO\\Tournament_Contact_Action_Result_DTO' ) ) {
     require_once __DIR__ . '/../src/php/Application/Admin/DTO/Tournament_Contact_Action_Result_DTO.php';
 }

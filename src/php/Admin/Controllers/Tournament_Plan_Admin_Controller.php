@@ -126,7 +126,7 @@ final readonly class Tournament_Plan_Admin_Controller {
         try {
             $response = $this->tournament_service->save_finals_plan_for_tournament( $tournament_id_posted, $request );
 
-            $redirect_url = Admin_Redirect_Url_Builder::tournament_plan_view(
+            $redirect_url = Tournament_Redirect_Url_Builder::tournament_plan_view(
                 $query,
                 $post,
                 $tournament_id_posted,
@@ -161,7 +161,7 @@ final readonly class Tournament_Plan_Admin_Controller {
         try {
             $response = $this->tournament_service->reset_plan_for_tournament( $tournament_id_posted );
 
-            $redirect_url = Admin_Redirect_Url_Builder::tournament_plan_view(
+            $redirect_url = Tournament_Redirect_Url_Builder::tournament_plan_view(
                 $query,
                 $post,
                 $tournament_id_posted,
@@ -226,7 +226,7 @@ final readonly class Tournament_Plan_Admin_Controller {
                 );
             }
 
-            $redirect_url = Admin_Redirect_Url_Builder::tournament_plan_view(
+            $redirect_url = Tournament_Redirect_Url_Builder::tournament_plan_view(
                 $query,
                 $post,
                 $tournament_id_posted,

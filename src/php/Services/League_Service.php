@@ -356,10 +356,10 @@ class League_Service implements League_Service_Interface {
      *
      * @param object|int|string|null $league_id League object, league ID, league name, or null.
      *
-     * @return object|null League object when found, or null when no league can be resolved.
+     * @return League|null League object when found, or null when no league can be resolved.
      */
-    public function get_league( object|int|string|null $league_id ): ?object {
-        if ( is_object( $league_id ) ) {
+    public function get_league( object|int|string|null $league_id ): ?League {
+        if ( $league_id instanceof League ) {
             return $league_id;
         }
         if ( empty( $league_id ) ) {

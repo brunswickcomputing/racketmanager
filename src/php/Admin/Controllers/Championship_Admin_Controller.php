@@ -73,7 +73,7 @@ final readonly class Championship_Admin_Controller {
             return $league;
         }
 
-        $league_id = is_object( $league ) && isset( $league->id ) ? (int) $league->id : null;
+        $league_id = null;
 
         return null !== $league_id ? $this->league_service->get_league( $league_id ) : null;
     }
@@ -185,55 +185,32 @@ final readonly class Championship_Admin_Controller {
      */
     private function handle_update_final_results( League $league, array $query, array $post, string $tab ): array {
         $extra_args = $this->build_screen_args( $tab, $league );
-
+        $is_error   = true;
         try {
-            $this->action_guard->assert_allowed(
-                'racketmanager_nonce',
-                'racketmanager_update-finals',
-                'update_results'
-            );
-        } catch ( Invalid_Status_Exception $e ) {
-            return array(
-                'redirect'     => Admin_Redirect_Url_Builder::championship_screen( $query, $extra_args ),
-                'tab'          => $tab,
-                'message'      => $e->getMessage() ?: __( 'Errors found', 'racketmanager' ),
-                'message_type' => true,
-            );
-        }
-
-        if ( ! $this->championship_manager ) {
-            return array(
-                'redirect'     => Admin_Redirect_Url_Builder::championship_screen( $query, $extra_args ),
-                'tab'          => $tab,
-                'message'      => __( 'Championship manager not found', 'racketmanager' ),
-                'message_type' => true,
-            );
-        }
-
-        try {
-            $num_updated = $this->execute_update_final_results( $this->championship_manager, $league, $post );
-
-            return array(
-                'redirect'     => Admin_Redirect_Url_Builder::championship_screen( $query, $extra_args ),
-                'tab'          => $tab,
+            $this->action_guard->assert_allowed( 'racketmanager_nonce', 'racketmanager_update-finals', 'update_results' );
+            if ( ! $this->championship_manager ) {
+                $message = __( 'Championship manager not found', 'racketmanager' );
+            } else {
+                $num_updated = $this->execute_update_final_results( $this->championship_manager, $league, $post );
                 /* translators: %d: number of updated fixtures. */
-                'message'      => sprintf( __( 'Updated Results of %d fixtures', 'racketmanager' ), $num_updated ),
-                'message_type' => false,
-            );
+                $message  = sprintf( __( 'Updated Results of %d fixtures', 'racketmanager' ), $num_updated );
+                $is_error = false;
+            }
+        } catch ( Invalid_Status_Exception $e ) {
+            $message = $e->getMessage() ?: __( 'Errors found', 'racketmanager' );
         } catch ( Database_Operation_Exception $e ) {
             $message = $e->processed_count > 0
                 /* translators: 1: Number of updated fixtures, 2: Error message. */
                 ? sprintf( __( 'Updated %1$d fixtures before error: %2$s', 'racketmanager' ), $e->processed_count, $e->getMessage() )
                 /* translators: %s: Error message. */
                 : sprintf( __( 'Error saving results: %s', 'racketmanager' ), $e->getMessage() );
-
-            return array(
-                'redirect'     => Admin_Redirect_Url_Builder::championship_screen( $query, $extra_args ),
-                'tab'          => $tab,
-                'message'      => $message,
-                'message_type' => true,
-            );
         }
+        return array(
+            'redirect'     => Admin_Redirect_Url_Builder::championship_screen( $query, $extra_args ),
+            'tab'          => $tab,
+            'message'      => $message,
+            'message_type' => $is_error,
+        );
     }
 
     /**

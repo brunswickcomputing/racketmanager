@@ -501,7 +501,19 @@ final readonly class Tournament_Admin_Controller {
         return $sanitized;
     }
 
+    /**
+     * Sanitises allowed scalar fields from submitted form data.
+     *
+     * @param array<string, mixed> $post Submitted form data.
+     *
+     * @return array<string, mixed> Sanitized values keyed by allowed field name.
+     */
     private function sanitize_scalar_fields( array $post ): array {
+        /**
+         * Stores the sanitised value.
+         *
+         * @var mixed $sanitized
+         */
         $sanitized = array();
         foreach ( self::ALLOWED_FORM_FIELDS as $field ) {
             if ( ! array_key_exists( $field, $post ) || ! is_scalar( $post[ $field ] ) ) {
@@ -513,6 +525,12 @@ final readonly class Tournament_Admin_Controller {
     }
 
     /**
+     * Sanitises submitted event identifiers into a unique list of normalised IDs.
+     *
+     * Missing event data resolves to an empty list, while a non-array event field resolves to a sentinel list containing `0`.
+     *
+     * @param array<string, mixed> $post Submitted post data.
+     *
      * @return int[]
      */
     private function sanitize_event_ids( array $post ): array {
@@ -528,6 +546,13 @@ final readonly class Tournament_Admin_Controller {
         );
     }
 
+    /**
+     * Normalises an event identifier to a non-negative integer.
+     *
+     * @param mixed $event_id Event identifier.
+     *
+     * @return int
+     */
     private static function normalize_event_id( mixed $event_id ): int {
         if ( is_int( $event_id ) && $event_id >= 0 ) {
             return $event_id;

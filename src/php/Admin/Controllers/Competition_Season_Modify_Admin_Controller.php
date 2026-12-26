@@ -56,68 +56,143 @@ final readonly class Competition_Season_Modify_Admin_Controller {
      */
     public function season_modify_page( array $query, array $post, array $flash_data = array() ): array {
         $this->action_guard->assert_capability( 'edit_seasons' );
-
-        if ( isset( $post['addSeason'] ) || isset( $post['editSeason'] ) ) {
-            $result = $this->competition_season_action_dispatcher->handle( $query, $post );
-
-            $extra_args = array(
-                'view' => 'modify',
-            );
-            if ( null !== $result->tab_override && '' !== $result->tab_override ) {
-                $extra_args['tab'] = $result->tab_override;
-            }
-            $extra_args = array_merge( $extra_args, $result->query_params );
-
-            $redirect = Admin_Redirect_Url_Builder::competition_screen( $query, $extra_args, fn (): string => $this->competition_type_hint( $query ) );
-
-            return array(
-                'redirect'     => $redirect,
-                'message'      => $result->message,
-                'message_type' => Admin_Message_Mapper::to_legacy( $result->message_type ),
-                'flash_data'   => $result->flash_data,
-            );
+        if ( $this->is_season_submission( $post ) ) {
+            return $this->handle_season_submission( $query, $post );
         }
+        $competition = $this->resolve_competition( $query );
+        $season      = $this->resolve_season_name( $query );
+        $edit_mode   = ( null !== $season && '' !== $season );
+        if ( $edit_mode ) {
+            $this->assert_season_exists( $competition, $season );
+        }
+        $result = array(
+            'view_model' => $this->pages->season( $competition, $season, $edit_mode, $flash_data ),
+        );
+        if ( ! $edit_mode && $this->should_show_new_season_notice( $flash_data ) ) {
+            $result['message']      = __( 'New season', 'racketmanager' );
+            $result['message_type'] = 'info';
+        }
+        return $result;
+    }
 
+    /**
+     * Determines whether the submitted POST data requests adding or editing a season.
+     *
+     * @param array<string, mixed> $post Submitted POST data.
+     *
+     * @return bool True when the submission targets season creation or editing.
+     */
+    private function is_season_submission( array $post ): bool {
+        return isset( $post['addSeason'] ) || isset( $post['editSeason'] );
+    }
+
+    /**
+     * Handles a season form submission and builds the legacy admin response payload.
+     *
+     * Dispatches the submitted season action, which may mutate competition season state, then converts the
+     * action result into redirect, message, message type, and flash data values expected by the admin UI.
+     *
+     * @param array<string, mixed> $query Request query parameters.
+     * @param array<string, mixed> $post Submitted form data.
+     *
+     * @return array{redirect: string, message: string, message_type: string, flash_data: mixed} Legacy admin response payload.
+     *
+     * @throws Throwable When the season action dispatcher or redirect URL generation fails.
+     */
+    private function handle_season_submission( array $query, array $post ): array {
+        $result   = $this->competition_season_action_dispatcher->handle( $query, $post );
+        $redirect = Admin_Redirect_Url_Builder::competition_screen(
+            $query,
+            $this->build_redirect_args( $result ),
+            fn (): string => $this->competition_type_hint( $query )
+        );
+        return array(
+            'redirect'     => $redirect,
+            'message'      => $result->message,
+            'message_type' => Admin_Message_Mapper::to_legacy( $result->message_type ),
+            'flash_data'   => $result->flash_data,
+        );
+    }
+
+    /**
+     * Builds redirect query arguments for the modification view.
+     *
+     * Query parameters are merged last, so they override generated defaults when keys overlap.
+     *
+     * @param object $result Redirect result data.
+     *
+     * @return array<string, mixed> Redirect query arguments.
+     */
+    private function build_redirect_args( object $result ): array {
+        $extra_args = array( 'view' => 'modify' );
+        if ( null !== $result->tab_override && '' !== $result->tab_override ) {
+            $extra_args['tab'] = $result->tab_override;
+        }
+        return array_merge( $extra_args, $result->query_params );
+    }
+
+    /**
+     * Resolves the competition identified by the request query.
+     *
+     * @param array<string, mixed> $query Request query parameters.
+     *
+     * @return object Resolved competition.
+     *
+     * @throws Competition_Not_Found_Exception When the competition ID is missing, invalid, or cannot be found.
+     */
+    private function resolve_competition( array $query ): object {
         $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : null;
         if ( ! $competition_id ) {
             throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
+        return $this->competition_lookup->get_by_id( $competition_id );
+    }
 
-        $competition = $this->competition_lookup->get_by_id( $competition_id );
-        if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
+    /**
+     * Resolves the sanitised season name from the request query.
+     *
+     * @param array<string, mixed> $query Request query parameters.
+     *
+     * @return string|null Sanitized season name, or null when the season parameter is absent.
+     */
+    private function resolve_season_name( array $query ): ?string {
+        return isset( $query['season'] ) ? sanitize_text_field( wp_unslash( strval( $query['season'] ) ) ) : null;
+    }
+
+    /**
+     * Assert that the competition contains the requested season.
+     *
+     * @param object $competition Competition instance exposing season lookup methods.
+     * @param string $season Season name or key to validate.
+     *
+     * @return void
+     *
+     * @throws Season_Not_Found_Exception When the competition has no seasons or the requested season is absent.
+     */
+    private function assert_season_exists( object $competition, string $season ): void {
+        $seasons = $competition->get_seasons();
+        if ( empty( $seasons ) ) {
+            throw new Season_Not_Found_Exception( esc_html__( 'No seasons found', 'racketmanager' ) );
         }
-
-        $season    = isset( $query['season'] ) ? sanitize_text_field( wp_unslash( strval( $query['season'] ) ) ) : null;
-        $edit_mode = ( null !== $season && '' !== $season );
-
-        if ( $edit_mode ) {
-            $seasons = $competition->get_seasons();
-            if ( empty( $seasons ) ) {
-                throw new Season_Not_Found_Exception( esc_html__( 'No seasons found', 'racketmanager' ) );
-            }
-            if ( empty( $seasons[ $season ] ) && ! $competition->get_season_by_name( $season ) ) {
-                throw new Season_Not_Found_Exception( esc_html__( 'Season not found', 'racketmanager' ) );
-            }
-            if ( ! $competition->get_season_by_name( $season ) ) {
-                throw new Season_Not_Found_Exception( esc_html__( 'Season not found for competition', 'racketmanager' ) );
-            }
+        if ( $competition->get_season_by_name( $season ) ) {
+            return;
         }
+        if ( empty( $seasons[ $season ] ) ) {
+            throw new Season_Not_Found_Exception( esc_html__( 'Season not found', 'racketmanager' ) );
+        }
+        throw new Season_Not_Found_Exception( esc_html__( 'Season not found for competition', 'racketmanager' ) );
+    }
 
-        $vm = $this->pages->season( $competition, $season, $edit_mode, $flash_data );
-
-        $result = array(
-            'view_model' => $vm,
-        );
-
+    /**
+     * Determines whether to show the new season notice.
+     *
+     * @param array{errors?: mixed, message?: mixed} $flash_data Flash data containing optional errors and message entries.
+     *
+     * @return bool True when no flash errors, flash message, or queued message exists.
+     */
+    private function should_show_new_season_notice( array $flash_data ): bool {
         $has_flash_message = ( null !== $this->message_service && $this->message_service->has_message() );
-
-        if ( ! $edit_mode && empty( $flash_data['errors'] ) && empty( $flash_data['message'] ) && ! $has_flash_message ) {
-            $result['message']      = __( 'New season', 'racketmanager' );
-            $result['message_type'] = 'info';
-        }
-
-        return $result;
+        return empty( $flash_data['errors'] ) && empty( $flash_data['message'] ) && ! $has_flash_message;
     }
 
     /**
@@ -138,10 +213,11 @@ final readonly class Competition_Season_Modify_Admin_Controller {
 
         try {
             $competition = $this->competition_lookup->get_by_id( $competition_id );
+            $type        = $competition->type->value;
         } catch ( Competition_Not_Found_Exception ) {
-            return '';
+            $type = '';
         }
 
-        return $competition->type->value;
+        return $type;
     }
 }

@@ -1,14 +1,13 @@
 <?php
 declare( strict_types=1 );
-/**
- * Championship API: Championship class
- *
- * @author Paul Moffat
- * @package RacketManager
- * @subpackage Domain
- */
+
 namespace Racketmanager\Domain\Tournament;
 
+/**
+ * Stores computed championship bracket state for a league.
+ *
+ * Provides read-only accessors and legacy magic properties for bracket metadata, finals, final keys, and placeholder final-team mappings.
+ */
 class Championship {
     /**
      * League ID.
@@ -97,18 +96,18 @@ class Championship {
     /**
      * Constructor.
      *
-     * @param int $league_id league id.
-     * @param bool $is_consolation consolation flag.
+     * @param int                   $league_id league id.
+     * @param bool                  $is_consolation consolation flag.
      * @param Championship_Settings $settings settings.
-     * @param int $num_advance number advancing.
-     * @param int $num_rounds number of rounds.
-     * @param int $num_teams number of teams.
-     * @param int $num_teams_first_round teams in first round.
-     * @param int $num_seeds number of seeds.
-     * @param array $keys_by_round keys by round.
-     * @param array $finals_by_key finals by key.
-     * @param array $final_teams_by_round final teams by round.
-     * @param string $current_final current final key.
+     * @param int                   $num_advance number advancing.
+     * @param int                   $num_rounds number of rounds.
+     * @param int                   $num_teams number of teams.
+     * @param int                   $num_teams_first_round teams in first round.
+     * @param int                   $num_seeds number of seeds.
+     * @param array                 $keys_by_round keys by round.
+     * @param array                 $finals_by_key finals by key.
+     * @param array                 $final_teams_by_round final teams by round.
+     * @param string                $current_final current final key.
      */
     public function __construct(
         int $league_id,

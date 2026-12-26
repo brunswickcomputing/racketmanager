@@ -253,6 +253,66 @@ final class League_Match_Admin_Controller_Test extends TestCase {
         self::assertSame( 8, $result['view_model']->max_fixtures );
     }
 
+    /**
+     * Runs add mode for a non-cup league with the given total team count.
+     *
+     * @param int                  $num_teams_total Total teams.
+     * @param array<string, mixed> $extra_query Additional query args.
+     *
+     * @return Tournament_Fixtures_Page_View_Model
+     */
+    private function run_add_mode_with_team_total( int $num_teams_total, array $extra_query = array() ): Tournament_Fixtures_Page_View_Model {
+        $league = $this->create_league( 42, false );
+
+        $league_service = $this->createStub( League_Service::class );
+        $league_service->method( 'get_league' )->willReturn( $league );
+
+        $league_query_service = $this->createStub( League_Query_Service::class );
+        $league_query_service->method( 'set_season' )->willReturnCallback(
+            static function ( League $league ) use ( $num_teams_total ): void {
+                $league->set_num_teams_total( $num_teams_total );
+            }
+        );
+
+        $controller = $this->resolve_controller(
+            League_Match_Admin_Controller::class,
+            array(
+                'league_service'       => $league_service,
+                'league_query_service' => $league_query_service,
+            )
+        );
+
+        return $controller->match_page( array_merge( array( 'league_id' => '42' ), $extra_query ), array() )['view_model'];
+    }
+
+    public function test_add_mode_zero_count_with_numeric_season_returns_year_placeholder(): void {
+        $vm = $this->run_add_mode_with_team_total( 0, array( 'season' => '2025' ) );
+
+        self::assertSame( 0, $vm->max_fixtures );
+        self::assertCount( 1, $vm->fixtures );
+        self::assertSame( 2025, $vm->fixtures[0]->year );
+        self::assertFalse( property_exists( $vm->fixtures[0], 'hour' ) );
+        self::assertFalse( property_exists( $vm->fixtures[0], 'minutes' ) );
+    }
+
+    public function test_add_mode_zero_count_without_season_uses_current_year(): void {
+        $vm = $this->run_add_mode_with_team_total( 0 );
+
+        self::assertCount( 1, $vm->fixtures );
+        self::assertSame( gmdate( 'Y' ), $vm->fixtures[0]->year );
+    }
+
+    public function test_add_mode_positive_count_fixtures_have_no_year(): void {
+        $vm = $this->run_add_mode_with_team_total( 3, array( 'season' => '2025' ) );
+
+        self::assertCount( 3, $vm->fixtures );
+        foreach ( $vm->fixtures as $fixture ) {
+            self::assertFalse( property_exists( $fixture, 'year' ) );
+            self::assertTrue( property_exists( $fixture, 'hour' ) );
+            self::assertTrue( property_exists( $fixture, 'minutes' ) );
+        }
+    }
+
     public function test_single_cup_edit_with_null_final_teams_resolves_without_error(): void {
         $league = $this->create_league( 42, true, null );
         self::assertNull( $league->championship->get_final_teams( 'semi' ) );

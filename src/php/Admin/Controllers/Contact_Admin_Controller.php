@@ -71,7 +71,7 @@ final readonly class Contact_Admin_Controller {
      *
      * @return array<string, mixed> Contact page response data.
      * @throws Tournament_Not_Found_Exception When the tournament scope is requested but no valid tournament can be resolved.
-     * @throws Invalid_Status_Exception When no valid league or competition scope can be resolved, or a delegated handler fails with an invalid status.
+     * @throws Invalid_Status_Exception | Throwable When no valid league or competition scope can be resolved, or a delegated handler fails with an invalid status.
      */
     public function contact_page( array $query, array $post, Admin_Page_Context $context ): array {
         $this->action_guard->assert_capability( 'edit_teams' );

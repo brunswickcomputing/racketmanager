@@ -1,13 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Finances Charge Admin Controller
- *
- * Handles editing and adding finance charges.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
@@ -23,11 +15,24 @@ use Racketmanager\Application\Ports\Charge_Service_Interface;
 use Racketmanager\Application\Ports\Invoice_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Season_Service_Interface;
 use stdClass;
+use Throwable;
 
 /**
  * Finances Charge Admin Controller.
  */
 final readonly class Finances_Charge_Admin_Controller {
+
+    private const string REQUIRED_CAPABILITY = 'edit_teams';
+
+    private const array FORM_FIELD_MAP = array(
+        'charges_id'     => array( 'id', 'int' ),
+        'competition_id' => array( 'competition_id', 'int' ),
+        'season'         => array( 'season', 'text' ),
+        'status'         => array( 'status', 'text' ),
+        'date'           => array( 'date', 'text' ),
+        'feeClub'        => array( 'fee_competition', 'fee' ),
+        'feeTeam'        => array( 'fee_event', 'fee' ),
+    );
 
     /**
      * Construct.
@@ -57,103 +62,146 @@ final readonly class Finances_Charge_Admin_Controller {
      * @param array<string, mixed> $flash_data Flash data.
      *
      * @return array{view_model?: Finances_Charge_Page_View_Model, redirect?: string, message?: string, message_type?: bool|string, flash_data?: array<string, mixed>}
-     * @throws Charge_Not_Found_Exception When the operation fails.
+     * @throws Charge_Not_Found_Exception | Throwable if the operation fails.
      */
     public function charge_page( array $query, array $post, array $flash_data = array() ): array {
-        if ( isset( $post['generateInvoices'] ) || isset( $post['saveCharge'] ) ) {
-            $result = $this->finance_charge_dispatcher->handle( $query, $post );
-
-            $extra_args = array();
-            if ( null !== $result->tab_override && '' !== $result->tab_override ) {
-                $extra_args['tab'] = $result->tab_override;
-            }
-            $extra_args = array_merge( $extra_args, $result->query_params );
-
-            $redirect = Admin_Redirect_Url_Builder::finances_screen( $query, $extra_args );
-
-            return array(
-                'redirect'     => $redirect,
-                'message'      => $result->message,
-                'message_type' => Admin_Message_Mapper::to_legacy( $result->message_type ),
-                'flash_data'   => $result->flash_data,
-            );
+        $is_action_request = isset( $post['generateInvoices'] ) || isset( $post['saveCharge'] );
+        if ( $is_action_request ) {
+            return $this->handle_charge_action( $query, $post );
         }
 
-        $this->action_guard->assert_capability( 'edit_teams' );
+        $this->action_guard->assert_capability( self::REQUIRED_CAPABILITY );
 
-        $errors = is_array( $flash_data['errors'] ?? null ) ? new Error_Bag( $flash_data['errors'] ) : new Error_Bag();
-
-        $edit      = false;
-        $charge    = null;
         $charge_id = isset( $query['charges'] ) ? intval( $query['charges'] ) : null;
-
-        if ( $charge_id ) {
-            $charge = $this->charge_service->get_charge_with_details( $charge_id );
-            $edit   = true;
-        }
+        $charge_id = $charge_id ?: null;
+        $edit      = null !== $charge_id;
+        $charge    = $edit ? $this->charge_service->get_charge_with_details( $charge_id ) : null;
 
         $form_data = $flash_data['form_data'] ?? array();
         if ( ! empty( $form_data ) ) {
-            $charge_obj = new stdClass();
-            if ( is_object( $charge ) ) {
-                foreach ( get_object_vars( $charge ) as $key => $val ) {
-                    $charge_obj->$key = $val;
-                }
-            }
-            if ( isset( $form_data['charges_id'] ) ) {
-                $charge_obj->id = intval( $form_data['charges_id'] );
-            }
-            if ( isset( $form_data['competition_id'] ) ) {
-                $charge_obj->competition_id = intval( $form_data['competition_id'] );
-            }
-            if ( isset( $form_data['season'] ) ) {
-                $charge_obj->season = sanitize_text_field( strval( $form_data['season'] ) );
-            }
-            if ( isset( $form_data['status'] ) ) {
-                $charge_obj->status = sanitize_text_field( strval( $form_data['status'] ) );
-            }
-            if ( isset( $form_data['date'] ) ) {
-                $charge_obj->date = sanitize_text_field( strval( $form_data['date'] ) );
-            }
-            if ( isset( $form_data['feeClub'] ) ) {
-                $charge_obj->fee_competition = is_numeric( $form_data['feeClub'] ) ? floatval( $form_data['feeClub'] ) : sanitize_text_field( strval( $form_data['feeClub'] ) );
-            }
-            if ( isset( $form_data['feeTeam'] ) ) {
-                $charge_obj->fee_event = is_numeric( $form_data['feeTeam'] ) ? floatval( $form_data['feeTeam'] ) : sanitize_text_field( strval( $form_data['feeTeam'] ) );
-            }
-            $charge = $charge_obj;
+            $charge = $this->merge_form_data_into_charge( $charge, $form_data );
         }
-
-        if ( $edit ) {
-            $form_title   = __( 'Edit Charge', 'racketmanager' );
-            $form_action  = __( 'Update', 'racketmanager' );
-            $club_charges = ( ! empty( $charge->competition_is_team_entry ) && $charge_id )
-                ? $this->charge_service->get_charges_for_clubs( $charge_id )
-                : array();
-        } else {
-            $form_title   = __( 'Add Charge', 'racketmanager' );
-            $form_action  = __( 'Add', 'racketmanager' );
-            $club_charges = array();
-        }
-
-        $competitions          = $this->competition_finder->get_all();
-        $racketmanager_seasons = $this->season_service->get_all_seasons();
-
-        $currency_code = $this->invoice_service->get_currency()->value;
-        $vm            = $this->invoice_presenter->present_admin_charge_detail(
-            charge: $charge,
-            competitions: $competitions,
-            seasons: $racketmanager_seasons,
-            club_charges: $club_charges,
-            edit: $edit,
-            form_title: $form_title,
-            form_action: $form_action,
-            errors: $errors,
-            currency_code: $currency_code,
-        );
 
         return array(
-            'view_model' => $vm,
+            'view_model' => $this->invoice_presenter->present_admin_charge_detail(
+                charge: $charge,
+                competitions: $this->competition_finder->get_all(),
+                seasons: $this->season_service->get_all_seasons(),
+                club_charges: $edit ? $this->get_club_charges( $charge, $charge_id ) : array(),
+                edit: $edit,
+                form_title: $edit ? __( 'Edit Charge', 'racketmanager' ) : __( 'Add Charge', 'racketmanager' ),
+                form_action: $edit ? __( 'Update', 'racketmanager' ) : __( 'Add', 'racketmanager' ),
+                errors: $this->build_error_bag( $flash_data ),
+                currency_code: $this->invoice_service->get_currency()->value,
+            ),
         );
+    }
+
+    /**
+     * Handles a finance charge action and builds the admin response payload.
+     *
+     * Delegates the action to the finance charge dispatcher, which may mutate charge state,
+     * then maps the result into the legacy redirect, message, and flash-data structure.
+     *
+     * @param array<string, mixed> $query Request query parameters.
+     * @param array<string, mixed> $post Request post data.
+     *
+     * @return array{redirect: string, message: string, message_type: string, flash_data: mixed} Admin response payload.
+     *
+     * @throws Throwable When dispatching the charge action or building the response fails.
+     */
+    private function handle_charge_action( array $query, array $post ): array {
+        $result = $this->finance_charge_dispatcher->handle( $query, $post );
+
+        return array(
+            'redirect'     => Admin_Redirect_Url_Builder::finances_screen( $query, $this->build_redirect_args( $result ) ),
+            'message'      => $result->message,
+            'message_type' => Admin_Message_Mapper::to_legacy( $result->message_type ),
+            'flash_data'   => $result->flash_data,
+        );
+    }
+
+    /**
+     * Build redirect query arguments from an action result.
+     *
+     * @param object $result Result containing an optional tab override and query parameters.
+     *
+     * @return array<string,mixed> Redirect query arguments.
+     */
+    private function build_redirect_args( object $result ): array {
+        $extra_args = array();
+        if ( null !== $result->tab_override && '' !== $result->tab_override ) {
+            $extra_args['tab'] = $result->tab_override;
+        }
+        return array_merge( $extra_args, $result->query_params );
+    }
+
+    /**
+     * Build an error bag from flash data.
+     *
+     * @param array<string, mixed> $flash_data Flash data that may contain an errors array.
+     *
+     * @return Error_Bag Error bag populated from flash data when available.
+     */
+    private function build_error_bag( array $flash_data ): Error_Bag {
+        $errors = $flash_data['errors'] ?? null;
+        return is_array( $errors ) ? new Error_Bag( $errors ) : new Error_Bag();
+    }
+
+    /**
+     * Merges submitted form values into a charge data object.
+     *
+     * Creates a new stdClass from the existing charge object, when provided, and applies mapped form fields with type-specific sanitisation without mutating the original object.
+     *
+     * @param object|null         $charge Existing charge data to copy, or null to create a new charge object.
+     * @param array<string,mixed> $form_data Submitted form values keyed by form field name.
+     *
+     * @return stdClass Charge object containing the existing data merged with sanitized mapped form values.
+     */
+    private function merge_form_data_into_charge( ?object $charge, array $form_data ): stdClass {
+        $charge_obj = is_object( $charge ) ? (object) get_object_vars( $charge ) : new stdClass();
+
+        foreach ( self::FORM_FIELD_MAP as $field => [ $property, $type ] ) {
+            if ( ! isset( $form_data[ $field ] ) ) {
+                continue;
+            }
+            $value                   = $form_data[ $field ];
+            $charge_obj->{$property} = match ( $type ) {
+                'int'   => intval( $value ),
+                'fee'   => $this->sanitize_fee( $value ),
+                default => sanitize_text_field( strval( $value ) ),
+            };
+        }
+
+        return $charge_obj;
+    }
+
+    /**
+     * Sanitises a fee value while preserving numeric input as a float.
+     *
+     * @param mixed $value Fee value to sanitize.
+     *
+     * @return float|string Numeric fee as a float, or sanitized text for non-numeric input.
+     */
+    private function sanitize_fee( mixed $value ): float|string {
+        return is_numeric( $value ) ? floatval( $value ) : sanitize_text_field( strval( $value ) );
+    }
+
+    /**
+     * Retrieves club-specific charges for team-entry competitions.
+     *
+     * Returns an empty array when the charge is not marked as a team entry or no charge object is provided.
+     *
+     * @param object|null $charge Charge data used to determine whether club charges apply.
+     * @param int         $charge_id Charge identifier used to load related club charges.
+     *
+     * @return array<int,mixed> Club charge records, or an empty array when club charges do not apply.
+     *
+     * @throws Throwable If the charge service fails while retrieving club charges.
+     */
+    private function get_club_charges( ?object $charge, int $charge_id ): array {
+        return ! empty( $charge->competition_is_team_entry )
+            ? $this->charge_service->get_charges_for_clubs( $charge_id )
+            : array();
     }
 }

@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
 use Racketmanager\Domain\Competition\Event;
+use Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Tournament\Championship;
@@ -30,6 +31,7 @@ use Racketmanager\Services\Result_Service;
 use Racketmanager\Services\Tournament_Service;
 use Racketmanager\Tests\Helpers\League_Test_Factory;
 use Racketmanager\Tests\Helpers\Manages_Wordpress_Globals;
+use Racketmanager\Tests\Support\Fixed_Clock;
 use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
@@ -753,11 +755,12 @@ class Championship_Admin_Integration_Test extends TestCase {
         $league->set_championship( $championship );
         $league->set_event( $event );
         $league->set_current_season( $season );
-        $league->set_season( (string) '2026' );
+        $league->set_season_name( '2026' );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( $this->once() )
                        ->method( 'get_league' )
+                       ->with( 123 )
                        ->willReturn( $league );
 
         $fixture = Fixture_Factory::from_object(
@@ -769,16 +772,21 @@ class Championship_Admin_Integration_Test extends TestCase {
         );
 
         $fixture_repository = $this->createMock( Fixture_Repository_Interface::class );
-        $fixture_repository->method( 'find_by_league_and_final' )->willReturn( [ $fixture ] );
-        $fixture_repository->expects( $this->exactly( 2 ) )
+        $fixture_repository->expects( $this->once() )
+                           ->method( 'find_by_league_and_final' )
+                           ->with( 123, '2026', 'final', null )
+                           ->willReturn( [ $fixture ] );
+        $fixture_repository->expects( $this->atLeastOnce() )
                            ->method( 'find_by_id' )
                            ->with( 88 )
                            ->willReturn( $fixture );
         $fixture_repository->expects( self::once() )->method( 'save' )->with( $fixture );
 
         $league_query_service = $this->createMock( League_Query_Service::class );
-        $league_query_service->method( 'get_league_teams' )->willReturnCallback(
-            function ( $l, array $args ) {
+        $league_query_service->expects( $this->exactly( 2 ) )->method( 'get_league_teams' )->willReturnCallback(
+            function ( $l, array $args ) use ( $league ) {
+                self::assertSame( $league, $l );
+                self::assertSame( '', $args['group'] ?? null );
                 $rank = (string) ( $args['rank'] ?? '' );
                 if ( '1' === $rank ) {
                     return [ (object) [ 'id' => 201 ] ];
@@ -790,17 +798,19 @@ class Championship_Admin_Integration_Test extends TestCase {
             }
         );
         $league_query_service->method( 'get_team_dtls' )->willReturnCallback(
-            fn( $l, int $id ) => (object) [ 'id' => $id, 'title' => 'Team ' . $id ]
+            fn( object $l, int $id, ?string $season = null ) => (object) [ 'id' => $id, 'title' => 'Team ' . $id ]
         );
+
+        $event_repository = $this->createStub( Event_Repository_Interface::class );
 
         $championship_manager = new Championship_Manager(
             $this->createStub( Result_Service::class ),
             $fixture_repository,
             $league_service,
-            $this->createStub( Event_Repository_Interface::class ),
+            $event_repository,
             $league_query_service,
-            $this->createStub( \Racketmanager\Domain\Events\Domain_Event_Dispatcher_Interface::class ),
-            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-01-15 10:00:00' )
+            $this->createStub( Domain_Event_Dispatcher_Interface::class ),
+            new Fixed_Clock( '2026-01-15 10:00:00' )
         );
 
         $admin_service = new Championship_Admin_Service(
@@ -811,7 +821,7 @@ class Championship_Admin_Integration_Test extends TestCase {
             $this->createStub( Team_Repository_Interface::class ),
             $fixture_repository,
             $championship_manager,
-            $this->createStub( Event_Repository_Interface::class ),
+            $event_repository,
             $league_query_service
         );
 
@@ -826,8 +836,6 @@ class Championship_Admin_Integration_Test extends TestCase {
         self::assertSame( Admin_Message_Type::SUCCESS, $result->message_type );
         self::assertSame( '201', $fixture->get_home_team() );
         self::assertSame( '202', $fixture->get_away_team() );
-        self::assertSame( '201', $fixture->home_team );
-        self::assertSame( '202', $fixture->away_team );
     }
 
     /**

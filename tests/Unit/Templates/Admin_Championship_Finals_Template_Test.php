@@ -549,4 +549,60 @@ final class Admin_Championship_Finals_Template_Test extends TestCase {
         $this->assertStringNotContainsString( 'value="racketmanager-cups"', $output );
         $this->assertStringNotContainsString( 'value="racketmanager-leagues"', $output );
     }
+
+    private function season_finals(): array {
+        return array( array( 'key' => 'final', 'name' => 'Final', 'round' => 1, 'num_matches' => 1, 'fixtures' => array() ) );
+    }
+
+    private function render_cup_draw_chain_for_season( string $season ): string {
+        $league = $this->create_league( Competition_Type::CUP, false, true );
+        $this->assertSame( '2026', $league->current_season['name'] );
+        $vm = new Cup_Draw_Page_View_Model(
+            competition: $league->event->competition,
+            league: $league,
+            season: $season,
+            tab: 'fixtures',
+            finals: $this->season_finals(),
+            page: 'racketmanager-cups',
+            view: 'draw',
+        );
+        return $this->render_chain( 'admin/cup/draw.php', array( 'vm' => $vm ) );
+    }
+
+    public function test_cup_draw_full_include_chain_posts_requested_season_not_latest(): void {
+        $output = $this->render_cup_draw_chain_for_season( '2024' );
+
+        $this->assertGreaterThanOrEqual( 3, substr_count( $output, 'name="season" value="2024"' ) );
+        $this->assertMatchesRegularExpression( '/method="post" action="[^"]*season=2024/', $output );
+        $this->assertStringNotContainsString( 'value="2026"', $output );
+        $this->assertStringNotContainsString( 'season=2026', $output );
+    }
+
+    public function test_cup_draw_full_include_chain_falls_back_to_current_season_when_season_empty(): void {
+        $output = $this->render_cup_draw_chain_for_season( '' );
+
+        $this->assertSame( 3, substr_count( $output, 'name="season" value="2026"' ) );
+        $this->assertMatchesRegularExpression( '/method="post" action="[^"]*season=2026/', $output );
+    }
+
+    public function test_tournament_draw_full_include_chain_posts_view_model_season(): void {
+        $league     = $this->create_league( Competition_Type::TOURNAMENT, true, false );
+        $tournament = (object) array( 'id' => 55, 'season' => '2024', 'name' => 'Club Championship' );
+        $vm         = new Tournament_Draw_Page_View_Model(
+            tab: 'fixtures',
+            tournament: $tournament,
+            league: $league,
+            season: '2024',
+            finals: $this->season_finals(),
+            page: 'racketmanager-tournaments',
+            view: 'draw',
+        );
+
+        $renderer = new Php_View_Renderer( dirname( __DIR__, 3 ) . '/templates/' );
+        $output   = $this->render_chain( 'admin/tournament/draw.php', array( 'vm' => $vm, 'renderer' => $renderer ) );
+
+        $this->assertGreaterThanOrEqual( 3, substr_count( $output, 'name="season" value="2024"' ) );
+        $this->assertMatchesRegularExpression( '/method="post" action="[^"]*season=2024/', $output );
+        $this->assertStringNotContainsString( 'value="2026"', $output );
+    }
 }

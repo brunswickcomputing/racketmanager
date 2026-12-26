@@ -31,6 +31,7 @@ if ( $draw_vm ) {
     $tournament = $tournament ?? ( $vm->tournament ?? null );
     $season     = $season ?? ( $vm->season ?? null );
 }
+$finals_season = ( null !== $season && '' !== (string) $season ) ? (string) $season : (string) ( $league->current_season['name'] ?? '' );
 
 // Presented finals: from the draw view model, or supplied as $finals by the cup/league admin screens.
 if ( ! empty( $draw_vm ) ) {
@@ -78,7 +79,7 @@ if ( ! empty( $tournament ) || 'racketmanager-tournaments' === $page ) {
                     <?php
                 }
                 ?>
-                <input type="hidden" name="season" value="<?php echo esc_html( $league->current_season['name'] ); ?>" />
+                <input type="hidden" name="season" value="<?php echo esc_html( $finals_season ); ?>" />
 
                 <label for="final" class="visually-hidden"><?php esc_html_e( 'Round', 'racketmanager' ); ?></label><select size="1" name="final" id="final">
                     <?php
@@ -112,7 +113,7 @@ if ( ! empty( $tournament ) || 'racketmanager-tournaments' === $page ) {
                 }
                 ?>
                 <input type="hidden" name="league_id" value="<?php echo esc_html( $league->id ); ?>" />
-                <input type="hidden" name="season" value="<?php echo esc_html( $league->current_season['name'] ); ?>" />
+                <input type="hidden" name="season" value="<?php echo esc_html( $finals_season ); ?>" />
 
                 <!-- Bulk Actions -->
                 <label>
@@ -154,7 +155,7 @@ if ( ! empty( $tournament ) || 'racketmanager-tournaments' === $page ) {
     $fixtures         = $final['fixtures'] ?? array();
     $finals_post_args = [
         'league_id' => (string) $league->id,
-        'season'    => (string) $league->current_season['name'],
+        'season'    => $finals_season,
     ];
     if ( 'tournaments' === $finals_section && ! empty( $tournament ) ) {
         $finals_post_args['tournament'] = (string) $tournament->id;
@@ -168,7 +169,7 @@ if ( ! empty( $tournament ) || 'racketmanager-tournaments' === $page ) {
     <form method="post" action="<?php echo esc_url( \Racketmanager\Public_Api::manage_url( $finals_section, $view ?? 'draw', $finals_post_args ) ); ?>">
         <?php wp_nonce_field( 'racketmanager_update-finals', 'racketmanager_nonce' ); ?>
         <input type="hidden" name="league_id" value="<?php echo esc_html( $league->id ); ?>" />
-        <input type="hidden" name="season" value="<?php echo esc_html( $league->current_season['name'] ); ?>" />
+        <input type="hidden" name="season" value="<?php echo esc_html( $finals_season ); ?>" />
         <input type="hidden" name="round" value="<?php echo empty( $final['round'] ) ? null : esc_html( $final['round'] ); ?>" />
         <input type="hidden" name="tab" value="fixtures" />
         <input type="hidden" name="action" value="updateFinalResults" />

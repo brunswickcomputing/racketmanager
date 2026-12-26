@@ -923,6 +923,128 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $this->assertStringContainsString( 'Test Cup', $output );
     }
 
+    private function create_multi_season_league( Competition $competition ): League {
+        $event  = \Racketmanager\Domain\Competition\Event::from_object(
+            (object) array(
+                'id'      => 3,
+                'name'    => 'Cup Event',
+                'type'    => 'singles',
+                'seasons' => array(
+                    '2024' => array( 'name' => '2024', 'match_dates' => array( '2024-05-01' ) ),
+                    '2026' => array( 'name' => '2026', 'match_dates' => array( '2026-05-01' ) ),
+                ),
+            ),
+            $competition
+        );
+        $league = League::from_object( (object) array( 'id' => 12, 'title' => 'Cup League' ), $event );
+        $league->set_mode( 'championship' );
+        $league->set_season();
+        return $league;
+    }
+
+    private function run_cup_draw_controller( array $query ): array {
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_GET                      = $query;
+        $competition               = $this->create_test_competition( 5, '2024' );
+        $this->competition_service->method( 'get_by_id' )->willReturn( $competition );
+        $league = $this->create_multi_season_league( $competition );
+        self::assertSame( '2026', $league->current_season['name'] );
+
+        $league_repository = $this->createStub( League_Repository_Interface::class );
+        $league_repository->method( 'find_by_id' )->willReturn( $league );
+        $league_repository->method( 'query_matches' )->willReturn( array() );
+        $this->bind_league_repository( $league_repository );
+
+        $championships = array(
+            '2024' => $this->createStub( \Racketmanager\Domain\Tournament\Championship::class ),
+            '2026' => $this->createStub( \Racketmanager\Domain\Tournament\Championship::class ),
+        );
+        $championships['2024']->method( 'get_finals' )->willReturn( array( 'final' => array( 'key' => 'final' ), 'semi' => array( 'key' => 'semi' ) ) );
+        $championships['2026']->method( 'get_finals' )->willReturn( array( 'final' => array( 'key' => 'final' ) ) );
+        // Simulates League_Query_Service::set_season: applies season, recounts teams and rebuilds championship.
+        $view_calls = array();
+        $view_state = $this->createStub( \Racketmanager\Application\League\Ports\League_View_State_Interface::class );
+        $view_state->method( 'set_season' )->willReturnCallback(
+            function ( $lg, $season = false, $force = false ) use ( &$view_calls, $championships ) {
+                $view_calls[] = array( $season, $force );
+                $lg->set_season( $season, $force );
+                $applied = $lg->get_season();
+                $lg->set_num_teams_total( '2024' === $applied ? 4 : 2 );
+                $lg->set_championship( $championships[ $applied ] );
+            }
+        );
+        $match_calls   = array();
+        $match_queries = $this->createStub( \Racketmanager\Application\League\Ports\League_Match_Query_Interface::class );
+        $match_queries->method( 'get_matches' )->willReturnCallback(
+            function ( $lg, array $args ) use ( &$match_calls ) {
+                $match_calls[] = array( 'args' => $args, 'league_season' => $lg->get_season(), 'teams' => $lg->num_teams_total );
+                return array();
+            }
+        );
+        $c          = $this->container;
+        $controller = new \Racketmanager\Admin\Controllers\Cup_Draw_Admin_Controller(
+            $c->get( \Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface::class ),
+            $league_repository,
+            $match_queries,
+            $c->get( \Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface::class ),
+            $c->get( \Racketmanager\Admin\Presenters\Admin_Championship_Finals_Presenter::class ),
+            $c->get( \Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface::class ),
+            $c->get( \Racketmanager\Application\Admin\Ports\Action_Guard_Interface::class ),
+            $c->get( \Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface::class ),
+            $view_state
+        );
+        $result = $controller->draw_page( $query, array() );
+        return array( $league, $result, $view_calls, $match_calls );
+    }
+
+    public function test_container_wires_cup_draw_controller(): void {
+        $this->bind_league_repository( $this->createStub( League_Repository_Interface::class ) );
+        $this->assertInstanceOf(
+            \Racketmanager\Admin\Controllers\Cup_Draw_Admin_Controller::class,
+            $this->container->get( \Racketmanager\Admin\Controllers\Cup_Draw_Admin_Controller::class )
+        );
+    }
+
+    public function test_draw_page_applies_requested_season_via_view_state_before_presenting_finals(): void {
+        [ $league, $result, $view_calls, $match_calls ] = $this->run_cup_draw_controller(
+            array( 'page' => 'racketmanager-cups', 'view' => 'draw', 'competition_id' => '5', 'league' => '12', 'season' => '2024' )
+        );
+
+        $this->assertSame( array( array( '2024', true ) ), $view_calls );
+        $this->assertSame( '2024', $league->get_season() );
+        $this->assertSame( 4, $league->num_teams_total );
+        $this->assertSame( '2024', $result['view_model']->season );
+        // Finals rebuilt for 2024 (two rounds) and queried with the requested season after it was applied.
+        $this->assertCount( 2, $match_calls );
+        foreach ( $match_calls as $call ) {
+            $this->assertSame( '2024', $call['args']['season'] );
+            $this->assertSame( '2024', $call['league_season'] );
+            $this->assertSame( 4, $call['teams'] );
+        }
+    }
+
+    public function test_draw_page_with_unknown_season_uses_league_resolved_season(): void {
+        [ $league, $result, $view_calls, $match_calls ] = $this->run_cup_draw_controller(
+            array( 'page' => 'racketmanager-cups', 'view' => 'draw', 'competition_id' => '5', 'league' => '12', 'season' => '2099' )
+        );
+
+        $this->assertSame( array( array( '2099', true ) ), $view_calls );
+        $this->assertSame( '2026', $league->get_season() );
+        $this->assertSame( '2026', $result['view_model']->season );
+        $this->assertCount( 1, $match_calls );
+        $this->assertSame( '2026', $match_calls[0]['args']['season'] );
+    }
+
+    public function test_draw_page_without_season_falls_back_to_league_current_season(): void {
+        [ $league, $result, $view_calls ] = $this->run_cup_draw_controller(
+            array( 'page' => 'racketmanager-cups', 'view' => 'draw', 'competition_id' => '5', 'league' => '12' )
+        );
+
+        $this->assertSame( array(), $view_calls );
+        $this->assertSame( '2026', $league->get_season() );
+        $this->assertSame( '2026', $result['view_model']->season );
+    }
+
     public function test_handle_display_match_renders_cleanly_with_warning_check(): void {
         $_SERVER['REQUEST_METHOD'] = 'GET';
         $_GET                      = array( 'page' => 'racketmanager-cups', 'view' => 'match', 'competition_id' => '5', 'league' => '12', 'season' => '2024', 'edit' => '101' );

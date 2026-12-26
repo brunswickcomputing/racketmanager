@@ -231,6 +231,88 @@ final class Cup_Setup_Event_Admin_Controller_Test extends TestCase {
         self::assertSame( array( '2026-06-01', '2026-05-15', '2026-05-01' ), $result['view_model']->match_dates );
     }
 
+    /**
+     * @param array<string, mixed>      $competition_season Competition season data.
+     * @param array<string, mixed>|null $league_seasons     League seasons.
+     * @param array<string, mixed>|null $event_seasons      Event seasons.
+     *
+     * @return array<int|string, mixed>
+     */
+    private function match_dates_for( array $competition_season, ?array $league_seasons = null, ?array $event_seasons = null, int $offset = 0 ): array {
+        $competition = Competition_Test_Factory::create(
+            id: 1,
+            type: Competition_Type::CUP,
+            seasons: Competition_Test_Factory::season_map( '2026', $competition_season )
+        );
+        $league = League_Test_Factory::from_object( (object) array( 'id' => 10, 'title' => 'Men Cup' ) );
+        if ( null !== $league_seasons ) {
+            $league->set_seasons( $league_seasons );
+        }
+        $event = Event::from_object( (object) array( 'id' => 20, 'name' => 'Men Singles', 'type' => 'singles' ), $competition );
+        if ( null !== $event_seasons ) {
+            $event->set_seasons( $event_seasons );
+        }
+        if ( $offset ) {
+            $event->set_offset( $offset );
+        }
+        $league->set_event( $event );
+
+        $league_repo = $this->createMock( League_Repository_Interface::class );
+        $league_repo->method( 'find_by_id' )->willReturn( $league );
+        $comp_service = $this->createMock( Competition_Service::class );
+        $comp_service->method( 'get_by_id' )->willReturn( $competition );
+
+        $controller = $this->resolve_controller(
+            Cup_Setup_Event_Admin_Controller::class,
+            array(
+                'league_repository'   => $league_repo,
+                'competition_service' => $comp_service,
+            )
+        );
+
+        $result = $controller->setup_event_page( array( 'league' => '10', 'competition_id' => '1', 'season' => '2026' ), array() );
+
+        return $result['view_model']->match_dates;
+    }
+
+    public function test_league_rounds_take_precedence_over_event_and_competition_dates(): void {
+        $dates = $this->match_dates_for(
+            array( 'match_dates' => array( '2026-05-01' ) ),
+            array( '2026' => array( 'rounds' => array( (object) array( 'date' => '2026-09-01' ), (object) array( 'date' => '2026-09-08' ) ) ) ),
+            array( '2026' => array( 'match_dates' => array( '2026-07-01' ) ) ),
+            1
+        );
+
+        self::assertSame( array( '2026-09-08', '2026-09-01' ), $dates );
+    }
+
+    public function test_event_dates_take_precedence_over_offset_competition_dates(): void {
+        $dates = $this->match_dates_for(
+            array( 'match_dates' => array( '2026-05-01', '2026-05-15' ) ),
+            null,
+            array( '2026' => array( 'match_dates' => array( '2026-07-01' ) ) ),
+            1
+        );
+
+        self::assertSame( array( '2026-07-01' ), $dates );
+    }
+
+    public function test_offset_without_competition_match_dates_returns_empty(): void {
+        self::assertSame( array(), $this->match_dates_for( array(), null, null, 1 ) );
+        self::assertSame( array(), $this->match_dates_for( array( 'match_dates' => 'not-an-array' ), null, null, 1 ) );
+    }
+
+    public function test_offset_reindexes_sparse_dates_and_keeps_last_unshifted(): void {
+        $dates = $this->match_dates_for(
+            array( 'match_dates' => array( 5 => '2026-05-01', 'x' => '2026-05-15', 9 => '2026-06-01' ) ),
+            null,
+            null,
+            1
+        );
+
+        self::assertSame( array( 0 => '2026-05-08', 1 => '2026-05-22', 2 => '2026-06-01' ), $dates );
+    }
+
     public function test_post_league_setup_dispatches_and_redirects_with_tab_and_query_params(): void {
         $draw_handler = $this->createMock( Draw_Action_Handler_Interface::class );
         $draw_handler->expects( self::once() )

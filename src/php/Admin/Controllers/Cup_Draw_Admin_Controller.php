@@ -25,6 +25,7 @@ use Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\League\Ports\League_View_State_Interface;
+use Racketmanager\Application\League\Ports\League_Standings_Reader_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 
@@ -34,7 +35,7 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 final readonly class Cup_Draw_Admin_Controller {
 
     private const string CAPABILITY   = 'edit_matches';
-    private const string DEFAULT_TAB  = 'finalResults';
+    private const string DEFAULT_TAB  = 'draw';
     private const string DEFAULT_PAGE = 'racketmanager-cups';
     private const string DEFAULT_VIEW = 'draw';
 
@@ -50,6 +51,7 @@ final readonly class Cup_Draw_Admin_Controller {
      * @param Action_Guard_Interface              $action_guard Action guard.
      * @param Http_Request_Interface              $request Request.
      * @param League_View_State_Interface         $league_view_state League view state (season application).
+     * @param League_Standings_Reader_Interface   $league_standings League standings reader.
      */
     public function __construct(
         private Competition_Lookup_Interface $competition_lookup,
@@ -61,6 +63,7 @@ final readonly class Cup_Draw_Admin_Controller {
         private Action_Guard_Interface $action_guard,
         private Http_Request_Interface $request,
         private League_View_State_Interface $league_view_state,
+        private League_Standings_Reader_Interface $league_standings,
     ) {
     }
 
@@ -104,6 +107,7 @@ final readonly class Cup_Draw_Admin_Controller {
                 season: $season,
                 tab: $this->text_param( array( array( $query, 'tab' ) ) ) ?? self::DEFAULT_TAB,
                 finals: $finals,
+                teams: $this->league_standings->get_league_standings( (int) $league->get_id(), '' === (string) $season ? null : (int) $season ),
                 page: $this->text_param( array( array( $query, 'page' ) ) ) ?? self::DEFAULT_PAGE,
                 view: $this->text_param( array( array( $query, 'view' ) ) ) ?? self::DEFAULT_VIEW,
             ),

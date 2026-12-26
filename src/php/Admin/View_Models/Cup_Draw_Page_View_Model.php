@@ -16,6 +16,7 @@ final readonly class Cup_Draw_Page_View_Model {
      * @param string      $season The selected season identifier.
      * @param string      $tab The active tab name.
      * @param array       $finals The finals data.
+     * @param array       $teams The league standings (teams).
      * @param string|null $page The optional page identifier.
      * @param string|null $view The optional view identifier.
      *
@@ -27,6 +28,7 @@ final readonly class Cup_Draw_Page_View_Model {
         public string $season,
         public string $tab,
         public array $finals,
+        public array $teams = array(),
         public ?string $page = null,
         public ?string $view = null,
     ) {

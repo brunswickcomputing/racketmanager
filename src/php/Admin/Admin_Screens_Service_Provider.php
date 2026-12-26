@@ -535,7 +535,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Draw_Action_Dispatcher_Interface::class ),
                 $c->get( Action_Guard_Interface::class ),
                 $c->get( Http_Request_Interface::class ),
-                $c->get( League_View_State_Interface::class )
+                $c->get( League_View_State_Interface::class ),
+                $c->get( \Racketmanager\Application\League\Ports\League_Standings_Reader_Interface::class )
             )
         );
 

@@ -54,7 +54,7 @@ use stdClass;
  *
  * @implements League_Service_Interface
  */
-class League_Service implements League_Service_Interface {
+class League_Service implements League_Service_Interface, \Racketmanager\Application\League\Ports\League_Standings_Reader_Interface {
 
     private View_Renderer_Interface $view_renderer;
     private Option_Service $option_service;

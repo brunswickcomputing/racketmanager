@@ -88,6 +88,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
             flash_store: $this->flash_store,
         );
 
+
         $this->screen = $this->create_screen();
     }
 
@@ -917,7 +918,7 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         }
 
         $this->assertSame( array(), $warnings );
-        $this->assertStringContainsString( 'data-tabid="finalResults"', $output );
+        $this->assertStringContainsString( 'data-tabid="draw"', $output );
         $this->assertStringNotContainsString( '<script', $output );
         $this->assertStringContainsString( 'Cup League', $output );
         $this->assertStringContainsString( 'Test Cup', $output );
@@ -991,7 +992,8 @@ final class Admin_Cup_Delivery_Test extends TestCase {
             $c->get( \Racketmanager\Application\Admin\Ports\Draw_Action_Dispatcher_Interface::class ),
             $c->get( \Racketmanager\Application\Admin\Ports\Action_Guard_Interface::class ),
             $c->get( \Racketmanager\Infrastructure\Wordpress\Request\Http_Request_Interface::class ),
-            $view_state
+            $view_state,
+            $this->createStub( \Racketmanager\Application\League\Ports\League_Standings_Reader_Interface::class )
         );
         $result = $controller->draw_page( $query, array() );
         return array( $league, $result, $view_calls, $match_calls );

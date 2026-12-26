@@ -501,6 +501,8 @@ trait Creates_Admin_Delivery_Container {
         $container->alias( League_Match_Query_Interface::class, League_Query_Service::class );
         $container->alias( League_Team_Query_Interface::class, League_Query_Service::class );
         $container->alias( League_View_State_Interface::class, League_Query_Service::class );
+        $standings_reader = $this->createStub( \Racketmanager\Application\League\Ports\League_Standings_Reader_Interface::class );
+        $container->set( \Racketmanager\Application\League\Ports\League_Standings_Reader_Interface::class, fn() => $standings_reader );
         $container->alias( Fixture_Detail_Service::class, Fixture_Detail_Service_Interface::class );
         $container->set( Fixture_Relation_Loader::class, fn() => $fixture_relation_ldr );
         $container->alias( Fixture_Relation_Loader_Interface::class, Fixture_Relation_Loader::class );

@@ -508,6 +508,7 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( League_Service::class, League_Service_Interface::class );
+        $container->alias( \Racketmanager\Application\League\Ports\League_Standings_Reader_Interface::class, League_Service_Interface::class );
 
         $container->set(
             Standings_Service_Interface::class,

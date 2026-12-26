@@ -94,7 +94,7 @@ final class Cup_Draw_Admin_Controller_Test extends TestCase {
 
         self::assertArrayHasKey( 'view_model', $result );
         self::assertInstanceOf( Cup_Draw_Page_View_Model::class, $result['view_model'] );
-        self::assertSame( 'finalResults', $result['view_model']->tab );
+        self::assertSame( 'draw', $result['view_model']->tab );
         self::assertSame( '2026', $result['view_model']->season );
         self::assertSame( $competition, $result['view_model']->competition );
         self::assertSame( $league, $result['view_model']->league );

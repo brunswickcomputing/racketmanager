@@ -1,14 +1,5 @@
 <?php
 declare( strict_types=1 );
-/**
- * Tournament Setup-Event Admin Controller
- *
- * Handles admin.php?page=racketmanager-tournaments&view=setup-event
- * using the setup view model + PRG.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
@@ -65,7 +56,7 @@ final readonly class Tournament_Setup_Event_Admin_Controller {
         $this->action_guard->assert_capability( 'edit_matches' );
 
         $tournament_id = isset( $query['tournament'] ) ? intval( $query['tournament'] ) : null;
-        $league_id     = isset( $query['league'] ) ? intval( $query['league'] ) : ( isset( $post['league_id'] ) ? intval( $post['league_id'] ) : null );
+        $league_id     = $this->resolve_league_id( $query, $post );
 
         if ( $this->is_post_request() ) {
             return $this->handle_post_request( $tournament_id, $league_id, $query, $post );
@@ -172,5 +163,25 @@ final readonly class Tournament_Setup_Event_Admin_Controller {
         return array(
             'view_model' => $vm,
         );
+    }
+
+    /**
+     * Resolves the league identifier from request query or post data.
+     *
+     * Uses the `league` query value when present; otherwise, falls back to the
+     * `league_id` post value.
+     *
+     * @param array $query Query parameters that may contain a `league` value.
+     * @param array $post Post data that may contain a `league_id` value.
+     *
+     * @return int|null The resolved league ID, or null when no league value is provided.
+     */
+    private function resolve_league_id( array $query, array $post ): ?int {
+        if ( isset( $post['league_id'] ) ) {
+            $league_id = isset( $query['league'] ) ? intval( $query['league'] ) : ( intval( $post['league_id'] ) );
+        } else {
+            $league_id = isset( $query['league'] ) ? intval( $query['league'] ) : ( null );
+        }
+        return $league_id;
     }
 }

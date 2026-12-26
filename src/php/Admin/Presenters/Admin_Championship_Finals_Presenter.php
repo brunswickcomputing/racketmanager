@@ -12,6 +12,7 @@ namespace Racketmanager\Admin\Presenters;
 
 use Racketmanager\Admin\View_Models\Admin_Championship_Final_Fixture_View_Model;
 use Racketmanager\Application\Admin\Ports\Championship_Finals_Presenter_Interface;
+use Racketmanager\Application\Ports\Manage_Url_Resolver_Interface;
 use Racketmanager\Domain\Fixture\Exceptions\Fixture_Not_Found_Exception;
 use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
@@ -24,10 +25,12 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
     /**
      * Constructor.
      *
-     * @param Admin_Date_Presenter $date_presenter Date presenter.
+     * @param Admin_Date_Presenter          $date_presenter Date presenter.
+     * @param Manage_Url_Resolver_Interface $url_resolver   URL resolver for admin and portal routes.
      */
     public function __construct(
         private Admin_Date_Presenter $date_presenter,
+        private Manage_Url_Resolver_Interface $url_resolver,
     ) {
     }
 
@@ -189,12 +192,40 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
 
         if ( $is_tournament ) {
             $tournament_id = (string) ( $tournament->id ?? '' );
-            $match_link    = 'admin.php?page=racketmanager-tournaments&view=fixture&tournament=' . $tournament_id . '&league=' . $league_id . '&edit=' . $match_id . '&season=' . $match_season . '&final=' . $match_final;
+            $match_link    = $this->url_resolver->get_url(
+                'tournaments',
+                'fixture',
+                array(
+                    'tournament' => $tournament_id,
+                    'league'     => $league_id,
+                    'edit'       => $match_id,
+                    'season'     => $match_season,
+                    'final'      => $match_final,
+                )
+            );
         } elseif ( $is_cup ) {
             $competition_id = (string) ( $comp->id ?? '' );
-            $match_link     = 'admin.php?page=racketmanager-cups&view=match&competition_id=' . $competition_id . '&league=' . $league_id . '&edit=' . $match_id . '&season=' . $match_season . '&final=' . $match_final;
+            $match_link     = $this->url_resolver->get_url(
+                'cups',
+                'match',
+                array(
+                    'competition_id' => $competition_id,
+                    'league'         => $league_id,
+                    'edit'           => $match_id,
+                    'season'         => $match_season,
+                    'final'          => $match_final,
+                )
+            );
         } else {
-            $match_link = 'admin.php?page=racketmanager&subpage=match&league=' . $league_id . '&edit=' . $match_id . '&season=' . $match_season;
+            $match_link = $this->url_resolver->get_url(
+                'leagues',
+                'match',
+                array(
+                    'league_id' => $league_id,
+                    'edit'      => $match_id,
+                    'season'    => $match_season,
+                )
+            );
         }
 
         return new Admin_Championship_Final_Fixture_View_Model(

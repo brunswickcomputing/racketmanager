@@ -42,7 +42,7 @@ final class Admin_League_Matches_Delivery_Test extends TestCase {
             'date_format' => 'j M Y',
             'time_format' => 'H:i',
         );
-        $this->presenter = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ) );
+        $this->presenter = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver( new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(), null, false ) );
     }
 
     protected function tearDown(): void {
@@ -119,7 +119,7 @@ final class Admin_League_Matches_Delivery_Test extends TestCase {
         $this->assertSame( 'Club Court', $fixture->formatted_location );
         $this->assertSame( 'Cup Home - Cup Away', $fixture->teams_label );
         $this->assertSame(
-            'admin.php?page=racketmanager-cups&view=match&competition_id=10&league=4&edit=77&season=2026&final=final',
+            admin_url( 'admin.php?page=racketmanager-cups&view=match&competition_id=10&league=4&edit=77&season=2026&final=final' ),
             $fixture->match_link
         );
     }

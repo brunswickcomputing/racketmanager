@@ -153,7 +153,9 @@ final readonly class Cup_Draw_Admin_Controller {
      * @return array{redirect: string, message: string, message_type: string} Redirect response payload.
      */
     private function build_redirect_response( array $query, Draw_Action_Response_DTO $response ): array {
-        $extra_args = array();
+        $extra_args = array(
+            'view' => 'draw'
+        );
         if ( null !== $response->tab_override && '' !== $response->tab_override ) {
             $extra_args['tab'] = $response->tab_override;
         }

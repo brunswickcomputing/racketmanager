@@ -137,7 +137,7 @@ final class Admin_Championship_Finals_Template_Test extends TestCase {
         string $name = 'Final',
         int $num_matches = 1
     ): array {
-        $presenter = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ) );
+        $presenter = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver( new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(), null, false ) );
         return $presenter->present_finals(
             array(
                 (object) array(

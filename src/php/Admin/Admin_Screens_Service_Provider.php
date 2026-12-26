@@ -237,7 +237,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
         $container->set(
             Admin_Championship_Finals_Presenter::class,
             fn( Simple_Container $c ): Championship_Finals_Presenter_Interface => new Admin_Championship_Finals_Presenter(
-                $c->get( Admin_Date_Presenter::class )
+                $c->get( Admin_Date_Presenter::class ),
+                $c->get( Manage_Url_Resolver_Interface::class )
             )
         );
         $container->set( Championship_Finals_Presenter_Interface::class, fn( Simple_Container $c ) => $c->get( Admin_Championship_Finals_Presenter::class ) );

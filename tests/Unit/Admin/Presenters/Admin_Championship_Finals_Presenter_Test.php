@@ -21,7 +21,7 @@ final class Admin_Championship_Finals_Presenter_Test extends TestCase {
             'date_format' => 'j M Y',
             'time_format' => 'H:i',
         );
-        $this->presenter             = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ) );
+        $this->presenter             = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver( new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(), null, false ) );
     }
 
     protected function tearDown(): void {
@@ -74,9 +74,51 @@ final class Admin_Championship_Finals_Presenter_Test extends TestCase {
         $this->assertSame( 'Player B', $vm->away_name );
         $this->assertSame( 'Player A - Player B', $vm->teams_label );
         $this->assertSame(
-            'admin.php?page=racketmanager-tournaments&view=fixture&tournament=10&league=20&edit=501&season=2026&final=semi',
+            admin_url( 'admin.php?page=racketmanager-tournaments&view=fixture&tournament=10&league=20&edit=501&season=2026&final=semi' ),
             $vm->match_link
         );
+    }
+
+    public function test_portal_links_for_cup_tournament_and_league(): void {
+        $presenter = new Admin_Championship_Finals_Presenter(
+            new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ),
+            new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver( new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(), null, true )
+        );
+        $cases     = array(
+            'tournament' => array(
+                (object) array( 'id' => 10, 'is_tournament' => true, 'is_cup' => false ),
+                'tournaments/fixture',
+                array( 'tournament' => '10', 'league' => '30', 'edit' => '602', 'season' => '2026', 'final' => 'final' ),
+            ),
+            'cup'        => array(
+                (object) array( 'id' => 5, 'is_tournament' => false, 'is_cup' => true ),
+                'cups/match',
+                array( 'competition_id' => '5', 'league' => '30', 'edit' => '602', 'season' => '2026', 'final' => 'final' ),
+            ),
+            'league'     => array(
+                (object) array( 'id' => 8, 'is_tournament' => false, 'is_cup' => false ),
+                'leagues/match',
+                array( 'league_id' => '30', 'edit' => '602', 'season' => '2026' ),
+            ),
+        );
+        foreach ( $cases as $name => $case ) {
+            $league                       = (object) array( 'id' => 30 );
+            $fixture_details              = new stdClass();
+            $fixture_details->competition = $case[0];
+            $fixture_details->league      = $league;
+            $fixture_details->fixture     = (object) array(
+                'id'     => 602,
+                'season' => '2026',
+                'final'  => 'final',
+            );
+            $fixture_details->home_team   = (object) array( 'name' => 'A' );
+            $fixture_details->away_team   = (object) array( 'name' => 'B' );
+
+            $vm = $presenter->present_fixture_details( $fixture_details, (object) array( 'id' => 10 ), $league, '2026' );
+
+            $expected_url = add_query_arg( $case[2], home_url( '/manage/' . $case[1] ) );
+            $this->assertSame( $expected_url, $vm->match_link, $name );
+        }
     }
 
     public function test_present_cup_final_link(): void {
@@ -102,7 +144,7 @@ final class Admin_Championship_Finals_Presenter_Test extends TestCase {
 
         $this->assertSame( 'Club X - Club Y', $vm->teams_label );
         $this->assertSame(
-            'admin.php?page=racketmanager-cups&view=match&competition_id=5&league=30&edit=602&season=2026&final=final',
+            admin_url( 'admin.php?page=racketmanager-cups&view=match&competition_id=5&league=30&edit=602&season=2026&final=final' ),
             $vm->match_link
         );
     }
@@ -128,7 +170,7 @@ final class Admin_Championship_Finals_Presenter_Test extends TestCase {
         $vm = $this->presenter->present_fixture_details( $fixture_details, null, $league, '2026' );
 
         $this->assertSame(
-            'admin.php?page=racketmanager&subpage=match&league=40&edit=703&season=2026',
+            admin_url( 'admin.php?page=racketmanager-leagues&view=match&league_id=40&edit=703&season=2026' ),
             $vm->match_link
         );
     }

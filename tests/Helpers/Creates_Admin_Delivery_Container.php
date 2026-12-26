@@ -309,7 +309,6 @@ trait Creates_Admin_Delivery_Container {
         $container->set( \Racketmanager\Application\Ports\Option_Gateway_Interface::class, fn() => new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() );
         $container->set( Admin_Date_Presenter::class, fn() => $services['admin_date_presenter'] ?? new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ) );
         $container->set( Admin_League_Matches_Presenter::class, fn( Simple_Container $c ) => $services['admin_league_matches_presenter'] ?? new Admin_League_Matches_Presenter( $c->get( Admin_Date_Presenter::class ) ) );
-        $container->set( Admin_Championship_Finals_Presenter::class, fn( Simple_Container $c ) => $services['admin_championship_finals_presenter'] ?? new Admin_Championship_Finals_Presenter( $c->get( Admin_Date_Presenter::class ) ) );
         $container->set( Player_Repository_Interface::class, fn() => $player_repo );
         $container->set( Fixture_Relation_Loader::class, fn() => $fixture_relation_ldr );
         $container->set( Fixture_Link_Service_Interface::class, fn() => $fixture_link_srv );
@@ -446,6 +445,15 @@ trait Creates_Admin_Delivery_Container {
         $container->set( Results_Checker_Repository_Interface::class, fn() => $results_checker_repo );
         $container->set( Results_Checker_Action_Dispatcher::class, fn() => $services['results_checker_action_dispatcher'] ?? new Results_Checker_Action_Dispatcher( $results_checker_mgr, $results_checker_repo, $guard_instance, $services['results_checker_handler'] ?? new Results_Checker_Handler( $results_checker_mgr, $results_checker_repo ) ) );
         new Admin_Screens_Service_Provider()->register( $container );
+        $container->set(
+            Admin_Championship_Finals_Presenter::class,
+            fn( Simple_Container $c ) => $services['admin_championship_finals_presenter'] ?? new Admin_Championship_Finals_Presenter(
+                $c->get( Admin_Date_Presenter::class ),
+                $services['manage_url_resolver'] ?? ( $c->has( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class )
+                    ? $c->get( \Racketmanager\Application\Ports\Manage_Url_Resolver_Interface::class )
+                    : new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver( new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(), null, false ) )
+            )
+        );
         if ( isset( $services['admin_player_screen'] ) ) {
             $container->set( Admin_Player::class, fn() => $services['admin_player_screen'] );
         }

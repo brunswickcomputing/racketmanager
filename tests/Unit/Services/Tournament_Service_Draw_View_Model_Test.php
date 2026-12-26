@@ -162,7 +162,7 @@ final class Tournament_Service_Draw_View_Model_Test extends TestCase {
 
         $data = $service->get_draw_data( $tournament, $league_entity, array( 'tab' => 'fixtures' ), array() );
 
-        $presenter = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ) );
+        $presenter = new Admin_Championship_Finals_Presenter( new Admin_Date_Presenter( new \Racketmanager\Infrastructure\Gateways\Option\Wp_Option_Gateway() ), new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Url_Resolver( new \Racketmanager\Infrastructure\Wordpress\Routing\Manage_Route_Mapper(), null, false ) );
         $vm        = new Tournament_Draw_Page_View_Model(
             tournament: $data->tournament,
             league: $data->league,
@@ -191,7 +191,7 @@ final class Tournament_Service_Draw_View_Model_Test extends TestCase {
         $this->assertSame( 'Court 1', $presented_fixture->formatted_location );
         $this->assertSame( 'Carlos Alcaraz - Jannik Sinner', $presented_fixture->teams_label );
         $this->assertSame(
-            'admin.php?page=racketmanager-tournaments&view=fixture&tournament=99&league=55&edit=101&season=2026&final=final',
+            admin_url( 'admin.php?page=racketmanager-tournaments&view=fixture&tournament=99&league=55&edit=101&season=2026&final=final' ),
             $presented_fixture->match_link
         );
     }

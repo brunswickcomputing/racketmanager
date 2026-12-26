@@ -27,6 +27,8 @@ use Throwable;
  */
 final readonly class Cup_Match_Admin_Controller {
 
+    private const string CAPABILITY = 'edit_matches';
+
     /**
      * Construct.
      *
@@ -62,7 +64,7 @@ final readonly class Cup_Match_Admin_Controller {
      * @throws Throwable If capability checks, POST action handling, or entity loading fails.
      */
     public function match_page( array $query, array $post ): array {
-        $this->action_guard->assert_capability( 'edit_matches' );
+        $this->action_guard->assert_capability( self::CAPABILITY );
 
         if ( $this->request->is_post() ) {
             $result = $this->handle_post_action( $query, $post );
@@ -140,9 +142,12 @@ final readonly class Cup_Match_Admin_Controller {
             return null;
         }
 
-        $extra_args = ( null !== $response->tab_override && '' !== $response->tab_override )
-            ? array( 'tab' => $response->tab_override )
-            : array();
+        $extra_args = array(
+            'view' => 'draw'
+        );
+        if ( null !== $response->tab_override && '' !== $response->tab_override ) {
+            $extra_args['tab'] = $response->tab_override;
+        }
 
         return array(
             'redirect'     => Admin_Redirect_Url_Builder::cup_screen( $query, $extra_args ),
@@ -210,7 +215,7 @@ final readonly class Cup_Match_Admin_Controller {
     private function load_competition( ?int $competition_id ): object {
         $competition = $competition_id ? $this->competition_lookup->get_competition( $competition_id ) : null;
         if ( ! $competition ) {
-            throw new Competition_Not_Found_Exception( __( 'Competition not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
         }
         return $competition;
     }
@@ -227,7 +232,7 @@ final readonly class Cup_Match_Admin_Controller {
     private function load_league( ?int $league_id ): League {
         $league = $league_id ? $this->league_repository->find_by_id( $league_id ) : null;
         if ( ! $league instanceof League ) {
-            throw new League_Not_Found_Exception( __( 'League not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new League_Not_Found_Exception( esc_html__( 'League not found', 'racketmanager' ) );
         }
         return $league;
     }
@@ -244,7 +249,7 @@ final readonly class Cup_Match_Admin_Controller {
     private function load_match( ?int $match_id ): object {
         $match = $match_id ? $this->fixture_repository->find_by_id( $match_id ) : null;
         if ( ! $match ) {
-            throw new Fixture_Not_Found_Exception( __( 'Match not found', 'racketmanager' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            throw new Fixture_Not_Found_Exception( esc_html__( 'Match not found', 'racketmanager' ) );
         }
         return $match;
     }

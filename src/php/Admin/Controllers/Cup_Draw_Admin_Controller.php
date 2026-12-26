@@ -107,7 +107,7 @@ final readonly class Cup_Draw_Admin_Controller {
                 season: $season,
                 tab: $this->text_param( array( array( $query, 'tab' ) ) ) ?? self::DEFAULT_TAB,
                 finals: $finals,
-                teams: $this->league_standings->get_league_standings( (int) $league->get_id(), '' === (string) $season ? null : (int) $season ),
+                teams: $this->league_standings->get_league_standings( (int) $league->get_id(), '' === $season ? null : (int) $season ),
                 page: $this->text_param( array( array( $query, 'page' ) ) ) ?? self::DEFAULT_PAGE,
                 view: $this->text_param( array( array( $query, 'view' ) ) ) ?? self::DEFAULT_VIEW,
             ),
@@ -154,7 +154,7 @@ final readonly class Cup_Draw_Admin_Controller {
      */
     private function build_redirect_response( array $query, Draw_Action_Response_DTO $response ): array {
         $extra_args = array(
-            'view' => 'draw'
+            'view' => 'draw',
         );
         if ( null !== $response->tab_override && '' !== $response->tab_override ) {
             $extra_args['tab'] = $response->tab_override;

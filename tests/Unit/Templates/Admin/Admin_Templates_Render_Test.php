@@ -1075,6 +1075,7 @@ final class Admin_Templates_Render_Test extends TestCase {
                     'season'             => '2026',
                     'competition_events' => $competition_events,
                     'draw_sizes'         => array( 101 => '8' ),
+                    'entry_counts'       => array( 101 => 5 ),
                 )
             ),
             $warnings
@@ -1083,8 +1084,58 @@ final class Admin_Templates_Render_Test extends TestCase {
         self::assertEmpty( $warnings );
         self::assertMatchesRegularExpression( '#href="https?://[^"]*page=racketmanager-cups&(amp;)?view=draw&(amp;)?competition_id=12&(amp;)?league=101&(amp;)?season=2026"#', $html );
         self::assertStringContainsString( 'Men Championship Draw', $html );
-        self::assertMatchesRegularExpression( '#<td>\s*16\s*</td>#', $html );
+        self::assertMatchesRegularExpression( '#<td>\s*5\s*</td>#', $html );
+        self::assertDoesNotMatchRegularExpression( '#<td>\s*16\s*</td>#', $html );
         self::assertMatchesRegularExpression( '#<td>\s*8\s*</td>#', $html );
+    }
+
+    public function test_render_admin_cup_events_template_without_entry_count_renders_empty_cell(): void {
+        $league = (object) array( 'id' => 101, 'title' => 'Men Draw', 'num_teams_total' => 16 );
+        $html   = $this->renderer->render_to_string(
+            'admin/cup/events',
+            array(
+                'competition'        => (object) array( 'id' => 12 ),
+                'season'             => '2026',
+                'competition_events' => array( (object) array( 'leagues' => array( $league ) ) ),
+                'draw_sizes'         => array( 101 => '8' ),
+                'entry_counts'       => array(),
+            )
+        );
+
+        self::assertDoesNotMatchRegularExpression( '#<td>\s*16\s*</td>#', $html );
+        self::assertMatchesRegularExpression( '#<td>\s*</td>#', $html );
+    }
+
+    public function test_render_admin_event_leagues_template_uses_season_entry_counts(): void {
+        $event  = (object) array(
+            'id'              => 10,
+            'is_championship' => false,
+            'competition'     => (object) array( 'type' => 'league', 'is_league' => true ),
+        );
+        $league = (object) array(
+            'id'                => 101,
+            'title'             => 'Division 1',
+            'is_championship'   => false,
+            'num_teams_total'   => 8,
+            'num_matches_total' => 28,
+        );
+        $html   = $this->renderer->render_to_string(
+            'admin/event/leagues',
+            array(
+                'event'              => $event,
+                'season'             => '2024',
+                'league_id'          => 0,
+                'event_id'           => 10,
+                'league_edit'        => null,
+                'league_title'       => '',
+                'leagues'            => array( $league ),
+                'league_matches_map' => array( 101 => 28 ),
+                'entry_counts'       => array( 101 => 6 ),
+            )
+        );
+
+        self::assertMatchesRegularExpression( '#<td class="">\s*6\s*</td>#', $html );
+        self::assertDoesNotMatchRegularExpression( '#<td class="">\s*8\s*</td>#', $html );
     }
 
     public function test_render_admin_show_clubs_template_with_clubs_and_zero_warnings(): void {
@@ -1162,6 +1213,7 @@ final class Admin_Templates_Render_Test extends TestCase {
                     'league_title'       => '',
                     'leagues'            => array( $league1, $league2 ),
                     'league_matches_map' => array( 101 => 28 ),
+                    'entry_counts'       => array( 101 => 8, 102 => 16 ),
                 )
             ),
             $warnings

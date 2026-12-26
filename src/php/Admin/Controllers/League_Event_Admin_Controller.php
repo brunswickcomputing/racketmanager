@@ -21,6 +21,7 @@ use Racketmanager\Application\Admin\Ports\League_Event_Action_Dispatcher_Interfa
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Competition\Ports\Event_League_Reader_Interface;
 use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Season_Entry_Count_Interface;
 use Racketmanager\Application\League\Ports\League_Service_Interface;
 
 /**
@@ -39,6 +40,7 @@ final readonly class League_Event_Admin_Controller {
      * @param League_Match_Query_Interface             $league_match_queries Service used to build league query data.
      * @param Action_Guard_Interface                   $action_guard Guard used to enforce required permissions.
      * @param League_Event_Action_Dispatcher_Interface $league_event_dispatcher Dispatcher used to handle league event actions.
+     * @param League_Season_Entry_Count_Interface      $entry_counts Season entry count port.
      *
      * @return void
      */
@@ -49,6 +51,7 @@ final readonly class League_Event_Admin_Controller {
         private League_Match_Query_Interface $league_match_queries,
         private Action_Guard_Interface $action_guard,
         private League_Event_Action_Dispatcher_Interface $league_event_dispatcher,
+        private League_Season_Entry_Count_Interface $entry_counts,
     ) {
     }
 
@@ -82,11 +85,29 @@ final readonly class League_Event_Admin_Controller {
             league_name: $league_name,
             league_edit: $league_edit,
             tab: 'leagues',
+            entry_counts: $this->build_entry_counts( $leagues, $season ),
         );
 
         return array(
             'view_model' => $vm,
         );
+    }
+
+    /**
+     * Builds season entry counts keyed by league id.
+     *
+     * @param array  $leagues Leagues for the event.
+     * @param string $season Requested season.
+     *
+     * @return array<int, int>
+     */
+    private function build_entry_counts( array $leagues, string $season ): array {
+        $counts = array();
+        foreach ( $leagues as $league ) {
+            $counts[ (int) $league->id ] = $this->entry_counts->count_for_season( (int) $league->id, $season );
+        }
+
+        return $counts;
     }
 
     /**

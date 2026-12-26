@@ -25,6 +25,7 @@ $season             = $season ?? ( isset( $vm ) ? ( $vm->season ?? '' ) : '' );
 $competition_type   = $event->competition->type instanceof BackedEnum ? $event->competition->type->value : (string) ( $event->competition->type ?? '' );
 $leagues            = $leagues ?? ( isset( $vm ) ? ( $vm->leagues ?? array() ) : array() );
 $league_matches_map = $league_matches_map ?? ( isset( $vm ) ? ( $vm->league_matches_map ?? array() ) : array() );
+$entry_counts_map   = isset( $vm ) ? ( $vm->entry_counts ?? array() ) : array();
 $league_name        = $league_name ?? ( isset( $vm->league_name ) ? $vm->league_name : $vm->league_title ) ?? '';
 $league_id          = $league_id ?? ( isset( $vm ) ? ( $vm->league_id ?? null ) : null );
 $event_id           = $event_id ?? ( isset( $vm ) ? ( isset( $vm->event_id ) ? $vm->event_id : ( $event->id ?? null ) ) : ( $event->id ?? null ) );
@@ -125,7 +126,7 @@ $tournament         = $tournament ?? ( isset( $vm ) ? ( $vm->tournament ?? null 
                                                 "><?php echo esc_html( ( isset( $league->name ) ? $league->name : $league->title ) ?? '' ); ?></a>
                                 </td>
                                 <td class="">
-                                    <?php echo esc_html( $league->num_teams_total ); ?>
+                                    <?php echo esc_html( (string) ( $entry_counts_map[ $league->id ] ?? '' ) ); ?>
                                 </td>
                                 <td class="">
                                     <?php

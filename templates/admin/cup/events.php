@@ -16,6 +16,7 @@ $competition_events = $competition_events ?? ( isset( $vm ) ? ( $vm->competition
 $competition        = $competition ?? ( isset( $vm ) ? ( $vm->competition ?? null ) : null );
 $season             = $season ?? ( isset( $vm ) ? ( $vm->season ?? '' ) : '' );
 $draw_sizes_map     = $draw_sizes ?? ( isset( $vm ) ? ( $vm->draw_sizes ?? array() ) : array() );
+$entry_counts_map   = isset( $vm ) ? ( $vm->entry_counts ?? array() ) : array();
 ?>
     <div class="row">
         <div class="col-12 col-md-6">
@@ -55,7 +56,7 @@ $draw_sizes_map     = $draw_sizes ?? ( isset( $vm ) ? ( $vm->draw_sizes ?? array
                             ?>
                             <tr>
                                 <td><a href="<?php echo esc_url( $draw_url ); ?>"><?php echo esc_html( $league->name ?? ( isset( $league->title ) ? $league->title : '' ) ); ?></a></td>
-                                <td><?php echo esc_html( $league->num_teams_total ?? '' ); ?></td>
+                                <td><?php echo esc_html( (string) ( $entry_counts_map[ $league_id ] ?? '' ) ); ?></td>
                                 <td><?php echo esc_html( (string) ( $draw_sizes_map[ $league_id ] ?? ( isset( $league->draw_size ) ? $league->draw_size : '' ) ) ); ?></td>
                             </tr>
                             <?php

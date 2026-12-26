@@ -127,6 +127,8 @@ use Racketmanager\Application\Tournament\Ports\Tournament_Listing_Interface;
 use Racketmanager\Application\Club\Ports\Team_Service_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Season_Entry_Count_Interface;
+use Racketmanager\Application\League\Ports\League_Season_Match_Count_Interface;
 use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
 use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
@@ -499,9 +501,11 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Competition_Overview_Query_Interface::class ),
                 $c->get( Club_Query_Service_Interface::class ),
                 $c->get( Event_League_Club_Query_Interface::class ),
-                $c->get( League_Match_Query_Interface::class ),
+                $c->get( League_Season_Match_Count_Interface::class ),
                 $c->get( Admin_Entry_Link_Presenter::class ),
-                $c->get( Action_Guard_Interface::class )
+                $c->get( Action_Guard_Interface::class ),
+                $c->get( League_Season_Entry_Count_Interface::class ),
+                $c->get( \Racketmanager\Domain\Ports\Clock_Interface::class )
             )
         );
 
@@ -644,7 +648,8 @@ final readonly class Admin_Screens_Service_Provider implements Service_Provider_
                 $c->get( Event_League_Reader_Interface::class ),
                 $c->get( League_Match_Query_Interface::class ),
                 $c->get( Action_Guard_Interface::class ),
-                $c->get( League_Event_Action_Dispatcher_Interface::class )
+                $c->get( League_Event_Action_Dispatcher_Interface::class ),
+                $c->get( League_Season_Entry_Count_Interface::class )
             )
         );
 

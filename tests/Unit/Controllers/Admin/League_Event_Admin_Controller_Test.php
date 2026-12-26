@@ -66,6 +66,34 @@ final class League_Event_Admin_Controller_Test extends TestCase {
         self::assertSame( array(), $result['view_model']->league_matches_map );
     }
 
+    public function test_entry_counts_use_requested_season_not_hydrated_total(): void {
+        $league = \Racketmanager\Tests\Helpers\League_Test_Factory::from_object( (object) array( 'id' => 5, 'title' => 'Division 1' ) );
+        $league->set_num_teams_total( 16 );
+
+        $reader = $this->createMock( \Racketmanager\Application\Competition\Ports\Event_League_Reader_Interface::class );
+        $reader->method( 'get_leagues' )->willReturn( array( $league ) );
+
+        $league_repository = $this->createMock( \Racketmanager\Domain\Competition\Ports\League_Repository_Interface::class );
+        $league_repository->expects( self::once() )
+            ->method( 'query_league_teams' )
+            ->with( 5, self::callback( static fn( array $args ): bool => '2024' === $args['season'] ), true )
+            ->willReturn( 6 );
+
+        $controller = $this->resolve_controller(
+            League_Event_Admin_Controller::class,
+            array(
+                'event_repository'  => $this->repository_with_event( array( '2024' => array( 'name' => '2024' ) ) ),
+                'event_query_service' => $reader,
+                'league_repository' => $league_repository,
+            )
+        );
+
+        $result = $controller->event_page( array( 'event_id' => '10', 'season' => '2024' ), array() );
+
+        self::assertSame( array( 5 => 6 ), $result['view_model']->entry_counts );
+        self::assertSame( 16, $league->num_teams_total );
+    }
+
     public function test_post_add_league_redirects_back_to_the_league_screen(): void {
         $controller = $this->resolve_controller( League_Event_Admin_Controller::class );
 

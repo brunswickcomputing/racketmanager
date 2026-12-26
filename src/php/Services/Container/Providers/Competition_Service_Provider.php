@@ -96,6 +96,10 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Link_Service_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Result_Manager_Interface;
 use Racketmanager\Application\Fixture\Ports\Fixture_Service_Interface;
 use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Season_Entry_Count_Interface;
+use Racketmanager\Application\League\Queries\Get_League_Season_Entry_Count_Handler;
+use Racketmanager\Application\League\Queries\Get_League_Season_Match_Count_Handler;
+use Racketmanager\Application\League\Ports\League_Season_Match_Count_Interface;
 use Racketmanager\Application\League\Ports\League_Team_Query_Interface;
 use Racketmanager\Application\League\Ports\League_View_State_Interface;
 use Racketmanager\Application\League\Ports\League_Schedule_Service_Interface;
@@ -335,6 +339,8 @@ final readonly class Competition_Service_Provider implements Service_Provider_In
             )
         );
         $container->alias( League_Match_Query_Interface::class, League_Query_Service::class );
+        $container->alias( League_Season_Entry_Count_Interface::class, Get_League_Season_Entry_Count_Handler::class );
+        $container->alias( League_Season_Match_Count_Interface::class, Get_League_Season_Match_Count_Handler::class );
         $container->alias( League_Team_Query_Interface::class, League_Query_Service::class );
         $container->alias( League_View_State_Interface::class, League_Query_Service::class );
 

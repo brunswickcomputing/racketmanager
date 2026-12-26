@@ -508,6 +508,18 @@ trait Creates_Admin_Delivery_Container {
         $container->alias( Registration_Service::class, Registration_Service_Interface::class );
         $container->alias( League_Match_Query_Interface::class, League_Query_Service::class );
         $container->alias( League_Team_Query_Interface::class, League_Query_Service::class );
+        $container->set(
+            \Racketmanager\Application\League\Ports\League_Season_Entry_Count_Interface::class,
+            fn() => new \Racketmanager\Application\League\Queries\Get_League_Season_Entry_Count_Handler( $league_repo )
+        );
+        $container->set(
+            \Racketmanager\Domain\Ports\Clock_Interface::class,
+            fn() => new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
+        );
+        $container->set(
+            \Racketmanager\Application\League\Ports\League_Season_Match_Count_Interface::class,
+            fn() => new \Racketmanager\Application\League\Queries\Get_League_Season_Match_Count_Handler( $league_repo )
+        );
         $container->alias( League_View_State_Interface::class, League_Query_Service::class );
         $standings_reader = $this->createStub( \Racketmanager\Application\League\Ports\League_Standings_Reader_Interface::class );
         $container->set( \Racketmanager\Application\League\Ports\League_Standings_Reader_Interface::class, fn() => $standings_reader );

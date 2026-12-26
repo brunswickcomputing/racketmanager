@@ -12,6 +12,7 @@ declare( strict_types=1 );
 namespace Racketmanager\Services;
 
 use Closure;
+use Racketmanager\Domain\Competition\Draw_Size_Policy;
 use Racketmanager\Domain\Competition\Final_Round_Lookup;
 use Racketmanager\Domain\Competition\Seeding_Policy;
 use Racketmanager\Domain\Tournament\Championship;
@@ -285,33 +286,14 @@ final class Championship_Factory {
         $num_match_days = is_array( $league->current_season )
             ? ( $league->current_season['num_match_days'] ?? 0 )
             : ( $league->current_season->num_match_days ?? 0 );
-        $num_advance    = (int) pow( 2, (int) $num_match_days );
 
         $competition = $league->event->competition ?? null;
-        $is_active   = $competition->is_active ?? false;
-        $is_complete = $competition->is_complete ?? false;
 
-        if ( $is_active || $is_complete ) {
-            $use_teams = true;
-        } elseif ( $num_teams > $num_advance ) {
-            $use_teams = true;
-        } else {
-            $use_teams = false;
-        }
-
-        if ( $use_teams ) {
-            $num_rounds            = (int) ceil( log( max( 1, $num_teams ), 2 ) );
-            $num_teams_first_round = (int) pow( 2, $num_rounds );
-        } else {
-            $num_teams_first_round = $num_advance;
-            $num_rounds            = (int) $num_match_days;
-        }
-
-        return array(
-            'num_teams'             => $num_teams,
-            'num_advance'           => $num_advance,
-            'num_rounds'            => $num_rounds,
-            'num_teams_first_round' => $num_teams_first_round,
+        return Draw_Size_Policy::standard_progression(
+            $num_teams,
+            (int) $num_match_days,
+            (bool) ( $competition->is_active ?? false ),
+            (bool) ( $competition->is_complete ?? false )
         );
     }
 }

@@ -88,7 +88,6 @@ final class Admin_Cup_Delivery_Test extends TestCase {
             flash_store: $this->flash_store,
         );
 
-
         $this->screen = $this->create_screen();
     }
 
@@ -808,6 +807,26 @@ final class Admin_Cup_Delivery_Test extends TestCase {
 
         $league_repository = $this->createStub( League_Repository_Interface::class );
         $league_repository->method( 'query_matches' )->willReturn( 14 );
+        $league_repository->method( 'query_league_teams' )->willReturnCallback(
+            static function ( $league_id, $args = array() ) {
+                if ( '2024' !== ( $args['season'] ?? null ) ) {
+                    return 99;
+                }
+                return 12 === (int) $league_id ? 5 : 3;
+            }
+        );
+        $this->container->set(
+            \Racketmanager\Application\League\Ports\League_Season_Entry_Count_Interface::class,
+            new \Racketmanager\Application\League\Queries\Get_League_Season_Entry_Count_Handler( $league_repository )
+        );
+        $this->container->set(
+            \Racketmanager\Domain\Ports\Clock_Interface::class,
+            fn() => new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
+        );
+        $this->container->set(
+            \Racketmanager\Application\League\Ports\League_Season_Match_Count_Interface::class,
+            new \Racketmanager\Application\League\Queries\Get_League_Season_Match_Count_Handler( $league_repository )
+        );
         $this->container->set(
             League_Query_Service::class,
             new \Racketmanager\Services\Competition\League_Query_Service(
@@ -866,9 +885,10 @@ final class Admin_Cup_Delivery_Test extends TestCase {
         $this->assertStringContainsString( 'view=draw&competition_id=5&league=12&season=2024', $output );
         $this->assertStringContainsString( 'Ladies Plate Draw', $output );
         $this->assertStringContainsString( 'view=draw&competition_id=5&league=13&season=2024', $output );
-        $this->assertMatchesRegularExpression( '#<td>\s*16\s*</td>#', $output );
+        $this->assertMatchesRegularExpression( '#<td>\s*5\s*</td>#', $output );
         $this->assertMatchesRegularExpression( '#<td>\s*8\s*</td>#', $output );
-        $this->assertMatchesRegularExpression( '#<td>\s*10\s*</td>#', $output );
+        $this->assertMatchesRegularExpression( '#<td>\s*3\s*</td>#', $output );
+        $this->assertDoesNotMatchRegularExpression( '#<td>\s*(16|10|99)\s*</td>#', $output );
         $this->assertMatchesRegularExpression( '#<td>\s*14\s*</td>#', $output );
     }
 

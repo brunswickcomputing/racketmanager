@@ -1,18 +1,13 @@
 <?php
 declare( strict_types=1 );
-/**
- * Cup Overview Admin Controller
- *
- * Handles display and actions for cup season overview view.
- *
- * @package RacketManager
- * @subpackage Admin/Controllers
- */
 
 namespace Racketmanager\Admin\Controllers;
 
 use Racketmanager\Admin\Presenters\Admin_Entry_Link_Presenter;
 use Racketmanager\Admin\View_Models\Cup_Overview_Page_View_Model;
+use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Competition\Draw_Size_Policy;
+use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Competition\Exceptions\Competition_Not_Found_Exception;
@@ -20,21 +15,19 @@ use Racketmanager\Domain\Season\Exceptions\Season_Not_Found_Exception;
 use Racketmanager\Application\Admin\Ports\Action_Guard_Interface;
 use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Competition\Ports\Event_League_Club_Query_Interface;
-use Racketmanager\Application\League\Ports\League_Match_Query_Interface;
+use Racketmanager\Application\League\Ports\League_Season_Match_Count_Interface;
+use Racketmanager\Application\League\Ports\League_Season_Entry_Count_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Event_Query_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Lookup_Interface;
 use Racketmanager\Application\Competition\Ports\Competition_Overview_Query_Interface;
+use Throwable;
 
 /**
- * Handles the administration overview page for a cup competition season.
+ * Coordinates the WordPress admin cup overview workflow and builds the page view model.
  *
- * Builds the page view model by validating the requested competition and season,
- * enforcing the required administrative capability, loading competition events,
- * resolving league draw sizes, preparing season metadata, resolving venue details,
- * collecting club entries, and generating entry management links.
- *
- * The controller returns structured response data for the admin layer, including
- * the populated cup overview view model when the request is valid.
+ * The controller enforces the required admin capability, resolves competition and season input,
+ * loads related events, leagues, draw sizes, overview data, entries, and entry links, and may
+ * populate league data back onto event objects while preparing the response.
  */
 final readonly class Cup_Overview_Admin_Controller {
 
@@ -46,9 +39,11 @@ final readonly class Cup_Overview_Admin_Controller {
      * @param Competition_Overview_Query_Interface $competition_overview Competition overview port.
      * @param Club_Query_Service_Interface         $club_service Club service dependency.
      * @param Event_League_Club_Query_Interface    $event_query_service Event query service dependency.
-     * @param League_Match_Query_Interface         $league_match_queries League query service dependency.
+     * @param League_Season_Match_Count_Interface  $match_counts Season match count port.
      * @param Admin_Entry_Link_Presenter           $entry_link_presenter Admin entry link presenter dependency.
      * @param Action_Guard_Interface               $action_guard Action guard dependency.
+     * @param League_Season_Entry_Count_Interface  $entry_counts Season entry count port.
+     * @param Clock_Interface                      $clock Clock port.
      *
      * @return void
      */
@@ -58,25 +53,23 @@ final readonly class Cup_Overview_Admin_Controller {
         private Competition_Overview_Query_Interface $competition_overview,
         private Club_Query_Service_Interface $club_service,
         private Event_League_Club_Query_Interface $event_query_service,
-        private League_Match_Query_Interface $league_match_queries,
+        private League_Season_Match_Count_Interface $match_counts,
         private Admin_Entry_Link_Presenter $entry_link_presenter,
         private Action_Guard_Interface $action_guard,
+        private League_Season_Entry_Count_Interface $entry_counts,
+        private Clock_Interface $clock,
     ) {
     }
 
     /**
-     * Builds the cup overview page view model for the requested competition and season.
+     * Builds the cup overview page view model from the request query.
      *
-     * Validates the current user's capability to edit leagues, resolves the target competition and season from
-     * the query parameters, loads competition events, draw sizes, season metadata, venue details, club entries,
-     * overview data, and entry URLs, then returns the assembled page data.
+     * @param array<string, mixed> $query Request query parameters used to resolve the competition and season.
+     * @param array<string, mixed> $post Request post data; ignored by this action.
      *
-     * @param array $query Request query data containing the competition and season identifiers.
-     * @param array $post Request post data, unused by this method.
+     * @return array{view_model: Cup_Overview_Page_View_Model} Page data containing the cup overview view model.
      *
-     * @return array Page data containing the cup overview view model.
-     * @throws Competition_Not_Found_Exception If the requested competition is not found.
-     * @throws Season_Not_Found_Exception If the requested season is not found.
+     * @throws Throwable If capability validation, request extraction, data lookup, event population, or entry URL generation fails.
      */
     public function overview_page( array $query, array $post ): array {
         unset( $post );
@@ -88,7 +81,9 @@ final readonly class Cup_Overview_Admin_Controller {
 
         $competition        = $this->competition_lookup->get_competition_by_season( $competition_id, $season );
         $competition_events = $this->competition_event->get_events_for_competition( $competition_id, $season );
-        $draw_sizes         = $this->populate_events_and_resolve_draw_sizes( $competition_events );
+        $draw_sizes         = array();
+        $entry_counts       = array();
+        $this->populate_events_and_resolve_draw_sizes( $competition, $competition_events, $season, $draw_sizes, $entry_counts );
 
         $cup_season           = $this->prepare_cup_season( $competition, $competition_id, $season );
         $competition_overview = $this->competition_overview->get_competition_overview( $competition_id, $season );
@@ -103,6 +98,7 @@ final readonly class Cup_Overview_Admin_Controller {
             draw_sizes: $draw_sizes,
             entry_urls: $entry_urls,
             tab: 'overview',
+            entry_counts: $entry_counts,
         );
 
         return array(
@@ -145,11 +141,14 @@ final readonly class Cup_Overview_Admin_Controller {
     /**
      * Populates leagues on competition events and calculates draw sizes for each league.
      *
-     * @param array $competition_events List of competition events.
-     * @return array<int|string, string> Map of league IDs to draw sizes.
+     * @param object                   $competition Competition for the requested season.
+     * @param array                    $competition_events List of competition events.
+     * @param int                      $season Requested season.
+     * @param array<int|string,string> $draw_sizes Map of league IDs to draw sizes (output).
+     * @param array<int|string,int>    $entry_counts Map of league IDs to season entry counts (output).
+     * @return void
      */
-    private function populate_events_and_resolve_draw_sizes( array $competition_events ): array {
-        $draw_sizes = array();
+    private function populate_events_and_resolve_draw_sizes( object $competition, array $competition_events, int $season, array &$draw_sizes, array &$entry_counts ): void {
 
         foreach ( $competition_events as $event ) {
             $leagues = $this->get_event_leagues( $event );
@@ -157,14 +156,13 @@ final readonly class Cup_Overview_Admin_Controller {
                 foreach ( $leagues as $league ) {
                     $league_id = is_object( $league ) ? ( $league->id ?? null ) : ( $league['id'] ?? null );
                     if ( null !== $league_id ) {
-                        $draw_sizes[ $league_id ] = $this->resolve_league_draw_size( $league );
+                        $entry_counts[ $league_id ] = $this->entry_counts->count_for_season( (int) $league_id, (string) $season );
+                        $draw_sizes[ $league_id ]   = $this->resolve_league_draw_size( $league, $competition, $season, $entry_counts[ $league_id ] );
                     }
                 }
                 $this->assign_event_leagues( $event, $leagues );
             }
         }
-
-        return $draw_sizes;
     }
 
     /**
@@ -204,16 +202,29 @@ final readonly class Cup_Overview_Admin_Controller {
      * Resolves the draw size string for a given league.
      *
      * @param object|array $league League object or array data.
+     * @param object       $competition Competition for the requested season.
+     * @param int          $season Requested season.
+     * @param int          $entry_count Entry count for the requested season.
      * @return string Draw size representation.
      */
-    private function resolve_league_draw_size( object|array $league ): string {
+    private function resolve_league_draw_size( object|array $league, object $competition, int $season, int $entry_count ): string {
         if ( is_object( $league ) ) {
-            if ( ! empty( $league->is_championship ) && isset( $league->championship->num_teams_first_round ) ) {
-                return (string) $league->championship->num_teams_first_round;
+            if ( ! empty( $league->is_championship ) ) {
+                $season_config  = $competition->get_season_by_name( (string) $season );
+                $season_config  = (array) ( $season_config ?? array() );
+                $num_match_days = (int) ( $season_config['num_match_days'] ?? 0 );
+                $phase          = Competition::calculate_phase( $season_config, $this->clock->now() );
+                $progression    = Draw_Size_Policy::standard_progression(
+                    $entry_count,
+                    $num_match_days,
+                    false,
+                    in_array( $phase, array( 'end', 'complete' ), true )
+                );
+
+                return (string) $progression['num_teams_first_round'];
             }
 
-            $this->league_match_queries->set_num_matches( $league, true );
-            return (string) ( $league->num_matches_total ?? '' );
+            return (string) $this->match_counts->count_for_season( (int) $league->id, (string) $season );
         }
 
         return (string) ( $league['num_matches_total'] ?? '' );

@@ -143,7 +143,7 @@ final readonly class Cup_Match_Admin_Controller {
         }
 
         $extra_args = array(
-            'view' => 'draw'
+            'view' => 'draw',
         );
         if ( null !== $response->tab_override && '' !== $response->tab_override ) {
             $extra_args['tab'] = $response->tab_override;

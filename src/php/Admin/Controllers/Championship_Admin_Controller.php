@@ -69,13 +69,14 @@ final readonly class Championship_Admin_Controller {
      * @return League|null
      */
     private function resolve_league( ?object $league ): ?League {
-        if ( $league instanceof League ) {
-            return $league;
+        if ( ! $league instanceof League ) {
+            return null;
         }
-
-        $league_id = null;
-
-        return null !== $league_id ? $this->league_service->get_league( $league_id ) : null;
+        $league_id = $league->get_id();
+        if ( null === $league_id ) {
+            return $league; // nothing to re-check against.
+        }
+        return $this->league_service->get_league( $league_id );
     }
 
     /**

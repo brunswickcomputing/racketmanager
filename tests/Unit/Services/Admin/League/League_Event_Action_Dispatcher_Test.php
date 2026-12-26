@@ -6,6 +6,7 @@ namespace Racketmanager\Tests\Unit\Services\Admin\League;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
+use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Shared\Exceptions\Invalid_Status_Exception;
 use Racketmanager\Domain\League\Exceptions\League_Not_Found_Exception;
 use Racketmanager\Services\Admin\League\League_Event_Action_Dispatcher;
@@ -166,9 +167,9 @@ final class League_Event_Action_Dispatcher_Test extends TestCase {
     }
 
     public function test_update_league_uses_injected_league_query_service(): void {
-        $league        = new \stdClass();
-        $league->id    = 53;
-        $league->title = 'Old Title';
+        $league        = new League();
+        $league->set_id( 53 );
+        $league->set_name( 'Old Title' );
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( self::once() )->method( 'get_league' )->with( 53 )->willReturn( $league );
 

@@ -877,7 +877,7 @@ class League {
      * @return string
      */
     public function get_season(): string {
-        return stripslashes( $this->current_season['name'] );
+        return stripslashes( (string) ( $this->current_season['name'] ?? '' ) );
     }
 
     /**

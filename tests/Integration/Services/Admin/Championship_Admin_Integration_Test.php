@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use Racketmanager\Application\Admin\DTO\Admin_Message_Type;
 use Racketmanager\Application\Tournament\DTO\Draw_Action_Request_DTO;
+use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Fixture\Fixture_Factory;
 use Racketmanager\Domain\Result\Result;
 use Racketmanager\Domain\Tournament\Championship;
@@ -443,8 +444,8 @@ class Championship_Admin_Integration_Test extends TestCase {
     }
 
     public function test_manage_fixtures_in_league_add_with_single_digit_time_pads_correctly(): void {
-        $league = new stdClass();
-        $league->id = 123;
+        $league = new League();
+        $league->set_id( 123 );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( self::once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
@@ -487,8 +488,8 @@ class Championship_Admin_Integration_Test extends TestCase {
     }
 
     public function test_manage_fixtures_in_league_add_with_year_month_day_single_digits(): void {
-        $league = new stdClass();
-        $league->id = 123;
+        $league = new League();
+        $league->set_id( 123 );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( self::once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
@@ -533,8 +534,8 @@ class Championship_Admin_Integration_Test extends TestCase {
     }
 
     public function test_manage_fixtures_in_league_add_with_invalid_date_returns_error_result(): void {
-        $league = new stdClass();
-        $league->id = 123;
+        $league = new League();
+        $league->set_id( 123 );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( self::once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
@@ -566,7 +567,8 @@ class Championship_Admin_Integration_Test extends TestCase {
     }
 
     public function test_add_fixtures_validates_all_rows_before_creating_any_fixture(): void {
-        $league = (object) [ 'id' => 123 ];
+        $league = new League();
+        $league->set_id( 123 );
         $league_service = $this->createMock( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
         $fixture_service = $this->createMock( Fixture_Service::class );
@@ -593,7 +595,8 @@ class Championship_Admin_Integration_Test extends TestCase {
     }
 
     public function test_edit_fixtures_validates_all_rows_before_updating_any_fixture(): void {
-        $league = (object) [ 'id' => 123 ];
+        $league = new League();
+        $league->set_id( 123 );
         $league_service = $this->createMock( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );
         $fixtures = [
@@ -628,8 +631,8 @@ class Championship_Admin_Integration_Test extends TestCase {
     }
 
     public function test_manage_fixtures_in_league_edit_synchronizes_start_time(): void {
-        $league = new stdClass();
-        $league->id = 123;
+        $league = new League();
+        $league->set_id( 123 );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( self::once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
@@ -681,8 +684,8 @@ class Championship_Admin_Integration_Test extends TestCase {
     }
 
     public function test_manage_fixtures_in_league_edit_with_invalid_date_returns_error_result(): void {
-        $league = new stdClass();
-        $league->id = 123;
+        $league = new League();
+        $league->set_id( 123 );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( self::once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
@@ -741,14 +744,16 @@ class Championship_Admin_Integration_Test extends TestCase {
             'final'
         );
 
-        $league = new stdClass();
-        $league->id = 123;
-        $league->championship = $championship;
-        $league->event = (object) [
-            'current_season' => [
-                'home_away' => false,
-            ],
-        ];
+        $season = array( 'name' => '2026', 'home_away' => false );
+        $event = new Event();
+        $event->set_current_season( $season );
+
+        $league = new League();
+        $league->set_id( 123 );
+        $league->set_championship( $championship );
+        $league->set_event( $event );
+        $league->set_current_season( $season );
+        $league->set_season( (string) '2026' );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( $this->once() )
@@ -859,9 +864,9 @@ class Championship_Admin_Integration_Test extends TestCase {
             'final'
         );
 
-        $league = new stdClass();
-        $league->id = 123;
-        $league->championship = $championship;
+        $league = new League();
+        $league->set_id( 123 );
+        $league->set_championship( $championship );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( $this->once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
@@ -938,9 +943,9 @@ class Championship_Admin_Integration_Test extends TestCase {
             'final'
         );
 
-        $league = new stdClass();
-        $league->id = 123;
-        $league->championship = $championship;
+        $league = new League();
+        $league->set_id( 123 );
+        $league->set_championship( $championship );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->expects( $this->once() )->method( 'get_league' )->with( 123 )->willReturn( $league );
@@ -1004,14 +1009,14 @@ class Championship_Admin_Integration_Test extends TestCase {
             'final'
         );
 
-        $league = new stdClass();
-        $league->id = 123;
-        $league->championship = $championship;
-        $league->event = (object) [
-            'current_season' => [
-                'home_away' => false,
-            ],
-        ];
+        $season = array( 'name' => '2026', 'home_away' => false );
+        $event = new Event();
+        $event->set_current_season( $season );
+
+        $league = new League();
+        $league->set_id( 123 );
+        $league->set_championship( $championship );
+        $league->set_event( $event );
 
         $league_service = $this->createMock( League_Service::class );
         $league_service->method( 'get_league' )->willReturn( $league );

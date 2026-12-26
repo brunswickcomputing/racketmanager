@@ -6,6 +6,8 @@ namespace Racketmanager\Tests\Unit\Controllers\Admin;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Racketmanager\Admin\Admin_Club;
+use Racketmanager\Domain\Competition\Competition;
+use Racketmanager\Domain\Competition\Event;
 use Racketmanager\Domain\Competition\League;
 use Racketmanager\Domain\Competition\League_Team;
 use Racketmanager\Domain\Team\Team;
@@ -172,19 +174,11 @@ final class Admin_Club_Regression_Test extends TestCase {
 	public function test_display_team_page_with_league_id_uses_league_service_and_league_query_service(): void {
 		$_GET = array( 'edit' => '10', 'league_id' => '42', 'season' => '2026' );
 
-		$competition                  = new stdClass();
-		$competition->type            = 'league';
-		$competition->is_player_entry = false;
-
-		$event              = new stdClass();
-		$event->competition = $competition;
-
-		$league             = new stdClass();
-		$league->id         = 42;
-		$league->title      = 'Division 1';
-		$league->event      = $event;
-		$league->sport      = 'tennis';
-		$league->type       = 'MD';
+        $league             = $this->createMock( League::class );
+		$league->set_id( 42 );
+		$league->set_name( 'Division 1' );
+		$league->set_sport( 'tennis' );
+		$league->set_type( 'MD' );
 
 		$team               = new stdClass();
 		$team->id           = 10;
@@ -233,19 +227,19 @@ final class Admin_Club_Regression_Test extends TestCase {
 			'tournament' => '3',
 		);
 
-		$competition                  = new stdClass();
-		$competition->type            = 'tournament';
-		$competition->is_player_entry = true;
+		$competition                  = new Competition( 'Tournament', 'Tournament', '' );
+		$competition->set_type( 'tournament' );
+		$competition->set_is_player_entry( true );
 
-		$event              = new stdClass();
-		$event->competition = $competition;
+		$event = new Event();
+		$event->set_competition( $competition );
 
-		$league             = new stdClass();
-		$league->id         = 42;
-		$league->title      = 'Singles Draw';
-		$league->event      = $event;
-		$league->type       = 'MS';
-		$league->sport      = 'tennis';
+		$league = new League();
+		$league->set_id( 42 );
+		$league->set_name( 'Singles Draw' );
+		$league->set_type( 'MS' );
+		$league->set_sport( 'tennis' );
+        $league->set_event( $event );
 
 		$tournament         = new \Racketmanager\Domain\Tournament\Tournament();
 		$tournament->set_id( 3 );

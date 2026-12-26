@@ -68,8 +68,8 @@ final class Championship_Admin_Controller_Test extends TestCase {
 			->with( 999 )
 			->willReturn( null );
 
-		$league_stub     = new stdClass();
-		$league_stub->id = 999;
+		$league_stub     = new League();
+		$league_stub->set_id(999);
 
 		$result = $this->controller->handle_championship_page( $league_stub, array(), array() );
 

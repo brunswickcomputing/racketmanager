@@ -151,8 +151,8 @@ final class Competition_Seasons_Admin_Controller_Test extends TestCase {
     }
 
     public function test_throws_when_competition_id_missing(): void {
-        $this->expectException( Invalid_Status_Exception::class );
-        $this->expectExceptionMessage( 'Competition not found' );
+        $this->expectException( Competition_Not_Found_Exception::class );
+        $this->expectExceptionMessageIsOrContains( 'Competition not found' );
 
         $this->controller->seasons_page( array(), array() );
     }
@@ -165,7 +165,7 @@ final class Competition_Seasons_Admin_Controller_Test extends TestCase {
             ->willThrowException( new Competition_Not_Found_Exception( 'Competition not found' ) );
 
         $this->expectException( Invalid_Status_Exception::class );
-        $this->expectExceptionMessage( 'Competition not found' );
+        $this->expectExceptionMessageIsOrContains( 'Competition not found' );
 
         $this->controller->seasons_page( array( 'competition_id' => '99' ), array() );
     }

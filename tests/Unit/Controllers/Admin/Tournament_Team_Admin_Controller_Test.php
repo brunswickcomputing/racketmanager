@@ -143,4 +143,78 @@ final class Tournament_Team_Admin_Controller_Test extends TestCase {
         self::assertSame( $team, $result['view_model']->team );
         self::assertFalse( property_exists( $result['view_model']->team, 'roster' ) );
     }
+
+    public function test_handle_returns_error_if_team_not_specified(): void {
+        $this->team_service->expects( self::never() )->method( 'get_team_by_id' );
+
+        $result = $this->controller->handle( [] );
+
+        self::assertSame( [ 'message' => 'Team not specified', 'message_type' => true ], $result );
+    }
+
+    public function test_handle_returns_error_if_team_not_found(): void {
+        $competition                  = new stdClass();
+        $competition->is_player_entry = false;
+        $event                        = new \Racketmanager\Domain\Competition\Event();
+        $event->set_competition( $competition );
+        $league                       = $this->createStub( \Racketmanager\Domain\Competition\League::class );
+        League_Test_Factory::set_property( $league, 'event', $event );
+
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_query_service->expects( self::once() )->method( 'get_team_dtls' )->with( $league, 123 )->willReturn( false );
+
+        $result = $this->controller->handle( [ 'edit' => '123', 'league_id' => '7' ] );
+
+        self::assertSame( [ 'message' => 'Team not found', 'message_type' => true ], $result );
+    }
+
+    public function test_handle_returns_error_if_tournament_not_found(): void {
+        $this->tournament_service->method( 'get_tournament' )->willThrowException( new \Racketmanager\Domain\Tournament\Exceptions\Tournament_Not_Found_Exception( 'Tournament not found' ) );
+        $this->team_service->expects( self::never() )->method( 'get_team_by_id' );
+
+        $result = $this->controller->handle( [ 'edit' => '123', 'tournament' => '999' ] );
+
+        self::assertSame( [ 'message' => 'Tournament not found', 'message_type' => true ], $result );
+    }
+
+    public function test_handle_uses_player_team_file_for_player_entry(): void {
+        $competition                  = new stdClass();
+        $competition->is_player_entry = true;
+        $event                        = new \Racketmanager\Domain\Competition\Event();
+        $event->set_competition( $competition );
+        $league                       = $this->createStub( \Racketmanager\Domain\Competition\League::class );
+        League_Test_Factory::set_property( $league, 'event', $event );
+
+        $this->league_service->method( 'get_league' )->willReturn( $league );
+        $this->league_query_service->method( 'get_team_dtls' )->willReturn( new stdClass() );
+        $this->club_service->method( 'get_clubs' )->willReturn( [] );
+
+        $result = $this->controller->handle( [ 'edit' => '123', 'league_id' => '7', 'season' => '2026' ] );
+
+        self::assertSame( 'player-team.php', $result['view_model']->file );
+        self::assertSame( '2026', $result['view_model']->season );
+        self::assertSame( $league, $result['view_model']->league );
+    }
+
+    public function test_handle_returns_error_if_team_service_throws_not_found(): void {
+        $this->team_service->method( 'get_team_by_id' )->willThrowException( new \Racketmanager\Domain\Team\Exceptions\Team_Not_Found_Exception( 'Team 123 not found' ) );
+
+        $result = $this->controller->handle( [ 'edit' => '123' ] );
+
+        self::assertSame( [ 'message' => 'Team 123 not found', 'message_type' => true ], $result );
+    }
+
+    public function test_handle_uses_default_context_without_league(): void {
+        $this->team_service->method( 'get_team_by_id' )->willReturn( Team_Factory::from_array( [ 'id' => 123, 'title' => 'Domain Team' ] ) );
+        $this->club_service->method( 'get_clubs' )->willReturn( [] );
+
+        $result = $this->controller->handle( [ 'edit' => '123' ] );
+
+        $view_model = $result['view_model'];
+        self::assertSame( 'team.php', $view_model->file );
+        self::assertSame( '', $view_model->season );
+        self::assertSame( [], $view_model->match_days );
+        self::assertNull( $view_model->league );
+        self::assertNull( $view_model->tournament );
+    }
 }

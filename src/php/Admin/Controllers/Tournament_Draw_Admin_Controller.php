@@ -72,7 +72,7 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
         $this->action_guard->assert_capability( 'edit_matches' );
 
         $tournament_id = isset( $query['tournament'] ) ? (int) $query['tournament'] : null;
-        $league_id     = isset( $query['league'] ) ? (int) $query['league'] : ( isset( $query['league_id'] ) ? (int) $query['league_id'] : ( isset( $post['league_id'] ) ? (int) $post['league_id'] : null ) );
+        $league_id     = $this->resolve_league_id( $query, $post );
 
         $tournament = $this->tournament_lookup->get_tournament( $tournament_id );
 
@@ -149,5 +149,30 @@ final readonly class Tournament_Draw_Admin_Controller implements Tournament_Draw
         );
 
         return $this->draw_action_dispatcher->handle( $dto );
+    }
+
+    /**
+     * Resolves the league identifier from request query or post data.
+     *
+     * Uses the `league` query value when present; otherwise, falls back to the
+     * `league_id` post value.
+     *
+     * @param array $query Query parameters that may contain a `league` value.
+     * @param array $post Post data that may contain a `league_id` value.
+     *
+     * @return int|null The resolved league ID, or null when no league value is provided.
+     */
+    private function resolve_league_id( array $query, array $post ): ?int {
+        $candidates = array(
+            $query['league'] ?? null,
+            $query['league_id'] ?? null,
+            $post['league_id'] ?? null,
+        );
+        foreach ( $candidates as $candidate ) {
+            if ( null !== $candidate ) {
+                return (int) $candidate;
+            }
+        }
+        return null;
     }
 }

@@ -58,11 +58,7 @@ final readonly class Competition_Seasons_Admin_Controller {
     public function seasons_page( array $query, array $post ): array {
         $this->action_guard->assert_capability( 'edit_leagues' );
 
-        $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : ( isset( $post['competition_id'] ) ? intval( $post['competition_id'] ) : 0 );
-
-        if ( ! $competition_id ) {
-            throw new Invalid_Status_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
-        }
+        $competition_id = $this->resolve_competition_id( $query, $post );
 
         try {
             $competition = $this->competition_lookup->get_by_id( $competition_id );
@@ -80,6 +76,26 @@ final readonly class Competition_Seasons_Admin_Controller {
                 competition_id: $competition_id,
             ),
         );
+    }
+
+    /**
+     * Resolves the competition identifier from request query or post data.
+     *
+     * @param array<string, mixed> $query Request query parameters.
+     * @param array<string, mixed> $post Request post parameters.
+     *
+     * @return int The resolved competition ID.
+     *
+     * @throws Competition_Not_Found_Exception When no valid competition ID is provided.
+     */
+    private function resolve_competition_id( array $query, array $post ): int {
+        $competition_id = isset( $query['competition_id'] ) ? intval( $query['competition_id'] ) : intval( $post['competition_id'] ?? 0 );
+
+        if ( ! $competition_id ) {
+            throw new Competition_Not_Found_Exception( esc_html__( 'Competition not found', 'racketmanager' ) );
+        }
+
+        return $competition_id;
     }
 
     /**

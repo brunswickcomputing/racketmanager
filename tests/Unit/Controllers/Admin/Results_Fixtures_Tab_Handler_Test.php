@@ -299,6 +299,126 @@ final class Results_Fixtures_Tab_Handler_Test extends TestCase {
         self::assertNull( $method->invoke( $this->handler, 'invalid-non-numeric' ) );
     }
 
+    public function test_characterization_dto_input_is_returned_unchanged(): void {
+        $this->fixture_repository->expects( self::never() )->method( 'find_by_id' );
+        $dto = Admin_Results_Match_DTO::from_match( (object) array( 'id' => 3, 'match_title' => 'X' ) );
+
+        $method = new ReflectionMethod( $this->handler, 'hydrate_match' );
+
+        self::assertSame( $dto, $method->invoke( $this->handler, $dto ) );
+    }
+
+    public function test_characterization_numeric_id_with_missing_record_returns_null(): void {
+        $this->fixture_repository->expects( self::once() )
+            ->method( 'find_by_id' )
+            ->with( 42 )
+            ->willReturn( null );
+
+        $method = new ReflectionMethod( $this->handler, 'hydrate_match' );
+
+        self::assertNull( $method->invoke( $this->handler, 42 ) );
+    }
+
+    public function test_characterization_id_only_row_falls_back_to_original_row(): void {
+        $this->fixture_repository->expects( self::once() )
+            ->method( 'find_by_id' )
+            ->with( 7 )
+            ->willReturn( null );
+
+        $method = new ReflectionMethod( $this->handler, 'hydrate_match' );
+        $result = $method->invoke( $this->handler, (object) array( 'id' => '7', 'confirmed' => 'A' ) );
+
+        self::assertInstanceOf( Admin_Results_Match_DTO::class, $result );
+        self::assertSame( 7, $result->id );
+        self::assertSame( 'Approved', $result->confirmed_display );
+    }
+
+    public function test_characterization_row_preserves_nonempty_confirmed_display(): void {
+        $this->fixture_repository->expects( self::never() )->method( 'find_by_id' );
+        $match = (object) array(
+            'id'                 => 70,
+            'match_title'        => 'X',
+            'confirmed_display'  => 'Custom',
+            'confirmed'          => 'A',
+        );
+
+        $method = new ReflectionMethod( $this->handler, 'hydrate_match' );
+        $result = $method->invoke( $this->handler, $match );
+
+        self::assertSame( 'Custom', $result->confirmed_display );
+    }
+
+    public function test_characterization_fixture_input_is_not_looked_up(): void {
+        $this->fixture_repository->expects( self::never() )->method( 'find_by_id' );
+        $fixture = new Fixture();
+        $fixture->set_id( 8 );
+        $fixture->set_match_title( 'Direct' );
+
+        $method = new ReflectionMethod( $this->handler, 'hydrate_match' );
+        $result = $method->invoke( $this->handler, $fixture );
+
+        self::assertSame( 8, $result->id );
+        self::assertSame( 'Direct', $result->match_title );
+    }
+
+    public function test_characterization_fixture_reads_league_from_cache(): void {
+        $this->league_repository->expects( self::never() )->method( 'find_by_id' );
+        $league  = (object) array( 'id' => 5, 'title' => 'Cached League' );
+        $fixture = new Fixture();
+        $fixture->set_id( 1 );
+        $fixture->set_league_id( 5 );
+        $fixture->set_match_title( 'T' );
+        $fixture->set_link( '/fallback/' );
+        $cache = array( 5 => $league );
+
+        $method = new ReflectionMethod( $this->handler, 'hydrate_match' );
+        $method->invokeArgs( $this->handler, array( $fixture, null, &$cache ) );
+
+        self::assertSame( $league, $fixture->get_league() );
+        self::assertSame( $league, $cache[5] );
+    }
+
+    public function test_characterization_fixture_writes_loaded_league_to_cache(): void {
+        $league = $this->createStub( \Racketmanager\Domain\Competition\League::class );
+        $this->league_repository->expects( self::once() )
+            ->method( 'find_by_id' )
+            ->with( 6 )
+            ->willReturn( $league );
+        $fixture = new Fixture();
+        $fixture->set_id( 2 );
+        $fixture->set_league_id( 6 );
+        $fixture->set_match_title( 'T' );
+        $fixture->set_link( '/fallback/' );
+        $cache = array();
+
+        $method = new ReflectionMethod( $this->handler, 'hydrate_match' );
+        $method->invokeArgs( $this->handler, array( $fixture, null, &$cache ) );
+
+        self::assertSame( array( 6 => $league ), $cache );
+    }
+
+    public function test_characterization_fixture_without_league_uses_get_link_and_get_title(): void {
+        $fixture = new Fixture();
+        $fixture->set_id( 3 );
+        $fixture->set_link( '/match/fallback/' );
+        $fixture->set_confirmed( 'P' );
+        $fixture->set_teams(
+            array(
+                'home' => (object) array( 'title' => 'Home Team' ),
+                'away' => (object) array( 'title' => 'Away Team' ),
+            )
+        );
+        $cache = array();
+
+        $method = new ReflectionMethod( $this->handler, 'hydrate_match' );
+        $result = $method->invokeArgs( $this->handler, array( $fixture, null, &$cache ) );
+
+        self::assertSame( '/match/fallback/', $result->link );
+        self::assertSame( 'Home Team - Away Team', $result->match_title );
+        self::assertSame( 'Awaiting confirmation', $result->confirmed_display );
+        self::assertSame( array(), $cache );
+    }
+
     public function test_hydrate_match_handles_failed_repository_lookup(): void {
         $this->fixture_repository->expects( self::exactly( 2 ) )
             ->method( 'find_by_id' )
@@ -702,6 +822,45 @@ final class Results_Fixtures_Tab_Handler_Test extends TestCase {
         self::assertSame( 'Premier Division', $dto->league_name );
         self::assertSame( 'Lawn Tennis Club - Court Club', $dto->match_title );
         self::assertSame( 'https://example.test/league/premier/fixture/201/', $dto->link );
+    }
+
+    public function test_hydrate_match_falls_back_to_fixture_link_when_service_returns_empty_with_league(): void {
+        $relation_loader = $this->createMock( Fixture_Relation_Loader::class );
+        $link_service    = $this->createMock( Fixture_Link_Service_Interface::class );
+        $handler         = new Results_Fixtures_Tab_Handler(
+            $this->fixture_repository,
+            $this->match_presenter,
+            $this->option_service,
+            $relation_loader,
+            $link_service
+        );
+
+        $league  = $this->createStub( \Racketmanager\Domain\Competition\League::class );
+        $fixture = new Fixture();
+        $fixture->set_id( 203 );
+        $fixture->set_league_id( 11 );
+        $fixture->set_match_title( 'Fixture with empty service link' );
+        $fixture->set_link( '/fallback/203/' );
+
+        $relation_loader->expects( self::once() )
+            ->method( 'load' )
+            ->with( $fixture )
+            ->willReturnCallback(
+                function ( Fixture $loaded_fixture ) use ( $league ) {
+                    $loaded_fixture->set_league( $league );
+                    return $loaded_fixture;
+                }
+            );
+
+        $link_service->expects( self::once() )
+            ->method( 'get_fixture_link' )
+            ->with( $fixture, $league, null, null )
+            ->willReturn( '' );
+
+        $method = new ReflectionMethod( $handler, 'hydrate_match' );
+        $dto    = $method->invoke( $handler, $fixture );
+
+        self::assertSame( '/fallback/203/', $dto->link );
     }
 
     public function test_hydrate_match_falls_back_gracefully_when_link_service_returns_empty(): void {

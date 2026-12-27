@@ -287,4 +287,136 @@ final class Admin_Championship_Finals_Presenter_Test extends TestCase {
         $this->assertSame( 'Home team', $vm->away_tip );
         $this->assertSame( '-', $vm->formatted_score );
     }
+
+    public function test_present_away_winner_takes_precedence_over_home_host(): void {
+        $league      = (object) array( 'id' => 1 );
+        $competition = (object) array( 'id' => 1 );
+
+        $fixture_details = (object) array(
+            'competition' => $competition,
+            'league'      => $league,
+            'fixture'     => (object) array(
+                'id'        => 12,
+                'home_team' => '101',
+                'away_team' => '102',
+                'winner_id' => 102,
+                'host'      => 'home',
+            ),
+            'home_team'   => (object) array( 'name' => 'Home Team' ),
+            'away_team'   => (object) array( 'name' => 'Away Team' ),
+        );
+
+        $vm = $this->presenter->present_fixture_details( $fixture_details, null, $league, '2026' );
+
+        $this->assertSame( '', $vm->home_class );
+        $this->assertSame( '', $vm->home_tip );
+        $this->assertSame( 'winner', $vm->away_class );
+        $this->assertSame( 'Match winner', $vm->away_tip );
+    }
+
+    public function test_zero_winner_id_uses_home_host_and_non_numeric_team_id_is_not_winner(): void {
+        $league      = (object) array( 'id' => 1 );
+        $competition = (object) array( 'id' => 1 );
+        $cases       = array(
+            array(
+                (object) array(
+                    'id'        => 13,
+                    'home_team' => '0',
+                    'away_team' => '102',
+                    'winner_id' => '0',
+                    'host'      => 'home',
+                ),
+                'host',
+                'Home team',
+                '',
+                '',
+            ),
+            array(
+                (object) array(
+                    'id'        => 14,
+                    'home_team' => '101-not-numeric',
+                    'away_team' => '102',
+                    'winner_id' => 101,
+                    'host'      => 'away',
+                ),
+                '',
+                '',
+                'host',
+                'Home team',
+            ),
+        );
+
+        foreach ( $cases as $case ) {
+            $fixture_details = (object) array(
+                'competition' => $competition,
+                'league'      => $league,
+                'fixture'     => $case[0],
+                'home_team'   => (object) array( 'name' => 'Home Team' ),
+                'away_team'   => (object) array( 'name' => 'Away Team' ),
+            );
+
+            $vm = $this->presenter->present_fixture_details( $fixture_details, null, $league, '2026' );
+
+            $this->assertSame( $case[1], $vm->home_class );
+            $this->assertSame( $case[2], $vm->home_tip );
+            $this->assertSame( $case[3], $vm->away_class );
+            $this->assertSame( $case[4], $vm->away_tip );
+        }
+    }
+
+    public function test_zero_dates_and_midnight_time_format_as_na(): void {
+        $league      = (object) array( 'id' => 1 );
+        $competition = (object) array( 'id' => 1 );
+
+        foreach ( array( '0000-00-00', '0000-00-00 00:00:00' ) as $zero_date ) {
+            $fixture_details = (object) array(
+                'competition' => $competition,
+                'league'      => $league,
+                'fixture'     => (object) array(
+                    'id'      => 15,
+                    'date'    => $zero_date,
+                    'hour'    => '14',
+                    'minutes' => '00',
+                ),
+            );
+
+            $vm = $this->presenter->present_fixture_details( $fixture_details, null, $league, '2026' );
+
+            $this->assertSame( 'N/A', $vm->formatted_date );
+        }
+
+        $midnight_details = (object) array(
+            'competition' => $competition,
+            'league'      => $league,
+            'fixture'     => (object) array(
+                'id'      => 16,
+                'date'    => '2026-07-12 00:00:00',
+                'hour'    => '00',
+                'minutes' => '00',
+            ),
+        );
+
+        $midnight_vm = $this->presenter->present_fixture_details( $midnight_details, null, $league, '2026' );
+
+        $this->assertSame( '12 Jul 2026', $midnight_vm->formatted_date );
+        $this->assertSame( 'N/A', $midnight_vm->formatted_time );
+    }
+
+    public function test_missing_match_season_uses_requested_season_in_link(): void {
+        $league      = (object) array( 'id' => 1 );
+        $competition = (object) array( 'id' => 1 );
+
+        $fixture_details = (object) array(
+            'competition' => $competition,
+            'league'      => $league,
+            'fixture'     => (object) array( 'id' => 17 ),
+        );
+
+        $vm = $this->presenter->present_fixture_details( $fixture_details, null, $league, '2030' );
+
+        $this->assertSame(
+            admin_url( 'admin.php?page=racketmanager-leagues&view=match&league_id=1&edit=17&season=2030' ),
+            $vm->match_link
+        );
+    }
 }

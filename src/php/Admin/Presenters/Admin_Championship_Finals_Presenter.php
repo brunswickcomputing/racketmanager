@@ -20,7 +20,7 @@ use Racketmanager\Application\Fixture\Ports\Fixture_Detail_Service_Interface;
 /**
  * Maps championship finals to preformatted fixture view models.
  */
-final class Admin_Championship_Finals_Presenter implements Championship_Finals_Presenter_Interface {
+final readonly class Admin_Championship_Finals_Presenter implements Championship_Finals_Presenter_Interface {
 
     /**
      * Constructor.
@@ -123,117 +123,30 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
      * @return Admin_Championship_Final_Fixture_View_Model View model.
      */
     public function present_fixture_details( object $fixture_details, ?object $tournament, object $league, string $season ): Admin_Championship_Final_Fixture_View_Model {
-        $match     = $fixture_details->fixture ?? (object) array();
-        $comp      = $fixture_details->competition ?? ( $league->event->competition ?? (object) array() );
-        $evt       = $fixture_details->event ?? ( $league->event ?? (object) array() );
-        $lg        = $fixture_details->league ?? $league;
-        $home_team = $fixture_details->home_team->team ?? ( $fixture_details->home_team ?? null );
-        $away_team = $fixture_details->away_team->team ?? ( $fixture_details->away_team ?? null );
+        $match          = $fixture_details->fixture ?? (object) array();
+        $competition    = $fixture_details->competition ?? ( $league->event->competition ?? (object) array() );
+        $event          = $fixture_details->event ?? ( $league->event ?? (object) array() );
+        $fixture_league = $fixture_details->league ?? $league;
+        $home_team      = $fixture_details->home_team->team ?? ( $fixture_details->home_team ?? null );
+        $away_team      = $fixture_details->away_team->team ?? ( $fixture_details->away_team ?? null );
 
-        $formatted_date = ( isset( $match->date ) && '' !== $match->date && '0000-00-00' !== $match->date && '0000-00-00 00:00:00' !== $match->date )
-            ? $this->date_presenter->format_date( (string) $match->date )
-            : 'N/A';
+        $formatted_date     = $this->format_fixture_date( $match );
+        $formatted_time     = $this->format_fixture_time( $match );
+        $formatted_location = $this->format_location( $match );
+        $home_name          = $this->resolve_team_name( $home_team );
+        $away_name          = $this->resolve_team_name( $away_team );
 
-        $hour_min       = ( $match->hour ?? '' ) . ':' . ( $match->minutes ?? '' );
-        $formatted_time = ( '00:00' === $hour_min || ! isset( $match->hour ) || '' === $match->hour || empty( $match->date ) )
-            ? 'N/A'
-            : $this->date_presenter->format_time( (string) $match->date );
-
-        $formatted_location = ( isset( $match->location ) && '' !== $match->location )
-            ? (string) $match->location
-            : 'N/A';
-
-        $home_name = is_object( $home_team ) && method_exists( $home_team, 'get_name' )
-            ? $home_team->get_name()
-            : (string) ( $home_team->name ?? $home_team->title ?? '' );
-
-        $away_name = is_object( $away_team ) && method_exists( $away_team, 'get_name' )
-            ? $away_team->get_name()
-            : (string) ( $away_team->name ?? $away_team->title ?? '' );
-
-        $teams_label = trim( $home_name . ' - ' . $away_name );
-
-        $home_class = '';
-        $away_class = '';
-        $home_tip   = '';
-        $away_tip   = '';
-
-        $winner_id = ! empty( $match->winner_id ) ? (int) $match->winner_id : null;
-        $home_id   = isset( $match->home_team ) && is_numeric( $match->home_team ) ? (int) $match->home_team : null;
-        $away_id   = isset( $match->away_team ) && is_numeric( $match->away_team ) ? (int) $match->away_team : null;
-
-        if ( null !== $winner_id && null !== $home_id && $winner_id === $home_id ) {
-            $home_class = 'winner';
-            $home_tip   = 'Match winner';
-        } elseif ( null !== $winner_id && null !== $away_id && $winner_id === $away_id ) {
-            $away_class = 'winner';
-            $away_tip   = 'Match winner';
-        } elseif ( isset( $match->host ) ) {
-            if ( 'home' === $match->host ) {
-                $home_class = 'host';
-                $home_tip   = 'Home team';
-            } elseif ( 'away' === $match->host ) {
-                $away_class = 'host';
-                $away_tip   = 'Home team';
-            }
-        }
-
-        $formatted_score = ( isset( $match->home_points ) && null !== $match->home_points && isset( $match->away_points ) && null !== $match->away_points )
-            ? sprintf( '%d-%d', (int) $match->home_points, (int) $match->away_points )
-            : '-';
-
-        $is_tournament = ! empty( $comp->is_tournament );
-        $is_cup        = ! empty( $comp->is_cup );
-
-        $match_id     = (string) ( $match->id ?? '' );
-        $match_season = (string) ( $match->season ?? $season );
-        $match_final  = (string) ( $match->final ?? '' );
-        $league_id    = (string) ( $lg->id ?? '' );
-
-        if ( $is_tournament ) {
-            $tournament_id = (string) ( $tournament->id ?? '' );
-            $match_link    = $this->url_resolver->get_url(
-                'tournaments',
-                'fixture',
-                array(
-                    'tournament' => $tournament_id,
-                    'league'     => $league_id,
-                    'edit'       => $match_id,
-                    'season'     => $match_season,
-                    'final'      => $match_final,
-                )
-            );
-        } elseif ( $is_cup ) {
-            $competition_id = (string) ( $comp->id ?? '' );
-            $match_link     = $this->url_resolver->get_url(
-                'cups',
-                'match',
-                array(
-                    'competition_id' => $competition_id,
-                    'league'         => $league_id,
-                    'edit'           => $match_id,
-                    'season'         => $match_season,
-                    'final'          => $match_final,
-                )
-            );
-        } else {
-            $match_link = $this->url_resolver->get_url(
-                'leagues',
-                'match',
-                array(
-                    'league_id' => $league_id,
-                    'edit'      => $match_id,
-                    'season'    => $match_season,
-                )
-            );
-        }
+        $teams_label     = trim( $home_name . ' - ' . $away_name );
+        $highlights      = $this->resolve_team_highlights( $match );
+        $formatted_score = $this->format_score( $match );
+        $match_link      = $this->build_match_link( $match, $competition, $fixture_league, $tournament, $season );
 
         return new Admin_Championship_Final_Fixture_View_Model(
             fixture_details: $fixture_details,
             fixture: $match,
-            league: $lg,
-            event: $evt,
-            competition: $comp,
+            league: $fixture_league,
+            event: $event,
+            competition: $competition,
             home_team: $home_team,
             away_team: $away_team,
             formatted_date: $formatted_date,
@@ -243,11 +156,182 @@ final class Admin_Championship_Finals_Presenter implements Championship_Finals_P
             teams_label: $teams_label,
             home_name: $home_name,
             away_name: $away_name,
-            home_class: $home_class,
-            away_class: $away_class,
-            home_tip: $home_tip,
-            away_tip: $away_tip,
+            home_class: $highlights['home_class'],
+            away_class: $highlights['away_class'],
+            home_tip: $highlights['home_tip'],
+            away_tip: $highlights['away_tip'],
             formatted_score: $formatted_score,
+        );
+    }
+
+    /**
+     * Format the fixture date, or 'N/A' when empty or a zero date.
+     *
+     * @param object $match Fixture.
+     *
+     * @return string
+     */
+    private function format_fixture_date( object $match ): string {
+        return ( isset( $match->date ) && '' !== $match->date && '0000-00-00' !== $match->date && '0000-00-00 00:00:00' !== $match->date )
+            ? $this->date_presenter->format_date( (string) $match->date )
+            : 'N/A';
+    }
+
+    /**
+     * Format the fixture time, or 'N/A' when not set.
+     *
+     * @param object $match Fixture.
+     *
+     * @return string
+     */
+    private function format_fixture_time( object $match ): string {
+        $hour_min = ( $match->hour ?? '' ) . ':' . ( $match->minutes ?? '' );
+
+        return ( '00:00' === $hour_min || ! isset( $match->hour ) || '' === $match->hour || empty( $match->date ) )
+            ? 'N/A'
+            : $this->date_presenter->format_time( (string) $match->date );
+    }
+
+    /**
+     * Format the fixture location, or 'N/A' when not set.
+     *
+     * @param object $match Fixture.
+     *
+     * @return string
+     */
+    private function format_location( object $match ): string {
+        return ( isset( $match->location ) && '' !== $match->location )
+            ? (string) $match->location
+            : 'N/A';
+    }
+
+    /**
+     * Resolve a team display name.
+     *
+     * @param mixed $team Team.
+     *
+     * @return string
+     */
+    private function resolve_team_name( mixed $team ): string {
+        return is_object( $team ) && method_exists( $team, 'get_name' )
+            ? $team->get_name()
+            : $team->name ?? $team->title ?? '';
+    }
+
+    /**
+     * Format the fixture score, or '-' when points are missing.
+     *
+     * @param object $match Fixture.
+     *
+     * @return string
+     */
+    private function format_score( object $match ): string {
+        return ( isset( $match->home_points ) && isset( $match->away_points ) )
+            ? sprintf( '%d-%d', (int) $match->home_points, (int) $match->away_points )
+            : '-';
+    }
+
+    /**
+     * Resolve winner/host highlight classes and tooltips for both teams.
+     *
+     * @param object $match Fixture.
+     *
+     * @return array{home_class: string, home_tip: string, away_class: string, away_tip: string}
+     */
+    private function resolve_team_highlights( object $match ): array {
+        $highlights = array(
+            'home_class' => '',
+            'home_tip'   => '',
+            'away_class' => '',
+            'away_tip'   => '',
+        );
+
+        $winner_id = ! empty( $match->winner_id ) ? (int) $match->winner_id : null;
+        $home_id   = $this->int_or_null( $match->home_team ?? null );
+        $away_id   = $this->int_or_null( $match->away_team ?? null );
+
+        if ( null !== $winner_id && null !== $home_id && $winner_id === $home_id ) {
+            $highlights['home_class'] = 'winner';
+            $highlights['home_tip']   = 'Match winner';
+        } elseif ( null !== $winner_id && null !== $away_id && $winner_id === $away_id ) {
+            $highlights['away_class'] = 'winner';
+            $highlights['away_tip']   = 'Match winner';
+        } elseif ( isset( $match->host ) ) {
+            if ( 'home' === $match->host ) {
+                $highlights['home_class'] = 'host';
+                $highlights['home_tip']   = 'Home team';
+            } elseif ( 'away' === $match->host ) {
+                $highlights['away_class'] = 'host';
+                $highlights['away_tip']   = 'Home team';
+            }
+        }
+
+        return $highlights;
+    }
+
+    /**
+     * Cast a numeric value to int, or return null when not numeric (including null).
+     *
+     * @param mixed $value Value.
+     *
+     * @return int|null
+     */
+    private function int_or_null( mixed $value ): ?int {
+        return is_numeric( $value ) ? (int) $value : null;
+    }
+
+    /**
+     * Build the admin link to the match for a tournament, cup or league.
+     *
+     * @param object      $match          Fixture.
+     * @param object      $competition    Competition.
+     * @param object      $fixture_league League.
+     * @param object|null $tournament     Tournament.
+     * @param string      $season         Fallback season.
+     *
+     * @return string
+     */
+    private function build_match_link( object $match, object $competition, object $fixture_league, ?object $tournament, string $season ): string {
+        $match_id     = (string) ( $match->id ?? '' );
+        $match_season = (string) ( $match->season ?? $season );
+        $match_final  = (string) ( $match->final ?? '' );
+        $league_id    = (string) ( $fixture_league->id ?? '' );
+
+        if ( ! empty( $competition->is_tournament ) ) {
+            return $this->url_resolver->get_url(
+                'tournaments',
+                'fixture',
+                array(
+                    'tournament' => (string) ( $tournament->id ?? '' ),
+                    'league'     => $league_id,
+                    'edit'       => $match_id,
+                    'season'     => $match_season,
+                    'final'      => $match_final,
+                )
+            );
+        }
+        if ( ! empty( $competition->is_cup ) ) {
+            return $this->url_resolver->get_url(
+                'cups',
+                'match',
+                array(
+                    'competition_id' => (string) ( $competition->id ?? '' ),
+                    'league'         => $league_id,
+                    'edit'           => $match_id,
+                    'season'         => $match_season,
+                    'final'          => $match_final,
+                )
+            );
+        }
+
+        return $this->url_resolver->get_url(
+            'leagues',
+            'match',
+            array(
+                'league_id' => $league_id,
+                'edit'      => $match_id,
+                'season'    => $match_season,
+            )
         );
     }
 }

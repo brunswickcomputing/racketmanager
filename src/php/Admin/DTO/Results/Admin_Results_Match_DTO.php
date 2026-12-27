@@ -13,6 +13,17 @@ use Throwable;
  */
 final readonly class Admin_Results_Match_DTO {
 
+    private const string SCORE_FORMAT = '%s - %s';
+
+    /**
+     * Patterns matching point pairs such as "6.00 - 3.00" or "4.0:2.0" (plain "4-2" set scores are excluded).
+     */
+    private const array POINT_PAIR_PATTERNS = array(
+        '/^(\d+(?:\.\d+)?)\s+[-:]\s+(\d+(?:\.\d+)?)$/',
+        '/^(\d+\.\d+)\s*[-:]\s*(\d+(?:\.\d+)?)$/',
+        '/^(\d+(?:\.\d+)?)\s*[-:]\s*(\d+\.\d+)$/',
+    );
+
     /**
      * Constructs the match presentation DTO.
      *
@@ -138,60 +149,11 @@ final readonly class Admin_Results_Match_DTO {
         mixed $result_pending = null,
         ?DateTimeImmutable $now = null,
     ): self {
-        $id = null;
-        if ( isset( $row->id ) && is_numeric( $row->id ) ) {
-            $id = (int) $row->id;
-        }
+        $league      = isset( $row->league ) && is_object( $row->league ) ? $row->league : null;
+        $date        = isset( $row->date ) ? (string) $row->date : null;
+        $match_title = self::row_non_empty_string( $row, 'match_title', 'fixture_title', 'title' ) ?? '';
 
-        $league = isset( $row->league ) && is_object( $row->league ) ? $row->league : null;
-
-        $league_id = null;
-        if ( isset( $row->league_id ) && is_numeric( $row->league_id ) ) {
-            $league_id = (int) $row->league_id;
-        } elseif ( null !== $league && isset( $league->id ) && is_numeric( $league->id ) ) {
-            $league_id = (int) $league->id;
-        }
-
-        $league_name = null;
-        if ( isset( $row->league_name ) && '' !== (string) $row->league_name ) {
-            $league_name = (string) $row->league_name;
-        } elseif ( isset( $row->league_title ) && '' !== (string) $row->league_title ) {
-            $league_name = (string) $row->league_title;
-        } elseif ( null !== $league ) {
-            $league_name = self::extract_league_name_from_object( $league );
-        }
-
-        $date = isset( $row->date ) ? (string) $row->date : null;
-
-        $match_title = '';
-        if ( isset( $row->match_title ) && '' !== (string) $row->match_title ) {
-            $match_title = (string) $row->match_title;
-        } elseif ( isset( $row->fixture_title ) && '' !== (string) $row->fixture_title ) {
-            $match_title = (string) $row->fixture_title;
-        } elseif ( isset( $row->title ) && '' !== (string) $row->title ) {
-            $match_title = (string) $row->title;
-        }
-
-        $link = isset( $row->link ) && '' !== (string) $row->link ? (string) $row->link : '';
-
-        $score = '';
-        if ( isset( $row->score ) && '' !== (string) $row->score ) {
-            $score = self::normalize_score_string( (string) $row->score );
-        } elseif ( isset( $row->home_points, $row->away_points ) && '' !== (string) $row->home_points && '' !== (string) $row->away_points ) {
-            $home_str = self::format_point_value( $row->home_points );
-            $away_str = self::format_point_value( $row->away_points );
-            if ( '' !== $home_str && '' !== $away_str ) {
-                $score = sprintf( '%s - %s', $home_str, $away_str );
-            }
-        }
-
-        $confirmed_display = isset( $row->confirmed_display ) && '' !== (string) $row->confirmed_display
-            ? (string) $row->confirmed_display
-            : '';
-
-        $existing_overdue_date = isset( $row->result_overdue_date ) && '' !== (string) $row->result_overdue_date
-            ? (string) $row->result_overdue_date
-            : null;
+        $existing_overdue_date = self::row_non_empty_string( $row, 'result_overdue_date' );
 
         $existing_overdue_time = isset( $row->overdue_time )
             ? (float) $row->overdue_time
@@ -206,18 +168,104 @@ final readonly class Admin_Results_Match_DTO {
         );
 
         return new self(
-            id: $id,
-            league_id: $league_id,
-            league_name: $league_name,
+            id: self::row_int( $row, 'id' ),
+            league_id: self::resolve_league_id( $row, $league ),
+            league_name: self::resolve_league_name( $row, $league ),
             date: $date,
             match_title: $match_title,
-            link: $link,
-            score: $score,
-            confirmed_display: $confirmed_display,
+            link: self::row_non_empty_string( $row, 'link' ) ?? '',
+            score: self::resolve_row_score( $row ),
+            confirmed_display: self::row_non_empty_string( $row, 'confirmed_display' ) ?? '',
             result_overdue_date: $result_overdue_date,
             overdue_time: $overdue_time,
             league: $league,
         );
+    }
+
+    /**
+     * Reads a numeric property as int.
+     *
+     * @param object $row      Source object.
+     * @param string $property Property name.
+     *
+     * @return int|null
+     */
+    private static function row_int( object $row, string $property ): ?int {
+        return isset( $row->$property ) && is_numeric( $row->$property ) ? (int) $row->$property : null;
+    }
+
+    /**
+     * Returns the first property with a non-empty string value.
+     *
+     * @param object $row        Source object.
+     * @param string ...$properties Property names in priority order.
+     *
+     * @return string|null
+     */
+    private static function row_non_empty_string( object $row, string ...$properties ): ?string {
+        foreach ( $properties as $property ) {
+            if ( isset( $row->$property ) && '' !== (string) $row->$property ) {
+                return (string) $row->$property;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolves league id from row or league object.
+     *
+     * @param object      $row    Query row.
+     * @param object|null $league League object.
+     *
+     * @return int|null
+     */
+    private static function resolve_league_id( object $row, ?object $league ): ?int {
+        return self::row_int( $row, 'league_id' ) ?? ( null !== $league ? self::row_int( $league, 'id' ) : null );
+    }
+
+    /**
+     * Resolves league name from row or league object.
+     *
+     * @param object      $row    Query row.
+     * @param object|null $league League object.
+     *
+     * @return string|null
+     */
+    private static function resolve_league_name( object $row, ?object $league ): ?string {
+        return self::row_non_empty_string( $row, 'league_name', 'league_title' )
+            ?? ( null !== $league ? self::extract_league_name_from_object( $league ) : null );
+    }
+
+    /**
+     * Resolves the score string from a query row.
+     *
+     * @param object $row Query row.
+     *
+     * @return string
+     */
+    private static function resolve_row_score( object $row ): string {
+        $score = self::row_non_empty_string( $row, 'score' );
+        if ( null !== $score ) {
+            return self::normalize_score_string( $score );
+        }
+
+        return self::format_points_pair( $row->home_points ?? null, $row->away_points ?? null );
+    }
+
+    /**
+     * Formats home/away points as a score pair, or empty string when either is missing.
+     *
+     * @param mixed $home Home points.
+     * @param mixed $away Away points.
+     *
+     * @return string
+     */
+    private static function format_points_pair( mixed $home, mixed $away ): string {
+        $home_str = self::format_point_value( $home );
+        $away_str = self::format_point_value( $away );
+
+        return '' !== $home_str && '' !== $away_str ? self::format_score_pair( $home_str, $away_str ) : '';
     }
 
     /**
@@ -254,17 +302,7 @@ final readonly class Admin_Results_Match_DTO {
             }
         }
 
-        $home = $fixture->get_home_points();
-        $away = $fixture->get_away_points();
-        if ( null !== $home && null !== $away && '' !== $home && '' !== $away ) {
-            $home_str = self::format_point_value( $home );
-            $away_str = self::format_point_value( $away );
-            if ( '' !== $home_str && '' !== $away_str ) {
-                return sprintf( '%s - %s', $home_str, $away_str );
-            }
-        }
-
-        return '';
+        return self::format_points_pair( $fixture->get_home_points(), $fixture->get_away_points() );
     }
 
     /**
@@ -276,16 +314,18 @@ final readonly class Admin_Results_Match_DTO {
      */
     private static function extract_league_name_from_object( object $league ): ?string {
         if ( method_exists( $league, 'get_name' ) && '' !== (string) $league->get_name() ) {
-            return (string) $league->get_name();
-        }
-        if ( isset( $league->name ) && '' !== (string) $league->name ) {
-            return (string) $league->name;
-        }
-        if ( isset( $league->title ) && '' !== (string) $league->title ) {
-            return (string) $league->title;
+            $name = (string) $league->get_name();
+        } else {
+            $name = null;
+            foreach ( array( 'name', 'title' ) as $property ) {
+                if ( isset( $league->$property ) && '' !== (string) $league->$property ) {
+                    $name = (string) $league->$property;
+                    break;
+                }
+            }
         }
 
-        return null;
+        return $name;
     }
 
     /**
@@ -306,31 +346,49 @@ final readonly class Admin_Results_Match_DTO {
         mixed $result_pending,
         ?DateTimeImmutable $reference_time = null,
     ): array {
-        $overdue_date = $existing_date;
-        $overdue_time = $existing_time;
-
-        if ( ( null === $overdue_date || null === $overdue_time ) && ! empty( $result_pending ) && null !== $date && '' !== trim( $date ) ) {
-            $hours = (int) $result_pending;
-            if ( $hours > 0 ) {
-                try {
-                    $date_obj    = new DateTimeImmutable( $date );
-                    $overdue_obj = $date_obj->modify( "+$hours hours" );
-
-                    if ( null === $overdue_date ) {
-                        $overdue_date = $overdue_obj->format( 'Y-m-d H:i:s' );
-                    }
-                    if ( null === $overdue_time ) {
-                        $now          = $reference_time ?? new DateTimeImmutable();
-                        $diff_hours   = ( $now->getTimestamp() - $overdue_obj->getTimestamp() ) / 3600.0;
-                        $overdue_time = max( 0.0, $diff_hours / 24.0 );
-                    }
-                } catch ( Throwable ) { //phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
-                    // Invalid date format or calculation failure; keep as null.
-                }
-            }
+        $complete = null !== $existing_date && null !== $existing_time;
+        if ( $complete || empty( $result_pending ) || null === $date || '' === trim( $date ) ) {
+            return array( $existing_date, $existing_time );
         }
 
-        return array( $overdue_date, $overdue_time );
+        $hours = (int) $result_pending;
+        if ( $hours <= 0 ) {
+            return array( $existing_date, $existing_time );
+        }
+
+        return self::compute_overdue( $existing_date, $existing_time, $date, $hours, $reference_time );
+    }
+
+    /**
+     * Computes missing overdue values; keeps existing values when the date is invalid.
+     *
+     * @param string|null            $overdue_date   Existing overdue date.
+     * @param float|null             $overdue_time   Existing overdue time.
+     * @param string                 $date           Match date string.
+     * @param int                    $hours          Pending threshold hours (> 0).
+     * @param DateTimeImmutable|null $reference_time Reference 'now' timestamp.
+     *
+     * @return array{0: string|null, 1: float|null}
+     */
+    private static function compute_overdue(
+        ?string $overdue_date,
+        ?float $overdue_time,
+        string $date,
+        int $hours,
+        ?DateTimeImmutable $reference_time,
+    ): array {
+        try {
+            $overdue_obj = ( new DateTimeImmutable( $date ) )->modify( "+$hours hours" );
+            $now         = $reference_time ?? new DateTimeImmutable();
+            $diff_hours  = ( $now->getTimestamp() - $overdue_obj->getTimestamp() ) / 3600.0;
+
+            return array(
+                $overdue_date ?? $overdue_obj->format( 'Y-m-d H:i:s' ),
+                $overdue_time ?? max( 0.0, $diff_hours / 24.0 ),
+            );
+        } catch ( Throwable ) {
+            return array( $overdue_date, $overdue_time );
+        }
     }
 
     /**
@@ -346,19 +404,21 @@ final readonly class Admin_Results_Match_DTO {
             return '';
         }
 
-        if ( is_int( $point ) ) {
-            return (string) $point;
-        }
+        return match ( true ) {
+            is_int( $point )   => (string) $point,
+            is_float( $point ) => Score::format_point( $point ),
+            default            => self::format_numeric_string( trim( (string) $point ) ),
+        };
+    }
 
-        if ( is_float( $point ) ) {
-            return Score::format_point( $point );
-        }
-
-        $str = trim( (string) $point );
-        if ( '' === $str ) {
-            return '';
-        }
-
+    /**
+     * Formats a trimmed string, stripping redundant decimal zeros when numeric.
+     *
+     * @param string $str Trimmed value.
+     *
+     * @return string
+     */
+    private static function format_numeric_string( string $str ): string {
         if ( ! is_numeric( $str ) ) {
             return $str;
         }
@@ -367,11 +427,7 @@ final readonly class Admin_Results_Match_DTO {
             return '0';
         }
 
-        if ( ! str_contains( $str, '.' ) ) {
-            return $str;
-        }
-
-        [ $int_part, $frac_part ] = explode( '.', $str, 2 );
+        [ $int_part, $frac_part ] = array_pad( explode( '.', $str, 2 ), 2, '' );
         $trimmed_frac             = rtrim( $frac_part, '0' );
 
         return '' === $trimmed_frac ? $int_part : $int_part . '.' . $trimmed_frac;
@@ -386,27 +442,47 @@ final readonly class Admin_Results_Match_DTO {
      */
     public static function normalize_score_string( string $score ): string {
         $trimmed = trim( $score );
+        $pair    = self::match_point_pair( $trimmed );
+        $result  = $score;
         if ( '' === $trimmed ) {
-            return '';
+            $result = '';
+        } elseif ( preg_match( '/^[+-]?\d+(?:\.\d+)?$/', $trimmed ) ) {
+            $result = self::format_point_value( $trimmed );
+        } elseif ( null !== $pair ) {
+            $result = self::format_score_pair( self::format_point_value( $pair[0] ), self::format_point_value( $pair[1] ) );
         }
 
-        if ( preg_match( '/^[+-]?\d+(?:\.\d+)?$/', $trimmed ) ) {
-            return self::format_point_value( $trimmed );
+        return $result;
+    }
+
+    /**
+     * Matches a home/away point pair within a trimmed score string.
+     *
+     * Plain integer unspaced scores like "4-2" are tennis set scores and do not match.
+     *
+     * @param string $trimmed Trimmed score string.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private static function match_point_pair( string $trimmed ): ?array {
+        foreach ( self::POINT_PAIR_PATTERNS as $pattern ) {
+            if ( preg_match( $pattern, $trimmed, $matches ) ) {
+                return array( $matches[1], $matches[2] );
+            }
         }
 
-        // Match spaced point scores like "6.00 - 3.00", "4.0 - 2.0", "3.5 - 1.5", "6.00 : 3.00".
-        // Also match decimal unspaced scores like "6.00-3.00" or "4.0:2.0" where at least one side has a decimal point.
-        // Plain integer unspaced scores like "4-2" or "6-4" are tennis set scores and must be preserved as-is.
-        if (
-            preg_match( '/^(\d+(?:\.\d+)?)\s+[-:]\s+(\d+(?:\.\d+)?)$/', $trimmed, $matches )
-            || preg_match( '/^(\d+\.\d+)\s*[-:]\s*(\d+(?:\.\d+)?)$/', $trimmed, $matches )
-            || preg_match( '/^(\d+(?:\.\d+)?)\s*[-:]\s*(\d+\.\d+)$/', $trimmed, $matches )
-        ) {
-            $home = self::format_point_value( $matches[1] );
-            $away = self::format_point_value( $matches[2] );
-            return sprintf( '%s - %s', $home, $away );
-        }
+        return null;
+    }
 
-        return $score;
+    /**
+     * Formats a home/away pair using the shared score format.
+     *
+     * @param string $home Home value.
+     * @param string $away Away value.
+     *
+     * @return string
+     */
+    private static function format_score_pair( string $home, string $away ): string {
+        return sprintf( self::SCORE_FORMAT, $home, $away );
     }
 }

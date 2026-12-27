@@ -477,6 +477,8 @@ final class Admin_Results_Match_DTO_Test extends TestCase {
         $this->assertSame( '', Admin_Results_Match_DTO::format_point_value( '' ) );
         $this->assertSame( '0', Admin_Results_Match_DTO::format_point_value( 0 ) );
         $this->assertSame( '0', Admin_Results_Match_DTO::format_point_value( 0.0 ) );
+        $this->assertSame( Score::format_point( 6.0 ), Admin_Results_Match_DTO::format_point_value( 6.0 ) );
+        $this->assertSame( Score::format_point( 3.5 ), Admin_Results_Match_DTO::format_point_value( 3.5 ) );
         $this->assertSame( '0', Admin_Results_Match_DTO::format_point_value( '0.00' ) );
         $this->assertSame( '0', Admin_Results_Match_DTO::format_point_value( '-0.00' ) );
         $this->assertSame( '0', Admin_Results_Match_DTO::format_point_value( '-0' ) );
@@ -506,5 +508,212 @@ final class Admin_Results_Match_DTO_Test extends TestCase {
         $this->assertSame( '4-2', Admin_Results_Match_DTO::normalize_score_string( '4-2' ) );
         $this->assertSame( '6-4, 3-6', Admin_Results_Match_DTO::normalize_score_string( '6-4, 3-6' ) );
         $this->assertSame( 'W/O', Admin_Results_Match_DTO::normalize_score_string( 'W/O' ) );
+        $this->assertSame( '6 - 3', Admin_Results_Match_DTO::normalize_score_string( '6.0-3' ) );
+        $this->assertSame( '6 - 3', Admin_Results_Match_DTO::normalize_score_string( '6-3.0' ) );
+        $this->assertSame( '  4-2 ', Admin_Results_Match_DTO::normalize_score_string( '  4-2 ' ) );
+        $this->assertSame( '6 - 3', Admin_Results_Match_DTO::normalize_score_string( ' 6.00 - 3.00 ' ) );
+        $this->assertSame( '', Admin_Results_Match_DTO::normalize_score_string( '   ' ) );
+    }
+
+    /**
+     * Test fixture points are used when a negative point value prevents a Score from being created.
+     */
+    public function test_from_match_with_fixture_points_when_result_score_is_unavailable(): void {
+        $fixture = new Fixture(
+            new Fixture_Hydration_DTO(
+                id: 401,
+                home_points: '-2.00',
+                away_points: '3',
+            ),
+        );
+
+        $this->assertNull( $fixture->get_result_score() );
+
+        $dto = Admin_Results_Match_DTO::from_match( $fixture );
+
+        $this->assertSame( '-2 - 3', $dto->score );
+    }
+
+    /**
+     * Test fixture league-name candidate ordering and empty-value fallbacks.
+     */
+    public function test_from_fixture_resolves_league_name_candidates_in_order(): void {
+        $get_name_league = new class() {
+            public string $name  = 'Property League';
+            public string $title = 'Title League';
+
+            public function get_name(): string {
+                return 'Method League';
+            }
+        };
+        $empty_get_name_league = new class() {
+            public string $name  = 'Name Fallback League';
+            public string $title = 'Title League';
+
+            public function get_name(): string {
+                return '';
+            }
+        };
+
+        $cases = array(
+            array( $get_name_league, 'Method League' ),
+            array( $empty_get_name_league, 'Name Fallback League' ),
+            array( (object) array( 'name' => 'Name League', 'title' => 'Title League' ), 'Name League' ),
+            array( (object) array( 'name' => '', 'title' => 'Title Fallback League' ), 'Title Fallback League' ),
+            array( (object) array( 'name' => '', 'title' => '' ), null ),
+        );
+
+        foreach ( $cases as $index => $case ) {
+            [ $league, $expected_name ] = $case;
+            $fixture = new Fixture( new Fixture_Hydration_DTO( id: 402 + $index ) );
+            $fixture->set_league( $league );
+
+            $dto = Admin_Results_Match_DTO::from_match( $fixture );
+
+            $this->assertSame( $expected_name, $dto->league_name );
+        }
+    }
+
+    /**
+     * Test query-row league ID and name fall back to a league object.
+     */
+    public function test_from_match_row_resolves_league_fallbacks(): void {
+        $row = (object) array(
+            'league_id'   => 'not-numeric',
+            'league_name' => '',
+            'league_title' => '',
+            'league'      => (object) array(
+                'id'   => '21',
+                'name' => 'Object League',
+            ),
+        );
+
+        $dto = Admin_Results_Match_DTO::from_match( $row );
+
+        $this->assertSame( 21, $dto->league_id );
+        $this->assertSame( 'Object League', $dto->league_name );
+
+        $non_object_league_row = (object) array(
+            'league_id'    => 'invalid',
+            'league_name'  => '',
+            'league_title' => '',
+            'league'       => 'Not a league object',
+        );
+        $non_object_dto       = Admin_Results_Match_DTO::from_match( $non_object_league_row );
+
+        $this->assertNull( $non_object_dto->league_id );
+        $this->assertNull( $non_object_dto->league_name );
+        $this->assertNull( $non_object_dto->league );
+    }
+
+    /**
+     * Test zero points and preservation/computation of partial overdue values.
+     */
+    public function test_from_match_preserves_zero_points_and_partial_overdue_values(): void {
+        $now = new DateTimeImmutable( '2020-01-04 10:00:00' );
+        $zero_points_row = (object) array(
+            'home_points' => 0,
+            'away_points' => '0',
+        );
+        $zero_points_dto = Admin_Results_Match_DTO::from_match( $zero_points_row );
+        $this->assertSame( '0 - 0', $zero_points_dto->score );
+
+        $existing_date_row = (object) array(
+            'date'                => '2020-01-01 10:00:00',
+            'result_overdue_date' => '2020-01-02 00:00:00',
+        );
+        $existing_date_dto = Admin_Results_Match_DTO::from_match( $existing_date_row, 48, $now );
+        $this->assertSame( '2020-01-02 00:00:00', $existing_date_dto->result_overdue_date );
+        $this->assertSame( 1.0, $existing_date_dto->overdue_time );
+
+        $existing_time_row = (object) array(
+            'date'         => '2020-01-01 10:00:00',
+            'overdue_time' => 7.5,
+        );
+        $existing_time_dto = Admin_Results_Match_DTO::from_match( $existing_time_row, 48, $now );
+        $this->assertSame( '2020-01-03 10:00:00', $existing_time_dto->result_overdue_date );
+        $this->assertSame( 7.5, $existing_time_dto->overdue_time );
+
+        foreach ( array( 'abc', -5 ) as $result_pending ) {
+            $invalid_threshold_dto = Admin_Results_Match_DTO::from_match(
+                (object) array( 'date' => '2020-01-01 10:00:00' ),
+                $result_pending,
+                $now,
+            );
+            $this->assertNull( $invalid_threshold_dto->result_overdue_date );
+            $this->assertNull( $invalid_threshold_dto->overdue_time );
+        }
+    }
+
+    /**
+     * Test the threshold is not cast when overdue is complete or the date is missing, and invalid dates keep partial values.
+     */
+    public function test_from_match_overdue_short_circuits_without_warnings(): void {
+        $warnings = array();
+        set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+            static function ( int $errno, string $errstr ) use ( &$warnings ): bool {
+                $warnings[] = $errstr;
+                return true;
+            }
+        );
+
+        try {
+            $complete = Admin_Results_Match_DTO::from_match(
+                (object) array(
+                    'date'                => '2020-01-01 10:00:00',
+                    'result_overdue_date' => '2020-01-02 00:00:00',
+                    'overdue_time'        => 3.5,
+                ),
+                new stdClass(),
+            );
+            $no_date  = Admin_Results_Match_DTO::from_match( (object) array( 'id' => 1 ), new stdClass() );
+            $partial  = Admin_Results_Match_DTO::from_match(
+                (object) array(
+                    'date'                => 'invalid-date',
+                    'result_overdue_date' => '2020-01-02 00:00:00',
+                ),
+                48,
+            );
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame( array(), $warnings );
+        $this->assertSame( '2020-01-02 00:00:00', $complete->result_overdue_date );
+        $this->assertSame( 3.5, $complete->overdue_time );
+        $this->assertNull( $no_date->result_overdue_date );
+        $this->assertSame( '2020-01-02 00:00:00', $partial->result_overdue_date );
+        $this->assertNull( $partial->overdue_time );
+    }
+
+    /**
+     * Test row fallbacks for league name, title and points.
+     */
+    public function test_from_match_row_fallbacks(): void {
+        $row = (object) array(
+            'id'            => 1,
+            'league_name'   => '',
+            'league_title'  => 'Title League',
+            'match_title'   => '',
+            'fixture_title' => '',
+            'title'         => 'Plain Title',
+            'home_points'   => '6.0',
+            'away_points'   => 'abc',
+        );
+        $dto = Admin_Results_Match_DTO::from_match( $row );
+        $this->assertSame( 'Title League', $dto->league_name );
+        $this->assertSame( 'Plain Title', $dto->match_title );
+        $this->assertSame( '6 - abc', $dto->score );
+
+        $row2 = (object) array(
+            'fixture_title' => 'Fix',
+            'home_points'   => '',
+            'away_points'   => '3',
+        );
+        $dto2 = Admin_Results_Match_DTO::from_match( $row2 );
+        $this->assertSame( 'Fix', $dto2->match_title );
+        $this->assertSame( '', $dto2->score );
+        $this->assertNull( $dto2->id );
+        $this->assertNull( $dto2->league_name );
     }
 }

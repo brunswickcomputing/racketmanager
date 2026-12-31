@@ -47,6 +47,19 @@ Based on the leaguemanager plugin by Kolja Schleich and LaMonte Forthun
 
 == Changelog ==
 
+= 10.0.4 =
+* BUGFIX: fix cup season update redirects
+* BUGFIX: fix cup entry emails and league team saves
+* BUGFIX: fix cup draw season handling and season comparison
+* BUGFIX: load cup draw teams from standings
+* BUGFIX: fix cup events tab season entries
+* BUGFIX: fix championship final fixture links
+* BUGFIX: fix league match and cup match admin handling of finals and args
+* UPDATE: move season edit form logic into view model
+* UPDATE: refactor admin page handling for clubs, players, contacts, finance charges, competitions, cups and tournaments
+* UPDATE: simplify championship final results handling and fixture presentation
+* UPDATE: extract tournament and competition ID/redirect resolvers
+
 = 10.0.3 =
 * UPDATE: add club and time filters to competition queries
 * UPDATE: use club shortcodes in event club lists and club links

@@ -70,12 +70,6 @@ parameters:
 			message: '#^Negated boolean expression is always false\.$#'
 			identifier: booleanNot.alwaysFalse
 			count: 1
-			path: src/php/Admin/Controllers/Club_Admin_Controller.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 1
 			path: src/php/Admin/Controllers/Club_Players_Admin_Controller.php
 
 		-
@@ -97,12 +91,6 @@ parameters:
 			path: src/php/Admin/Controllers/Competition_Config_Admin_Controller.php
 
 		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 1
-			path: src/php/Admin/Controllers/Competition_Season_Modify_Admin_Controller.php
-
-		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_season'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -121,62 +109,14 @@ parameters:
 			path: src/php/Admin/Controllers/Contact_Admin_Controller.php
 
 		-
-			message: '#^Instanceof between Racketmanager\\Domain\\Competition\\Competition and Racketmanager\\Domain\\Competition\\Competition will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: src/php/Admin/Controllers/Contact_Admin_Controller.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 1
-			path: src/php/Admin/Controllers/Cup_Draw_Admin_Controller.php
-
-		-
-			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Admin/Controllers/Cup_Match_Admin_Controller.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 1
-			path: src/php/Admin/Controllers/Cup_Match_Admin_Controller.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 4
+			count: 1
 			path: src/php/Admin/Controllers/Cup_Match_Admin_Controller.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 1
-			path: src/php/Admin/Controllers/Cup_Setup_Admin_Controller.php
-
-		-
-			message: '#^Property Racketmanager\\Domain\\Competition\\Competition\:\:\$finals \(array\) on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.property
-			count: 1
-			path: src/php/Admin/Controllers/Cup_Setup_Admin_Controller.php
 
 		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Event and ''get_season_by_name'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Admin/Controllers/Cup_Setup_Event_Admin_Controller.php
-
-		-
-			message: '#^Negated boolean expression is always false\.$#'
-			identifier: booleanNot.alwaysFalse
-			count: 1
-			path: src/php/Admin/Controllers/Cup_Setup_Event_Admin_Controller.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" in isset\(\) is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: src/php/Admin/Controllers/Cup_Setup_Event_Admin_Controller.php
 
@@ -197,12 +137,6 @@ parameters:
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: src/php/Admin/Controllers/League_Constitution_Admin_Controller.php
-
-		-
-			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Admin/Controllers/League_Event_Admin_Controller.php
 
 		-
 			message: '#^Access to private property Racketmanager\\Domain\\Tournament\\Championship\:\:\$num_teams_first_round\.$#'
@@ -241,18 +175,6 @@ parameters:
 			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
 
 		-
-			message: '#^Variable \$away_team might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
-
-		-
-			message: '#^Variable \$home_team might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: src/php/Admin/Controllers/League_Match_Admin_Controller.php
-
-		-
 			message: '#^Method Racketmanager\\Admin\\Controllers\\League_Standings_Admin_Controller\:\:__construct\(\) has Throwable in PHPDoc @throws tag but it''s not thrown\.$#'
 			identifier: throws.unusedType
 			count: 1
@@ -269,24 +191,6 @@ parameters:
 			identifier: nullCoalesce.property
 			count: 1
 			path: src/php/Admin/Controllers/League_Standings_Admin_Controller.php
-
-		-
-			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Player\\Player and ''get_fullname'' will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Admin/Controllers/Player_Admin_Controller.php
-
-		-
-			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Admin/Controllers/Results_Fixtures_Tab_Handler.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 2
-			path: src/php/Admin/Presenters/Admin_Championship_Finals_Presenter.php
 
 		-
 			message: '#^Call to function method_exists\(\) with Racketmanager\\Domain\\Competition\\Competition and ''get_age_group'' will always evaluate to true\.$#'
@@ -3068,12 +2972,6 @@ parameters:
 			identifier: booleanAnd.rightAlwaysTrue
 			count: 1
 			path: src/php/Services/Fixture/Fixture_Result_Manager.php
-
-		-
-			message: '#^Call to function is_string\(\) with non\-falsy\-string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/php/Services/League_Service.php
 
 		-
 			message: '#^PHPDoc tag @implements has invalid value \(League_Service_Interface\)\: Unexpected token "\\n ", expected ''\<'' at offset 827 on line 14$#'

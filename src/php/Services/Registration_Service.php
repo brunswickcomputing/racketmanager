@@ -200,7 +200,7 @@ class Registration_Service implements Registration_Service_Interface {
     }
 
     /**
-     * Removes a player registration by locating it, marking it as approved by the removing user, and saving the updated registration.
+     * Removes a player registration by locating it, marking it as removed by the removing user, and saving the updated registration.
      *
      * @param int $registration_id Registration identifier.
      * @param int $removing_user User identifier performing the removal.
@@ -214,7 +214,7 @@ class Registration_Service implements Registration_Service_Interface {
         if ( ! $registration ) {
             throw new Registration_Not_Found_Exception( esc_html__( 'Registration not found to remove', 'racketmanager' ) );
         }
-        $registration->approve( $removing_user, $this->clock->now() );
+        $registration->remove( $removing_user, $this->clock->now() );
         $this->club_player_repository->save( $registration );
     }
 

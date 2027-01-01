@@ -38,7 +38,7 @@ final class Migration_10_0_3 extends Abstract_Database_Migration {
         if ( ! empty( $exists ) ) {
             return;
         }
-        $this->db->query( "ALTER TABLE `$table` CHANGE `status` `status` VARCHAR(20) NULL AFTER `player_id`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
+        $this->db->query( "ALTER TABLE `$table` ADD `status` VARCHAR(20) NULL AFTER `player_id`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- internal table name.
         $this->db->query( "UPDATE {$this->wpdb->prefix}racketmanager_club_players SET `status` = 'pending' WHERE `created_date` IS NULL AND `removed_date` IS NULL" );
         $this->db->query( "UPDATE {$this->wpdb->prefix}racketmanager_club_players SET `status` = 'approved' WHERE `created_date` IS NOT NULL AND `removed_date` IS NULL" );
         $this->db->query( "UPDATE {$this->wpdb->prefix}racketmanager_club_players SET `status` = 'removed' WHERE `removed_date` IS NOT NULL" );

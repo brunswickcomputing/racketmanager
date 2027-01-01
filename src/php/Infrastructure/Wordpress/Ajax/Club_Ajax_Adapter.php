@@ -16,6 +16,8 @@ use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Domain\Shared\Validation_Failed_Exception;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Player\Exceptions\Player_Already_Registered_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception;
 use Racketmanager\Domain\Player\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Infrastructure\Wordpress\Request\Club\Club_Request_Parser;
 use Racketmanager\Infrastructure\Wordpress\Templates\Template_Tag_Dispatcher;
@@ -24,7 +26,9 @@ use Racketmanager\Public_Api;
 use Racketmanager\Application\Club\Ports\Club_Command_Service_Interface;
 use Racketmanager\Application\Club\Ports\Club_Query_Service_Interface;
 use Racketmanager\Application\Club\Ports\Club_Role_Service_Interface;
-use Racketmanager\Services\Registration_Service;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
+use Racketmanager\Domain\Ports\Lta_Player_Lookup_Interface;
 use stdClass;
 
 /**
@@ -34,6 +38,7 @@ class Club_Ajax_Adapter {
     private const string NONCE_FIELD          = 'racketmanager_nonce';
     private const string DEFAULT_NONCE_FIELD  = 'security';
     private const string DEFAULT_NONCE_ACTION = 'ajax-nonce';
+    private const int ERROR_STATUS            = 401;
 
     /**
      * Initialises the service with required dependencies for security, response handling,
@@ -44,11 +49,13 @@ class Club_Ajax_Adapter {
      * @param Club_Query_Service_Interface          $club_service Service used to manage club-related operations.
      * @param Club_Command_Service_Interface        $club_command_service Club command service.
      * @param Club_Role_Service_Interface           $club_role_service Club role service.
-     * @param Registration_Service                  $registration_service Service used to handle registration workflows.
+     * @param Registration_Service_Interface        $registration_service Service used to handle registration workflows.
      * @param User_Repository_Interface             $user_repository Repository used to access user data.
      * @param Club_Role_Repository_Interface        $club_role_repository Repository used to access club role data.
+     * @param Lta_Player_Lookup_Interface           $lta_player_lookup Port used to look players up in the LTA system.
+     * @param Club_Authorization_Service_Interface  $club_authorization Club-level authorization service.
+     * @param Player_Repository_Interface           $player_repository Repository used to access player data.
      * @param Club_Repository_Interface|null        $club_repository Optional repository used to access club data.
-     * @param Player_Repository_Interface|null      $player_repository Optional repository used to access player data.
      * @param Club_Validator_Factory_Interface|null $club_validator_factory Optional factory used to create club validators.
      *
      * @return void
@@ -59,11 +66,13 @@ class Club_Ajax_Adapter {
         private readonly Club_Query_Service_Interface $club_service,
         private readonly Club_Command_Service_Interface $club_command_service,
         private readonly Club_Role_Service_Interface $club_role_service,
-        private readonly Registration_Service $registration_service,
+        private readonly Registration_Service_Interface $registration_service,
         private readonly User_Repository_Interface $user_repository,
         private readonly Club_Role_Repository_Interface $club_role_repository,
+        private readonly Lta_Player_Lookup_Interface $lta_player_lookup,
+        private readonly Club_Authorization_Service_Interface $club_authorization,
+        private readonly Player_Repository_Interface $player_repository,
         private readonly ?Club_Repository_Interface $club_repository = null,
-        private readonly ?Player_Repository_Interface $player_repository = null,
         private readonly ?Club_Validator_Factory_Interface $club_validator_factory = null
     ) {
     }
@@ -175,6 +184,106 @@ class Club_Ajax_Adapter {
     }
 
     /**
+     * Looks up a player by LTA tennis number, locally first, then in the LTA system.
+     *
+     * @param array $request Request data containing the LTA tennis number.
+     *
+     * @return Json_Result Player details, or an error when not found.
+     */
+    public function club_player_lookup( array $request = [] ): Json_Result {
+        $security_error = $this->nonce_failure_response( self::NONCE_FIELD, 'club-player-request', null, $request );
+        if ( $security_error ) {
+            return $security_error;
+        }
+        $club_id = isset( $request['club'] ) ? absint( $request['club'] ) : 0;
+        if ( 0 === $club_id || ! $this->club_authorization->can_user_update_players( $club_id ) ) {
+            return $this->lookup_error( __( 'You do not have permission to add players to this club', 'racketmanager' ), 403 );
+        }
+        $btm = isset( $request['btm'] ) ? preg_replace( '/\D/', '', sanitize_text_field( wp_unslash( (string) $request['btm'] ) ) ) : '';
+        if ( empty( $btm ) ) {
+            return $this->lookup_error( __( 'LTA tennis number is required', 'racketmanager' ), 401, array( 'btm' ) );
+        }
+        $user = $this->player_repository->find_by_btm( $btm );
+        if ( ! empty( $user->ID ) ) {
+            $player = $this->player_repository->find( (int) $user->ID );
+            if ( $player && $this->registration_service->is_player_registered( $club_id, (int) $player->id ) ) {
+                return $this->lookup_error( __( 'Player already registered to this club', 'racketmanager' ), 401, array( 'btm' ) );
+            }
+            if ( $player ) {
+                return $this->response_factory->create_success_response(
+                    (object) array(
+                        'source'        => 'local',
+                        'status'        => 'success',
+                        'btm'           => $btm,
+                        'player_id'     => (int) $player->id,
+                        'firstname'     => (string) $player->firstname,
+                        'surname'       => (string) $player->surname,
+                        'gender'        => (string) $player->gender,
+                        'year_of_birth' => $player->get_year_of_birth(),
+                        'msg'           => __( 'Player found', 'racketmanager' ),
+                    )
+                );
+            }
+        }
+        if ( $this->lookup_rate_limited() ) {
+            return $this->lookup_error( __( 'Too many lookups. Please wait a minute and try again', 'racketmanager' ), 429 );
+        }
+        $result = $this->lta_player_lookup->find_player_by_btm( $btm );
+        if ( ! empty( $result['status'] ) ) {
+            return $this->response_factory->create_success_response(
+                (object) array(
+                    'source'        => 'lta',
+                    'status'        => 'success',
+                    'btm'           => $btm,
+                    'firstname'     => $result['firstname'] ?? '',
+                    'surname'       => $result['surname'] ?? '',
+                    'year_of_birth' => $result['year_of_birth'] ?? null,
+                    'gender'        => '',
+                    'msg'           => __( 'Player found in LTA system', 'racketmanager' ),
+                )
+            );
+        }
+        return $this->lookup_error( $result['message'] ?? __( 'Player not found', 'racketmanager' ), 404, array( 'btm' ) );
+    }
+
+    /**
+     * Throttle outbound LTA lookups per user (bounded by a short-lived transient).
+     *
+     * @return bool True when the limit has been reached.
+     */
+    private function lookup_rate_limited(): bool {
+        $key   = 'rm_lta_lookup_' . get_current_user_id();
+        $count = (int) get_transient( $key );
+        if ( $count >= 10 ) {
+            return true;
+        }
+        set_transient( $key, $count + 1, MINUTE_IN_SECONDS );
+        return false;
+    }
+
+    /**
+     * Builds a lookup error response.
+     *
+     * @param string $msg      Message.
+     * @param int    $status   HTTP status.
+     * @param array  $err_flds Fields in error.
+     *
+     * @return Json_Result
+     */
+    private function lookup_error( string $msg, int $status, array $err_flds = array() ): Json_Result {
+        return $this->response_factory->create_error_response(
+            (object) array(
+                'error'    => true,
+                'status'   => $status,
+                'err_flds' => $err_flds,
+                'err_msgs' => array( $msg ),
+                'msg'      => $msg,
+            ),
+            $status
+        );
+    }
+
+    /**
      * Handles a club player registration request, validates security nonce data,
      * attempts to register the current user as a player for the requested club,
      * and returns a success or error response based on the registration outcome.
@@ -184,41 +293,48 @@ class Club_Ajax_Adapter {
      * @return Json_Result Response indicating whether the player registration request succeeded or failed.
      */
     public function club_player_request( array $request = [] ): Json_Result {
-        $security_error = $this->nonce_failure_response( self::NONCE_FIELD, 'club-player-request', null, $request );
-        if ( $security_error ) {
-            return $security_error;
+        $result = $this->nonce_failure_response( self::NONCE_FIELD, 'club-player-request', null, $request );
+        if ( ! $result ) {
+            $command = Club_Request_Parser::club_player_request( $request, wp_get_current_user()->ID );
+            if ( empty( $command->club_id ) || ! $this->club_authorization->can_user_update_players( $command->club_id ) ) {
+                return $this->registration_error_response( __( 'You do not have permission to add players to this club', 'racketmanager' ), array(), array( __( 'You do not have permission to add players to this club', 'racketmanager' ) ) );
+            }
+            try {
+                $message = $this->registration_service->register_player_to_club( $command->club_id, $command->user_id, $request );
+                $result  = $this->response_factory->create_success_response(
+                    (object) array(
+                        'msg'    => $message,
+                        'status' => 'success',
+                    )
+                );
+            } catch ( Validation_Failed_Exception $e ) {
+                $result = $this->registration_error_response( __( 'Error in player registration', 'racketmanager' ), array_keys( $e->errors ), array_values( $e->errors ) );
+            } catch ( Club_Not_Found_Exception | Player_Already_Registered_Exception | Registration_Not_Found_Exception | Player_Not_Found_Exception | Player_Not_Updated_Exception $e ) {
+                $result = $this->registration_error_response( $e->getMessage(), array(), array( $e->getMessage() ) );
+            }
         }
+        return $result;
+    }
 
-        $command = Club_Request_Parser::club_player_request( $request, wp_get_current_user()->ID );
-        try {
-            $response = $this->registration_service->register_player_to_club( $command->club_id, $command->user_id, $request );
-            $return   = (object) array(
-                'msg'    => $response,
-                'status' => 'success',
-            );
-
-            return $this->response_factory->create_success_response( $return );
-        } catch ( Validation_Failed_Exception $e ) {
-            $return = (object) array(
+    /**
+     * Build a standard error response for player registration failures.
+     *
+     * @param string   $message      Headline error message.
+     * @param string[] $error_fields Names of fields in error.
+     * @param string[] $error_msgs   Error messages matching the fields.
+     * @return Json_Result
+     */
+    private function registration_error_response( string $message, array $error_fields, array $error_msgs ): Json_Result {
+        return $this->response_factory->create_error_response(
+            (object) array(
                 'error'    => true,
-                'status'   => 401,
-                'err_flds' => array_keys( $e->errors ),
-                'err_msgs' => array_values( $e->errors ),
-                'msg'      => __( 'Error in player registration', 'racketmanager' ),
-            );
-
-            return $this->response_factory->create_error_response( $return, 401 );
-        } catch ( Club_Not_Found_Exception | Player_Already_Registered_Exception | Registration_Not_Found_Exception $e ) {
-            $return = (object) array(
-                'error'    => true,
-                'status'   => 401,
-                'err_flds' => array(),
-                'err_msgs' => array( $e->getMessage() ),
-                'msg'      => $e->getMessage(),
-            );
-
-            return $this->response_factory->create_error_response( $return, 401 );
-        }
+                'status'   => self::ERROR_STATUS,
+                'err_flds' => $error_fields,
+                'err_msgs' => $error_msgs,
+                'msg'      => $message,
+            ),
+            self::ERROR_STATUS
+        );
     }
 
     /**

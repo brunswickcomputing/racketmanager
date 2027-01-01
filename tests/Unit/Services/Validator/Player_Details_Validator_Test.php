@@ -125,4 +125,37 @@ final class Player_Details_Validator_Test extends TestCase {
         $this->assertSame( [ 'firstname' => 'First name is required', 'btm' => 'LTA Tennis Number is required' ], $exception->errors );
         $this->assertSame( [ 'First name is required', 'First name is invalid', 'LTA Tennis Number is required' ], $exception->messages );
     }
+
+    private function validator_finding( int $owner_id ): Player_Details_Validator {
+        $repo = $this->createStub( Player_Repository_Interface::class );
+        $repo->method( 'find' )->willReturnCallback(
+            static function ( $value, $by = 'id' ) use ( $owner_id ) {
+                if ( 'email' === $by || 'btm' === $by ) {
+                    return \Racketmanager\Tests\Helpers\Player_Test_Factory::create_sparse( [ 'id' => $owner_id, 'display_name' => 'Owner Person' ] );
+                }
+                return null;
+            }
+        );
+        return new Player_Details_Validator( $repo );
+    }
+
+    public function test_own_email_and_btm_are_accepted_with_own_player_id(): void {
+        $validator = $this->validator_finding( 20 );
+
+        $player = $validator->validate_player( $this->valid_input( [ 'playerId' => 20 ] ) );
+
+        $this->assertSame( 20, $player->id );
+    }
+
+    public function test_email_and_btm_of_another_player_are_rejected(): void {
+        $validator = $this->validator_finding( 21 );
+
+        try {
+            $validator->validate_player( $this->valid_input( [ 'playerId' => 20 ] ) );
+            $this->fail( 'Expected validation failure' );
+        } catch ( Validation_Failed_Exception $e ) {
+            $this->assertArrayHasKey( 'btm', $e->errors );
+            $this->assertArrayHasKey( 'contactemail', $e->errors );
+        }
+    }
 }

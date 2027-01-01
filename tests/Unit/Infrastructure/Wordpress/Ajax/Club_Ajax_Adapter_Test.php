@@ -25,14 +25,16 @@ use Racketmanager\Domain\Club\Ports\Club_Role_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\Player_Repository_Interface;
 use Racketmanager\Domain\Player\Ports\User_Repository_Interface;
 use Racketmanager\Services\Club_Service;
-use Racketmanager\Services\Registration_Service;
+use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
+use Racketmanager\Application\Club\Ports\Club_Authorization_Service_Interface;
+use Racketmanager\Domain\Ports\Lta_Player_Lookup_Interface;
 use Racketmanager\Tests\Helpers\Club_Test_Factory;
 use WP_Error;
 
 class Club_Ajax_Adapter_Test extends TestCase {
     private Stub|Security_Service_Interface $security_service;
     private Club_Service|MockObject|Stub $club_service;
-    private Registration_Service|MockObject|Stub $registration_service;
+    private Registration_Service_Interface|MockObject|Stub $registration_service;
     private User_Repository_Interface|MockObject|Stub $user_repository;
     private Club_Role_Repository_Interface|MockObject|Stub $club_role_repository;
     private Club_Ajax_Adapter $adapter;
@@ -41,16 +43,19 @@ class Club_Ajax_Adapter_Test extends TestCase {
     /** @var array<int, Player> players the Validator can find by id. */
     private array $validator_players = [];
     private Club_Repository_Interface $club_repository;
+    private Club_Authorization_Service_Interface $club_authorization;
     private Player_Repository_Interface $player_repository;
 
     protected function setUp(): void {
         parent::setUp();
         $this->validator_clubs   = [];
         $this->validator_players = [];
+        $this->club_authorization = $this->createStub( Club_Authorization_Service_Interface::class );
+        $this->club_authorization->method( 'can_user_update_players' )->willReturn( true );
         $this->install_validator_container();
         $this->security_service     = $this->createStub( Security_Service_Interface::class );
         $this->club_service         = $this->createStub( Club_Service::class );
-        $this->registration_service = $this->createStub( Registration_Service::class );
+        $this->registration_service = $this->createStub( Registration_Service_Interface::class );
         $this->user_repository      = $this->createStub( User_Repository_Interface::class );
         $this->club_role_repository = $this->createStub( Club_Role_Repository_Interface::class );
         $this->adapter              = $this->make_adapter();
@@ -96,8 +101,10 @@ class Club_Ajax_Adapter_Test extends TestCase {
             $this->registration_service,
             $this->user_repository,
             $this->club_role_repository,
-            $this->club_repository,
-            $this->player_repository
+            $this->createStub( Lta_Player_Lookup_Interface::class ),
+            $this->club_authorization,
+            $this->player_repository,
+            $this->club_repository
         );
     }
 
@@ -190,7 +197,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
     public function test_club_player_request_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $request = array( 'racketmanager_nonce' => 'valid', 'club' => 9 );
-        $this->registration_service = $this->createMock( Registration_Service::class );
+        $this->registration_service = $this->createMock( Registration_Service_Interface::class );
         $this->registration_service->expects( $this->once() )
             ->method( 'register_player_to_club' )
             ->with( 9, 1, $request )
@@ -203,10 +210,46 @@ class Club_Ajax_Adapter_Test extends TestCase {
         $this->assertSame( 'success', $response->get_content()->status );
     }
 
+    public function test_club_player_request_denied_without_club_permission(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $this->club_authorization = $this->createStub( Club_Authorization_Service_Interface::class );
+        $this->club_authorization->method( 'can_user_update_players' )->willReturn( false );
+        $this->registration_service = $this->createMock( Registration_Service_Interface::class );
+        $this->registration_service->expects( $this->never() )->method( 'register_player_to_club' );
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->club_player_request( array( 'racketmanager_nonce' => 'valid', 'club' => 9, 'playerId' => 5 ) );
+        $this->assertTrue( $response->get_content()->error );
+    }
+
+    public function test_club_player_request_catches_player_not_found(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $this->registration_service = $this->createStub( Registration_Service_Interface::class );
+        $this->registration_service->method( 'register_player_to_club' )
+            ->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception( 'Player gone' ) );
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->club_player_request( array( 'racketmanager_nonce' => 'valid', 'club' => 9, 'playerId' => 5 ) );
+        $this->assertSame( 'Player gone', $response->get_content()->msg );
+        $this->assertTrue( $response->get_content()->error );
+    }
+
+    public function test_club_player_request_catches_player_not_updated(): void {
+        $this->security_service->method( 'verify_nonce' )->willReturn( true );
+        $this->registration_service = $this->createStub( Registration_Service_Interface::class );
+        $this->registration_service->method( 'register_player_to_club' )
+            ->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception( 'Write failed' ) );
+        $this->adapter = $this->make_adapter();
+
+        $response = $this->adapter->club_player_request( array( 'racketmanager_nonce' => 'valid', 'club' => 9, 'playerId' => 5 ) );
+        $this->assertSame( 'Write failed', $response->get_content()->msg );
+        $this->assertTrue( $response->get_content()->error );
+    }
+
     public function test_club_player_request_service_error(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $request = array( 'racketmanager_nonce' => 'valid', 'club' => 9 );
-        $this->registration_service = $this->createStub( Registration_Service::class );
+        $this->registration_service = $this->createStub( Registration_Service_Interface::class );
         $this->registration_service->method( 'register_player_to_club' )
             ->willThrowException( new \Racketmanager\Domain\Shared\Validation_Failed_Exception( array( 'already' => 'Already registered' ) ) );
         $this->adapter = $this->make_adapter();
@@ -224,7 +267,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
     public function test_club_player_request_not_found_exception(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $request = array( 'racketmanager_nonce' => 'valid', 'club' => 99 );
-        $this->registration_service = $this->createStub( Registration_Service::class );
+        $this->registration_service = $this->createStub( Registration_Service_Interface::class );
         $this->registration_service->method( 'register_player_to_club' )
             ->willThrowException( new Club_Not_Found_Exception( 'Club missing' ) );
         $this->adapter = $this->make_adapter();
@@ -239,7 +282,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
     public function test_club_player_remove_success(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( true );
         $request = array( 'racketmanager_nonce' => 'valid', 'club_player' => array( 3, 4 ) );
-        $this->registration_service = $this->createMock( Registration_Service::class );
+        $this->registration_service = $this->createMock( Registration_Service_Interface::class );
         $this->registration_service->expects( $this->exactly( 2 ) )->method( 'remove_registration' );
         $this->adapter = $this->make_adapter();
 
@@ -328,7 +371,7 @@ class Club_Ajax_Adapter_Test extends TestCase {
     public function test_club_player_remove_rejects_invalid_nonce(): void {
         $this->security_service->method( 'verify_nonce' )->willReturn( false );
         $request = array( 'racketmanager_nonce' => 'bad', 'club_player' => array( 3 ) );
-        $this->registration_service = $this->createMock( Registration_Service::class );
+        $this->registration_service = $this->createMock( Registration_Service_Interface::class );
         $this->registration_service->expects( $this->never() )->method( 'remove_registration' );
         $this->adapter = $this->make_adapter();
 

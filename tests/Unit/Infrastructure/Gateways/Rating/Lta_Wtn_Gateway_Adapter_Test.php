@@ -43,7 +43,7 @@ final class Lta_Wtn_Gateway_Adapter_Test extends TestCase {
         return $cookie;
     }
 
-    private function normalize_response( mixed $response, string $url = '', array $args = [], mixed $default = null ): mixed {
+    private function normalize_response( mixed $response, string $url = '', array $args = [], mixed $fallback = null ): mixed {
         if ( $response instanceof Closure ) {
             return ( $response )( $url, $args );
         }
@@ -65,7 +65,7 @@ final class Lta_Wtn_Gateway_Adapter_Test extends TestCase {
         if ( is_array( $response ) ) {
             return $response;
         }
-        return $default;
+        return $fallback;
     }
 
     private function mock_lta_http(
@@ -292,5 +292,80 @@ final class Lta_Wtn_Gateway_Adapter_Test extends TestCase {
 
         $this->assertTrue( $result['status'] );
         $this->assertSame( [ 'D' => '19.8' ], $result['value'] );
+    }
+
+    private function profile_html( string $number = '103718927', ?string $year = '1968', string $name = 'Paul Moffat' ): string {
+        return '<h2 class="media__title media__title--large"><span>' . $name . '</span>'
+            . '<span class="media__title-aside">(' . $number . ')</span></h2>'
+            . ( null === $year ? '' : '<span class="nav-link__value">Year of Birth: ' . $year . '</span>' );
+    }
+
+    public function test_find_player_by_btm_returns_name_and_year_of_birth(): void {
+        $this->mock_lta_http( null, $this->profile_html() );
+        $result = $this->adapter->find_player_by_btm( '103718927' );
+
+        $this->assertTrue( $result['status'] );
+        $this->assertSame( 'Paul', $result['firstname'] );
+        $this->assertSame( 'Moffat', $result['surname'] );
+        $this->assertSame( '1968', $result['year_of_birth'] );
+    }
+
+    public function test_find_player_by_btm_keeps_multi_word_surname(): void {
+        $this->mock_lta_http( null, $this->profile_html( '103718927', '1990', 'Ana de la Cruz' ) );
+        $result = $this->adapter->find_player_by_btm( '103718927' );
+
+        $this->assertSame( 'Ana', $result['firstname'] );
+        $this->assertSame( 'de la Cruz', $result['surname'] );
+    }
+
+    public function test_find_player_by_btm_without_year_returns_null_year(): void {
+        $this->mock_lta_http( null, $this->profile_html( '103718927', null ) );
+        $result = $this->adapter->find_player_by_btm( '103718927' );
+
+        $this->assertTrue( $result['status'] );
+        $this->assertNull( $result['year_of_birth'] );
+    }
+
+    public function test_find_player_by_btm_rejects_mismatched_number(): void {
+        $this->mock_lta_http( null, $this->profile_html( '999999999' ) );
+        $result = $this->adapter->find_player_by_btm( '103718927' );
+
+        $this->assertFalse( $result['status'] );
+    }
+
+    public function test_find_player_by_btm_rejects_non_numeric_input(): void {
+        $this->assertFalse( $this->adapter->find_player_by_btm( '12ab' )['status'] );
+        $this->assertFalse( $this->adapter->find_player_by_btm( '' )['status'] );
+    }
+
+    public function test_find_player_by_btm_fails_when_profile_fails_and_hit_lacks_number(): void {
+        $this->mock_lta_http( null, 500 );
+        $result = $this->adapter->find_player_by_btm( '103718927' );
+
+        $this->assertFalse( $result['status'] );
+    }
+
+    public function test_find_player_by_btm_degrades_to_search_name_when_hit_shows_number(): void {
+        $search = '<h5 class="media__title"><a href="/player/1">Paul Moffat</a> <span>(103718927)</span></h5>';
+        $this->mock_lta_http( $search, 500 );
+        $result = $this->adapter->find_player_by_btm( '103718927' );
+
+        $this->assertTrue( $result['status'] );
+        $this->assertSame( 'Paul', $result['firstname'] );
+        $this->assertNull( $result['year_of_birth'] );
+    }
+
+    public function test_find_player_by_btm_rejects_unsafe_profile_link(): void {
+        $this->mock_lta_http( '<h5 class="media__title"><a href="//evil.example/x">Paul</a></h5>', $this->profile_html() );
+        $result = $this->adapter->find_player_by_btm( '103718927' );
+
+        $this->assertFalse( $result['status'] );
+    }
+
+    public function test_find_player_by_btm_reports_search_failure(): void {
+        $this->mock_lta_http( 500, null );
+        $result = $this->adapter->find_player_by_btm( '103718927' );
+
+        $this->assertFalse( $result['status'] );
     }
 }

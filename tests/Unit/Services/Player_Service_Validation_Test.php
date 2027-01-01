@@ -437,4 +437,97 @@ final class Player_Service_Validation_Test extends TestCase {
         $this->assertSame( 'Tiger', $updated->surname );
         $this->assertSame( '222', $updated->contactno );
     }
+
+    private function find_stored( string $by ): ?Player {
+        if ( 'id' !== $by ) {
+            return null;
+        }
+        return $this->stored_locked_player();
+    }
+
+    private function stored_locked_player(): Player {
+        return Player_Test_Factory::create_sparse(
+            [
+                'id'            => 20,
+                'display_name'  => 'Jane Doe',
+                'btm'           => '555',
+                'firstname'     => 'Jane',
+                'surname'       => 'Doe',
+                'email'         => 'jane@example.com',
+                'gender'        => 'F',
+                'contactno'     => '0123',
+                'year_of_birth' => 1990,
+                'locked'        => true,
+            ]
+        );
+    }
+
+    private function merged_payload( array $overrides = [] ): object {
+        $validator = new \Racketmanager\Services\Validator\Player_Details_Validator( $this->player_repository );
+        return $validator->validate_player(
+            array_merge(
+                [
+                    'playerId'      => 20,
+                    'firstname'     => 'Jane',
+                    'surname'       => 'Doe',
+                    'gender'        => 'F',
+                    'btm'           => '555',
+                    'email'         => 'jane@example.com',
+                    'contactno'     => '0123',
+                    'year_of_birth' => 1990,
+                    'locked'        => '1',
+                ],
+                $overrides
+            )
+        );
+    }
+
+    public function test_update_player_with_merged_locked_payload_reports_no_changes(): void {
+        $this->player_repository = $this->createMock( Player_Repository::class );
+        $this->player_repository->method( 'find' )->willReturnCallback(
+            fn( $v, $by = 'id' ) => $this->find_stored( $by )
+        );
+        $this->player_repository->expects( $this->never() )->method( 'update' );
+        $service = $this->service_with_repo( $this->player_repository );
+
+        try {
+            $service->update_player( 20, $this->merged_payload() );
+            $this->fail( 'Expected no changes' );
+        } catch ( Player_Not_Updated_Exception $e ) {
+            $this->assertSame( Player_Not_Updated_Exception::NO_CHANGES, $e->getCode() );
+        }
+    }
+
+    public function test_update_player_with_merged_payload_name_change_keeps_lock_and_contact(): void {
+        $this->player_repository = $this->createMock( Player_Repository::class );
+        $this->player_repository->method( 'find' )->willReturnCallback(
+            fn( $v, $by = 'id' ) => $this->find_stored( $by )
+        );
+        $this->player_repository->expects( $this->once() )->method( 'update' )
+            ->with(
+                $this->callback(
+                    static fn( Player $p ): bool => 'Janet' === $p->firstname && true === $p->locked && '0123' === $p->contactno && 'jane@example.com' === $p->email
+                ),
+                $this->callback( static fn( array $u ): bool => array( 'core' => true ) === $u )
+            );
+        $service = $this->service_with_repo( $this->player_repository );
+
+        $service->update_player( 20, $this->merged_payload( [ 'firstname' => 'Janet' ] ) );
+    }
+
+    private function service_with_repo( Player_Repository $repo ): Player_Service {
+        return new Player_Service(
+            $this->createStub( \Racketmanager\Application\Ports\View_Renderer_Interface::class ),
+            $this->createStub( \Racketmanager\Infrastructure\Wordpress\Options\Option_Service::class ),
+            $repo,
+            $this->createStub( Player_Error_Repository_Interface::class ),
+            $this->createStub( Club_Role_Repository_Interface::class ),
+            $this->createStub( Rating_Gateway_Interface::class ),
+            $this->createStub( League_Team_Repository::class ),
+            $this->createStub( Club_Repository::class ),
+            $this->createStub( Registration_Repository_Interface::class ),
+            $this->createStub( Mailer_Interface::class ),
+            new \Racketmanager\Tests\Support\Fixed_Clock( '2026-06-01 12:00:00' )
+        );
+    }
 }

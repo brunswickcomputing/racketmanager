@@ -427,7 +427,7 @@ class Club_Service implements
         );
 
         // If a role object is returned, the assignment exists.
-        return null !== $role_assignment;
+        return ! empty( $role_assignment );
     }
 
     /**
@@ -445,7 +445,7 @@ class Club_Service implements
             } else {
                 $user   = wp_get_current_user();
                 $userid = $user->ID;
-                if ( $this->is_user_match_secretary( $club_id, $userid ) ) {
+                if ( $this->is_user_match_secretary( (int) $userid, $club_id ) ) {
                     $user_can_update = true;
                 }
             }
@@ -485,7 +485,7 @@ class Club_Service implements
             } else {
                 $user   = wp_get_current_user();
                 $userid = $user->ID;
-                if ( $this->is_user_match_secretary( $club_id, $userid ) ) {
+                if ( $this->is_user_match_secretary( (int) $userid, $club_id ) ) {
                     $user_can_update = true;
                 } elseif ( $this->is_player_captain( $club_id, $userid ) ) {
                     $options = $this->option_service->get_options( 'rosters' );

@@ -106,6 +106,7 @@
         "templates/club/player.php|require templates/includes/player-header.php": 1,
         "templates/club/players.php|require templates/club/player.php": 1,
         "templates/club/players.php|require templates/includes/club-header.php": 1,
+        "templates/club/players.php|require templates/includes/loading.php": 1,
         "templates/club/roles.php|require templates/includes/club-header.php": 1,
         "templates/club/roles.php|require templates/includes/modal-loading.php": 1,
         "templates/club/team.php|require_once templates/includes/club-header.php": 1,

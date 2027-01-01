@@ -186,8 +186,124 @@ final class Registration_Service_Test extends TestCase {
             club_repository: $this->createStub( Club_Repository::class ),
             player_service: $this->createStub( Player_Service::class ),
             mailer: $this->createStub( Mailer_Interface::class ),
-            event_dispatcher: null,
-            clock: $clock
+            clock: $clock,
+            event_dispatcher: null
         );
+    }
+
+    public function test_is_player_registered_true_when_row_found_and_false_when_null(): void {
+        $row  = $this->createStub( Club_Player::class );
+        $repo = $this->createMock( Registration_Repository_Interface::class );
+        $repo->expects( $this->exactly( 2 ) )->method( 'find_by_club_and_player' )
+            ->willReturnCallback( static fn( int $club, int $player ) => ( 5 === $club && 7 === $player ) ? $row : null );
+        $service = $this->service_with_clock( $repo, new Fixed_Clock( '2027-01-01 10:00:00' ) );
+
+        $this->assertTrue( $service->is_player_registered( 5, 7 ) );
+        $this->assertFalse( $service->is_player_registered( 5, 8 ) );
+    }
+
+    /**
+     * Build a service for the playerId branch.
+     *
+     * @return array{0: Registration_Service, 1: \PHPUnit\Framework\MockObject\MockObject, 2: \PHPUnit\Framework\MockObject\MockObject, 3: \PHPUnit\Framework\MockObject\MockObject}
+     */
+    private function build_existing_player_service( ?Player $found, bool $already_registered ): array {
+        $app = $this->createStub( Option_Service::class );
+        $app->method( 'get_options' )->willReturn( [ 'rosterConfirmation' => 'manual', 'rosterConfirmationEmail' => '' ] );
+        $club_player_repo = $this->createMock( Registration_Repository_Interface::class );
+        $player_repo      = $this->createStub( Player_Repository::class );
+        $club_repo        = $this->createStub( Club_Repository::class );
+        $player_service   = $this->createMock( Player_Service::class );
+        $club_repo->method( 'find_by_id' )->willReturn( $this->createStub( Club::class ) );
+        $player_repo->method( 'find' )->willReturn( $found );
+        $club_player_repo->method( 'find_by_club_and_player' )->willReturn( $already_registered ? $this->createStub( Club_Player::class ) : null );
+        $service = new Registration_Service(
+            option_service: $app,
+            club_player_repository: $club_player_repo,
+            player_repository: $player_repo,
+            club_repository: $club_repo,
+            player_service: $player_service,
+            mailer: $this->createStub( Mailer_Interface::class ),
+            clock: $this->createStub( Clock_Interface::class ),
+            event_dispatcher: $this->createStub( Domain_Event_Dispatcher_Interface::class )
+        );
+        return [ $service, $player_service, $club_player_repo, $player_repo ];
+    }
+
+    private function existing_player(): Player {
+        return new Player( Player_Hydration_DTO::from_object( (object) [ 'id' => 20, 'display_name' => 'Jane Doe' ] ) );
+    }
+
+    public function test_register_with_player_id_updates_and_does_not_add(): void {
+        [ $service, $player_service, $club_player_repo ] = $this->build_existing_player_service( $this->existing_player(), false );
+        $validated = (object) [ 'id' => 20, 'firstname' => 'Jane' ];
+        $player_service->expects( $this->once() )->method( 'validate_player' )->willReturn( $validated );
+        $player_service->expects( $this->never() )->method( 'add_player' );
+        $player_service->expects( $this->once() )->method( 'update_player' )->with( 20, $validated );
+        $club_player_repo->expects( $this->once() )->method( 'save' );
+
+        $this->assertSame( 'Player registration pending', $service->register_player_to_club( 5, 1, [ 'playerId' => '20' ] ) );
+    }
+
+    public function test_register_with_player_id_treats_no_changes_as_success(): void {
+        [ $service, $player_service, $club_player_repo ] = $this->build_existing_player_service( $this->existing_player(), false );
+        $player_service->method( 'validate_player' )->willReturn( (object) [ 'id' => 20 ] );
+        $player_service->expects( $this->never() )->method( 'add_player' );
+        $player_service->method( 'update_player' )->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception( 'No changes to update', \Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception::NO_CHANGES ) );
+        $club_player_repo->expects( $this->once() )->method( 'save' );
+
+        $this->assertSame( 'Player registration pending', $service->register_player_to_club( 5, 1, [ 'playerId' => 20 ] ) );
+    }
+
+    public function test_register_with_unknown_player_id_throws_not_found(): void {
+        [ $service, $player_service, $club_player_repo ] = $this->build_existing_player_service( null, false );
+        $player_service->expects( $this->never() )->method( 'validate_player' );
+        $player_service->expects( $this->never() )->method( 'update_player' );
+        $club_player_repo->expects( $this->never() )->method( 'save' );
+
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception::class );
+        $service->register_player_to_club( 5, 1, [ 'playerId' => 99 ] );
+    }
+
+    public function test_register_with_player_id_already_in_club_rejected_before_update(): void {
+        [ $service, $player_service, $club_player_repo ] = $this->build_existing_player_service( $this->existing_player(), true );
+        $player_service->method( 'validate_player' )->willReturn( (object) [ 'id' => 20 ] );
+        $player_service->expects( $this->never() )->method( 'update_player' );
+        $player_service->expects( $this->never() )->method( 'add_player' );
+        $club_player_repo->expects( $this->never() )->method( 'save' );
+
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\Player_Already_Registered_Exception::class );
+        $service->register_player_to_club( 5, 1, [ 'playerId' => 20 ] );
+    }
+
+    public function test_register_with_player_id_propagates_real_update_failure(): void {
+        [ $service, $player_service, $club_player_repo ] = $this->build_existing_player_service( $this->existing_player(), false );
+        $player_service->expects( $this->once() )->method( 'validate_player' )->willReturn( (object) [ 'id' => 20 ] );
+        $player_service->expects( $this->once() )->method( 'update_player' )->willThrowException( new \Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception( 'Email in use' ) );
+        $club_player_repo->expects( $this->never() )->method( 'save' );
+
+        $this->expectException( \Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception::class );
+        $service->register_player_to_club( 5, 1, [ 'playerId' => 20 ] );
+    }
+
+    public function test_register_with_player_id_fills_blank_fields_from_stored_player(): void {
+        $stored = new Player( Player_Hydration_DTO::from_object( (object) [ 'id' => 20, 'display_name' => 'Jane Doe', 'user_email' => 'jane@example.com', 'contactno' => '0123', 'btm' => '555' ] ) );
+        [ $service, $player_service, $club_player_repo ] = $this->build_existing_player_service( $stored, false );
+        $club_player_repo->expects( $this->once() )->method( 'save' );
+        $player_service->expects( $this->once() )->method( 'validate_player' )
+            ->with( $this->callback( static fn( array $r ): bool => 'jane@example.com' === $r['email'] && '0123' === $r['contactno'] && 20 === $r['playerId'] && ! isset( $r['locked'] ) ) )
+            ->willReturn( (object) [ 'id' => 20 ] );
+
+        $service->register_player_to_club( 5, 1, [ 'playerId' => 20, 'btm' => '555', 'email' => '' ] );
+    }
+
+    public function test_register_with_player_id_rejects_btm_mismatch(): void {
+        $stored = new Player( Player_Hydration_DTO::from_object( (object) [ 'id' => 20, 'display_name' => 'Jane Doe', 'btm' => '555' ] ) );
+        [ $service, $player_service, $club_player_repo ] = $this->build_existing_player_service( $stored, false );
+        $player_service->expects( $this->never() )->method( 'update_player' );
+        $club_player_repo->expects( $this->never() )->method( 'save' );
+
+        $this->expectException( \Racketmanager\Domain\Shared\Validation_Failed_Exception::class );
+        $service->register_player_to_club( 5, 1, [ 'playerId' => 20, 'btm' => '999' ] );
     }
 }

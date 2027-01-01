@@ -48,6 +48,12 @@ readonly class Club_Ajax_Controller {
             new Ajax_Action_Policy( 'club-player-request', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
         );
         $registry->register_with_unauthenticated(
+            'club_player_lookup',
+            [ $this, 'club_player_lookup' ],
+            [ $this, 'logged_out' ],
+            new Ajax_Action_Policy( 'club-player-request', [ Ajax_Capability::LOGGED_IN ], 'racketmanager_nonce', Ajax_Failure_Format::JSON )
+        );
+        $registry->register_with_unauthenticated(
             'club_players_remove',
             [ $this, 'club_player_remove' ],
             [ $this, 'logged_out' ],
@@ -111,6 +117,15 @@ readonly class Club_Ajax_Controller {
     #[NoReturn]
     public function club_player_request(): void {
         $this->send( $this->adapter->club_player_request( $this->get_request() ) );
+    }
+
+    /**
+     * Looks up a player by LTA tennis number and sends the response.
+     *
+     * @return void
+     */
+    public function club_player_lookup(): void {
+        $this->send( $this->adapter->club_player_lookup( $this->get_request() ) );
     }
 
     /**

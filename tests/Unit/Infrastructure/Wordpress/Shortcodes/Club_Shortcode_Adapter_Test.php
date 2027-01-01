@@ -192,6 +192,25 @@ class Club_Shortcode_Adapter_Test extends TestCase {
         $this->assertTrue( $vars['user_can_update'] );
     }
 
+    public function test_show_club_players_passes_lta_number_required_to_template(): void {
+        $club_service = $this->club_service_for( $this->club() );
+        $registration = $this->createStub( Registration_Service::class );
+        $registration->method( 'get_registered_players_list' )->willReturn( [] );
+        $roster_policy = $this->createStub( \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface::class );
+        $roster_policy->method( 'is_lta_number_required' )->willReturn( true );
+
+        $this->adapter(
+            [
+                'club_service'  => $club_service,
+                'registration'  => $registration,
+                'renderer'      => $this->capturing_renderer(),
+                'roster_policy' => $roster_policy,
+            ]
+        )->show_club_players( [] );
+
+        $this->assertTrue( $this->rendered[0]['vars']['lta_number_required'] );
+    }
+
     public function test_show_club_players_renders_roster_template_with_wtn_from_real_dtos(): void {
         $club_service = $this->club_service_for( $this->club() );
         $registration = $this->createStub( Registration_Service::class );
@@ -1240,7 +1259,8 @@ class Club_Shortcode_Adapter_Test extends TestCase {
 
     /**
      * @param array<string, mixed> $overrides club_service, settings, players, registration, competition_service,
-     *                                        competition_repository, finance, renderer, display (racketmanager_display option).
+     *                                        competition_repository, finance, renderer, display (racketmanager_display option),
+     *                                        roster_policy.
      */
     private function adapter( array $overrides = [] ): Club_Shortcode_Adapter {
         $club_service = $overrides['club_service'] ?? $this->createStub( Club_Service::class );
@@ -1291,6 +1311,7 @@ class Club_Shortcode_Adapter_Test extends TestCase {
                 static fn( int|string|null $id ) => $GLOBALS['wp_stubs_teams'][ $id ] ?? null
             );
         }
+        $roster_policy = $overrides['roster_policy'] ?? $this->createStub( \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface::class );
 
         return new Club_Shortcode_Adapter(
             $club_service,
@@ -1307,6 +1328,7 @@ class Club_Shortcode_Adapter_Test extends TestCase {
             $event_query_service,
             $lookup_event_repository,
             $team_repository,
+            roster_policy: $roster_policy,
             club_presenter: $club_presenter,
             player_presenter: new Player_Presenter(),
             invoice_presenter: new Invoice_Presenter(),

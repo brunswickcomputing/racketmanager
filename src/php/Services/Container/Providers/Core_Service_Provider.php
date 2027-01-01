@@ -254,6 +254,7 @@ final readonly class Core_Service_Provider implements Service_Provider_Interface
 
         $container->set( Rating_Gateway_Interface::class, fn(): Rating_Gateway_Interface => new Lta_Wtn_Gateway_Adapter() );
         $container->alias( Lta_Wtn_Gateway_Adapter::class, Rating_Gateway_Interface::class );
+        $container->set( \Racketmanager\Domain\Ports\Lta_Player_Lookup_Interface::class, fn( Simple_Container $c ): \Racketmanager\Domain\Ports\Lta_Player_Lookup_Interface => $c->get( Lta_Wtn_Gateway_Adapter::class ) );
 
         $container->set( Mailer_Interface::class, fn( Simple_Container $c ): Mailer_Interface => new Wp_Mailer( $c->get( Logger_Interface::class ) ) );
         $container->alias( Wp_Mailer::class, Mailer_Interface::class );

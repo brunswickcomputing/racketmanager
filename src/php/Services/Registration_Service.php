@@ -18,6 +18,7 @@ use Racketmanager\Domain\Ports\Clock_Interface;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
 use Racketmanager\Domain\Player\Exceptions\Player_Already_Registered_Exception;
 use Racketmanager\Domain\Player\Exceptions\Player_Not_Found_Exception;
+use Racketmanager\Domain\Player\Exceptions\Player_Not_Updated_Exception;
 use Racketmanager\Domain\Player\Exceptions\Registration_Not_Found_Exception;
 use Racketmanager\Application\Mail\Mailer_Interface;
 use Racketmanager\Application\Player\Ports\Registration_Service_Interface;
@@ -106,6 +107,7 @@ class Registration_Service implements Registration_Service_Interface {
      * @throws Validation_Failed_Exception Player details fail validation.
      * @throws Club_Not_Found_Exception Club not found exception.
      * @throws Player_Not_Found_Exception Player not found exception.
+     * @throws Player_Not_Updated_Exception Existing player details could not be updated.
      * @throws Player_Already_Registered_Exception Player already registered exception.
      * @throws Registration_Not_Found_Exception Registration not found exception.
      */
@@ -114,17 +116,59 @@ class Registration_Service implements Registration_Service_Interface {
         if ( ! $club ) {
             throw new Club_Not_Found_Exception( esc_html__( 'Club not found', 'racketmanager' ) );
         }
-        $player = $this->player_service->validate_player( $request );
-        if ( empty( $player->id ) ) {
-            $player = $this->player_service->add_player( $player );
+        $existing_id = isset( $request['playerId'] ) ? absint( $request['playerId'] ) : 0;
+        $validated   = null;
+        if ( $existing_id > 0 ) {
+            $stored = $this->player_repository->find( $existing_id );
+            if ( ! $stored ) {
+                throw new Player_Not_Found_Exception( esc_html__( 'Player not found or inactive', 'racketmanager' ) );
+            }
+            $stored_btm    = (string) $stored->btm;
+            $submitted_btm = isset( $request['btm'] ) ? trim( (string) $request['btm'] ) : '';
+            if ( '' !== $stored_btm && $stored_btm !== $submitted_btm ) {
+                $btm_error = __( 'LTA number does not match the selected player', 'racketmanager' );
+                throw new Validation_Failed_Exception( array( 'btm' => $btm_error ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Array of messages escaped on output.
+            }
+            $merged              = $request;
+            $merged['playerId']  = $existing_id;
+            $merged['contactno'] = $stored->contactno;
+            if ( empty( $merged['email'] ) ) {
+                $merged['email'] = $stored->email;
+            }
+            if ( empty( $merged['year_of_birth'] ) ) {
+                $merged['year_of_birth'] = $stored->year_of_birth;
+            }
+            unset( $merged['locked'] );
+            if ( $stored->locked ) {
+                $merged['locked'] = '1';
+            }
+            $validated     = $this->player_service->validate_player( $merged );
+            $player_id     = $existing_id;
+            $validated->id = $existing_id;
+        } else {
+            $player = $this->player_service->validate_player( $request );
+            if ( empty( $player->id ) ) {
+                $player = $this->player_service->add_player( $player );
+            }
+            $player_id = $player->id;
         }
-        $player = $this->player_repository->find( $player->id );
+        $player = $this->player_repository->find( $player_id );
         if ( ! $player ) {
             throw new Player_Not_Found_Exception( esc_html__( 'Player not found or inactive', 'racketmanager' ) );
         }
 
         if ( $this->club_player_repository->find_by_club_and_player( $club_id, $player->id ) ) {
             throw new Player_Already_Registered_Exception( esc_html__( 'Player already registered to this club', 'racketmanager' ) );
+        }
+        if ( $validated ) {
+            try {
+                $this->player_service->update_player( $existing_id, $validated );
+            } catch ( Player_Not_Updated_Exception $e ) {
+                if ( Player_Not_Updated_Exception::NO_CHANGES !== $e->getCode() ) {
+                    throw $e;
+                }
+            }
+            $player = $this->player_repository->find( $existing_id ) ?? $player;
         }
 
         $club_player                 = new stdClass();
@@ -180,6 +224,17 @@ class Registration_Service implements Registration_Service_Interface {
         return $msg;
     }
     // phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
+
+    /**
+     * Is the player already registered to the club (any status)?
+     *
+     * @param int $club_id   Club ID.
+     * @param int $player_id Player ID.
+     * @return bool
+     */
+    public function is_player_registered( int $club_id, int $player_id ): bool {
+        return (bool) $this->club_player_repository->find_by_club_and_player( $club_id, $player_id );
+    }
 
     /**
      * Approve registration for the club

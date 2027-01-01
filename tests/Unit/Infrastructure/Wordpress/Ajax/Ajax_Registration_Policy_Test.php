@@ -212,7 +212,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             'kind'         => self::KIND_AUTH_WITH_UNAUTH_COMPANION,
         ],
 
-        // Club actions: 5.
+        // Club actions: 6.
         'update_club' => [
             'nonce_action' => 'club-update',
             'nonce_field'  => 'racketmanager_nonce',
@@ -221,6 +221,13 @@ final class Ajax_Registration_Policy_Test extends TestCase {
             'kind'         => self::KIND_AUTH_WITH_UNAUTH_COMPANION,
         ],
         'club_player_request' => [
+            'nonce_action' => 'club-player-request',
+            'nonce_field'  => 'racketmanager_nonce',
+            'capabilities' => [ Ajax_Capability::LOGGED_IN ],
+            'failure'      => Ajax_Failure_Format::JSON,
+            'kind'         => self::KIND_AUTH_WITH_UNAUTH_COMPANION,
+        ],
+        'club_player_lookup' => [
             'nonce_action' => 'club-player-request',
             'nonce_field'  => 'racketmanager_nonce',
             'capabilities' => [ Ajax_Capability::LOGGED_IN ],
@@ -490,7 +497,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
     ];
 
     /**
-     * Authoritative list of all 60 AJAX action names from docs/ajax-security-trace-2026-12.md.
+     * Authoritative list of all 61 AJAX action names from docs/ajax-security-trace-2026-12.md.
      *
      * @var list<string>
      */
@@ -521,9 +528,10 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         'login',
         'update_account',
 
-        // Club actions: 5.
+        // Club actions: 6.
         'update_club',
         'club_player_request',
+        'club_player_lookup',
         'club_players_remove',
         'club_role_modal',
         'set_club_role',
@@ -618,6 +626,7 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         // Club nopriv
         'update_club',
         'club_player_request',
+        'club_player_lookup',
         'club_players_remove',
         'club_role_modal',
         'set_club_role',
@@ -787,15 +796,15 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         $registry = $booted['registry'];
         $policies = $registry->policies();
 
-        self::assertCount( 60, $policies, 'Registry must record exactly 60 actions.' );
-        self::assertCount( 60, self::AUTHORITATIVE_ACTIONS, 'Authoritative specification must list exactly 60 actions.' );
+        self::assertCount( 61, $policies, 'Registry must record exactly 61 actions.' );
+        self::assertCount( 61, self::AUTHORITATIVE_ACTIONS, 'Authoritative specification must list exactly 61 actions.' );
 
         $registered_keys = array_keys( $policies );
         sort( $registered_keys );
         $expected_keys = self::AUTHORITATIVE_ACTIONS;
         sort( $expected_keys );
 
-        self::assertSame( $expected_keys, $registered_keys, 'The set of registered actions must match the authoritative 60 actions.' );
+        self::assertSame( $expected_keys, $registered_keys, 'The set of registered actions must match the authoritative 61 actions.' );
     }
 
     public function test_every_registered_action_matches_exact_authoritative_policy_and_registration_kind(): void {
@@ -1034,19 +1043,19 @@ final class Ajax_Registration_Policy_Test extends TestCase {
         $rogue_hooks = $this->find_unpolicied_hooks( $registry );
         self::assertSame( [], $rogue_hooks, 'No bare or unpolicied AJAX hooks may be registered in wp_ajax_ or wp_ajax_nopriv_.' );
 
-        // Exactly 57 authenticated wp_ajax_ hooks (60 actions minus 3 nopriv-only actions)
+        // Exactly 58 authenticated wp_ajax_ hooks (61 actions minus 3 nopriv-only actions)
         $priv_hooks = array_filter(
             array_keys( $GLOBALS['wp_action_hooks'] ),
             static fn( string $h ): bool => str_starts_with( $h, 'wp_ajax_racketmanager_' )
         );
-        self::assertCount( 57, $priv_hooks );
+        self::assertCount( 58, $priv_hooks );
 
-        // Exactly 42 nopriv hooks (6 public + 3 nopriv-only + 33 with unauthenticated companion)
+        // Exactly 43 nopriv hooks (6 public + 3 nopriv-only + 33 with unauthenticated companion)
         $nopriv_hooks = array_filter(
             array_keys( $GLOBALS['wp_action_hooks'] ),
             static fn( string $h ): bool => str_starts_with( $h, 'wp_ajax_nopriv_racketmanager_' )
         );
-        self::assertCount( 42, $nopriv_hooks );
+        self::assertCount( 43, $nopriv_hooks );
     }
 
     public function test_bare_hook_detection_fails_when_unpolicied_hook_registered(): void {

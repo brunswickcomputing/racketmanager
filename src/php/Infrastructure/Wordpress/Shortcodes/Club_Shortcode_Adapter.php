@@ -17,6 +17,7 @@ use Racketmanager\Application\Club\Queries\Get_Club_Role_Modal_Query;
 use Racketmanager\Application\Club\Queries\Get_Club_Roles_Handler;
 use Racketmanager\Application\Club\Queries\Get_Club_Roles_Query;
 use Racketmanager\Application\Event\Queries\Event_Allowlist_Guard;
+use Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface;
 use Racketmanager\Application\Ports\Query_Vars_Interface;
 use Racketmanager\Domain\Shared\Seo_Slug;
 use Racketmanager\Domain\Club\Exceptions\Club_Not_Found_Exception;
@@ -79,7 +80,8 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
      * @param Player_Presenter                     $player_presenter Collaborator.
      * @param Invoice_Presenter                    $invoice_presenter Collaborator.
      * @param Team_Details_Presenter               $team_details_presenter Collaborator.
-     * @param ?Query_Vars_Interface                $query_vars Collaborator.
+     * @param Player_Roster_Policy_Interface       $roster_policy Roster policy.
+     * @param Query_Vars_Interface|null            $query_vars Collaborator.
      */
     public function __construct(
         private readonly Club_Query_Service_Interface $club_service,
@@ -100,6 +102,7 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
         private readonly Player_Presenter $player_presenter,
         private readonly Invoice_Presenter $invoice_presenter,
         private readonly Team_Details_Presenter $team_details_presenter,
+        private readonly Player_Roster_Policy_Interface $roster_policy,
         private readonly ?Query_Vars_Interface $query_vars = null
     ) {
     }
@@ -208,16 +211,17 @@ class Club_Shortcode_Adapter implements Shortcode_Adapter_Interface {
             new Shortcode_View_Model(
                 template: '' !== $result->template ? 'players-' . $result->template : 'players',
                 vars: [
-                    'club'             => $result->club,
-                    'user_can_update'  => $result->user_can_update,
-                    'players'          => $players,
-                    'player'           => $result->club_player,
-                    'player_vm'        => $player_vm,
-                    'display_opt'      => $result->display_opt,
-                    'use_wtn'          => $result->use_wtn,
-                    'rating_header'    => $result->use_wtn ? __( 'WTN', 'racketmanager' ) : __( 'Rating Points', 'racketmanager' ),
-                    'club_players_url' => $club_players_url,
-                    'page_referrer'    => $page_referrer,
+                    'club'                => $result->club,
+                    'user_can_update'     => $result->user_can_update,
+                    'players'             => $players,
+                    'player'              => $result->club_player,
+                    'player_vm'           => $player_vm,
+                    'display_opt'         => $result->display_opt,
+                    'use_wtn'             => $result->use_wtn,
+                    'rating_header'       => $result->use_wtn ? __( 'WTN', 'racketmanager' ) : __( 'Rating Points', 'racketmanager' ),
+                    'lta_number_required' => $this->roster_policy->is_lta_number_required(),
+                    'club_players_url'    => $club_players_url,
+                    'page_referrer'       => $page_referrer,
                 ],
                 template_type: 'club'
             )

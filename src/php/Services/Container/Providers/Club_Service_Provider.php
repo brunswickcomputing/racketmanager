@@ -227,8 +227,10 @@ final readonly class Club_Service_Provider implements Service_Provider_Interface
                 $c->get( Registration_Service_Interface::class ),
                 $c->get( User_Repository_Interface::class ),
                 $c->get( Club_Role_Repository_Interface::class ),
-                $c->get( Club_Repository_Interface::class ),
+                $c->get( \Racketmanager\Domain\Ports\Lta_Player_Lookup_Interface::class ),
+                $c->get( Club_Authorization_Service_Interface::class ),
                 $c->get( Player_Repository_Interface::class ),
+                $c->get( Club_Repository_Interface::class ),
                 $c->get( Club_Validator_Factory_Interface::class )
             )
         );

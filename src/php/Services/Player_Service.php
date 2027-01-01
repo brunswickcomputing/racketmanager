@@ -426,7 +426,8 @@ class Player_Service implements
             $updates['locked'] = true;
         }
         if ( empty( $updates ) ) {
-            throw new Player_Not_Updated_Exception( esc_html__( 'No changes to update', 'racketmanager' ) );
+            // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Constant code.
+            throw new Player_Not_Updated_Exception( esc_html__( 'No changes to update', 'racketmanager' ), Player_Not_Updated_Exception::NO_CHANGES );
         }
         try {
             $this->player_repository->update( $player, $updates );

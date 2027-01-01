@@ -1510,6 +1510,21 @@ namespace {
         }
     }
 
+    if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+        define( 'MINUTE_IN_SECONDS', 60 );
+    }
+    if ( ! function_exists( 'get_transient' ) ) {
+        function get_transient( string $transient ) {
+            return $GLOBALS['wp_stubs_transients'][ $transient ] ?? false;
+        }
+    }
+    if ( ! function_exists( 'set_transient' ) ) {
+        function set_transient( string $transient, $value, int $expiration = 0 ): bool {
+            $GLOBALS['wp_stubs_transients'][ $transient ] = $value;
+            return true;
+        }
+    }
+
     if ( ! function_exists( 'get_current_user_id' ) ) {
         function get_current_user_id(): int {
             return $GLOBALS['wp_stubs_current_user_id'] ?? 0;

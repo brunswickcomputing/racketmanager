@@ -613,6 +613,7 @@ class Shortcode_Adapters_Bootstrap_Test extends TestCase {
             $overrides['event_query_service'] ?? $this->createStub( \Racketmanager\Services\Competition\Event_Query_Service::class ),
             $overrides['event_repository'] ?? $this->createStub( \Racketmanager\Domain\Competition\Ports\Event_Repository_Interface::class ),
             $overrides['team_repository'] ?? $this->createStub( \Racketmanager\Domain\Team\Ports\Team_Repository_Interface::class ),
+            roster_policy: $this->createStub( \Racketmanager\Application\Player\Ports\Player_Roster_Policy_Interface::class ),
             club_presenter: $overrides['real_club_presenter'] ?? new \Racketmanager\Presentation\Presenters\Club_Presenter(),
             player_presenter: $overrides['player_presenter'] ?? new \Racketmanager\Presentation\Presenters\Player_Presenter(),
             invoice_presenter: $overrides['invoice_presenter'] ?? new \Racketmanager\Presentation\Presenters\Invoice_Presenter(),

@@ -94,6 +94,75 @@ class Club_Service_Test extends TestCase {
         $this->assertSame( 7, $role->get_user_id() );
     }
 
+    public function test_is_user_match_secretary_passes_user_and_club_to_role_search(): void {
+        $club_repository = $this->createStub( Club_Repository::class );
+        $club_repository->method( 'find_by_id' )->willReturn( $this->createStub( \Racketmanager\Domain\Club\Club::class ) );
+        $roles = $this->createMock( Club_Role_Repository_Interface::class );
+        $roles->expects( $this->once() )->method( 'search' )
+            ->with( $this->callback( static fn( array $a ): bool => 3 === $a['club'] && 7 === $a['user'] ) )
+            ->willReturn( array() );
+        $service = new Club_Service(
+            $club_repository,
+            $this->createStub( Registration_Repository_Interface::class ),
+            $roles,
+            $this->createStub( Player_Repository::class ),
+            $this->createStub( Team_Repository::class ),
+            $this->createStub( Player_Service::class ),
+            $this->createStub( Option_Service::class )
+        );
+        $this->assertFalse( $service->is_user_match_secretary( 7, 3 ) );
+    }
+
+    private function authz_service( array $search, bool $captain = false, array $options = array() ): array {
+        $club_repository = $this->createStub( Club_Repository::class );
+        $club_repository->method( 'find_by_id' )->willReturn( $this->createStub( \Racketmanager\Domain\Club\Club::class ) );
+        $roles = $this->createMock( Club_Role_Repository_Interface::class );
+        $roles->expects( $this->atLeastOnce() )->method( 'search' )->with( $this->callback( static fn( array $a ): bool => 3 === $a['club'] && 7 === $a['user'] ) )->willReturn( $search );
+        $teams = $this->createStub( Team_Repository::class );
+        $teams->method( 'find_captain' )->willReturn( $captain );
+        $players = $this->createStub( Player_Repository::class );
+        $players->method( 'find' )->willReturn( $this->createStub( \Racketmanager\Domain\Player\Player::class ) );
+        $opts = $this->createStub( Option_Service::class );
+        $opts->method( 'get_options' )->willReturn( $options );
+        $GLOBALS['wp_stubs_is_user_logged_in'] = true;
+        $GLOBALS['wp_stubs_current_user_can']  = false;
+        $GLOBALS['wp_stubs_current_user']      = (object) array( 'ID' => 7 );
+        return array( new Club_Service( $club_repository, $this->createStub( Registration_Repository_Interface::class ), $roles, $players, $teams, $this->createStub( Player_Service::class ), $opts ) );
+    }
+
+    protected function tearDown(): void {
+        unset( $GLOBALS['wp_stubs_is_user_logged_in'], $GLOBALS['wp_stubs_current_user_can'], $GLOBALS['wp_stubs_current_user'] );
+        parent::tearDown();
+    }
+
+    public function test_match_secretary_positive(): void {
+        [ $s ] = $this->authz_service( array( new \stdClass() ) );
+        $this->assertTrue( $s->is_user_match_secretary( 7, 3 ) );
+    }
+
+    public function test_can_user_update_uses_user_and_club(): void {
+        [ $s ] = $this->authz_service( array( new \stdClass() ) );
+        $this->assertTrue( $s->can_user_update( 3 ) );
+        [ $s ] = $this->authz_service( array() );
+        $this->assertFalse( $s->can_user_update( 3 ) );
+    }
+
+    public function test_can_user_update_players_uses_user_and_club(): void {
+        [ $s ] = $this->authz_service( array( new \stdClass() ) );
+        $this->assertTrue( $s->can_user_update_players( 3 ) );
+        [ $s ] = $this->authz_service( array() );
+        $this->assertFalse( $s->can_user_update_players( 3 ) );
+    }
+
+    public function test_can_user_update_players_captain_path(): void {
+        [ $s ] = $this->authz_service( array(), true, array( 'rosterEntry' => 'captain' ) );
+        $this->assertTrue( $s->can_user_update_players( 3 ) );
+        [ $s ] = $this->authz_service( array(), true, array( 'rosterEntry' => 'admin' ) );
+        $this->assertFalse( $s->can_user_update_players( 3 ) );
+        [ $s ] = $this->authz_service( array(), false, array( 'rosterEntry' => 'captain' ) );
+        $this->assertFalse( $s->can_user_update_players( 3 ) );
+    }
+
     private function make_club_service( Club_Role_Repository_Interface $club_role_repository ): Club_Service {
         return new Club_Service(
             $this->createStub( Club_Repository::class ),

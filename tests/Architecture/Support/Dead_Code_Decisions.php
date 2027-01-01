@@ -217,7 +217,6 @@ final class Dead_Code_Decisions {
                 'reason'   => 'Step 0 of multi-organisation-support.md: typed settings port added before callers migrate one section at a time; the only production caller so far is the Stripe gateway binding, remaining string-key readers move over in follow-up work (named test: Settings_Adapters_Test).',
                 'members'  => [
                     '$age_limit_check',
-                    '$lta_number_required',
                     '$roster_confirmation',
                     '$roster_confirmation_email',
                     '$roster_entry',

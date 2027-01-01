@@ -103,4 +103,13 @@ interface Registration_Service_Interface {
      * @return array
      */
     public function get_dummy_players( int $club_id ): array;
+
+    /**
+     * Is the player already registered to the club (any status)?
+     *
+     * @param int $club_id   Club ID.
+     * @param int $player_id Player ID.
+     * @return bool
+     */
+    public function is_player_registered( int $club_id, int $player_id ): bool;
 }

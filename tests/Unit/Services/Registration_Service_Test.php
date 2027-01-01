@@ -160,8 +160,7 @@ final class Registration_Service_Test extends TestCase {
     }
 
     /**
-     * Legacy behaviour preserved: remove_registration() still routes through Club_Player::approve()
-     * (pre-10.1.0 logic, out of scope for the WordPress-purity refactor); only the timestamp source changed.
+     * Removal stamps the removing user and the injected clock time
      */
     public function test_remove_registration_stamps_the_injected_clock_time(): void {
         $registration = Club_Player::from_object( (object) [ 'id' => 100, 'club_id' => 5, 'player_id' => 20, 'status' => 'pending' ] );
@@ -174,8 +173,9 @@ final class Registration_Service_Test extends TestCase {
 
         $service->remove_registration( 100, 9 );
 
-        $this->assertSame( 9, $registration->created_user );
-        $this->assertSame( '2026-07-15 08:00:00', $registration->created_date );
+        $this->assertTrue( $registration->is_removed() );
+        $this->assertSame( 9, $registration->removed_user );
+        $this->assertSame( '2026-07-15 08:00:00', $registration->removed_date );
     }
 
     private function service_with_clock( Registration_Repository_Interface $club_player_repo, Fixed_Clock $clock ): Registration_Service {
